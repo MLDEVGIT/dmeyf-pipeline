@@ -40,7 +40,7 @@ nuestros meses, no hechos.
   primero), contra el catálogo vigente, con semillas pareadas en 201908 y 201909 y el protocolo del registro de
   mejoras. Cada patrón se adopta o no por su cuenta.
 - **Registro de la mejora**: cada patrón medido es una fila del registro común de mejoras (`docs/MEJORAS.md`, definido
-  en `peso-de-baja1`), se adopte o no.
+  en `esqueleto-del-pipeline`), se adopte o no.
 
 ## Capabilities
 

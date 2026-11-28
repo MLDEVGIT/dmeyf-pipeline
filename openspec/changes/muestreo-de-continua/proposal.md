@@ -51,7 +51,7 @@ semilla de este cambio no ahorra lo suficiente, es la alternativa a medir.
   pero no para comparar brazos.
 - **Más tiempo, no más modelos**: si el ahorro es grande, el tiempo liberado puede ir a más semillas en el ensamble
   (Sampling_1 encontró ganancia a tiempo igual). Eso es una medición aparte, no parte de la regla de adopción.
-- **Registro de la mejora**: el resultado es una fila de `docs/MEJORAS.md` (formato en `peso-de-baja1`), se adopte o no,
+- **Registro de la mejora**: el resultado es una fila de `docs/MEJORAS.md` (formato en `esqueleto-del-pipeline`), se adopte o no,
   con la diferencia de tiempo en su columna.
 
 ## Orden respecto de los otros cambios

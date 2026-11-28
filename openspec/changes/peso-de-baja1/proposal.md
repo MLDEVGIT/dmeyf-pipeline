@@ -41,8 +41,8 @@ modelos del catálogo.
 - Si se adopta, el binario con peso reemplaza al binario en el catálogo y el multiclase se vuelve a comparar contra el
   nuevo binario. Que el binario con peso pase a ser la **alternativa** en vez del multiclase es una decisión aparte: en
   autoresearch el multiclase perdió entre 5,8 y 7,5 M contra el binario en las tres pruebas (validación 201908).
-- **Registro de la mejora**: el resultado se agrega como una fila al registro común de mejoras (ver Impact), se adopte
-  o no.
+- **Registro de la mejora**: el resultado se agrega como una fila al registro común de mejoras (`docs/MEJORAS.md`,
+  definido en `esqueleto-del-pipeline`), se adopte o no.
 
 ## Capabilities
 
@@ -69,22 +69,3 @@ Las dos capacidades las crea `esqueleto-del-pipeline`; este cambio se especifica
 - **Congelamiento**: un catálogo nuevo invalida los tiempos, los cortes y el ensayo 202001–202006 (decisión 9 y tarea
   7.7 de `esqueleto-del-pipeline`). Este cambio entra antes del congelamiento o después, repitiendo cortes, tiempo y
   ensayo; se decide al priorizarlo.
-
-## Registro de mejoras (común a todos los cambios)
-
-Para ver qué mejoró el modelo, cada cambio que se mide deja una fila en `docs/MEJORAS.md`. Lo crea el primer cambio
-que se aplique; como es común a todos, conviene que el formato pase a `esqueleto-del-pipeline` o a una spec propia.
-
-- **Fila 0**: el catálogo de partida, con su ganancia en 201908 y 201909. Es el catálogo congelado por la tarea 7.7 de
-  `esqueleto-del-pipeline` (con el tratamiento de variables rotas); hasta que exista, el vigente, nombrado.
-- **Un protocolo para todas las filas**: el del catálogo vigente (tamaño del ensamble, semillas, procedimiento de corte
-  de `PLAN_PRUEBAS.md` § 13–15, meses 201908 y 201909). Si el protocolo cambia, se vuelve a medir la fila 0 y se abre
-  una sección nueva: diferencias medidas con protocolos distintos no se suman.
-- **Columnas**: cambio y experimento; catálogo de referencia y candidato; ganancia del ensamble y su diferencia en
-  201908 y en 201909; semillas con diferencia pareada positiva; diferencia de AUC de BAJA+2; diferencia de tiempo de
-  la corrida; adoptado (sí/no); sumable (sí/no); archivo de `resultados/` que lo respalda.
-- **En orden, no en paralelo**: la diferencia es siempre contra el catálogo vigente en ese momento. Si dos candidatos
-  se miden contra la misma referencia y se adoptan los dos, el segundo se vuelve a medir sobre el primero antes de
-  anotarlo como sumable. Así la suma de las filas adoptadas y sumables, en orden, es la mejora total.
-- **No sumables**: las mediciones que no son «el catálogo con un cambio más» (meses con variables rotas inyectadas,
-  reajuste simulado, diagnósticos) quedan con `sumable = no`.

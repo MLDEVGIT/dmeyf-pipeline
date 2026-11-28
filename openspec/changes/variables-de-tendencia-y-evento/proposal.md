@@ -44,7 +44,7 @@ la primera versión.
     clientes del mes. Es la candidata más concreta, y la variante del «lag 2 selectivo». El grupo dejó pendiente volver
     a elegir las 30 en cada reentrenamiento.
 - **Registro de la mejora**: cada familia se agrega y se mide por separado, en orden, y cada una es una fila del
-  registro común de mejoras (`docs/MEJORAS.md`, definido en `peso-de-baja1`), se adopte o no.
+  registro común de mejoras (`docs/MEJORAS.md`, definido en `esqueleto-del-pipeline`), se adopte o no.
 
 ## Capabilities
 

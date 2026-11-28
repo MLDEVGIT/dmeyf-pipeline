@@ -38,7 +38,7 @@ encarar después: solo necesita la fábrica reproducible (grupo 3 de `esqueleto-
     clase.
 - **Registro de la mejora**: la búsqueda y el aumento de rondas se miden por separado (primero rondas con los
   hiperparámetros vigentes, después la búsqueda) y cada uno es una fila del registro común de mejoras
-  (`docs/MEJORAS.md`, definido en `peso-de-baja1`), se adopte o no.
+  (`docs/MEJORAS.md`, definido en `esqueleto-del-pipeline`), se adopte o no.
 - El catálogo nuevo tiene que entrar en el tiempo: más rondas multiplican la inferencia, que ya es el 80 % del mes.
 - Cómputo: hasta 4 VMs `n2-highmem-8` a la vez; el costo se anota en `docs/nube.md`.
 
