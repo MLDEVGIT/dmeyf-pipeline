@@ -25,8 +25,18 @@ de exploración.
 - Antes de implementarla hay que medir cuánto tarda entrenar una semilla con la ventana elegida en una `n2-highmem-8`:
   es la condición para que el cambio exista.
 
-Tareas del plan original que vienen acá: 6.4 (receta y ensayo sobre 2019 con el tiempo) y 7.2 (reajuste con
-presupuesto e interrupción limpia; prueba con presupuesto mínimo).
+- **Evidencia del grupo Meses del lunes (video del 23-nov-2026, test 201910, 5 semillas; hipótesis, no hechos)**: los
+  cuatro meses del baseline con pesos que bajan 25 % por mes de antigüedad (1; 0,75; 0,5; 0,25) dieron una ganancia
+  «ligeramente menor», solapada con el baseline, con un reentrenamiento unas 8 veces más rápido (0,7 min por semilla).
+  Seis meses dieron la misma mediana, con un máximo más alto (295,4 M; «unos 5 millones más de ganancia máxima»), y
+  tardaron 48 min; un solo mes perdió unos 14 M. Pero el profesor (Alejandro Bolaños) la llamó «una conclusión
+  equivocada» y pidió ignorarla hasta discutirla en la clase del 30-nov-2026. Hasta entonces, la ventana corta con
+  pesos por recencia es solo un candidato a revisar para la receta. Features Históricos midió que entrenar con una ventana creciente hasta t−2 le gana a la ventana fija
+  201903–201906 por unos 5,8 M por mes. Es otro argumento para que el modelo se reajuste.
+
+Tareas del plan original que vienen acá, con la numeración de esa versión (hoy esos números son otras tareas): 6.4
+(receta y ensayo sobre 2019 con el tiempo) y 7.2 (reajuste con presupuesto e interrupción limpia; prueba con
+presupuesto mínimo).
 
 ## Capabilities
 

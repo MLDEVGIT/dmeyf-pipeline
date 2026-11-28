@@ -11,6 +11,12 @@ que entrenan solo con BAJA+2 o con pesos iguales quedaron abajo. El propio resum
 pista, no una prueba», y la mediana de todas las pruebas de esa familia (clase y pesos, 26) fue −0,30 M. Nuestro E02
 probó el peso 0,5 solo en el multiclase, y no se adoptó; el binario con peso nunca se midió acá.
 
+El grupo «targets» del lunes (Steeb y Aldeco, video del 23-nov-2026) midió lo mismo con otro protocolo: su modelo D,
+binario con el peso de BAJA+1 buscado por Optuna (eligió 0,40), le ganó al baseline en 16 de 20 semillas en 201910 pero
+solo en **4 de 20 en 201909**. Es evidencia en contra de esperar que el efecto se sostenga en dos meses. Su modelo F,
+que además suma BAJA+3 con peso propio, ganó en los dos meses; eso va en `peso-de-baja3`, que se mide después de este
+cambio.
+
 Es barato: no cambia variables, ni la corrida mensual, ni el tiempo de inferencia; cambia solo cómo se entrenan los
 modelos del catálogo.
 
@@ -53,7 +59,7 @@ Las dos capacidades las crea `esqueleto-del-pipeline`; este cambio se especifica
 
 ## Impact
 
-- **Código**: el armado del `Dataset` binario (hoy `experimentos/ce02_entrenar.py`, con `label=(ctr > 0)`) recibe
+- **Código**: el armado del `Dataset` binario (hoy `entrenamiento/fabrica.py`, con `clase > 0`; `experimentos/ce02_entrenar.py` hace lo mismo para los experimentos) recibe
   `weight`; el manifiesto del catálogo gana un campo `pesos_clase` y actualiza `score`. La corrida mensual no cambia de
   cálculo: los pesos solo existen al entrenar.
 - **Tiempo**: el de entrenar dos brazos nuevos en la VM; la inferencia es la misma.

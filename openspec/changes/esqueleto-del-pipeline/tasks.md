@@ -145,6 +145,7 @@ bajan del curso y los modelos se generan desde cero (grupo 3).
 
 - Archivar el cambio cuando el ensayo general esté hecho y las specs coincidan con lo implementado.
 - Las estrategias nuevas se planifican cuando el pipeline esté estable y con resultados medidos (decisión del
-  27-nov). Los cambios ya tienen su propuesta: `busqueda-de-hiperparametros`, `reajuste-mensual`, `modelo-de-respaldo`,
+  27-nov). Los cambios ya tienen su propuesta: `busqueda-de-hiperparametros`, `muestreo-de-continua`,
+  `peso-de-baja1`, `peso-de-baja3`, `limpieza-de-datos-rotos`, `reajuste-mensual`, `modelo-de-respaldo`,
   `variables-de-tendencia-y-evento`, `estrategias-del-podio` y `correccion-por-inflacion`. Un catálogo nuevo obliga a
   repetir los cortes, la medición de tiempo y el ensayo, y a volver a congelar.

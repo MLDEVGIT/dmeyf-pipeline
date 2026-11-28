@@ -4,7 +4,7 @@
 
 Las dos estrategias del catálogo tienen 300 rondas e hiperparámetros fijos, sin ninguna búsqueda, y «calidad de los
 scores» es uno de los cuatro criterios de evaluación. El plan original de `esqueleto-del-pipeline` incluía la búsqueda
-(decisión 9 y tarea 6.2); se sacó de ese cambio para dejarlo en operar el pipeline entre los tres. Es el primer cambio a
+(decisión 9, y la tarea 6.2 con la numeración de entonces; hoy la 6.2 es otra tarea); se sacó de ese cambio para dejarlo en operar el pipeline entre los tres. Es el primer cambio a
 encarar después: solo necesita la fábrica reproducible (grupo 3 de `esqueleto-del-pipeline`).
 
 ## What Changes

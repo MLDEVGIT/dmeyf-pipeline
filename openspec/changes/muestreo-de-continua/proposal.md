@@ -17,6 +17,13 @@ hipótesis a volver a medir, no hechos:
 - las variantes de H4 salieron de un exploratorio que miró 201910, que acá está reservado;
 - el catálogo del equipo no tiene búsqueda: lo que se mide acá es solo el final.
 
+El grupo sampling_2 del lunes (video del 23-nov-2026) muestreó CONTINUA **dentro de LightGBM, distinto en cada árbol**,
+con todas las bajas, sin mencionar pesos compensatorios, y una búsqueda de Optuna para cada fracción R. 7 de 15 valores de R
+cumplieron su tolerancia en 201908. Con R = 0,025 informan un ahorro de tiempo de alrededor del 71 % sin perder ganancia
+ni AUC en 201910; por debajo de ~0,04 el tiempo dejó de bajar. Las probabilidades se inflan, pero el orden casi no
+cambia. Es otra forma del mismo muestreo (la de `neg_bagging_fraction` de `estrategias-del-podio`). Si la muestra por
+semilla de este cambio no ahorra lo suficiente, es la alternativa a medir.
+
 ## What Changes
 
 - **Muestreo del final**: el `Dataset` de entrenamiento conserva todas las filas BAJA+1 y BAJA+2 y una fracción f de

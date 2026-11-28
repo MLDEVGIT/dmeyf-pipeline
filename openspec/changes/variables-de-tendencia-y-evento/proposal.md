@@ -35,8 +35,14 @@ la primera versión.
     en una corrida, quedarse con las que acumulan el 95 % de la importancia calculada con validación interna (+2,36 M)
     o el 99 % (+1,35 M). Los canaritos
     se miden, no se asumen.
-  - Features Históricos: una historia curada de 30 variables elegida por importancia; el grupo dejó pendiente volver a
-    elegirla en cada reentrenamiento. Es la variante del «lag 2 selectivo».
+  - Features Históricos (video del 22-nov-2026; ya habían mirado 2019, así que es exploratorio): agregando una familia
+    por vez, la **tendencia de 4 meses** dio +2,2 M en 201909 y +4,6 M en 201910, con todas las semillas a favor. Le
+    siguieron el máximo y el rango de 6 meses. Lags y deltas de 3 a 5, segundas diferencias, rachas en cero y canaritos
+    no mejoraron. El paquete de 960 columnas redujo la ganancia, aunque el intervalo de confianza incluye el cero. Su escalera final dio +9 M por mes en promedio en
+    201906–201910 (24 de 25 mes × semilla a favor). La historia curada sumó +4,1 M: 4 medidas sobre 30 variables, que
+    comparan al cliente con su propia media reciente, su variación habitual y su máximo previo, y con los demás
+    clientes del mes. Es la candidata más concreta, y la variante del «lag 2 selectivo». El grupo dejó pendiente volver
+    a elegir las 30 en cada reentrenamiento.
 - **Registro de la mejora**: cada familia se agrega y se mide por separado, en orden, y cada una es una fila del
   registro común de mejoras (`docs/MEJORAS.md`, definido en `peso-de-baja1`), se adopte o no.
 

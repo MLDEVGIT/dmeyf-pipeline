@@ -35,6 +35,7 @@ Las dos capacidades las crea `esqueleto-del-pipeline`.
 
 ## Impact
 
-- **Código**: una tercera entrada en el catálogo (hoy `mensual.py` exige exactamente una recomendación y una
-  alternativa) y su conjunto de variables.
+- **Código**: una tercera entrada en el catálogo y su conjunto de variables. Hoy el catálogo y la corrida suponen
+  exactamente una recomendación y una alternativa (`catalogo.py`, `correr_meses.py`, `estado_mes.py`). Depende de la
+  tarea 6.10 de `esqueleto-del-pipeline` (un catálogo con tres estrategias).
 - **Tiempo**: un modelo más para puntuar, salvo que se puntúe solo cuando hay degradación.

@@ -24,6 +24,8 @@ citando esta evidencia.
 ## What Changes
 
 - Medir primero cuánto hay: el PSI de los montos contra 2019, que el reporte de `esqueleto-del-pipeline` ya guarda.
+- El protocolo ya existe en parte: E03 de `docs/PLAN_PRUEBAS.md` (pendiente) compara crudo, rango con cero fijo y
+  división por la mediana mensual. Este cambio parte de esa prueba, no escribe otra.
 - Alternativas a comparar con 2019 (entrenar en los primeros meses, evaluar en los últimos):
   - **deflactar** con un índice externo (IPC), que en producción tiene que estar disponible para el mes que llega;
   - **escala por mes** sin datos externos: rangos de cero fijo o percentil con signo (ver `estrategias-del-podio`);

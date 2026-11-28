@@ -15,9 +15,16 @@ Candidatas, a elegir una o dos y medir con 2019 contra el catálogo vigente, con
   BAJA+1 a peso 0,5 contra 1, prueba E02) y no la adoptó.
 - **Un modelo por profundidad de historia**: los clientes sin lags o con pocos meses van a un modelo propio.
 - **Rangos de cero fijo** por mes para los montos (positivos en (0,1], negativos en [−1,0), el cero queda cero).
-  Se superpone con `correccion-por-inflacion`: decidir cuál de las dos.
+  Es parte de E03 de `docs/PLAN_PRUEBAS.md` (pendiente). Se superpone con `correccion-por-inflacion`: decidir cuál de
+  las dos.
 - **Ensamble por rango** de 20 o más semillas, en vez de promedio de probabilidades.
-- **Submuestreo de CONTINUA distinto por semilla** (`pos_bagging_fraction` / `neg_bagging_fraction`).
+- **Combinación por rangos del binario y el multiclase** del catálogo: es E04 de `docs/PLAN_PRUEBAS.md` (pendiente,
+  costo bajo: usa predicciones guardadas, sin reentrenar). Las predicciones guardadas son las de E01 (catálogo viejo,
+  target versión 1); con el catálogo vigente hay que volver a generarlas. Es el único ensamble de modelos distintos que
+  ya tiene protocolo. En autoresearch, los únicos ensambles que sumaron fueron de modelos distintos, aunque no siempre:
+  sumar un RandomForest o extremely randomized trees perdió (ver abajo).
+- **Submuestreo de CONTINUA distinto por semilla** (`pos_bagging_fraction` / `neg_bagging_fraction`). Se superpone con
+  `muestreo-de-continua`, que lo resuelve si se adopta con la muestra por semilla.
 - **El corte por la meseta y no por el pico**, la «regla del margen» del postmortem: no pasar de la última banda de
   1.000 clientes cuya tasa de BAJA+2, con cota inferior entre meses, supera 2,5 %. Era la política de corte del plan
   original; el equipo usa una fracción por arrepentimiento mínimo. Compararlas con las curvas de 2019.
@@ -57,5 +64,8 @@ Las dos capacidades las crea `esqueleto-del-pipeline`.
 
 ## Impact
 
-- **Código**: el catálogo y `mensual.py`, que hoy exigen exactamente una recomendación y una alternativa.
+- **Código**: el catálogo y la corrida, que hoy suponen exactamente una recomendación y una alternativa
+  (`catalogo.py` lo exige al construir el catálogo; `correr_meses.py` y `estado_mes.py` leen por rol). La tarea 6.10
+  de `esqueleto-del-pipeline` (un catálogo con tres estrategias) es la que levanta ese supuesto; este cambio depende
+  de ella, igual que `reajuste-mensual` y `modelo-de-respaldo`.
 - **Referencia**: `docs/antecedentes/competencia-1/codigo/` y las fichas de `postmortem_vercel/`.
