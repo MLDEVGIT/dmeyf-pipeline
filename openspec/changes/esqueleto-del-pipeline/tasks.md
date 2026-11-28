@@ -92,7 +92,7 @@ bajan del curso y los modelos se generan desde cero (grupo 3).
 - [ ] 6.8 Prueba de punta a punta: tres meses seguidos de la muestra chica, por el comando real, contra la línea de base. Verificar: las tres salidas tienen los sha256 guardados y las tablas del registro tienen las corridas, etapas y eventos esperados
 - [ ] 6.9 Correr todas las pruebas con un solo comando, en cada PR y en cada push a `main` (GitHub Actions del repo, con Postgres como servicio). Verificar: un PR con una prueba rota queda marcado en rojo
   - Avance (28-nov): `.github/workflows/pruebas.yml` (ubuntu-24.04, Python de `.python-version`, Postgres 17 como servicio en el 5433, `python -m unittest discover -s pruebas -t .`), en cada PR y push a `main`. Sin verificar: `workflow_dispatch` exige que el workflow esté en la rama por defecto, así que corre por primera vez con el PR de 10.9; ahí se prueba también el PR con una prueba rota.
-- [ ] 6.10 Prueba de que las partes se reemplazan: un catálogo con tres estrategias, y una etapa cambiada por otra de mentira, corren sin modificar ninguna otra etapa. Verificar: las dos pruebas pasan y el reporte muestra las tres estrategias
+- [ ] 6.10 Prueba de que las partes se reemplazan: una etapa cambiada por otra de mentira corre sin modificar ninguna otra etapa. Verificar: la prueba pasa y la corrida termina con la etapa reemplazada registrada. (Un catálogo con N estrategias va con `modelo-de-respaldo`, decisión del 28-nov.)
 - [ ] 6.11 Control de tiempo: una prueba que procesa un mes completo en la VM y falla si pasa de 450 s; comparación del mes 6 contra el mes 1 del ensayo para ver que el tiempo no crece con la historia; un evento de aviso cuando una corrida real cruza el margen. Verificar: los tres quedan en `docs/tiempos.md` y el aviso aparece en el tablero al bajar el margen a propósito
 - [ ] 6.12 Prueba de humo del camino real después de cada despliegue: conexión por identidad de Google desde la VM, una corrida de la muestra chica contra Cloud SQL en un esquema de prueba, y el tablero de Cloud Run respondiendo y recibiendo sus eventos. Verificar: un comando la corre de punta a punta y devuelve 0
 
@@ -146,7 +146,23 @@ bajan del curso y los modelos se generan desde cero (grupo 3).
 
 - Archivar el cambio cuando el ensayo general esté hecho y las specs coincidan con lo implementado.
 - Las estrategias nuevas se planifican cuando el pipeline esté estable y con resultados medidos (decisión del
-  27-nov). Los cambios ya tienen su propuesta: `busqueda-de-hiperparametros`, `muestreo-de-continua`,
-  `peso-de-baja1`, `peso-de-baja3`, `limpieza-de-datos-rotos`, `reajuste-mensual`, `modelo-de-respaldo`,
-  `variables-de-tendencia-y-evento`, `estrategias-del-podio` y `correccion-por-inflacion`. Un catálogo nuevo obliga a
-  repetir los cortes, la medición de tiempo y el ensayo, y a volver a congelar.
+  27-nov). Un catálogo nuevo obliga a repetir los cortes, la medición de tiempo y el ensayo, y a volver a congelar.
+- Orden planeado de los cambios siguientes (decisión del 28-nov; cuando exista `docs/MEJORAS.md`, tarea 7.9, el orden
+  pasa a una sección «Orden planeado» de ese archivo y este punto apunta ahí):
+  0. `esqueleto-del-pipeline`: terminar y archivar.
+  1. `muestreo-de-continua`. Con él, o en el paso 2, la medición de rondas de `busqueda-de-hiperparametros`, que no
+     reentrena (`num_iteration=k` sobre los modelos existentes).
+  2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se
+     vuelve a medir encima antes de adoptarlo (tarea 7.9, «en orden, no en paralelo»).
+  3. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.
+  4. `variables-de-tendencia-y-evento`.
+  5. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
+  6. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
+  7. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen
+     de E03).
+  8. `reajuste-mensual`.
+  9. `correccion-por-inflacion`, o se descarta citando la evidencia en contra de su propuesta.
+
+  Lo que se adopta antes de 7.7 entra en el catálogo de la clase; lo que se adopta después obliga a repetir cortes,
+  tiempo y ensayo, y a volver a congelar. Cuáles entran antes queda por decidir (lo realista para el 10-dic son los
+  pasos 1 y 2). Las propuestas no declaran su propio orden: apuntan acá.

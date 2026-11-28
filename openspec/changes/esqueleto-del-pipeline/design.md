@@ -478,7 +478,8 @@ meses corregidos.
   GitHub y PyPI respondan esa mañana.
 
 **Contrato de cada etapa.** `docs/LECTURA.md` tiene una tabla: etapa → qué lee → qué escribe → si se puede repetir. Y
-una prueba lo demuestra: un catálogo con tres estrategias y una etapa reemplazada por otra corren sin tocar el resto.
+una prueba lo demuestra: una etapa reemplazada por otra corre sin tocar el resto (un catálogo con N estrategias va con
+`modelo-de-respaldo`).
 
 **Sin alarmas automáticas.** La corrida la inicia una persona que la está mirando; el resumen del tablero y el código
 de salida son el aviso. Lo único automático es la alerta de presupuesto de la nube.
