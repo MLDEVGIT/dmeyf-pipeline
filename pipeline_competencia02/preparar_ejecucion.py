@@ -40,6 +40,7 @@ from . import incidentes as I
 from .config import RUTAS, mostrar
 from .comun import Entorno, sha256
 from .etapas.validacion import validar_entrada
+from .registro import validar_esquema
 
 DESDE = 201901
 
@@ -144,7 +145,7 @@ def validar_cobertura(con, env: Path, hasta: int, esquema: list) -> dict:
             "checks": checks}
 
 
-def crear(nombre: str, hasta: int, catalogo: str | None = None) -> Path:
+def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | None = None) -> Path:
     env = RUTAS.entornos / nombre
     if env.exists():
         raise FileExistsError(f"{env} ya existe; cada ensayo usa una carpeta nueva")
@@ -167,6 +168,8 @@ def crear(nombre: str, hasta: int, catalogo: str | None = None) -> Path:
                                                   "sha256": sha256(env / "modelos" / "estrategias.json"),
                                                   "estrategias": [e["id"] for e in cat["estrategias"]]},
            "nota": "entorno aislado: la ejecución mensual sólo lee dentro de este directorio; no lee etiquetas"}
+    if registro:  # esquema de la base del registro de corridas (registro.py); sin él, el registro queda en archivos
+        cfg["registro"] = {"esquema": validar_esquema(registro)}
     (env / "entorno.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     meses = meses_entre(DESDE, hasta)
     historia = historia_2019(con, env, [m for m in meses if m <= 201912])
@@ -186,8 +189,9 @@ def main(argv=None) -> int:
     ap.add_argument("--hasta", type=int, required=True, help="último foto_mes de historia (el anterior al primero a procesar)")
     ap.add_argument("--catalogo", default=K.ACTIVO,
                     help=f"nombre ({', '.join(sorted(K.CATALOGOS))}) o ruta de un catálogo fabricado (.json)")
+    ap.add_argument("--registro", help="esquema de la base del registro (produccion, ensayo, pruebas_<usuario>, …)")
     a = ap.parse_args(argv)
-    env = crear(a.nombre, a.hasta, a.catalogo)
+    env = crear(a.nombre, a.hasta, a.catalogo, a.registro)
     cfg = json.loads((env / "entorno.json").read_text(encoding="utf-8"))
     print(f"Ejecución creada: {mostrar(env)} | historia {cfg['historia']['cobertura']} | {cfg['preparacion_s']} s")
     return 0

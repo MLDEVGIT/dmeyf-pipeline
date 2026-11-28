@@ -53,6 +53,8 @@ from .ejecutor import Contexto, Etapa, ejecutar
 from .estado_mes import adquirir, anotar_intento, cerrar, previos_sin_completar, reconciliar, regenerar_reporte
 from .etapas import (escritura, estrategias, features, inferencia, perfil, publicacion, recepcion, validacion,
                      verificar_features)
+from .registro import comprobar_version, conectar
+from .registro_corrida import RegistroCorrida, huella
 
 log = logging.getLogger("pipeline_competencia02.mensual")
 
@@ -83,10 +85,12 @@ class Cronometro:
             self.tiempos[CLAVE_TIEMPO[r.nombre]] = round(r.duracion_s, 1)
 
 
-def rechazar(env: Entorno, rep: dict, motivo: str) -> int:
+def rechazar(env: Entorno, rep: dict, motivo: str, registro: dict | None = None) -> int:
     rep.update({"estado": "rechazada", "motivo": motivo})
     anotar_intento(env, rep)
     log.error(motivo)
+    if registro:
+        RegistroCorrida.abrir(estado="rechazada", motivo=motivo, **registro).con.close()
     return EXIT_DUPLICADO
 
 
@@ -120,16 +124,36 @@ def main(argv: list[str] | None = None) -> int:
            "politica_incidentes": pol.resumen(), "reloj": "desde antes de copiar la entrada" if a.copiar_desde else
            "desde el inicio del proceso (entrada ya presente en input/)"}
 
+    # Registro en la base, si la carpeta nombra su esquema: se conecta y comprueba la versión antes de tocar nada
+    registro = None
+    if env.cfg.get("registro"):
+        registro = {"esquema": env.cfg["registro"]["esquema"], "tipo": "mensual", "mes": mes,
+                    "huella_catalogo": env.cfg["catalogo"]["sha256"], "huella_config": huella(I.CONFIG),
+                    "huella_entrada": huella(a.copiar_desde or entrada)}
+        registro["con"] = conectar()
+        comprobar_version(registro["con"], registro["esquema"])
+
     # Admisión: meses que no se procesan (historia inicial, previos sin completar) y candado del mes
     if str(mes) in env.cfg["historia"]["meses"]:
-        return rechazar(env, rep, f"{mes} es parte de la historia inicial de la ejecución")
+        return rechazar(env, rep, f"{mes} es parte de la historia inicial de la ejecución", registro)
     pendientes = previos_sin_completar(env, mes)
     if pendientes:
         return rechazar(env, rep, f"meses previos procesados sin estado completado: {pendientes}; "
-                                  f"reintentá esos meses primero")
+                                  f"reintentá esos meses primero", registro)
     ok, motivo, est = adquirir(reg, mes, ejecucion, proc)
     if not ok:
-        return rechazar(env, rep, f"Mes {mes} rechazado: {motivo}.")
+        return rechazar(env, rep, f"Mes {mes} rechazado: {motivo}.", registro)
+    oyentes: list = [Cronometro(tiempos)]
+    rc_base = None
+    if registro:
+        try:
+            rc_base = RegistroCorrida.abrir(**registro)
+        except Exception:
+            cerrar(reg, mes, est, "fallido", "no se pudo abrir la corrida en el registro")
+            raise
+        logging.getLogger("pipeline_competencia02").addHandler(rc_base)
+        oyentes.append(rc_base)
+        rep["corrida_id"] = rc_base.id
 
     trabajo = env.raiz / "tmp" / ejecucion
     ctx = Contexto(mes=mes, carpeta=env.raiz, datos={
@@ -150,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
             return codigo
         ctx.datos["diag"].mkdir(parents=True)
         log.info("Ejecución %s | %s | entrada %s", ejecucion, env.cfg["nombre"], rep["entrada"])
-        res = ejecutar(ETAPAS, ctx, oyentes=[Cronometro(tiempos)])
+        res = ejecutar(ETAPAS, ctx, oyentes=oyentes)
         rep["etapas"] = [{"etapa": r.nombre, "estado": r.estado, "duracion_s": r.duracion_s} for r in res.etapas]
         if not res.ok:
             raise res.fallida.excepcion
@@ -185,6 +209,11 @@ def main(argv: list[str] | None = None) -> int:
         anotar_intento(env, rep)
         log.info("Estado %s | calidad %s | tiempos %s | total desde la entrada %s s", rep.get("estado"),
                  rep.get("estado_calidad"), tiempos, rep["total_desde_entrada_s"])
+        if rc_base is not None:
+            logging.getLogger("pipeline_competencia02").removeHandler(rc_base)
+            motivo = rep.get("error") or ("recuperado sin recalcular" if rep.get("reconciliacion") == "recuperado" else None)
+            rc_base.cerrar("completada" if codigo == 0 else "fallida", codigo, motivo)
+            rc_base.con.close()
     return codigo
 
 

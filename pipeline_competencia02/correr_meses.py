@@ -315,10 +315,11 @@ def provocar_reintento(env: Path, mes: int, origen: Path, proximo: tuple[int, Pa
     return [a, c], detalle
 
 
-def preparar(nombre: str, hasta: int, catalogo: str) -> tuple[Path, dict]:
+def preparar(nombre: str, hasta: int, catalogo: str, registro: str | None = None) -> tuple[Path, dict]:
     t = time.perf_counter()
     rc = subprocess.run([sys.executable, "-m", "pipeline_competencia02.preparar_ejecucion", "--nombre", nombre,
-                         "--hasta", str(hasta), "--catalogo", catalogo], cwd=RAIZ).returncode
+                         "--hasta", str(hasta), "--catalogo", catalogo, *(["--registro", registro] if registro else [])],
+                        cwd=RAIZ).returncode
     pared = round(time.perf_counter() - t, 1)
     if rc != 0:
         raise RuntimeError(f"preparar_ejecucion terminó con código {rc}")
@@ -341,6 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--resumen", type=Path, help="copia del resumen, además de <ejecución>/pruebas/")
     ap.add_argument("--catalogo", default=K.ACTIVO,
                     help="sólo con --nueva: nombre del catálogo o ruta de uno fabricado (.json)")
+    ap.add_argument("--registro", help="sólo con --nueva: esquema de la base del registro de corridas")
     a = ap.parse_args(argv)
     meses = meses_entre(a.desde, a.hasta)
     if a.reintento_en and a.reintento_en not in meses[:-1]:
@@ -351,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
                         "input/) hasta que termina, con la salida publicada y el reporte acumulado regenerado",
                "meses": []}
     if a.nueva:
-        env, resumen["preparacion"] = preparar(a.nueva, anterior(a.desde), a.catalogo)
+        env, resumen["preparacion"] = preparar(a.nueva, anterior(a.desde), a.catalogo, a.registro)
         print(f"Preparación: {resumen['preparacion']['pared_s']} s (fuera del tiempo mensual)", flush=True)
     else:
         env = a.ejecucion.resolve()
