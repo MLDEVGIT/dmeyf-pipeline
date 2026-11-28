@@ -84,6 +84,11 @@ class TestFabrica(unittest.TestCase):
                     self.assertEqual(m["sha256"], sha[m["archivo"]])
                     self.assertEqual(m["sha256_equipo"], "x" * 64)
             self.assertFalse(man["fabrica"]["todos_iguales_al_equipo"])
+            self.assertFalse(man["fabrica"]["todos_iguales_al_versionado"])
+            # un catálogo versionado que ya es fabricado conserva el sha256 del equipo
+            man2 = F.manifiesto(man, F.entrenar(F.plan(man), X, clase, nombres, Path(d), hilos=1), "tc01")
+            self.assertTrue(man2["fabrica"]["todos_iguales_al_versionado"])
+            self.assertTrue(all(m["sha256_equipo"] == "x" * 64 for e in man2["estrategias"] for m in e["modelos"]))
             self.assertEqual(cat["estrategias"][0]["modelos"][0]["sha256"], "x" * 64)  # no toca el original
             json.dumps(man)
 

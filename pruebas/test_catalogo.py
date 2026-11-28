@@ -2,8 +2,11 @@
 
 Lee sólo archivos versionados (catalogo/, resultados/). python -m unittest discover -s pruebas -t . -v
 """
+import hashlib
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 
@@ -107,3 +110,24 @@ class TestSeleccionCA01(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVerificarContraManifiesto(unittest.TestCase):
+    """catalogo.verificar: un modelo que falta o cuyo sha256 no coincide con el manifiesto se informa (tarea 3.5)."""
+
+    def test_sha256_que_no_coincide_y_modelo_que_falta(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "bin").mkdir()
+            for n in ("a", "b"):
+                (d / "bin" / f"{n}.txt").write_text(f"modelo {n}")
+            sha = {n: hashlib.sha256(f"modelo {n}".encode()).hexdigest() for n in ("a", "b", "c")}
+            man = {"estrategias": [{"id": "x", "modelos": [{"archivo": f"bin/{n}.txt", "sha256": sha[n]}
+                                                          for n in ("a", "b", "c")]}]}
+            (d / "estrategias_prueba.json").write_text(json.dumps(man))
+            (d / "bin" / "b.txt").write_text("modelo b alterado")
+            malos = K.verificar(d, str(d / "estrategias_prueba.json"))
+            self.assertEqual(malos, ["bin/b.txt: sha256 distinto del manifiesto", "bin/c.txt: falta"])
+            (d / "bin" / "b.txt").write_text("modelo b")
+            (d / "bin" / "c.txt").write_text("modelo c")
+            self.assertEqual(K.verificar(d, str(d / "estrategias_prueba.json")), [])

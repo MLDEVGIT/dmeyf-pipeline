@@ -46,7 +46,7 @@ from pipeline_competencia02 import catalogo as K
 from pipeline_competencia02.config import RUTAS, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
-BUCKET = os.environ.get("DMEYF_BUCKET", "gs://agustinarazanov_buckito2026")
+BUCKET = K.BUCKET
 LOTE = 100
 ULTIMO_MES_PERMITIDO = 201912   # CONSIGNA R1: estrategias y modelos solo con 201901–201912
 
@@ -118,7 +118,8 @@ def plan(cat: dict) -> list[dict]:
             vistos.add(m["archivo"])
             out.append({"estrategia": e["id"], "objetivo": e["objetivo"], "num_class": e.get("num_class"),
                         "params": e["params"], "rondas": e["rondas"], "semilla": m["semilla"],
-                        "archivo": m["archivo"], "sha256_equipo": m["sha256"]})
+                        "archivo": m["archivo"], "sha256_versionado": m["sha256"],
+                        "sha256_equipo": m.get("sha256_equipo", m["sha256"])})
     return out
 
 
@@ -151,7 +152,8 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
             os.replace(tmp, ruta)
             info.update({"origen": "fabrica", "entrenar_s": round(time.perf_counter() - t, 1)})
         info["sha256"] = sha256(ruta)
-        info["igual_al_equipo"] = info["sha256"] == r["sha256_equipo"]
+        info["igual_al_versionado"] = info["sha256"] == r["sha256_versionado"]   # reproducible
+        info["igual_al_equipo"] = info["sha256"] == r["sha256_equipo"]           # los de la notebook de Martín
         hechos.append(info)
         if al_terminar:
             al_terminar(info)
@@ -159,16 +161,18 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
 
 
 def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
-    """El catálogo del equipo con el sha256 de los modelos fabricados."""
+    """El catálogo versionado con el sha256 de los modelos fabricados; el del equipo (notebook de Martín) se conserva."""
     sha = {h["archivo"]: h["sha256"] for h in hechos}
     out = json.loads(json.dumps(cat))
     for e in out["estrategias"]:
         for m in e["modelos"]:
-            m["sha256_equipo"] = m["sha256"]
+            m["sha256_equipo"] = m.get("sha256_equipo", m["sha256"])
             m["sha256"] = sha[m["archivo"]]
             m["entrenado_en"] = "fábrica (entrenamiento.fabrica)"
-    out["fabrica"] = {"catalogo_del_equipo": mostrar(K.archivo(nombre)), "todos_iguales_al_equipo":
-                      all(h["igual_al_equipo"] for h in hechos), "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    out["fabrica"] = {"catalogo_versionado": mostrar(K.archivo(nombre)),
+                      "todos_iguales_al_versionado": all(h["igual_al_versionado"] for h in hechos),
+                      "todos_iguales_al_equipo": all(h["igual_al_equipo"] for h in hechos),
+                      "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}
     return out
 
 
@@ -225,10 +229,11 @@ def main(argv: list[str] | None = None) -> int:
 
     def avisar(info: dict):
         print(f"  {info['archivo']}: {info['origen']} {info.get('entrenar_s', '')} "
-              f"{'= equipo' if info['igual_al_equipo'] else '≠ equipo'}", flush=True)
+              f"{'= versionado' if info['igual_al_versionado'] else '≠ versionado'}", flush=True)
 
     hechos = entrenar(renglones, X, clase, predictores, destino, a.hilos, avisar)
     rep["resultado"] = hechos
+    rep["iguales_al_versionado"] = sum(h["igual_al_versionado"] for h in hechos)
     rep["iguales_al_equipo"] = sum(h["igual_al_equipo"] for h in hechos)
     man = manifiesto(cat, hechos, a.catalogo)
     (destino / f"estrategias_{a.catalogo}.json").write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n",
@@ -238,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         rep["bucket"] = subir(destino, a.catalogo)
     (destino / f"fabrica_{a.catalogo}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n",
                                                        encoding="utf-8")
-    print(f"listo en {rep['segundos']} s: {rep['iguales_al_equipo']}/{len(hechos)} iguales al equipo; "
+    print(f"listo en {rep['segundos']} s: {rep['iguales_al_versionado']}/{len(hechos)} iguales al versionado; "
           f"catálogo {mostrar(destino / f'estrategias_{a.catalogo}.json')}", flush=True)
     return 0
 
