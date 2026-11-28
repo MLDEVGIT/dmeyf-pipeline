@@ -37,3 +37,41 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | Fecha | Tanda | Recursos | Horas | Gasto (US$) | Saldo después (US$) | Quién |
 | --- | --- | --- | --- | --- | --- | --- |
 | 28-nov-2026 | Base del registro: API de Cloud SQL habilitada e instancia `dmeyf-registro` creada (tarea 2.2) | Cloud SQL POSTGRES_17, `db-f1-micro`, 10 GB SSD, `northamerica-northeast2-c`; base `dmeyf` | siempre encendida desde el 28-nov | se anota al día siguiente | | Agustina |
+
+## Recursos y acceso
+
+Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-northeast2`) y quién puede qué.
+
+| Recurso | Qué es | Lo crea |
+| --- | --- | --- |
+| `dmeyf-registro` | Cloud SQL POSTGRES_17, `db-f1-micro`, base `dmeyf`; solo por el conector, con identidad de Google | `bash scripts/nube_crear.sh` (una vez, la administradora) |
+| `dmeyf-vm@…` | cuenta de servicio de las VMs: bucket de datos, conexión a la base y logs; nada más (no crea ni borra recursos) | `scripts/nube_crear.sh` |
+| VMs `n2-highmem-8` | se crean, se usan y se borran; corren con `dmeyf-vm` | `bash scripts/vm.sh crear <nombre>` |
+| `gs://agustinarazanov_buckito2026/` | catálogos (`catalogo/<nombre>/`), historia, salidas y exportaciones | ya existía |
+
+**Base: tres roles y un esquema por entorno** (`pipeline_competencia02/acceso.py`, decisión 12 del diseño):
+
+| Rol | Quién | Puede |
+| --- | --- | --- |
+| `operador` | la cuenta `dmeyf-vm` | escribir los entornos compartidos (`produccion`, `ensayo`, `medicion_<n>`): son esquemas suyos |
+| `lector` | cada integrante | leer los entornos compartidos; escribe solo en su `pruebas_<usuario>` |
+| `tablero` | la cuenta del tablero (Cloud Run) | leer solo las tablas que muestra el tablero (se le dan con las tablas de lectura) |
+
+`produccion` se escribe solo desde una VM. `registro.py` escribe con el rol dueño del esquema (`SET ROLE operador`),
+así las tablas quedan de `operador` y `lector` las lee, incluidas las de migraciones futuras.
+
+**Dar acceso a un integrante** (la administradora, una vez por persona):
+
+```bash
+bash scripts/acceso.sh <email> <usuario>     # proyecto: VMs, IAP, bucket, Cloud SQL; base: lector y pruebas_<usuario>
+```
+
+Y el integrante, en su notebook: `gcloud auth login` y `gcloud auth application-default login` (el conector de
+Cloud SQL usa estas últimas). Comprobación: `python -m pipeline_competencia02.registro ping`.
+
+Preparar los entornos compartidos y la cuenta de las VMs (hecho el 28-nov):
+
+```bash
+python -m pipeline_competencia02.acceso entorno produccion ensayo
+python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
+```
