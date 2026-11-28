@@ -15,7 +15,7 @@ Historia inicial, de 201901 a --hasta, sin huecos:
   - meses <= 201912: del Parquet tipado de 2019 (RUTAS.historico_2019), con las filas por mes contrastadas con
     referencia/01_filas_por_mes.csv;
   - meses >= 202001: de los insumos CSV (RUTAS.insumos/competencia_02_<mes>_crudo.csv), tipados y validados con
-    ejecutar_mes.validar_entrada (las mismas reglas que un mes en producción) y contrastados con el .json del insumo.
+    etapas/validacion.validar_entrada (las mismas reglas que un mes en producción) y contrastados con el .json del insumo.
 Cobertura validada: meses consecutivos desde 201901, ninguno >= al primer mes a procesar, nombre de archivo = contenido,
 un solo foto_mes por archivo, clientes únicos y el mismo esquema en todos.
 
@@ -38,7 +38,8 @@ import duckdb
 from . import catalogo as K
 from . import incidentes as I
 from .config import RUTAS, mostrar
-from .ejecutar_mes import Entorno, sha256, validar_entrada
+from .comun import Entorno, sha256
+from .etapas.validacion import validar_entrada
 
 DESDE = 201901
 

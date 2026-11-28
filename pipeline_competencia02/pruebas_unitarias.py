@@ -13,7 +13,7 @@ from pathlib import Path
 import duckdb
 
 from . import incidentes as I
-from .ejecutar_mes import perfil_mes
+from .etapas.perfil import perfil_mes
 
 ESPERADO = ["numero_de_cliente", "foto_mes", "a", "b", "c", "d"]
 

@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import logging
 import os
@@ -65,205 +64,20 @@ import psutil
 from . import estrategias as E
 from . import incidentes as I
 from .features import KEYS, crear_prev, nombres, q, sql_mes
+from .comun import EXIT_DUPLICADO, EXIT_FALLA, HILOS, Entorno, memoria, sha256
+from .estado_mes import adquirir, cerrar
+from .etapas.escritura import escribir_csv
+from .etapas.estrategias import distribucion
+from .etapas.inferencia import VECTORES_POR_BLOQUE
+from .etapas.perfil import perfil_mes
+from .etapas.publicacion import publicar
+from .etapas.validacion import validar_entrada
 
-INT_RE = r"-?[0-9]+"   # mismas reglas de tipado que experimento_sampling/02
-MAX_EXACTO = 2**53
-HILOS = 4
-VECTORES_POR_BLOQUE = 8   # 8 x 2048 filas por bloque de inferencia
-LOTE_COLUMNAS = 50
-CUANTILES = [0, 0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 0.999, 1]
-EXIT_FALLA, EXIT_DUPLICADO = 2, 4
 
 log = logging.getLogger("pipeline_competencia02")
 
 
-class Entorno:
-    def __init__(self, raiz: Path):
-        self.raiz = raiz.resolve()
-        if not (self.raiz / "entorno.json").exists():
-            raise FileNotFoundError(f"{self.raiz} no es un entorno (falta entorno.json)")
-        self.cfg = json.loads((self.raiz / "entorno.json").read_text(encoding="utf-8"))
-        self.lecturas: list[str] = []
-
-    def leer(self, p: Path) -> str:
-        """Ruta posix para leer, sólo si está dentro del entorno. Queda registrada."""
-        p = Path(p).resolve()
-        if not p.is_relative_to(self.raiz):
-            raise PermissionError(f"lectura fuera del entorno: {p}")
-        rel = p.relative_to(self.raiz).as_posix()
-        if rel not in self.lecturas:
-            self.lecturas.append(rel)
-        return p.as_posix()
-
-
-def anterior(mes: int) -> int:
-    a, m = divmod(mes, 100)
-    return a * 100 + m - 1 if m > 1 else (a - 1) * 100 + 12
-
-
-def sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
-def memoria(proc) -> dict:
-    mi = proc.memory_info()
-    return {"rss_mb": round(mi.rss / 2**20, 1),
-            "pico_working_set_mb": round(getattr(mi, "peak_wset", 0) / 2**20, 1),
-            "pico_commit_privado_mb": round(getattr(mi, "peak_pagefile", 0) / 2**20, 1)}
-
-
-def agregar(con, tabla: str, exprs: list[str]) -> list:
-    out = []
-    for i in range(0, len(exprs), LOTE_COLUMNAS):
-        out.extend(con.execute(f"SELECT {', '.join(exprs[i:i + LOTE_COLUMNAS])} FROM {tabla}").fetchone())
-    return out
-
-
 # --------------------------------------------------------------------------
-def validar_entrada(con, env: Entorno, csv_path: Path, mes: int, trabajo: Path, rep: dict,
-                    pol: I.Politica) -> tuple[list[str], dict, Path]:
-    esquema = {c: t for c, t in env.cfg["esquema_crudo"]}
-    with open(env.leer(csv_path), encoding="utf-8", newline="") as f:
-        cab = next(csv.reader(f))
-
-    # Esquema: faltantes, adicionales, repetidas, targets y orden se diagnostican por separado
-    diag = I.diagnosticar_esquema(cab, list(esquema))
-    rep["esquema"] = diag
-    if diag["repetidas"]:
-        pol.registrar("columnas_repetidas", diag["repetidas"])
-    if diag["targets"]:
-        pol.registrar("columnas_de_target", diag["targets"])
-    if diag["faltantes"]:
-        pol.registrar("columnas_faltantes", diag["faltantes"])
-    if [c for c in diag["adicionales"] if c not in diag["targets"]]:
-        pol.registrar("columnas_adicionales", [c for c in diag["adicionales"] if c not in diag["targets"]])
-    if diag["orden_distinto"]:
-        pol.registrar("orden_de_columnas_distinto", diag["columnas_fuera_de_orden"],
-                      "las columnas comunes aparecen en otro orden relativo")
-    pol.cortar_si_rechazo()
-    if not diag["identico"]:
-        # Sólo se llega acá si la política advierte en vez de rechazar: no hay normalización de esquema
-        raise RuntimeError("el esquema difiere y no hay normalización implementada; configure la regla para rechazar")
-
-    varchar = "{" + ", ".join(f"'{c}': 'VARCHAR'" for c in cab) + "}"
-    con.execute(f"CREATE TEMP TABLE crudo AS SELECT * FROM read_csv('{env.leer(csv_path)}', header=true, "
-                f"nullstr='', auto_detect=false, columns={varchar})")
-    n = con.execute("SELECT count(*) FROM crudo").fetchone()[0]
-    if n == 0:
-        pol.registrar("entrada_vacia", detalle="0 filas")
-        pol.cortar_si_rechazo()
-
-    # Valores tipables con las reglas de 02 (sin redondeos silenciosos)
-    def invalido(c: str) -> str:
-        dbl = f"try_cast({q(c)} AS DOUBLE)"
-        if esquema[c] == "DOUBLE":
-            return f"count(*) FILTER (WHERE {q(c)} IS NOT NULL AND {dbl} IS NULL)"
-        entero_real = f"coalesce({dbl} = trunc({dbl}) AND abs({dbl}) <= {MAX_EXACTO}, false)"
-        literal = f"(regexp_full_match({q(c)}, '{INT_RE}') AND try_cast({q(c)} AS BIGINT) IS NOT NULL)"
-        return f"count(*) FILTER (WHERE {q(c)} IS NOT NULL AND NOT {literal} AND NOT {entero_real})"
-
-    inval = dict(zip(cab, agregar(con, "crudo", [invalido(c) for c in cab])))
-    inval = {c: int(v) for c, v in inval.items() if v}
-    if inval:
-        pol.registrar("valores_no_tipables", list(inval), inval)
-        pol.cortar_si_rechazo()
-
-    def cast(c: str) -> str:
-        if esquema[c] == "DOUBLE":
-            return f"CAST({q(c)} AS DOUBLE) AS {q(c)}"
-        return (f"CASE WHEN regexp_full_match({q(c)}, '{INT_RE}') THEN CAST({q(c)} AS BIGINT) "
-                f"ELSE CAST(CAST({q(c)} AS DOUBLE) AS BIGINT) END AS {q(c)}")
-
-    # El mes tipado va a Parquet, como el histórico que usó 04; así src es un único read_parquet
-    actual_pq = trabajo / f"foto_mes={mes}.parquet"
-    con.execute(f"COPY (SELECT {', '.join(cast(c) for c in cab)} FROM crudo) TO '{actual_pq.as_posix()}' "
-                f"(FORMAT parquet, COMPRESSION zstd)")
-    con.execute(f"CREATE VIEW actual AS SELECT * FROM read_parquet('{env.leer(actual_pq)}')")
-    no_literales = sum(agregar(con, "crudo", [
-        f"count(*) FILTER (WHERE {q(c)} IS NOT NULL AND NOT regexp_full_match({q(c)}, '{INT_RE}'))"
-        for c in cab if esquema[c] == "BIGINT"]))
-    con.execute("DROP TABLE crudo")
-
-    nulos_k, n_cli, meses = con.execute(
-        "SELECT count(*) FILTER (WHERE numero_de_cliente IS NULL OR foto_mes IS NULL), "
-        "count(DISTINCT numero_de_cliente), list(DISTINCT foto_mes) FROM actual").fetchone()
-    hist_files = sorted((env.raiz / "historia").glob("foto_mes=*.parquet"))
-    hist_meses = sorted(int(p.stem.split("=")[1]) for p in hist_files)
-    contenido = con.execute(
-        f"SELECT list(DISTINCT foto_mes ORDER BY foto_mes) FROM read_parquet({[env.leer(p) for p in hist_files]})"
-    ).fetchone()[0]
-    tipos_hist = {c: t for c, t, *_ in con.execute(
-        f"DESCRIBE SELECT * FROM read_parquet({[env.leer(p) for p in hist_files]})").fetchall()}
-    checks = {
-        "filas_mayor_a_cero": n > 0,
-        "claves_no_nulas": nulos_k == 0,
-        "numero_de_cliente_unico": n_cli == n,
-        "mes_unico_igual_al_pedido": sorted(meses) == [mes],
-        "historia_nombres_igual_contenido": contenido == hist_meses,
-        "historia_sin_meses_iguales_o_posteriores": all(m < mes for m in hist_meses),
-        "historia_termina_en_mes_anterior": bool(hist_meses) and hist_meses[-1] == anterior(mes),
-        "esquema_historia_igual_entrada": tipos_hist == esquema,
-    }
-    rep["validacion"] = {"filas": int(n), "clientes": int(n_cli), "meses_en_entrada": sorted(meses),
-                         "historia_meses": hist_meses, "enteros_no_literales": int(no_literales),
-                         "checks": checks}
-    if nulos_k:
-        pol.registrar("claves_nulas", detalle=f"{nulos_k} filas con clave nula")
-    if n_cli != n:
-        pol.registrar("claves_duplicadas", ["numero_de_cliente"], f"{n - n_cli} filas repetidas")
-    if sorted(meses) != [mes]:
-        pol.registrar("mes_distinto_del_pedido", detalle=f"foto_mes en la entrada {sorted(meses)}, pedido {mes}")
-    if not (checks["historia_sin_meses_iguales_o_posteriores"] and checks["historia_termina_en_mes_anterior"]):
-        pol.registrar("mes_fuera_de_secuencia",
-                      detalle=f"historia {hist_meses[:1]}...{hist_meses[-1:]}; se esperaba que terminara en "
-                              f"{anterior(mes)} y no tuviera meses >= {mes}")
-    if not (checks["historia_nombres_igual_contenido"] and checks["esquema_historia_igual_entrada"]):
-        pol.registrar("historia_inconsistente", detalle={k: checks[k] for k in
-                                                         ("historia_nombres_igual_contenido",
-                                                          "esquema_historia_igual_entrada")})
-    pol.cortar_si_rechazo()
-    return [env.leer(p) for p in hist_files], esquema, actual_pq
-
-
-def perfil_mes(con, tabla: str, cols: list[str], hist_ultimo: str, n: int, pol: I.Politica) -> tuple[dict, dict]:
-    """Faltantes por columna y monitoreo de calidad del mes. Registra advertencias; no cambia datos.
-
-    Criterio por columna (categorías disjuntas, ver incidentes.clasificar_columna):
-      columna_100_nula     todas las filas NULL
-      observados_en_cero   >= 1 no nulo y todos los no nulos = 0
-      constante_no_nula    >= 1 no nulo y todos los no nulos iguales y != 0
-    Ninguna se interpreta como error: puede ser un producto sin uso, una
-    variable sin movimiento o un problema de carga. Sólo se informa.
-    """
-    stats = agregar(con, tabla, [e for c in cols for e in (f"count({q(c)})", f"count(*) FILTER (WHERE {q(c)} = 0)",
-                                                           f"count(DISTINCT {q(c)})", f"min({q(c)})")])
-    nn = {c: int(stats[4 * i]) for i, c in enumerate(cols)}
-    nulos = {c: n - nn[c] for c in cols}
-    categorias = {}
-    for i, c in enumerate(cols):
-        cat = I.clasificar_columna(n, nn[c], int(stats[4 * i + 1]), int(stats[4 * i + 2]))
-        if cat:
-            categorias.setdefault(cat, {})[c] = None if cat == "nula_100" else float(stats[4 * i + 3])
-    for cat, columnas in categorias.items():
-        pol.registrar(I.REGLA_POR_CATEGORIA[cat], sorted(columnas),
-                      {"valores": columnas} if cat == "constante_no_nula" else None)
-
-    n_prev = con.execute(f"SELECT count(*) FROM read_parquet('{hist_ultimo}')").fetchone()[0]
-    nulos_prev = dict(zip(cols, map(int, agregar(con, f"read_parquet('{hist_ultimo}')",
-                                                  [f"count(*) - count({q(c)})" for c in cols]))))
-    umbral = pol.umbrales["cambio_tasa_nulos"]
-    cambio = {c: round(nulos[c] / n - nulos_prev[c] / n_prev, 4) for c in cols
-              if abs(nulos[c] / n - nulos_prev[c] / n_prev) > umbral}
-    if cambio:
-        pol.registrar("cambio_tasa_nulos", sorted(cambio), {"umbral": umbral, "cambio": cambio})
-    pol.calidad_evaluada = True
-    faltantes = {"celdas": sum(nulos.values()), "columnas_con_faltantes": sum(1 for v in nulos.values() if v),
-                 "por_columna": {c: v for c, v in nulos.items() if v}}
-    return faltantes, {k: sorted(v) for k, v in categorias.items()}
 
 
 def inferir(con, env: Entorno, feat: Path, pred: list[str], rep: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -294,20 +108,6 @@ def inferir(con, env: Entorno, feat: Path, pred: list[str], rep: dict) -> tuple[
     return np.concatenate(clientes), np.concatenate(probs)
 
 
-def distribucion(prob: np.ndarray) -> dict:
-    return {"cuantiles": {str(c): float(v) for c, v in zip(CUANTILES, np.quantile(prob, CUANTILES))},
-            "media": float(prob.mean()), "exactamente_0": int((prob == 0).sum()),
-            "exactamente_1": int((prob == 1).sum()), "mayor_0_5": int((prob > 0.5).sum())}
-
-
-def escribir_csv(path: Path, clientes: np.ndarray, prob: np.ndarray, columnas: dict[str, np.ndarray]):
-    """CSV con coma, ordenado por numero_de_cliente: numero_de_cliente, probabilidad y columnas de decisión."""
-    orden = np.argsort(clientes, kind="stable")
-    df = pd.DataFrame({"numero_de_cliente": clientes[orden], "probabilidad": prob[orden],
-                       **{k: v[orden].astype(np.int8) for k, v in columnas.items()}})
-    df.to_csv(path, sep=",", index=False, lineterminator="\n")
-
-
 def comparar_estrategias(decisiones: dict[str, np.ndarray], principal: str, n: int) -> dict:
     """Seleccionados, proporción y solapamiento de cada estrategia contra la principal."""
     p = decisiones[principal]
@@ -324,84 +124,6 @@ def comparar_estrategias(decisiones: dict[str, np.ndarray], principal: str, n: i
 
 # --------------------------------------------------------------------------
 # Registro: estado por mes (en_curso / fallido / completado) y candado del intento
-def escribir_atomico(path: Path, data: dict):
-    tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
-    os.replace(tmp, path)
-
-
-def proceso_vivo(info: dict) -> bool:
-    """El PID puede reutilizarse: se exige además la misma hora de creación del proceso."""
-    try:
-        return abs(psutil.Process(info["pid"]).create_time() - info["creado"]) < 1e-3
-    except (psutil.NoSuchProcess, KeyError):
-        return False
-
-
-def adquirir(reg: Path, mes: int, ejecucion: str, proc) -> tuple[bool, str, dict]:
-    """Toma el candado del mes y lo pasa a en_curso. Rechaza meses completados o con un intento vivo."""
-    candado = reg / "meses" / f"{mes}.lock"
-    yo = {"pid": os.getpid(), "creado": proc.create_time(), "ejecucion": ejecucion}
-    for _ in range(2):
-        try:
-            with open(candado, "x", encoding="utf-8") as f:
-                json.dump(yo, f)
-            break
-        except FileExistsError:
-            otro = json.loads(candado.read_text(encoding="utf-8"))
-            if proceso_vivo(otro):
-                return False, f"en_curso por la ejecución {otro['ejecucion']}", otro
-            # Intento interrumpido (proceso muerto): queda registrado como fallido
-            estado_path = reg / "meses" / f"{mes}.json"
-            if estado_path.exists():
-                est = json.loads(estado_path.read_text(encoding="utf-8"))
-                if est.get("estado") == "en_curso":
-                    est.update({"estado": "fallido", "motivo": f"interrumpida (candado huérfano de {otro['ejecucion']})"})
-                    if est.get("intentos") and est["intentos"][-1].get("estado") == "en_curso":
-                        est["intentos"][-1]["estado"] = "fallido"  # el intento interrumpido también queda fallido
-                    escribir_atomico(estado_path, est)
-            candado.unlink()
-    else:
-        return False, "no se pudo tomar el candado", {}
-    estado_path = reg / "meses" / f"{mes}.json"
-    est = json.loads(estado_path.read_text(encoding="utf-8")) if estado_path.exists() else {"mes": mes, "intentos": []}
-    if est.get("estado") == "completado":
-        candado.unlink()
-        return False, f"completado por la ejecución {est['ejecucion']}", est
-    est.update({"estado": "en_curso", "ejecucion": ejecucion, "inicio": time.strftime("%Y-%m-%dT%H:%M:%S")})
-    est["intentos"].append({"ejecucion": ejecucion, "estado": "en_curso"})
-    escribir_atomico(estado_path, est)
-    return True, "", est
-
-
-def cerrar(reg: Path, mes: int, est: dict, estado: str, motivo: str = ""):
-    est.update({"estado": estado, "fin": time.strftime("%Y-%m-%dT%H:%M:%S"), "motivo": motivo})
-    est["intentos"][-1]["estado"] = estado
-    escribir_atomico(reg / "meses" / f"{mes}.json", est)
-    (reg / "meses" / f"{mes}.lock").unlink(missing_ok=True)
-
-
-def falla_inyectada(punto: str):
-    """Sólo para pruebas: PIPELINE_C02_FALLA=<punto> provoca una falla controlada en ese punto."""
-    if os.environ.get("PIPELINE_C02_FALLA") == punto:
-        raise RuntimeError(f"falla inyectada para prueba: {punto}")
-
-
-def publicar(movimientos: list[tuple[Path, Path]]):
-    """Renombra todo o nada: si un paso falla, deshace los anteriores."""
-    for _, dst in movimientos:
-        if dst.exists():
-            raise FileExistsError(f"{dst} ya existe; no se sobrescribe")
-    hechos = []
-    try:
-        for src, dst in movimientos:
-            os.rename(src, dst)
-            hechos.append((src, dst))
-            falla_inyectada("durante_publicacion")
-    except Exception:
-        for src, dst in reversed(hechos):
-            os.rename(dst, src)
-        raise
 
 
 def registrar(env: Entorno, rep: dict):

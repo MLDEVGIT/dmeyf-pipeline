@@ -53,7 +53,7 @@ from evaluacion.ganancia import envios as envios_fraccion
 from . import catalogo as K
 from . import retrospectiva as R
 from .config import RAIZ, RUTAS, mostrar
-from .ejecutar_mes import anterior
+from .comun import anterior
 from .estrategias import orden_por_score
 
 REC, ALT = "recomendacion_provisional", "alternativa"

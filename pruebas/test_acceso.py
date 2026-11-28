@@ -96,7 +96,7 @@ class TestAcceso(unittest.TestCase):
             con.rollback()
             self.assertTrue(sin_permiso(con, f"INSERT INTO {COMPARTIDO}.corrida DEFAULT VALUES"))
             self.assertTrue(sin_permiso(con, f"CREATE TABLE {COMPARTIDO}.x (a int)"))
-            self.assertTrue(sin_permiso(con, f"SET ROLE operador"))
+            self.assertTrue(sin_permiso(con, "SET ROLE operador"))
         finally:
             con.close()
 

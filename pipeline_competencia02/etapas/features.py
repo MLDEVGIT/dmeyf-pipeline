@@ -1,0 +1,27 @@
+"""Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes."""
+from __future__ import annotations
+
+from ..features import crear_prev, nombres, sql_mes
+
+
+def correr(ctx) -> dict:
+    d = ctx.datos
+    con, env, mes, rep = d["con"], d["env"], ctx.mes, d["rep"]
+    v = ctx.resultados["validacion"]
+    cols, n = ctx.resultados["perfil"]["columnas"], v["filas"]
+    pred = nombres(cols)
+    con.execute(f"CREATE VIEW src AS SELECT * FROM read_parquet({v['hist'] + [env.leer(v['actual_pq'])]})")
+    crear_prev(con, "src")
+    futuro, n_k, con_l1, con_l2 = con.execute(
+        f"SELECT (SELECT count(*) FROM prev WHERE m1 >= foto_mes OR m2 >= m1), count(*), count(m1), count(m2) "
+        f"FROM prev WHERE foto_mes = {mes}").fetchone()
+    if futuro:
+        raise RuntimeError("hay observaciones previas con mes >= al actual")
+    feat = d["diag"] / f"features_{mes}.parquet"
+    con.execute(f"COPY ({sql_mes('src', cols, mes)}) TO '{feat.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+    n_feat = con.execute(f"SELECT count(*) FROM read_parquet('{env.leer(feat)}')").fetchone()[0]
+    if n_feat != n or n_k != n:
+        raise RuntimeError(f"features con {n_feat} filas para {n} clientes")
+    rep["features"] = {"archivo": f"diagnosticos/{mes}/{feat.name}", "filas": int(n_feat), "predictores": len(pred),
+                       "con_lag1": int(con_l1), "con_lag2": int(con_l2), "clientes_sin_historia": int(n_k - con_l1)}
+    return {"archivo": feat, "predictores": pred, "filas": int(n_feat)}

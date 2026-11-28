@@ -13,10 +13,12 @@ import numpy as np
 
 from evaluacion.ganancia import envios
 from pipeline_competencia02 import incidentes as I
-from pipeline_competencia02 import mensual as M
 from pipeline_competencia02 import preparar_ejecucion as PE
 from pipeline_competencia02.catalogo import copiar_con_nombres
-from pipeline_competencia02.ejecutar_mes import Entorno
+from pipeline_competencia02 import comun as C
+from pipeline_competencia02 import estado_mes as EM
+from pipeline_competencia02.comun import Entorno
+from pipeline_competencia02.etapas import estrategias as ET
 from pipeline_competencia02.estrategias import FraccionClientes
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -43,13 +45,13 @@ class TestEstrategiaYCoincidencia(unittest.TestCase):
     def test_coincidencia(self):
         a = np.array([1, 1, 0, 0], bool)
         b = np.array([1, 0, 1, 0], bool)
-        c = M.coincidencia(a, b, np.array([4., 3, 2, 1]), np.array([4., 3, 2, 1]))
+        c = ET.coincidencia(a, b, np.array([4., 3, 2, 1]), np.array([4., 3, 2, 1]))
         self.assertEqual((c["interseccion"], c["solo_recomendacion"], c["solo_alternativa"]), (1, 1, 1))
         self.assertAlmostEqual(c["jaccard"], 1 / 3, places=5)
         self.assertAlmostEqual(c["correlacion_de_rangos"], 1.0)
 
     def test_meses(self):
-        self.assertEqual(M.siguiente(201912), 202001)
+        self.assertEqual(C.siguiente(201912), 202001)
         self.assertEqual(PE.meses_entre(201911, 202002), [201911, 201912, 202001, 202002])
 
 
@@ -74,7 +76,7 @@ class TestCatalogo(unittest.TestCase):
 
 def reporte_falso(mes: int, rec_envios: int = 10) -> dict:
     estr = []
-    for rol, ide in ((M.ROL_OFICIAL, "rec"), (M.ROL_ALTERNATIVA, "alt")):
+    for rol, ide in ((C.ROL_OFICIAL, "rec"), (C.ROL_ALTERNATIVA, "alt")):
         estr.append({"id": ide, "rol": rol, "score_corto": "s", "fraccion": 0.03, "envios": rec_envios,
                      "probabilidad_minima_enviada": 0.1, "modelos_sha256": ["a" * 64],
                      "distribucion": {"cuantiles": {"0.5": 0.01, "0.99": 0.2}, "media": 0.02, "exactamente_0": 0,
@@ -103,7 +105,7 @@ class TestReintentosYReporte(unittest.TestCase):
         self.tmp.cleanup()
 
     def publicar_falso(self, mes: int, rep: dict | None = None):
-        r = M.rutas_mes(self.env, mes)
+        r = EM.rutas_mes(self.env, mes)
         r["diagnostico"].mkdir()
         (r["diagnostico"] / f"decisiones_{mes}.csv").write_text("d\n")
         r["historia"].write_bytes(b"h")
@@ -115,33 +117,33 @@ class TestReintentosYReporte(unittest.TestCase):
         return r
 
     def test_sin_publicacion(self):
-        self.assertEqual(M.reconciliar(self.env, 202001, "x", I.Politica()), "nada")
+        self.assertEqual(EM.reconciliar(self.env, 202001, "x", I.Politica()), "nada")
 
     def test_publicado_integro_se_recupera(self):
         self.publicar_falso(202001)
         pol = I.Politica()
-        self.assertEqual(M.reconciliar(self.env, 202001, "x", pol), "recuperado")
+        self.assertEqual(EM.reconciliar(self.env, 202001, "x", pol), "recuperado")
         self.assertEqual(pol.incidentes[0]["regla"], "mes_recuperado")
 
     def test_publicado_alterado_va_a_cuarentena(self):
         r = self.publicar_falso(202001)
         r["salida"].write_text("cambiado\n")
-        self.assertEqual(M.reconciliar(self.env, 202001, "x", I.Politica()), "cuarentena")
+        self.assertEqual(EM.reconciliar(self.env, 202001, "x", I.Politica()), "cuarentena")
         self.assertFalse(any(p.exists() for p in r.values()))
         self.assertTrue((self.raiz / "diagnosticos" / "202001.cuarentena-x" / "churn_202001.csv").exists())
 
     def test_pieza_suelta_va_a_cuarentena(self):
-        M.rutas_mes(self.env, 202001)["historia"].write_bytes(b"h")
-        self.assertEqual(M.reconciliar(self.env, 202001, "x", I.Politica()), "cuarentena")
+        EM.rutas_mes(self.env, 202001)["historia"].write_bytes(b"h")
+        self.assertEqual(EM.reconciliar(self.env, 202001, "x", I.Politica()), "cuarentena")
 
     def test_reporte_una_fila_por_mes_completado(self):
         for mes, estado in ((202002, "completado"), (202001, "completado"), (202003, "fallido")):
             if estado == "completado":
                 self.publicar_falso(mes)
             (self.raiz / "registro" / "meses" / f"{mes}.json").write_text(json.dumps({"mes": mes, "estado": estado}))
-        p = M.regenerar_reporte(self.env)
+        p = EM.regenerar_reporte(self.env)
         primera = p.read_text(encoding="utf-8")
-        M.regenerar_reporte(self.env)
+        EM.regenerar_reporte(self.env)
         self.assertEqual(primera, p.read_text(encoding="utf-8"))  # regenerar no duplica
         filas = primera.strip().split("\n")[1:]
         self.assertEqual([f.split(",")[0] for f in filas], ["202001", "202002"])
@@ -152,9 +154,9 @@ class TestReintentosYReporte(unittest.TestCase):
         self.publicar_falso(202001)
         parcial = {"version": 2, "disponibilidad": {"estado": "parcial", "requiere": [202002, 202003], "falta": ["202003"]},
                    "clases": {"clientes": 100, "definitivas": False}, "provisional": {"ausentes_en_t1": 7},
-                   "estrategias": [{"rol": M.ROL_OFICIAL, "provisional_ausentes_en_t1_enviados": 3},
-                                   {"rol": M.ROL_ALTERNATIVA, "provisional_ausentes_en_t1_enviados": 2}]}
-        f = M.fila_reporte(self.env, 202001, {"estado": "completado"}, parcial)
+                   "estrategias": [{"rol": C.ROL_OFICIAL, "provisional_ausentes_en_t1_enviados": 3},
+                                   {"rol": C.ROL_ALTERNATIVA, "provisional_ausentes_en_t1_enviados": 2}]}
+        f = EM.fila_reporte(self.env, 202001, {"estado": "completado"}, parcial)
         self.assertEqual((f["metricas_con_target"], f["target_baja1"], f["target_continua"]),
                          ("parcial", "pendiente", "pendiente"))
         self.assertEqual((f["rec_baja1_enviados"], f["rec_ganancia"]), ("pendiente", "pendiente"))
@@ -183,8 +185,8 @@ class TestRetrospectiva(unittest.TestCase):
                       "probabilidad_a": palt, "enviar_a": alt}).to_csv(
             self.raiz / "diagnosticos" / "202001" / "decisiones_202001.csv", index=False)
         (self.raiz / "diagnosticos" / "202001" / "reporte.json").write_text(json.dumps({"estrategias": [
-            {"id": "a", "rol": M.ROL_ALTERNATIVA, "score_corto": "P(BAJA+2)"},
-            {"id": "r", "rol": M.ROL_OFICIAL, "score_corto": "P(BAJA+1∪BAJA+2)"}]}))
+            {"id": "a", "rol": C.ROL_ALTERNATIVA, "score_corto": "P(BAJA+2)"},
+            {"id": "r", "rol": C.ROL_OFICIAL, "score_corto": "P(BAJA+1∪BAJA+2)"}]}))
 
     def tearDown(self):
         self.con.close()
@@ -204,7 +206,7 @@ class TestRetrospectiva(unittest.TestCase):
         # con t+1 solo ninguna clase es definitiva: los ausentes son BAJA+1 PROVISIONAL (pueden volver en t+2)
         self.assertEqual(r["clases"], {"clientes": 10, "definitivas": False})
         self.assertEqual(r["provisional"]["ausentes_en_t1"], 2)
-        self.assertEqual([x["rol"] for x in r["estrategias"]], [M.ROL_OFICIAL, M.ROL_ALTERNATIVA])
+        self.assertEqual([x["rol"] for x in r["estrategias"]], [C.ROL_OFICIAL, C.ROL_ALTERNATIVA])
         for x in r["estrategias"]:
             self.assertFalse({"ganancia", "baja1_enviados", "baja2_enviados"} & set(x))
         self.assertEqual(r["estrategias"][1]["provisional_ausentes_en_t1_enviados"], 1)
@@ -261,13 +263,15 @@ class TestPreviosSinCompletar(unittest.TestCase):
             (raiz / "registro" / "meses" / "202001.json").write_text(json.dumps({"mes": 202001, "estado": "completado"}))
             (raiz / "registro" / "meses" / "202002.json").write_text(json.dumps({"mes": 202002, "estado": "en_curso"}))
             env = Entorno(raiz)
-            self.assertEqual(M.previos_sin_completar(env, 202003), [202002])
-            self.assertEqual(M.previos_sin_completar(env, 202002), [])
+            self.assertEqual(EM.previos_sin_completar(env, 202003), [202002])
+            self.assertEqual(EM.previos_sin_completar(env, 202002), [])
 
 
 class TestNoLeeEtiquetas(unittest.TestCase):
     def test_modulos_nuevos_no_leen_target(self):
-        for f in ("pipeline_competencia02/mensual.py", "pipeline_competencia02/preparar_ejecucion.py",
+        etapas = [f"pipeline_competencia02/etapas/{p.name}" for p in (RAIZ / "pipeline_competencia02" / "etapas").glob("*.py")]
+        for f in (*etapas, "pipeline_competencia02/estado_mes.py", "pipeline_competencia02/comun.py",
+                  "pipeline_competencia02/mensual.py", "pipeline_competencia02/preparar_ejecucion.py",
                   "pipeline_competencia02/catalogo.py", "pipeline_competencia02/retrospectiva.py",
                   "pipeline_competencia02/correr_meses.py"):
             texto = (RAIZ / f).read_text(encoding="utf-8")
