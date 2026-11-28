@@ -28,7 +28,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from pipeline_competencia02.config import RUTAS, mostrar  # noqa: E402
 from pipeline_competencia02.correr_meses import insumo  # noqa: E402
-from pipeline_competencia02.ejecutar_mes import anterior  # noqa: E402
+from pipeline_competencia02.comun import anterior  # noqa: E402
 
 
 def despierto(activar: bool):

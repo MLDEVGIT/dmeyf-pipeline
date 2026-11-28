@@ -53,7 +53,7 @@ def cargar_estrategias(env: Entorno) -> tuple[dict, list[dict]]:
 
 
 def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[dict], tiempos: dict) -> tuple:
-    """Lee las features por bloques (como ejecutar_mes.inferir) y predice con todas las semillas de cada estrategia.
+    """Lee las features por bloques  y predice con todas las semillas de cada estrategia.
 
     El ensamble se calcula como en E01: np.mean de las semillas, en el orden del catálogo.
     """

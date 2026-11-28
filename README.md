@@ -107,25 +107,16 @@ Las métricas con target (ganancia, aciertos, AUC de BAJA+2) se completan a post
 los dos meses siguientes (`retrospectiva.py`; regla en `docs/INTEGRACION.md`). Son monitoreo: no cambian
 modelos ni cortes.
 
-## Uso: pipeline de un modelo (legado) y experimentos
+## Uso: insumos, verificaciones y experimentos
 
 ```powershell
 # 1. (fuera del tiempo mensual) cortar el crudo en un CSV por mes
 python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
 
-# 2. crear un entorno aislado: historia hasta el mes anterior + copia del modelo
-python -m pipeline_competencia02.entorno --nombre ensayo_X --hasta 201912 --modelo-desde <carpeta con modelo.txt, predictores.json, configuracion.json>
+# 2. verificar una salida (independiente del pipeline)
+python scripts/verificar_salida.py ejecuciones/entornos/vivo_X/output/churn_202001.csv --entrada <ruta>/202001.csv
 
-# 3a. un mes
-python -m pipeline_competencia02.ejecutar_mes --entorno ejecuciones/entornos/ensayo_X `
-    --entrada <ruta>/202001.csv --mes 202001 `
-    --estrategia cupo_fijo:1000 --estrategia porcentaje:1 --principal cupo_fijo
-
-# 4. verificar una salida (independiente del pipeline)
-python scripts/verificar_salida.py ejecuciones/entornos/ensayo_X/output/churn_202001.csv --entrada <ruta>/202001.csv --envios 1000
-
-# pruebas rápidas
-python -m unittest pipeline_competencia02.pruebas_unitarias -v
+# pruebas
 python -m unittest discover -s pruebas -t . -v
 
 # experimentos (sólo 2019; octubre bloqueado)
@@ -141,9 +132,9 @@ python -m experimentos.ce02_entrenar --tc01 ejecuciones/tc01/<marca>          # 
 python -m experimentos.ce02_analisis --ce02 ejecuciones/ce02/<marca>          # 5/10/20, composición, reducción de BAJA+2, tiempos
 ```
 
-`ejecutar_mes` y `entorno` son el pipeline anterior de un solo modelo (diagnóstico):
-se conservan porque `mensual.py` reutiliza su validación, su candado y su publicación. Su
-`reporte_acumulado.csv` tiene una fila por intento.
+El pipeline anterior de un solo modelo se retiró al partir la corrida en etapas (tarea 4.7):
+lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pipeline_competencia02/etapas/` y
+`estado_mes.py`.
 
 ## Estructura
 
