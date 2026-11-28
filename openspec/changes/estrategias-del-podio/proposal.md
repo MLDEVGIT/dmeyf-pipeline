@@ -15,8 +15,8 @@ Candidatas, a elegir una o dos y medir con 2019 contra el catálogo vigente, con
   BAJA+1 a peso 0,5 contra 1, prueba E02) y no la adoptó.
 - **Un modelo por profundidad de historia**: los clientes sin lags o con pocos meses van a un modelo propio.
 - **Rangos de cero fijo** por mes para los montos (positivos en (0,1], negativos en [−1,0), el cero queda cero).
-  Es parte de E03 de `docs/PLAN_PRUEBAS.md` (pendiente). Se superpone con `correccion-por-inflacion`: decidir cuál de
-  las dos.
+  Es parte de E03 de `docs/PLAN_PRUEBAS.md` (pendiente). Se superpone con `correccion-por-inflacion`: la elección entre
+  las dos se hace acá, al encarar este cambio.
 - **Ensamble por rango** de 20 o más semillas, en vez de promedio de probabilidades.
 - **Combinación por rangos del binario y el multiclase** del catálogo: es E04 de `docs/PLAN_PRUEBAS.md` (pendiente,
   costo bajo: usa predicciones guardadas, sin reentrenar). Las predicciones guardadas son las de E01 (catálogo viejo,
@@ -65,7 +65,6 @@ Las dos capacidades las crea `esqueleto-del-pipeline`.
 ## Impact
 
 - **Código**: el catálogo y la corrida, que hoy suponen exactamente una recomendación y una alternativa
-  (`catalogo.py` lo exige al construir el catálogo; `correr_meses.py` y `estado_mes.py` leen por rol). La tarea 6.10
-  de `esqueleto-del-pipeline` (un catálogo con tres estrategias) es la que levanta ese supuesto; este cambio depende
-  de ella, igual que `reajuste-mensual` y `modelo-de-respaldo`.
+  (`catalogo.py` lo exige al construir el catálogo; `correr_meses.py` y `estado_mes.py` leen por rol). Ese supuesto lo
+  levanta `modelo-de-respaldo`, que va antes; este cambio depende de él, igual que `reajuste-mensual`.
 - **Referencia**: `docs/antecedentes/competencia-1/codigo/` y las fichas de `postmortem_vercel/`.

@@ -56,6 +56,8 @@ semilla de este cambio no ahorra lo suficiente, es la alternativa a medir.
 
 ## Orden respecto de los otros cambios
 
+El lugar en la cola lo fija el orden planeado de los cambios (en `esqueleto-del-pipeline/tasks.md`, «Workflow follow-up», y después en `docs/MEJORAS.md`); acá van solo las dependencias que lo justifican.
+
 - **Depende de** `esqueleto-del-pipeline` (la fábrica reproducible y el catálogo congelado como fila 0).
 - **Va antes de** `peso-de-baja1`: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de CONTINUA, y
   conviene medirlo ya sobre el régimen de entrenamiento que va a quedar.

@@ -17,7 +17,8 @@ de exploración.
   disponible para el mes y la corrida termina con las demás.
 - La fábrica fija la **receta** (hiperparámetros, ventana de meses, fracción de CONTINUA y su peso, cantidad de
   semillas) y la ensaya sobre 2019 midiendo el tiempo en la VM; en producción no se busca nada.
-- En el catálogo entra como una tercera estrategia, alternativa; pasa a recomendada solo con evidencia de 2019
+- En el catálogo entra como una tercera estrategia, alternativa (necesita el cambio a N estrategias, que hace
+  `modelo-de-respaldo`); pasa a recomendada solo con evidencia de 2019
   (simulando la llegada de los meses dentro de 2019).
 - **Registro de la mejora**: la comparación simulada en 2019 contra la estática es una fila del registro común de
   mejoras (`docs/MEJORAS.md`, definido en la tarea 7.9 de `esqueleto-del-pipeline`), con el tiempo de reentrenamiento medido en la VM y

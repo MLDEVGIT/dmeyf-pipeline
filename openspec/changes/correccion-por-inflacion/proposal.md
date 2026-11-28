@@ -17,7 +17,8 @@ en pesos?») y mencionan datos externos (IPC). Quedó afuera de `esqueleto-del-p
   (−3,10 a −12,20 M); dividir límites por la mediana, −2,05 M. Como **complemento** sí sumó: agregar el percentil sin
   sacar el nominal, +0,37 M; promediar 50/50 los rangos del modelo vigente y uno igual con percentiles, +3,94 M.
 
-Por eso este cambio queda **al final de la cola** y con el alcance reducido: no se reemplazan montos; a lo sumo se
+Por eso este cambio queda **al final de la cola** (último paso de el orden planeado de los cambios (en `esqueleto-del-pipeline/tasks.md`, «Workflow follow-up», y después en `docs/MEJORAS.md`); la elección contra
+los rangos de cero fijo se hace antes, en `estrategias-del-podio`) y con el alcance reducido: no se reemplazan montos; a lo sumo se
 agregan versiones por mes junto al nominal, o se ensambla un modelo con montos por mes. Si no hay tiempo, se descarta
 citando esta evidencia.
 

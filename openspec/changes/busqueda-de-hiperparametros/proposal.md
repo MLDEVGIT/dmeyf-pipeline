@@ -4,8 +4,10 @@
 
 Las dos estrategias del catálogo tienen 300 rondas e hiperparámetros fijos, sin ninguna búsqueda, y «calidad de los
 scores» es uno de los cuatro criterios de evaluación. El plan original de `esqueleto-del-pipeline` incluía la búsqueda
-(decisión 9, y la tarea 6.2 con la numeración de entonces; hoy la 6.2 es otra tarea); se sacó de ese cambio para dejarlo en operar el pipeline entre los tres. Es el primer cambio a
-encarar después: solo necesita la fábrica reproducible (grupo 3 de `esqueleto-del-pipeline`).
+(decisión 9, y la tarea 6.2 con la numeración de entonces; hoy la 6.2 es otra tarea); se sacó de ese cambio para
+dejarlo en operar el pipeline entre los tres. Solo necesita la fábrica reproducible (grupo 3 de
+`esqueleto-del-pipeline`). Su lugar en la cola lo fija el orden planeado de los cambios (en `esqueleto-del-pipeline/tasks.md`, «Workflow follow-up», y después en `docs/MEJORAS.md`): la medición de rondas va con
+los pasos 1–2 y la búsqueda con Optuna, en el paso 5.
 
 ## What Changes
 
@@ -37,7 +39,7 @@ encarar después: solo necesita la fábrica reproducible (grupo 3 de `esqueleto-
     equivocada» y pidió discutirlo en la clase del 30-nov-2026. Ampliar el entrenamiento se decide después de esa
     clase.
 - **Registro de la mejora**: la búsqueda y el aumento de rondas se miden por separado (primero rondas con los
-  hiperparámetros vigentes, después la búsqueda) y cada uno es una fila del registro común de mejoras
+  hiperparámetros vigentes, que no reentrena y va temprano; después la búsqueda) y cada uno es una fila del registro común de mejoras
   (`docs/MEJORAS.md`, definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
 - El catálogo nuevo tiene que entrar en el tiempo: más rondas multiplican la inferencia, que ya es el 80 % del mes.
 - Cómputo: hasta 4 VMs `n2-highmem-8` a la vez; el costo se anota en `docs/nube.md`.
