@@ -48,7 +48,7 @@ from pathlib import Path
 import psutil
 
 from . import incidentes as I
-from .comun import EXIT_DUPLICADO, EXIT_FALLA, Entorno, memoria
+from .comun import EXIT_DUPLICADO, EXIT_FALLA, HILOS, Entorno, memoria
 from .ejecutor import Contexto, Etapa, ejecutar
 from .estado_mes import adquirir, anotar_intento, cerrar, previos_sin_completar, reconciliar, regenerar_reporte
 from .etapas import (escritura, estrategias, features, inferencia, perfil, publicacion, recepcion, validacion,
@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     entrada = env.raiz / "input" / f"{mes}.csv"
     rep = {"ejecucion": ejecucion, "mes": mes, "inicio": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid(),
            "entorno": env.cfg["nombre"], "entrada": {"archivo": entrada.relative_to(env.raiz).as_posix()},
-           "politica_incidentes": pol.resumen(), "reloj": "desde antes de copiar la entrada" if a.copiar_desde else
+           "politica_incidentes": pol.resumen(), "hilos": HILOS, "reloj": "desde antes de copiar la entrada" if a.copiar_desde else
            "desde el inicio del proceso (entrada ya presente en input/)"}
 
     # Registro en la base, si la carpeta nombra su esquema: se conecta y comprueba la versión antes de tocar nada

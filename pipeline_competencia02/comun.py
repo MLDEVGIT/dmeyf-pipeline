@@ -8,7 +8,9 @@ import os
 from pathlib import Path
 
 EXIT_FALLA, EXIT_DUPLICADO = 2, 4
-HILOS = 4                 # DuckDB y LightGBM (configurable en la tarea 3.6)
+# Hilos de DuckDB y de LightGBM en la corrida mensual. Por defecto 4 (con los que se midió y se guardó la línea de
+# base); en la VM, DMEYF_HILOS=8. Los scores no dependen de los hilos (docs/tiempos.md).
+HILOS = int(os.environ.get("DMEYF_HILOS", "4"))
 ROL_OFICIAL = "recomendacion_provisional"
 ROL_ALTERNATIVA = "alternativa"
 
