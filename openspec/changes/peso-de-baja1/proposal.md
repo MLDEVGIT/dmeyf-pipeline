@@ -42,7 +42,7 @@ modelos del catálogo.
   nuevo binario. Que el binario con peso pase a ser la **alternativa** en vez del multiclase es una decisión aparte: en
   autoresearch el multiclase perdió entre 5,8 y 7,5 M contra el binario en las tres pruebas (validación 201908).
 - **Registro de la mejora**: el resultado se agrega como una fila al registro común de mejoras (`docs/MEJORAS.md`,
-  definido en `esqueleto-del-pipeline`), se adopte o no.
+  definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
 
 ## Capabilities
 

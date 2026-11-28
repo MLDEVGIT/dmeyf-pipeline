@@ -47,7 +47,7 @@ contra el modelo vigente de cada corrida:
   de percentiles de 5 modelos con distinta ventana, variables, pesos e hiperparámetros, +1,02 M).
 
 **Registro de la mejora**: cada estrategia medida es una fila del registro común de mejoras (`docs/MEJORAS.md`,
-definido en `esqueleto-del-pipeline`), se adopte o no.
+definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
 
 ## Capabilities
 

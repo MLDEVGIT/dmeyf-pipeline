@@ -33,7 +33,7 @@ citando esta evidencia.
 - La transformación entra en la única definición de variables y se aplica igual en entrenamiento y en producción.
 - Si usa un dato externo, el pipeline no puede caerse cuando el dato del mes falta: regla de qué se usa entonces.
 - **Registro de la mejora**: cada alternativa medida es una fila del registro común de mejoras (`docs/MEJORAS.md`,
-  definido en `esqueleto-del-pipeline`), se adopte o no; un «no mejora» bien medido también queda.
+  definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no; un «no mejora» bien medido también queda.
 
 ## Capabilities
 

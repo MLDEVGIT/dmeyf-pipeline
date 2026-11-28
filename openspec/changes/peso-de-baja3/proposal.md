@@ -69,7 +69,7 @@ nuestros meses, no hechos, por cuatro razones:
 - **El significado del score**: igual que en `peso-de-baja1`, `probabilidad` deja de ser P(BAJA+1 ∪ BAJA+2). Pasa a ser
   el puntaje de un objetivo ponderado que incluye las bajas a tres meses. El campo `score` del catálogo lo dice, y el
   corte por fracción de clientes se vuelve a derivar.
-- **Registro de la mejora**: el resultado es una fila de `docs/MEJORAS.md` (formato en `esqueleto-del-pipeline`), se adopte o no.
+- **Registro de la mejora**: el resultado es una fila de `docs/MEJORAS.md` (formato en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
 
 ## Capabilities
 
