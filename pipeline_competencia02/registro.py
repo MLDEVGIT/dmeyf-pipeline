@@ -98,9 +98,22 @@ def conectar(intentos: int | None = None, espera_s: float = 1.0):
     raise BaseInalcanzable(f"la base no respondió en {intentos} intentos: {ultimo!r}") from ultimo
 
 
+def rol_del_duenio(cur, esquema: str) -> str | None:
+    """Dueño del esquema, si no es quien corre y quien corre puede asumirlo (acceso.py: los entornos compartidos son
+    de `operador`). Escribir con ese rol deja las tablas a su nombre, con la lectura que acceso.py le da a `lector`."""
+    cur.execute("SELECT r.rolname FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner "
+                "WHERE n.nspname = %s AND r.rolname <> current_user AND pg_has_role(current_user, r.oid, 'SET')",
+                (esquema,))
+    fila = cur.fetchone()
+    return fila[0] if fila else None
+
+
 def usar_esquema(con, esquema: str) -> None:
     cur = con.cursor()
     cur.execute(f"SET search_path TO {validar_esquema(esquema)}")
+    duenio = rol_del_duenio(cur, esquema)
+    if duenio:
+        cur.execute(f'SET ROLE "{duenio}"')
     cur.close()
 
 
@@ -177,7 +190,13 @@ def migrar(con, esquema: str, exportar_en: Path | None = None) -> list[str]:
                  f"antes_de_{faltan[0][0]}_{time.strftime('%Y%m%dT%H%M%S')}")
     cur = con.cursor()
     try:
-        cur.execute(f"CREATE SCHEMA IF NOT EXISTS {esquema}")
+        # CREATE SCHEMA IF NOT EXISTS pide permiso sobre la base aunque el esquema exista: solo si falta
+        cur.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (esquema,))
+        if not cur.fetchone():
+            cur.execute(f"CREATE SCHEMA {esquema}")
+        duenio = rol_del_duenio(cur, esquema)
+        if duenio:
+            cur.execute(f'SET LOCAL ROLE "{duenio}"')
         cur.execute(f"SET LOCAL search_path TO {esquema}")
         cur.execute("CREATE TABLE IF NOT EXISTS migracion_aplicada (nombre text PRIMARY KEY, "
                     "aplicada timestamptz NOT NULL DEFAULT now())")
