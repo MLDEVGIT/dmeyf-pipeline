@@ -1,6 +1,7 @@
 """Estado de cada mes en la carpeta de ejecución (registro en archivos): candado del intento, estado del mes,
 reconciliación de un intento que murió después de publicar, meses previos sin completar, intentos y reporte
-acumulado. Es lo que la migración del registro a Postgres reemplaza (tareas 5.5–5.8)."""
+acumulado. Sin base, estos archivos deciden la admisión; con registro en la base, la base decide y acá solo se
+escriben, como registro del modo sin base e insumo del reporte guardado (tarea 5.8, docs/registro.md)."""
 from __future__ import annotations
 
 import csv
@@ -42,10 +43,24 @@ def proceso_vivo(info: dict) -> bool:
         return False
 
 
-def adquirir(reg: Path, mes: int, ejecucion: str, proc) -> tuple[bool, str, dict]:
-    """Toma el candado del mes y lo pasa a en_curso. Rechaza meses completados o con un intento vivo."""
+def adquirir(reg: Path, mes: int, ejecucion: str, proc, decidir: bool = True) -> tuple[bool, str, dict]:
+    """Toma el candado del mes y lo pasa a en_curso. Rechaza meses completados o con un intento vivo.
+
+    Con `decidir=False` (carpeta con registro en la base) no rechaza nada: la base ya decidió (mes completado, corrida
+    en curso) y acá solo se escribe el registro en archivos, que sigue siendo el insumo del reporte guardado."""
     candado = reg / "meses" / f"{mes}.lock"
     yo = {"pid": os.getpid(), "creado": proc.create_time(), "ejecucion": ejecucion}
+    if not decidir:
+        escribir_atomico(candado, yo)
+        estado_path = reg / "meses" / f"{mes}.json"
+        est = json.loads(estado_path.read_text(encoding="utf-8")) if estado_path.exists() else {"mes": mes, "intentos": []}
+        for i in est["intentos"]:
+            if i.get("estado") in ("en_curso", "publicado"):
+                i["estado"] = "fallido"   # un intento anterior que murió: la base ya lo marcó interrumpido
+        est.update({"estado": "en_curso", "ejecucion": ejecucion, "inicio": time.strftime("%Y-%m-%dT%H:%M:%S")})
+        est["intentos"].append({"ejecucion": ejecucion, "estado": "en_curso"})
+        escribir_atomico(estado_path, est)
+        return True, "", est
     for _ in range(2):
         try:
             with open(candado, "x", encoding="utf-8") as f:
@@ -213,16 +228,24 @@ def meses_completados(env: Entorno) -> list[int]:
     return out
 
 
-def regenerar_reporte(env: Entorno) -> Path:
+def regenerar_reporte(env: Entorno, meses: list[int] | None = None) -> Path:
     """Una fila por mes completado, ordenadas; se reescribe entero (tmp + replace). Después, el reporte HTML de
     seguimiento (generar_html), con los mismos meses.
 
     Antes actualiza la retrospectiva (retrospectiva.actualizar) de los meses completados. Si falla, el reporte se
     regenera igual y esas filas quedan con metricas_con_target = error (la salida ya publicada no depende de esto).
+
+    `meses`: los completados según la base, cuando la carpeta tiene registro (tarea 5.8); sin base, los de
+    registro/meses/. De cada archivo de mes se toma solo lo que muestra la fila (tiempo total, recuperado).
     """
     reg = env.raiz / "registro"
     completados = {}
-    for p in sorted((reg / "meses").glob("*.json")):
+    if meses is not None:
+        for m in meses:
+            p = reg / "meses" / f"{m}.json"
+            est = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"mes": m}
+            completados[int(m)] = {**est, "estado": "completado"}
+    for p in sorted((reg / "meses").glob("*.json")) if meses is None else []:
         est = json.loads(p.read_text(encoding="utf-8"))
         if est.get("estado") == "completado":
             completados[int(est["mes"])] = est
@@ -250,14 +273,20 @@ def regenerar_reporte(env: Entorno) -> Path:
     return destino
 
 
-def previos_sin_completar(env: Entorno, mes: int) -> list[int]:
+def previos_sin_completar(env: Entorno, mes: int, base: tuple[set[int], set[int]] | None = None) -> list[int]:
     """Meses anteriores a `mes` que están en historia/ o en el registro sin ser historia inicial ni completados.
 
     Caso típico: un intento murió después de publicar (la historia del mes ya está) y antes de marcarlo completado.
     El mes siguiente no se procesa hasta reintentar (y así reconciliar) ese mes.
+
+    `base` = (meses con intentos, meses completados) según la base, cuando la carpeta tiene registro (tarea 5.8);
+    sin base, salen de registro/meses/.
     """
     inicial = {int(m) for m in env.cfg["historia"]["meses"]}
     candidatos = {int(p.stem.split("=")[1]) for p in (env.raiz / "historia").glob("foto_mes=*.parquet")}
+    if base is not None:
+        intentos, completos = base
+        return sorted(m for m in candidatos | intentos if m < mes and m not in inicial and m not in completos)
     candidatos |= {int(p.stem) for p in (env.raiz / "registro" / "meses").glob("*.json")}
     out = []
     for m in sorted(c for c in candidatos if c < mes and c not in inicial):

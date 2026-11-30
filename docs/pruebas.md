@@ -35,6 +35,7 @@ Tres familias (diseño, decisión 14): por etapa, por falla y por problema de da
 | falla durante la publicación | código 2, nada publicado, mes reintentable | `scripts/probar_reintentos.py` (caso 1); `correr_meses --reintento-en` |
 | el proceso muere después de publicar | código 3; el reintento recupera sin recalcular | `scripts/probar_reintentos.py` (casos 2 y 3) |
 | mes completado | código 4 sin cambios | `scripts/probar_reintentos.py` (caso 4), `test_operacion.py::test_mes_ya_procesado` |
+| con registro, la carpeta contradice a la base (mes completado sin archivo, previo completado solo en el archivo, candado de archivo sin corrida en curso, corrida en curso sin archivos) | gana la base | `test_estado_en_la_base.py` |
 | falla en una etapa posterior a publicar | código 2; el reintento retoma sin volver a puntuar, salida igual | verificación de 4.5 (`PIPELINE_C02_FALLA=en_agregados`) |
 | base cortada antes y después de publicar | sin publicar / reconcilia con los sha256 | `test_mensual.py::TestBaseInalcanzable` |
 | dos corridas del mismo mes a la vez | la segunda rechazada y registrada | `test_registro_corrida.py::test_dos_corridas_a_la_vez` |

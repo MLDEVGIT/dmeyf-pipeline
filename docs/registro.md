@@ -66,5 +66,11 @@ python -m pipeline_competencia02.registro exportar --entorno ensayo     # COPY d
 python -m pipeline_competencia02.registro ping
 ```
 
-Mientras existan los archivos del registro (`registro/meses/`, `ejecuciones.jsonl`, el candado y
-`reporte_acumulado.csv`), la corrida los sigue escribiendo en paralelo; se retiran con la tarea 5.8.
+**Con registro, la base decide** (tarea 5.8, decisión del 30-nov). El mes completado, los meses previos sin
+completar (`registro_corrida.meses_completados` y `meses_con_intentos`), la corrida en curso (el índice único de
+`corrida`, que reemplaza al candado), la retrospectiva y los chequeos de `correr_meses`, `probar_reintentos.py` y
+`comparar_secuencias.py` salen de la base. Los archivos del registro (`registro/meses/`, `ejecuciones.jsonl`, el
+candado y `reporte_acumulado.csv`) se siguen escribiendo, pero no deciden nada: son el registro del modo sin base
+(Windows, `correr_meses` sin `--registro`, donde sí deciden) y el insumo del reporte guardado
+`reporte_seguimiento.html`, que se abre sin conexión. Si la carpeta y la base no coinciden, gana la base
+(`pruebas/test_estado_en_la_base.py`). No se borraron porque eso rompía esas dos cosas, que llegaron con el PR #13.

@@ -28,6 +28,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from pipeline_competencia02.config import RUTAS, mostrar  # noqa: E402
 from pipeline_competencia02.comun import anterior  # noqa: E402
+from pipeline_competencia02.correr_meses import consultar, esquema_de, estado_mes  # noqa: E402
 
 
 def sha(p: Path) -> str | None:
@@ -37,19 +38,27 @@ def sha(p: Path) -> str | None:
 def foto(env: Path, mes: int) -> dict:
     acum = env / "registro" / "reporte_acumulado.csv"
     filas = list(csv.DictReader(open(acum, encoding="utf-8"))) if acum.exists() else []
-    est = env / "registro" / "meses" / f"{mes}.json"
+    # con registro en la base, el estado del mes, el candado (la corrida en curso) y los intentos salen de la base
+    # (tarea 5.8); sin base, de registro/meses/ y ejecuciones.jsonl
+    esq = esquema_de(env)
+    est = estado_mes(env, mes)
+    if esq:
+        intentos = consultar(esq, "SELECT count(*) FROM corrida WHERE tipo = 'mensual' AND mes = %s", (mes,))[0][0]
+    else:
+        log = env / "registro" / "ejecuciones.jsonl"
+        intentos = sum(1 for _ in open(log, encoding="utf-8")) if log.exists() else 0
     return {"salida": sha(env / "output" / f"churn_{mes}.csv"),
             "historia": sha(env / "historia" / f"foto_mes={mes}.parquet"),
             "diagnostico": (env / "diagnosticos" / str(mes)).exists(),
             "reporte_mes": sha(env / "diagnosticos" / str(mes) / "reporte.json"),
-            "estado": json.loads(est.read_text(encoding="utf-8"))["estado"] if est.exists() else None,
-            "candado": (env / "registro" / "meses" / f"{mes}.lock").exists(),
+            "estado": est.get("estado"),
+            "candado": (est.get("estado") == "en_curso" if esq
+                        else (env / "registro" / "meses" / f"{mes}.lock").exists()),
             "filas_acumulado": [f["mes"] for f in filas],
             "acumulado_integridad": [f.get("integridad_ok") for f in filas],
             "acumulado_sha": sha(acum), "tmp_vacio": not any((env / "tmp").iterdir()),
             "fallidos": sorted(p.name for p in (env / "diagnosticos").glob(f"{mes}.fallido-*")),
-            "intentos": sum(1 for _ in open(env / "registro" / "ejecuciones.jsonl", encoding="utf-8"))
-            if (env / "registro" / "ejecuciones.jsonl").exists() else 0}
+            "intentos": intentos}
 
 
 def correr(env: Path, mes: int, entrada: Path, falla: str | None) -> tuple[int, float]:
@@ -93,7 +102,7 @@ def main(argv=None) -> int:
 
     rc, s = correr(env, mes, a.entrada, None)
     f = foto(env, mes)
-    est = json.loads((env / "registro" / "meses" / f"{mes}.json").read_text(encoding="utf-8"))
+    est = estado_mes(env, mes)
     pasos.append({"paso": "3 reintento: reconcilia sin recalcular", "codigo": rc, "segundos": s, "foto": f, "ok": (
         rc == 0 and {k: f[k] for k in publicado} == publicado and f["estado"] == "completado" and not f["candado"]
         and f["filas_acumulado"] == [str(mes)] and f["acumulado_integridad"] == ["True"] and est.get("recuperado") is True

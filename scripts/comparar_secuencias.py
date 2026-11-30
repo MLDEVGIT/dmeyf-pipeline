@@ -19,6 +19,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pipeline_competencia02.correr_meses import estado_mes  # noqa: E402  (con registro, el estado sale de la base)
+
 ROLES = ("recomendacion_provisional", "alternativa")
 
 
@@ -41,7 +44,7 @@ def cargar(env: Path, mes: int) -> dict:
     out = pd.read_csv(env / "output" / f"churn_{mes}.csv", float_precision="round_trip") \
         .sort_values("numero_de_cliente", kind="stable")
     rep = json.loads((env / "diagnosticos" / str(mes) / "reporte.json").read_text(encoding="utf-8"))
-    est = json.loads((env / "registro" / "meses" / f"{mes}.json").read_text(encoding="utf-8"))
+    est = estado_mes(env, mes)
     retro_p = env / "registro" / "retrospectiva" / f"{mes}.json"
     roles = {e["rol"]: e["id"] for e in cat["estrategias"]}
     pared = {}

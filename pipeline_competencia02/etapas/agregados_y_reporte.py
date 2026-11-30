@@ -13,6 +13,7 @@ from .. import agregados
 from .. import retrospectiva as R
 from ..estado_mes import generar_html, meses_completados
 from ..registro import conectar, usar_esquema
+from ..registro_corrida import meses_completados as meses_completados_base
 from .publicacion import falla_inyectada
 
 
@@ -22,15 +23,17 @@ def correr(ctx) -> dict:
     env = d["env"]
     registro = d.get("registro")
     r: dict = {"sin_registro": True} if registro is None else {}
+    completados = None
     if registro is not None:
         con = conectar()
         try:
             usar_esquema(con, env.cfg["registro"]["esquema"])
             r = agregados.actualizar(con, env.raiz, ctx.mes, d.get("corrida_que_publico", registro.id))
+            completados = sorted(meses_completados_base(con))   # con registro, la base decide (tarea 5.8)
         finally:
             con.close()
     try:
-        R.actualizar(env.raiz, meses_completados(env))
+        R.actualizar(env.raiz, completados if completados is not None else meses_completados(env))
     except Exception as e:  # noqa: BLE001 — la retrospectiva se reintenta al regenerar el reporte acumulado
         r["retrospectiva_error"] = repr(e)
     html = generar_html(env, incluir=ctx.mes)

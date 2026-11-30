@@ -57,6 +57,7 @@ from .etapas import (agregados_y_reporte, calidad, escritura, estrategias, featu
                      publicacion, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
 from .registro import BaseInalcanzable, comprobar_version, conectar, usar_esquema
 from .registro_corrida import (CorridaEnCurso, CorridaReemplazada, RegistroCorrida, cola_de_eventos,
+                               meses_completados, meses_con_intentos,
                                comprobar_carpeta_y_base, huella, version_congelada, versiones)
 
 log = logging.getLogger("pipeline_competencia02.mensual")
@@ -172,28 +173,32 @@ def main(argv: list[str] | None = None) -> int:
         congelada = version_congelada(registro["esquema"])
         if congelada:
             return rechazar(env, rep, f"Mes {mes} rechazado: {congelada}.", registro)
+        # con registro, el estado de los meses sale de la base (tarea 5.8); registro/meses/ se escribe pero no decide
+        completados_base = meses_completados(registro["con"])
+        intentos_base = meses_con_intentos(registro["con"])
 
-    # Admisión: meses que no se procesan (historia inicial, previos sin completar) y candado del mes
+    # Admisión: meses que no se procesan (historia inicial, completados, previos sin completar) y candado del mes
     if str(mes) in env.cfg["historia"]["meses"]:
         return rechazar(env, rep, f"{mes} es parte de la historia inicial de la ejecución", registro)
-    pendientes = previos_sin_completar(env, mes)
+    if registro and mes in completados_base:
+        return rechazar(env, rep, f"Mes {mes} rechazado: completado por la corrida {completados_base[mes]} "
+                                  f"(según la base).", registro)
+    pendientes = previos_sin_completar(env, mes, (intentos_base, set(completados_base)) if registro else None)
     if pendientes:
         return rechazar(env, rep, f"meses previos procesados sin estado completado: {pendientes}; "
                                   f"reintentá esos meses primero", registro)
-    ok, motivo, est = adquirir(reg, mes, ejecucion, proc)
-    if not ok:
-        return rechazar(env, rep, f"Mes {mes} rechazado: {motivo}.", registro)
     oyentes: list = [Cronometro(tiempos)]
     rc_base = None
     if registro:
+        # la base es el candado: una sola corrida en curso por mes (índice único); se abre antes de tocar archivos
         try:
             rc_base = RegistroCorrida.abrir(**registro)
         except CorridaEnCurso as e:
-            cerrar(reg, mes, est, "fallido", str(e))
             return rechazar(env, rep, f"Mes {mes} rechazado: {e}.", registro)
-        except Exception:
-            cerrar(reg, mes, est, "fallido", "no se pudo abrir la corrida en el registro")
-            raise
+    ok, motivo, est = adquirir(reg, mes, ejecucion, proc, decidir=rc_base is None)
+    if not ok:
+        return rechazar(env, rep, f"Mes {mes} rechazado: {motivo}.", registro)
+    if rc_base is not None:
         rc_base.iniciar_latido()
         cerrar_eventos = cola_de_eventos(rc_base, logging.getLogger("pipeline_competencia02"))
         oyentes.append(rc_base)
@@ -235,7 +240,8 @@ def main(argv: list[str] | None = None) -> int:
         est["total_desde_entrada_s"] = round(time.perf_counter() - t0, 1)
         escribir_atomico(reg / "meses" / f"{mes}.json", est)
         t = time.perf_counter()
-        regenerar_reporte(env)  # CSV y HTML con el mes ya completado y su tiempo total
+        # CSV y HTML con el mes ya completado y su tiempo total (con registro, los meses completados de la base)
+        regenerar_reporte(env, sorted(set(completados_base) | {mes}) if registro else None)
         # fuera de total_desde_entrada_s (el HTML con el mes ya se generó en agregados_y_reporte): se anota aparte
         est["tiempos_finales"] = {"regeneracion_final_s": round(time.perf_counter() - t, 2),
                                   "reporte_html_s": ULTIMO_HTML.get("segundos"),
