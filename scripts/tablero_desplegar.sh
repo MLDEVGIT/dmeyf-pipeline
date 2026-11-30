@@ -12,7 +12,7 @@ set -euo pipefail
 PROYECTO="${DMEYF_PROYECTO:-proj-uba-261012163242176}"
 REGION="${DMEYF_REGION:-northamerica-northeast2}"
 INSTANCIA="${DMEYF_INSTANCIA:-dmeyf-registro}"
-ENTORNOS="${DMEYF_TABLERO_ENTORNOS:-produccion ensayo humo planb}"
+ENTORNOS="${DMEYF_TABLERO_ENTORNOS:-produccion ensayo_general ensayo humo planb}"
 MIN="${DMEYF_TABLERO_MIN:-0}"
 CUENTA="dmeyf-tablero@${PROYECTO}.iam.gserviceaccount.com"
 cd "$(dirname "$0")/.."
