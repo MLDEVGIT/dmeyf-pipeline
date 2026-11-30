@@ -34,6 +34,106 @@ cualquiera de los tres, solo, desde su cuenta de Google.
     la historia guarda el dato crudo. La justificación estadística del umbral de 4 de 5 semillas de C02 está
     corregida en el § 23 (la regla y los resultados no cambian).
 
+## Cómo funciona
+
+```mermaid
+flowchart TB
+    crudo[("📦 dataset del curso<br/>201901–202108")]
+
+    subgraph UNA["🏭 Una vez, fuera del tiempo mensual"]
+        direction LR
+        fab["⚙️ fábrica<br/><i>entrenamiento.fabrica</i><br/>solo con 2019"] --> cat[("🧠 catálogo cf01<br/>20 + 20 modelos con sha256<br/>gs://…/catalogo/cf01")]
+        cat --> prep["📁 preparar_ejecucion<br/>historia 2019 · catálogo verificado<br/>entorno.json · esquema del registro"]
+    end
+    crudo --> fab
+
+    entrada(["📄 input/AAAAMM.csv<br/>el mes crudo, sin clase"])
+    prep -. "carpeta lista" .-> entrada
+    entrada --> adm{"🚦 admisión<br/>¿ya completado?<br/>¿un mes previo sin completar?<br/>¿otra corrida en curso?"}
+    adm -- "no pasa · código 4" --> rech["⛔ rechazada<br/>no toca nada"]
+
+    subgraph MES["⏱️ Cada mes: límite 15 min · 110–138 s en la VM"]
+        direction TB
+        subgraph E1["1 · Entrada"]
+            direction LR
+            recepcion["📥 recepción"] --> validacion["✅ validación<br/>columnas · clientes repetidos"] --> perfil["📊 perfil"] --> calidad["🩺 calidad<br/>variables rotas"]
+        end
+        subgraph E2["2 · Variables"]
+            direction LR
+            features["🧮 features<br/>lags y deltas · rota → último valor"] --> verif["🔍 verificar_features<br/>mismas que el catálogo"]
+        end
+        subgraph E3["3 · Modelos"]
+            direction LR
+            inferencia["🤖 inferencia<br/>40 modelos"] --> estrategias["🎯 estrategias<br/>binario 2,40 % · multiclase 2,575 %"]
+        end
+        subgraph E4["4 · Salida"]
+            direction LR
+            escritura["✍️ escritura"] --> publicacion["🚀 publicación<br/>en dos pasos: todo o nada"]
+        end
+        subgraph E5["5 · Después de publicar"]
+            direction LR
+            rdatos["💾 respaldo_datos"] --> agreg["📈 agregados_y_reporte"] --> resp["☁️ respaldo"]
+        end
+        calidad --> features
+        verif --> inferencia
+        estrategias --> escritura
+        publicacion --> rdatos
+    end
+    adm -- "pasa" --> recepcion
+
+    salida[("🏁 output/churn_AAAAMM.csv<br/>numero_de_cliente · probabilidad · enviar")]
+    publicacion ==> salida
+    reint["🔁 reintento de un mes ya publicado:<br/>retoma acá sin volver a puntuar"] -.-> rdatos
+
+    base[("🐘 Cloud SQL · registro<br/>corrida · etapa · evento · publicación")]
+    tablero["🖥️ tablero en vivo<br/>Cloud Run · público"]
+    bucket[("🪣 bucket de datos<br/>historia · salidas · exportación")]
+    reporte["📰 reporte guardado<br/>index.html por entorno · sin servidor"]
+
+    MES -. "cada etapa: estado, duración, filas, eventos" .-> base
+    base == "LISTEN/NOTIFY → eventos en vivo" ==> tablero
+    rdatos -.-> bucket
+    resp -.-> bucket
+    resp -.-> reporte
+
+    classDef una fill:#ede9fe,stroke:#7c3aed,color:#1f2937
+    classDef ent fill:#dbeafe,stroke:#2563eb,color:#1f2937
+    classDef var fill:#e0e7ff,stroke:#4f46e5,color:#1f2937
+    classDef mod fill:#ffedd5,stroke:#ea580c,color:#1f2937
+    classDef sal fill:#dcfce7,stroke:#16a34a,color:#1f2937
+    classDef post fill:#f1f5f9,stroke:#64748b,color:#1f2937
+    classDef infra fill:#fef9c3,stroke:#ca8a04,color:#1f2937
+    classDef alto fill:#fee2e2,stroke:#dc2626,color:#1f2937
+    classDef fin fill:#bbf7d0,stroke:#15803d,color:#14532d,stroke-width:3px
+    class fab,cat,prep,crudo una
+    class recepcion,validacion,perfil,calidad ent
+    class features,verif var
+    class inferencia,estrategias mod
+    class escritura,publicacion sal
+    class rdatos,agreg,resp,reint post
+    class base,tablero,bucket,reporte infra
+    class adm,entrada infra
+    class rech alto
+    class salida fin
+```
+
+El estado de un mes (con registro, lo decide la base; sin base, `registro/meses/`):
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> rechazado : no pasa la admisión · código 4
+    [*] --> en_curso : admitido
+    en_curso --> publicado : publicación
+    publicado --> completado : respaldo, agregados y reporte · código 0
+    en_curso --> fallido : falla antes de publicar · código 2
+    publicado --> fallido : falla o muere después de publicar
+    fallido --> en_curso : reintento · recalcula, o recupera lo publicado sin volver a puntuar
+    completado --> [*]
+```
+
+Detalle de cada etapa (qué lee, qué escribe, si se puede repetir): [docs/LECTURA.md](docs/LECTURA.md).
+
 ## 1. Acceso (una vez por persona)
 
 La administradora del proyecto corre `bash scripts/acceso.sh <email> <usuario>` (VMs, IAP, bucket, Cloud SQL y el
@@ -89,7 +189,7 @@ Los datos **no** se versionan: el crudo del curso se baja de
 
 ```bash
 bash scripts/vm.sh crear dmeyf-vm-1        # n2-highmem-8; instala Python, dependencias, el crudo y Postgres local; corre las pruebas
-bash scripts/vm.sh entrar dmeyf-vm-1       # ssh por IAP; el repo está en /srv/dmeyf-pipeline
+bash scripts/vm.sh entrar dmeyf-vm-1       # ssh por IAP; entra en /srv/dmeyf-pipeline con el .venv activado
 bash scripts/vm.sh borrar dmeyf-vm-1       # al terminar (las VMs se crean y se borran; el estado vive en la base y el bucket)
 ```
 

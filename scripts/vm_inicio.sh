@@ -54,5 +54,8 @@ docker compose up -d --wait
 # Cualquiera que entre por ssh trabaja en /srv (docker, con sudo: los usuarios de ssh lo tienen sin clave).
 chmod -R a+rwX /srv
 
+# Al entrar, el repo y su .venv: así los comandos del README (`python -m …`) corren tal cual (Ubuntu no trae `python`)
+printf 'cd %s && . %s/.venv/bin/activate\n' "$DIR" "$DIR" > /etc/profile.d/dmeyf.sh
+
 date -u +%FT%TZ > "$LISTO"
 echo "== listo"
