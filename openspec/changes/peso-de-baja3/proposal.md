@@ -105,6 +105,6 @@ Las tres capacidades las crea `esqueleto-del-pipeline`; este cambio se especific
 - **Riesgo de interpretación**: igual que `peso-de-baja1`, `min_data_in_leaf` cuenta filas, no pesos. Con
   hiperparámetros fijos, un peso distinto podría pedir otros (limitación declarada).
 - **Congelamiento**: un catálogo nuevo invalida los tiempos, los cortes y el ensayo 202001–202006 (decisión 9 y tarea
-  7.7 de `esqueleto-del-pipeline`). Entra antes del congelamiento o después, repitiendo cortes, tiempo y ensayo; se
-  decide al priorizarlo, junto con `peso-de-baja1`.
+  7.7 de `esqueleto-del-pipeline`). El catálogo de la clase ya está congelado (cf01, fila 0
+  de `docs/MEJORAS.md`): si este cambio se adopta, hay que repetir cortes, tiempo y ensayo y volver a congelar.
 - **Tiempo**: entrenar dos brazos en la VM; la inferencia es la misma.

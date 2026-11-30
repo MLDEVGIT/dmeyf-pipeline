@@ -56,7 +56,7 @@ semilla de este cambio no ahorra lo suficiente, es la alternativa a medir.
 
 ## Orden respecto de los otros cambios
 
-El lugar en la cola lo fija el orden planeado de los cambios (en `esqueleto-del-pipeline/tasks.md`, «Workflow follow-up», y después en `docs/MEJORAS.md`); acá van solo las dependencias que lo justifican.
+El lugar en la cola lo fija el orden planeado de los cambios (`docs/MEJORAS.md`, «Orden planeado»); acá van solo las dependencias que lo justifican.
 
 - **Depende de** `esqueleto-del-pipeline` (la fábrica reproducible y el catálogo congelado como fila 0).
 - **Va antes de** `peso-de-baja1`: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de CONTINUA, y
@@ -90,5 +90,5 @@ La capacidad la crea `esqueleto-del-pipeline`; este cambio se especifica cuando 
 - **Reproducibilidad**: el sha256 de cada modelo ya depende de la máquina (`scripts/comparar_fabrica.py`); la muestra
   tiene que salir solo de la semilla y del orden de las filas de la historia, para que dos fábricas elijan las mismas
   filas.
-- **Congelamiento**: como `peso-de-baja1`, un catálogo nuevo invalida tiempos, cortes y el ensayo 202001–202006
-  (tarea 7.7 de `esqueleto-del-pipeline`); se decide al priorizarlo si entra antes o después del congelamiento.
+- **Congelamiento**: el catálogo de la clase ya está congelado (cf01, fila 0 de `docs/MEJORAS.md`; tarea 7.7 de `esqueleto-del-pipeline`). Si se adopta, hay que repetir cortes, tiempo y
+  ensayo 202001–202006 y volver a congelar.

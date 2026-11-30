@@ -6,7 +6,7 @@ Las dos estrategias del catálogo tienen 300 rondas e hiperparámetros fijos, si
 scores» es uno de los cuatro criterios de evaluación. El plan original de `esqueleto-del-pipeline` incluía la búsqueda
 (decisión 9, y la tarea 6.2 con la numeración de entonces; hoy la 6.2 es otra tarea); se sacó de ese cambio para
 dejarlo en operar el pipeline entre los tres. Solo necesita la fábrica reproducible (grupo 3 de
-`esqueleto-del-pipeline`). Su lugar en la cola lo fija el orden planeado de los cambios (en `esqueleto-del-pipeline/tasks.md`, «Workflow follow-up», y después en `docs/MEJORAS.md`): la medición de rondas va con
+`esqueleto-del-pipeline`). Su lugar en la cola lo fija el orden planeado de los cambios (`docs/MEJORAS.md`, «Orden planeado»): la medición de rondas va con
 los pasos 1–2 y la búsqueda con Optuna, en el paso 5.
 
 ## What Changes

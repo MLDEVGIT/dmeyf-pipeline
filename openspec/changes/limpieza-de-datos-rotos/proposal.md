@@ -61,7 +61,7 @@ Las dos capacidades las crea `esqueleto-del-pipeline`.
   vuelven a derivar.
 - **Dependencia**: conviene decidirlo después del experimento de la decisión 8 de `esqueleto-del-pipeline`, para medir
   cada tratamiento sobre el anterior y no mezclar efectos.
-- **Congelamiento**: igual que cualquier reentrenamiento, entra antes del congelamiento del catálogo (tarea 7.7 de
-  `esqueleto-del-pipeline`) o después, repitiendo cortes, tiempo y ensayo.
+- **Congelamiento**: igual que cualquier reentrenamiento: el catálogo de la clase ya está congelado (cf01, fila 0 de `docs/MEJORAS.md`; tarea 7.7 de `esqueleto-del-pipeline`); si se
+  adopta, hay que repetir cortes, tiempo y ensayo y volver a congelar.
 - **Riesgo**: una regla por calendario aprendida con cuatro cierres de 2019 puede no valer en 2020; el reporte mensual
   tiene que mostrar el tamaño del salto en cada cierre para verlo.

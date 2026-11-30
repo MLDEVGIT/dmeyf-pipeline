@@ -67,5 +67,6 @@ Las dos capacidades las crea `esqueleto-del-pipeline`; este cambio se especifica
   `min_sum_hessian_in_leaf`. Con hiperparámetros fijos, un peso distinto podría pedir otros (limitación declarada, igual
   que en E02).
 - **Congelamiento**: un catálogo nuevo invalida los tiempos, los cortes y el ensayo 202001–202006 (decisión 9 y tarea
-  7.7 de `esqueleto-del-pipeline`). Este cambio entra antes del congelamiento o después, repitiendo cortes, tiempo y
-  ensayo; se decide al priorizarlo.
+  7.7 de `esqueleto-del-pipeline`). El catálogo de la clase ya está
+  congelado (cf01, fila 0 de `docs/MEJORAS.md`): si este cambio se adopta, hay que repetir cortes, tiempo y ensayo y
+  volver a congelar.
