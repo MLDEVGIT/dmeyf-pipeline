@@ -1,0 +1,45 @@
+# Despliegue automático del tablero en vivo (tarea 8.12): en cada push a main que cambie el tablero o su imagen, una
+# revisión nueva de dmeyf-tablero en Cloud Run con el código del commit. Los PR no despliegan (solo `push` a main, y el
+# proveedor de identidades rechaza cualquier otra ref). Sin claves en el repo, que es público: Workload Identity
+# Federation (scripts/tablero_ci_crear.sh, docs/nube.md § Despliegue automático del tablero).
+#
+# Solo cambia el código: la cuenta del servicio, los entornos que muestra, el modo público y las instancias mínimas los
+# fija scripts/tablero_desplegar.sh y `gcloud run deploy` los conserva al no pasarlos. Así un merge el día de la clase
+# no apaga la instancia siempre encendida. El acceso del rol `tablero` a la base (`acceso tablero`) sigue a mano: pide
+# la cuenta de administración de la base y solo cambia al crear un entorno o una tabla de lectura.
+name: tablero
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - pipeline_competencia02/tablero.py
+      - pipeline_competencia02/tablero.html
+      - Dockerfile
+      - requirements-tablero.txt
+  workflow_dispatch:
+
+concurrency:
+  group: tablero
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write          # el token de GitHub que se cambia por la identidad de dmeyf-despliegue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/411419693023/locations/global/workloadIdentityPools/github/providers/github
+          service_account: dmeyf-despliegue@proj-uba-261012163242176.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Desplegar en Cloud Run
+        run: |
+          gcloud run deploy dmeyf-tablero --source . --project=proj-uba-261012163242176 \
+            --region=northamerica-northeast2 --quiet
+          gcloud run services describe dmeyf-tablero --project=proj-uba-261012163242176 \
+            --region=northamerica-northeast2 --format="value(status.url,status.latestReadyRevisionName)"

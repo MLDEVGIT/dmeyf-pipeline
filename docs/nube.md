@@ -52,6 +52,7 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 | `dmeyf-vm@…` | cuenta de servicio de las VMs: bucket de datos, conexión a la base y logs; nada más (no crea ni borra recursos) | `scripts/nube_crear.sh` |
 | VMs `n2-highmem-8` | se crean, se usan y se borran; corren con `dmeyf-vm` | `bash scripts/vm.sh crear <nombre>` |
 | `gs://agustinarazanov_buckito2026/` | catálogos (`catalogo/<nombre>/`), historia, salidas y exportaciones | ya existía |
+| `dmeyf-despliegue@…` y el pool `github` | despliegue del tablero desde GitHub Actions, solo desde `main` (§ Despliegue automático del tablero) | `bash scripts/tablero_ci_crear.sh` |
 
 **Base: tres roles y un esquema por entorno** (`pipeline_competencia02/acceso.py`, decisión 12 del diseño):
 
@@ -79,6 +80,29 @@ Preparar los entornos compartidos y la cuenta de las VMs (hecho el 28-nov):
 python -m pipeline_competencia02.acceso entorno produccion ensayo
 python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
 ```
+
+## Despliegue automático del tablero
+
+En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.html`, `Dockerfile` o
+`requirements-tablero.txt`, el workflow `.github/workflows/tablero.yml` despliega una revisión nueva de
+`dmeyf-tablero` con `gcloud run deploy --source .` (tarea 8.12). Por qué así:
+
+- **Sin claves en el repo** (es público): Workload Identity Federation. GitHub firma un token por corrida y Google lo
+  cambia por la identidad de la cuenta `dmeyf-despliegue` solo si viene de `MLDEVGIT/dmeyf-pipeline` y de
+  `refs/heads/main` (condición del proveedor `github` del pool `github`). Un PR o un fork no obtiene credenciales,
+  aunque alguien cambie el workflow.
+- **Permisos mínimos:** `dmeyf-despliegue` tiene `run.sourceDeveloper` (subir el código, armar la imagen, desplegar) y
+  `serviceusage.serviceUsageConsumer` en el proyecto, y `iam.serviceAccountUser` solo sobre `dmeyf-tablero` (la cuenta
+  con la que corre el servicio) y sobre la cuenta de Compute (con la que Cloud Build arma la imagen). No toca la base
+  ni los buckets de datos.
+- **Solo el código:** la cuenta del servicio, los entornos, el modo público y las instancias mínimas los fija
+  `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la clase
+  no apaga la instancia siempre encendida.
+- **Fuera del workflow:** `acceso tablero` (que el rol `tablero` lea una tabla nueva o un entorno nuevo) necesita la
+  cuenta de administración de la base y cambia solo al crear un entorno o una tabla de lectura: se corre a mano con
+  `scripts/tablero_desplegar.sh`.
+
+Se crea una vez, como administradora: `bash scripts/tablero_ci_crear.sh` (idempotente).
 
 ## Alerta de presupuesto y cierre antes del vencimiento
 
