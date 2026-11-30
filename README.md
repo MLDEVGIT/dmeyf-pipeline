@@ -7,8 +7,9 @@ cualquiera de los tres, solo, desde su cuenta de Google.
 
 - **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2)) y
   multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
-  elegida con 2019. Catálogo de la clase: `ce02` (20 + 20 semillas, 2,35 % y 2,725 %), que procesa un mes en ≈ 94 s en
-  la VM (`docs/tiempos.md`).
+  elegida con 2019. Catálogo de la clase, congelado: `cf01` (20 + 20 semillas entrenadas con el tratamiento de
+  variables rotas «último valor», cortes 2,40 % y 2,575 %), que procesa un mes en 110–123 s en la VM
+  (`docs/tiempos.md`, `docs/calidad.md`).
 - **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL); un tablero en
   vivo y una copia guardada del reporte. Recorrido del código: [docs/LECTURA.md](docs/LECTURA.md). Si algo falla:
   [docs/OPERACION.md](docs/OPERACION.md).
@@ -62,10 +63,10 @@ creados; los dos scripts son idempotentes.
 Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
 
 ```bash
-python -m pipeline_competencia02.catalogo bajar --catalogo ce02       # al RUTAS.modelos de config.toml, verificando cada sha256
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # al RUTAS.modelos de config.toml, verificando cada sha256
 ```
 
-Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh ce02` en la VM
+Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh cf01` en la VM
 ([docs/fabrica.md](docs/fabrica.md)).
 
 ## 5. Procesar meses
@@ -73,7 +74,7 @@ Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scr
 ```bash
 # carpeta de ejecución (fuera del tiempo mensual): catálogo verificado, historia 201901..hasta, esquema del registro y respaldo
 python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_agus --hasta 201912 \
-    --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_ce02.json \
+    --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json \
     --registro pruebas_agus --respaldo gs://agustinarazanov_buckito2026 \
     --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
 python -m pipeline_competencia02.registro migrar --entorno pruebas_agus      # una vez por esquema
@@ -84,7 +85,7 @@ python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --co
 # ensayo de varios meses (un proceso por mes; archivos con preparar_insumos)
 python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
 python -m pipeline_competencia02.correr_meses --nueva ensayo_agus --desde 202001 --hasta 202006 --reintento-en 202003 \
-    --catalogo <estrategias_ce02.json> --registro pruebas_agus
+    --catalogo <estrategias_cf01.json> --registro pruebas_agus
 
 python -m pipeline_competencia02.registro estado --entorno pruebas_agus      # cada mes, sin el tablero
 python -m pipeline_competencia02.tablero                                     # tablero local en http://localhost:8080
