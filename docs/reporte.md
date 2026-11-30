@@ -63,6 +63,15 @@ cantidad de cortes: con 300 rondas una variable puede cortar muchas veces y apor
 porque el ensamble es el promedio de sus modelos, y se muestra como proporción del total para comparar catálogos con
 distinta cantidad de semillas. En negrita, las que no estaban entre las 20 del catálogo anterior para la misma
 estrategia. Son nombres de variables, ningún dato de cliente: el tablero público las muestra con los mismos campos.
+Solo se calcula si el catálogo que tiene la carpeta es el de la huella del mes, y `reconstruir` no vacía esta tabla
+(la huella determina los modelos): si a una carpeta se le cambió el catálogo, los meses anteriores conservan las filas
+de su catálogo en lugar de recibir las del nuevo. Los meses publicados antes de la migración 0004 no tienen huella en
+su `reporte.json` y quedan sin variables.
+
+**Al desplegar la migración 0005:** primero `python -m pipeline_competencia02.registro migrar --entorno <esquema>` en
+cada esquema que muestra el tablero (sin eso la corrida mensual no arranca), y después volver a correr
+`python -m pipeline_competencia02.acceso tablero <usuario> --esquemas …`: los permisos del rol `tablero` se dan tabla
+por tabla, y sin ese paso el tablero de Cloud Run no ve `h_importancia` y muestra la vista vacía, sin error.
 
 «Distancia al mejor corte» en el tablero = `ganancia_maxima − ganancia`. «Ganancia realizada acumulada» = suma de
 `ganancia` de la recomendada en los meses `realizado`.

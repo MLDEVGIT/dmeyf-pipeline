@@ -243,7 +243,7 @@ function importancia() {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">${[...new Set(filas.map((x) => x.estrategia))].map((est) => {
         const antes = new Set(E.importancia.filter((x) => x.catalogo_sha256 === previo && x.estrategia === est).map((x) => x.variable));
         return `<table><tr><th>#</th><th>${esc(est)} <span class="tenue">(${filas.find((x) => x.estrategia === est).semillas} semillas)</span></th><th>%</th></tr>${filas.filter((x) => x.estrategia === est).map((x) => {
-          const nueva = previo && !antes.has(x.variable);
+          const nueva = antes.size > 0 && !antes.has(x.variable);   // sin la estrategia en el anterior, no se marca
           return `<tr${nueva ? ' style="font-weight:bold"' : ""}><td class="n">${x.puesto}</td><td>${esc(x.variable)}${nueva ? ' <span class="tenue">nueva</span>' : ""}</td>
             <td class="n">${(100 * x.proporcion).toFixed(1)}</td></tr>`;
         }).join("")}</table>`;

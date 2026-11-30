@@ -11,7 +11,9 @@ función: es la herramienta para cuando cambia la definición de una métrica.
 
 La importancia de las variables (h_importancia) no depende del mes sino del catálogo: se calcula con los modelos de
 la carpeta la primera vez que un mes publicado trae una huella de catálogo que la base todavía no tiene, y no se
-vuelve a calcular mientras el catálogo no cambie.
+vuelve a calcular mientras el catálogo no cambie. Solo se calcula si el catálogo de la carpeta es el de esa huella (una
+carpeta a la que se le cambió el catálogo ya no tiene los modelos de los meses anteriores), y `reconstruir` no la vacía:
+la huella determina los modelos, así que esas filas no dependen de cómo se definan las métricas.
 
 Las agregaciones por cliente se calculan con los archivos publicados (decisiones del mes y presencia en la historia);
 a la base van solo las filas resultantes, nunca datos de clientes.
@@ -29,7 +31,7 @@ import pandas as pd
 from evaluacion.ganancia import COSTO_ENVIO, PREMIO_BRUTO, curva
 from evaluacion.target import etiquetar
 from . import retrospectiva as R
-from .comun import anterior
+from .comun import anterior, sha256
 
 PASO_CURVA = 250           # la curva de ganancia se guarda cada 250 envíos
 TOPE_CURVA = 20_000
@@ -37,7 +39,7 @@ TOP_IMPORTANCIA = 20       # variables más importantes que se guardan por estra
 # las etapas posteriores a publicar no entran en h_etapa_corrida: la que escribe esta tabla no puede medirse a sí
 # misma (sus duraciones se ven en vivo en `etapa`)
 ETAPAS_POSTERIORES = ("agregados_y_reporte", "respaldo")
-TABLAS = ("h_importancia", "h_curva_ganancia", "h_estrategia_mes", "h_coincidencia", "h_calidad", "h_incidente", "h_etapa_corrida",
+TABLAS = ("h_curva_ganancia", "h_estrategia_mes", "h_coincidencia", "h_calidad", "h_incidente", "h_etapa_corrida",
           "dim_mes", "dim_estrategia", "dim_variable", "dim_etapa")
 
 
@@ -164,13 +166,18 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
         for fila in f["h_coincidencia"]:
             _upsert(cur, "h_coincidencia", ("mes", "par"), fila)
         huella, nombre = f["dim_mes"][0]["catalogo_sha256"], f["dim_mes"][0]["catalogo"]
-        cur.execute("SELECT 1 FROM h_importancia WHERE catalogo_sha256 = %s LIMIT 1", (huella,))
-        if huella and cur.fetchone() is None:   # una vez por catálogo
-            for estrategia, filas in importancia(raiz).items():
-                for fila in filas:
-                    _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"),
-                            {"catalogo_sha256": huella, "catalogo": nombre, "estrategia": estrategia, **fila})
-            resumen["importancia"] = nombre or huella[:12]
+        if huella:   # reportes anteriores a la migración 0004 no traen huella: sin importancia
+            cur.execute("SELECT 1 FROM h_importancia WHERE catalogo_sha256 = %s LIMIT 1", (huella,))
+            if cur.fetchone() is not None:
+                pass                                  # una vez por catálogo
+            elif sha256(raiz / "modelos" / "estrategias.json") != huella:
+                resumen["importancia_omitida"] = "la carpeta ya no tiene los modelos de ese catálogo"
+            else:
+                for estrategia, filas in importancia(raiz).items():
+                    for fila in filas:
+                        _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"),
+                                {"catalogo_sha256": huella, "catalogo": nombre, "estrategia": estrategia, **fila})
+                resumen["importancia"] = nombre or huella[:12]
         cur.execute("DELETE FROM h_incidente WHERE mes = %s", (mes,))
         for fila in f["h_incidente"]:
             _upsert(cur, "h_incidente", ("mes", "regla"), fila)
