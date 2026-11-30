@@ -1,19 +1,18 @@
 """Pruebas pequeñas de esquema, monitoreo de columnas y política de incidentes.
 
-Uso: python -m unittest pipeline_competencia02.pruebas_unitarias -v
+(Antes pipeline_competencia02/pruebas_unitarias.py; corre con el resto: python -m unittest discover -s pruebas -t .)
 """
 from __future__ import annotations
 
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
 
 import duckdb
 
-from . import incidentes as I
-from .ejecutar_mes import perfil_mes
+from pipeline_competencia02 import incidentes as I
+from pipeline_competencia02.etapas.perfil import perfil_mes
 
 ESPERADO = ["numero_de_cliente", "foto_mes", "a", "b", "c", "d"]
 

@@ -1,0 +1,630 @@
+{
+ "mes": 202001,
+ "casos": [
+  {
+   "etapa": "recepcion",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "recepcion",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "validacion",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "validacion",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "perfil",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "perfil",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "calidad",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "calidad",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "features",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "features",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "verificar_features",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "verificar_features",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "inferencia",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "inferencia",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "estrategias",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "estrategias",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "escritura",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "escritura",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "publicacion",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "publicacion",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": false,
+    "historia": false,
+    "diagnostico": false
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "respaldo_datos",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": true,
+    "historia": true,
+    "diagnostico": true
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "respaldo_datos",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": true,
+    "historia": true,
+    "diagnostico": true
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "agregados_y_reporte",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": true,
+    "historia": true,
+    "diagnostico": true
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "agregados_y_reporte",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": true,
+    "historia": true,
+    "diagnostico": true
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "respaldo",
+   "modo": "error",
+   "codigo_falla": 2,
+   "publicado_tras_la_falla": {
+    "salida": true,
+    "historia": true,
+    "diagnostico": true
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "fallida",
+     2
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  },
+  {
+   "etapa": "respaldo",
+   "modo": "muerte",
+   "codigo_falla": 3,
+   "publicado_tras_la_falla": {
+    "salida": true,
+    "historia": true,
+    "diagnostico": true
+   },
+   "todo_o_nada": true,
+   "codigo_reintento": 0,
+   "intentos": [
+    [
+     "interrumpida",
+     null
+    ],
+    [
+     "completada",
+     0
+    ]
+   ],
+   "salida_igual_a_sin_fallas": true,
+   "ok": true
+  }
+ ],
+ "ok": true
+}

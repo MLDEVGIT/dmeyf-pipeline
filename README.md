@@ -1,129 +1,176 @@
-# dmeyf-pipeline-equipo333
+# dmeyf-pipeline
 
-Pipeline mensual de la **competencia 02 de DMEyF 2026** (Martín, Agustina y José).
-Recibe el CSV crudo de un mes, sin targets, y produce `churn_<yyyymm>.csv` con
-`numero_de_cliente,probabilidad,enviar`, más un reporte acumulativo.
+Pipeline mensual de churn de la **Segunda Competencia de DMEyF 2026** (comisión lunes: Martín, Agustina y José).
+Recibe el CSV crudo de un mes, sin targets, y produce `output/churn_<yyyymm>.csv`
+(`numero_de_cliente,probabilidad,enviar`) más un reporte acumulativo, en menos de 15 minutos por mes. Lo puede operar
+cualquiera de los tres, solo, desde su cuenta de Google.
 
-> Estado (25-nov-2026): **pipeline mensual con dos estrategias, target unificado (regla oficial) y ensayado en secuencia 202001–202006**
-> ([docs/INTEGRACION.md](docs/INTEGRACION.md)).
-> - **Target único** (`evaluacion/target.py`) para entrenamiento, evaluación y retrospectiva: presente en *t+2* → CONTINUA;
->   presente en *t+1* y ausente en *t+2* → BAJA+2; ausente en ambos → BAJA+1. Los candidatos se reentrenaron con él (TC01).
-> - **Catálogo activo `tc01`**:
->   - **recomendación provisional** (salida oficial): binario corregido, score = **P(BAJA+1 ∪ BAJA+2)**, corte **4,475 %**;
->   - **alternativa** (reporte): multiclase corregido de peso 1, score = **P(BAJA+2)**, corte 2,8 %.
->
->   **El corte del binario está en revisión.** CE01 y CE02 (`docs/PLAN_PRUEBAS.md` § 11–14, sólo 2019) mostraron que,
->   con 5 semillas, el 4,475 % es un efecto de la composición del ensamble. Con 20 semillas, la regla fijada
->   recomienda el binario en **2,35 %** y el multiclase en 2,725 %: más estables y mucho menos sensibles a una caída
->   de BAJA+2. CA01 (§ 15–16) armó ese catálogo candidato (`ce02`) y lo corrió en 202001–202006: pasa todas las
->   verificaciones, pero en esta laptop tarda 432–730 s por mes, por encima del margen de 450 s. Se recomienda activar
->   el respaldo `ce02_b20m10` (binario 20 semillas en 2,35 %, multiclase 10 en 2,725 %). CA02 (§ 17–18) verificó con
->   2019 que el 2,725 % está respaldado por las semillas 0–9 y corrió `ce02_b20m10` en 202001–202006: pasa todas las
->   verificaciones, el binario es idéntico al de `ce02` y tarda 347–476 s por mes (límite de 900 s cumplido; margen
->   de 450 s excedido en 202002 con la laptop cargada). Es el catálogo de trabajo para las pruebas locales; falta
->   medir en GCP. La activación la decide el grupo (pendiente 0 de `INTEGRACION.md`).
->   El catálogo anterior, `e01` (corte del binario 2,9 %), se conserva.
-> - Las dos son candidatos de 300 rondas **sin optimización**, con 5 semillas promediadas.
-> - **Ensayo secuencial** (un archivo por vez, reintento provocado en 202003), con `e01` y con `tc01`:
->   - 135–194 s por mes, contando el arranque del proceso;
->   - los 6 meses verificados, con scores idénticos bit a bit a los modelos originales;
->   - métricas con target retrospectivas completas para 202001–202004; 202005 sin clases definitivas (sólo provisionales) y 202006 pendiente.
->   - **Regla de target**: la que reproduce las etiquetas oficiales de C01. El cliente ausente en *t+1* que vuelve en *t+2* es CONTINUA; se corrigió el 24-nov (3 clientes reclasificados, ninguna ganancia cambia).
-> - **202006** llega con 47 columnas en cero: los scores se corren hacia arriba y la coincidencia entre
->   estrategias baja a 0,46. Hoy el pipeline advierte y no trata.
->
-> E06 (`docs/PLAN_PRUEBAS.md` § 19–20) simuló en 2019 columnas que llegan en 0 y comparó advertir, faltantes y
-> último valor con `ce02_b20m10` fijo. El detector sólo marcó los incidentes de 201904 y 201905 (la tasa de falsas
-> alarmas no está estimada: 2019 no tiene columnas legítimamente en 0) y el último valor recuperó la mayor parte de
-> la pérdida en el mes afectado, pero perdió más de 2 BAJA+2 en dos escenarios; por la regla fijada se conserva
-> advertir.
->
-> Pendientes: criterio de corte robusto con 2019, corte y prevalencia,
-> modelos optimizados, lags por calendario (E05), interpretación de la probabilidad con la cátedra, y la
-> actualización del target en el repo grupal de sampling.
-> Brechas y orden: [docs/TAREAS.md](docs/TAREAS.md). Consigna: [docs/CONSIGNA.md](docs/CONSIGNA.md).
-> Pruebas E01, E02 y T01: [docs/PLAN_PRUEBAS.md](docs/PLAN_PRUEBAS.md). Ganancia: [docs/GANANCIA.md](docs/GANANCIA.md).
+- **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2)) y
+  multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
+  elegida con 2019. Catálogo de la clase, congelado: `cf01` (20 + 20 semillas entrenadas con el tratamiento de
+  variables rotas «último valor», cortes 2,40 % y 2,575 %), que procesa un mes en 110–123 s en la VM
+  (`docs/tiempos.md`, `docs/calidad.md`).
+- **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL) si la carpeta
+  nombra un esquema; sin base corre igual (registro en archivos). Un tablero en vivo (Cloud Run, lee la base) y un
+  reporte guardado: el tablero de seguimiento `registro/reporte_seguimiento.html` (pestañas Negocio, Modelo y datos,
+  Operación, con filtros; se abre sin conexión), que la etapa `agregados_y_reporte` genera y `respaldo` sube al bucket
+  público. Recorrido del código: [docs/LECTURA.md](docs/LECTURA.md). Si algo falla:
+  [docs/OPERACION.md](docs/OPERACION.md).
+- **Tablero en vivo:** https://dmeyf-tablero-411419693023.northamerica-northeast2.run.app (público, solo lectura).
+- **Reporte guardado** (se abre sin servidor; uno por entorno): `https://storage.googleapis.com/dmeyf-reporte-proj-uba-261012163242176/<entorno>/index.html`.
+- Consigna: [docs/CONSIGNA.md](docs/CONSIGNA.md). Plan: OpenSpec (`openspec list`). Decisiones con su fuente en `docs/`.
+- **Catálogo predeterminado: `cf01`** (`catalogo.ACTIVO`) para las carpetas de ejecución **nuevas**. Se usa tal como
+  lo fabricó Agustina (modelos, cortes y tratamiento, `catalogo/estrategias_cf01.json`). Las carpetas ya preparadas
+  no se migran: cada una sigue con el catálogo copiado en su `modelos/estrategias.json` (y su tratamiento, que es
+  `ninguno` si el catálogo no lo declara); los demás catálogos siguen disponibles con `--catalogo`.
+- **Variables que llegan rotas** (todas en cero): las detecta la etapa `calidad` (`calidad.py`, `docs/calidad.md`).
+  - **E06** (`docs/PLAN_PRUEBAS.md` § 19–20, `main`) simuló en 2019 advertir, faltantes y último valor con
+    `ce02_b20m10` fijo, sin reentrenar: ninguno cumplió su criterio (último valor perdió más de 2 BAJA+2 en dos
+    escenarios) y se conservó advertir. Su detector `cero_anomalo` (`tratamiento.py`) queda como antecedente, con su
+    experimento, sus pruebas y sus resultados; no corre en el circuito, para no tener dos detectores.
+  - **C02** (§ 23–24, `esqueleto-del-pipeline`) es posterior, con otro diseño (modelos reentrenados con cada
+    tratamiento) y otro criterio (suma de la ganancia sobre los casos inyectados): eligió **último valor**, y `cf01`
+    se entrenó con él. Con `cf01`, las variables rotas toman el último valor sano del cliente antes de lags y deltas;
+    la historia guarda el dato crudo. La justificación estadística del umbral de 4 de 5 semillas de C02 está
+    corregida en el § 23 (la regla y los resultados no cambian).
 
-## Puesta en marcha
+## 1. Acceso (una vez por persona)
+
+La administradora del proyecto corre `bash scripts/acceso.sh <email> <usuario>` (VMs, IAP, bucket, Cloud SQL y el
+esquema `pruebas_<usuario>`; [docs/nube.md](docs/nube.md)). Cada integrante, en su notebook:
+
+```bash
+gcloud auth login
+gcloud auth application-default login       # el conector de Cloud SQL usa estas credenciales
+gcloud config set project proj-uba-261012163242176
+```
+
+## 2. Puesta en marcha local (notebook)
+
+Python 3.12. En la Mac, LightGBM necesita además `brew install libomp`.
+
+```bash
+python3.12 -m venv .venv                                  # Windows: py -3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp config.ejemplo.toml config.toml                        # y editar `datos`
+.venv/bin/python -m pipeline_competencia02.config         # qué rutas resolvió y si existen
+docker compose up -d                                      # Postgres local para las pruebas del registro
+.venv/bin/python -m unittest discover -s pruebas -t .
+.venv/bin/python -m pipeline_competencia02.registro ping  # conexión a Cloud SQL con tu identidad
+```
+
+En **Windows** (PowerShell; Python 3.12 del instalador de python.org, `py`). `requirements.lock` es sólo para Linux
+(huellas de manylinux): en Windows se instala desde `requirements.txt`.
 
 ```powershell
 py -3.12 -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt
-copy config.ejemplo.toml config.toml        # y editar las rutas
-.venv/Scripts/python.exe -m pipeline_competencia02.config   # muestra qué rutas resolvió y si existen
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item config.ejemplo.toml config.toml                        # y editar `datos`
+.\.venv\Scripts\python.exe -m pipeline_competencia02.config     # qué rutas resolvió y si existen
+docker compose up -d                                             # opcional (Docker Desktop): sin Postgres, las pruebas del registro se saltean
+$env:PYTHONUTF8 = "1"                                            # salida en UTF-8 en la consola
+.\.venv\Scripts\python.exe -m unittest discover -s pruebas -t .
+gcloud auth login; gcloud auth application-default login         # Google Cloud SDK para Windows
+.\.venv\Scripts\python.exe -m pipeline_competencia02.registro ping
 ```
 
-Los datos **no** se versionan. `config.toml` (local) dice dónde están; cada ruta se
-puede pisar con una variable de entorno (`DMEYF_DATOS`, `DMEYF_ENTORNOS`, …).
+Los scripts `scripts/*.sh` (VM, acceso, nube, tablero) son de bash: desde Windows se corren con Git Bash o WSL
+(`bash scripts/vm.sh crear dmeyf-vm-<nombre>`). El código Python llama a `gcloud` por su ruta (`config.gcloud()`), así
+que `catalogo bajar` y el respaldo funcionan también con el `gcloud.cmd` de Windows. En el reporte, la memoria de
+Windows es el pico de working set y de commit privado; en Linux y macOS esos picos figuran como no disponibles y se
+muestra la memoria residente.
 
-## Uso: ejecución mensual con dos estrategias
+Los datos **no** se versionan: el crudo del curso se baja de
+`https://storage.googleapis.com/open-courses/dmeyf2026-9c6f/competencia_02_crudo.csv.gz` a la carpeta `datos` de
+`config.toml`. Para probar todo en la notebook con el mismo código hay una muestra del 5 % de los clientes
+(`scripts/muestra_chica.py`, `DMEYF_CONFIG=<muestra>/config.toml`).
+
+## 3. En la nube: la VM de trabajo
+
+```bash
+bash scripts/vm.sh crear dmeyf-vm-1        # n2-highmem-8; instala Python, dependencias, el crudo y Postgres local; corre las pruebas
+bash scripts/vm.sh entrar dmeyf-vm-1       # ssh por IAP; el repo está en /srv/dmeyf-pipeline
+bash scripts/vm.sh borrar dmeyf-vm-1       # al terminar (las VMs se crean y se borran; el estado vive en la base y el bucket)
+```
+
+La base del registro (`bash scripts/nube_crear.sh`) y el tablero (`bash scripts/tablero_desplegar.sh`) ya están
+creados; los dos scripts son idempotentes.
+
+## 4. Catálogo
+
+Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
+
+```bash
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # al RUTAS.modelos de config.toml, verificando cada sha256
+```
+
+Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh cf01` en la VM
+([docs/fabrica.md](docs/fabrica.md)).
+
+## 5. Procesar meses
+
+```bash
+# carpeta de ejecución (fuera del tiempo mensual): catálogo verificado, historia 201901..hasta, esquema del registro y respaldo
+python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_agus --hasta 201912 \
+    --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json \
+    --registro pruebas_agus --respaldo gs://agustinarazanov_buckito2026 \
+    --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
+python -m pipeline_competencia02.registro migrar --entorno pruebas_agus      # una vez por esquema
+
+# un mes: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv
+python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --copiar-desde <ruta>/202001.csv
+
+# ensayo de varios meses (un proceso por mes; archivos con preparar_insumos)
+python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
+python -m pipeline_competencia02.correr_meses --nueva ensayo_agus --desde 202001 --hasta 202006 --reintento-en 202003 \
+    --catalogo <estrategias_cf01.json> --registro pruebas_agus
+
+python -m pipeline_competencia02.registro estado --entorno pruebas_agus      # cada mes, sin el tablero
+python -m pipeline_competencia02.tablero                                     # tablero local en http://localhost:8080
+```
+
+En Windows, los mismos comandos con `.\.venv\Scripts\python.exe` y el acento grave (`` ` ``) para seguir la línea:
 
 ```powershell
-# 0. (una vez) catálogo de estrategias desde los modelos de E01: copia los 10 modelos con nombres de
-#    features a la ruta `modelos` de config.toml y escribe catalogo/estrategias.json (versionado)
-python -m pipeline_competencia02.catalogo --catalogo tc01 --modelos-de ejecuciones/tc01/<marca>   # activo
-python -m pipeline_competencia02.catalogo --catalogo e01  --modelos-de ejecuciones/e01/<marca>    # anterior
-python -m pipeline_competencia02.catalogo --catalogo ce02 --modelos-de ejecuciones/ce02/<marca>    # candidato 20 + 20
-python -m pipeline_competencia02.catalogo --catalogo ce02_b20m10 --modelos-de ejecuciones/ce02/<marca>  # respaldo 20 + 10
-
-# 1. (fuera del tiempo mensual) carpeta de ejecución nueva: catálogo verificado + historia 201901..hasta
-python -m pipeline_competencia02.preparar_ejecucion --nombre vivo_X --hasta 201912 [--catalogo tc01|e01]
-
-# 2. cada mes: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv + registro/reporte_acumulado.csv
-python -m pipeline_competencia02.mensual --ejecucion ejecuciones/entornos/vivo_X --mes 202001 `
-    --copiar-desde <ruta>/202001.csv     # o dejar el archivo en input/202001.csv y omitir --copiar-desde
-
-# 2b. ensayo secuencial: un proceso por mes, cada uno con su archivo; carpeta nueva y preparación medida aparte
-python -m pipeline_competencia02.correr_meses --nueva ensayo_X --desde 202001 --hasta 202006 --reintento-en 202003
-python -m pipeline_competencia02.correr_meses --nueva ensayo_Y --desde 202001 --hasta 202006 --reintento-en 202003 --catalogo ce02
-python scripts/medir_tiempos_catalogos.py --mes 202001 --catalogos tc01 ce02 ce02_b20m10 --repeticiones 2   # T12, alternado
-python -m experimentos.ca01_separar_efectos --tc01 <carpeta tc01> --candidato <carpeta ce02>                 # ensamble × corte
-python -m experimentos.ca02_b20m10 corte                                                                     # 2,725 % con semillas 0–9 (2019)
-python -m experimentos.ca02_b20m10 identidad --ce02 <carpeta ce02> --b20m10 <carpeta ce02_b20m10>           # contra ce02 guardado
-python -m experimentos.e06_columnas_anomalas [--trabajo ejecuciones/e06/<marca>]                            # E06, 2019 (horas; reanudable)
-
-# 2c. tablero de seguimiento (pestañas Negocio, Modelo y datos, Operación, con filtros): se regenera solo con cada
-#     mes publicado o recuperado, en <ejecución>/registro/reporte_seguimiento.html; se abre sin conexión
-#     (docs/PLAN_PRUEBAS.md § 22). A mano:
-python -m pipeline_competencia02.reporte_html --ejecucion ejecuciones/entornos/vivo_X --abrir
-python -m pipeline_competencia02.mensual --ejecucion ejecuciones/entornos/vivo_X --solo-reporte   # CSV + HTML
-
-# 3. verificaciones independientes y diagnóstico de columnas en cero
-python scripts/analizar_columnas_en_cero.py --ejecucion ejecuciones/entornos/ensayo_X --mes 202006 --salida <json>
-python scripts/verificar_salida.py ejecuciones/entornos/vivo_X/output/churn_202001.csv --entrada ejecuciones/entornos/vivo_X/input/202001.csv
-python scripts/verificar_scores.py --ejecucion ejecuciones/entornos/vivo_X --mes 202001
-python scripts/probar_reintentos.py --mes 202001 --entrada <ruta>/202001.csv   # usa su propia carpeta nueva
+.\.venv\Scripts\python.exe -m pipeline_competencia02.catalogo bajar --catalogo cf01      # requiere acceso al bucket
+.\.venv\Scripts\python.exe -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_martin --hasta 201912 `
+    --registro pruebas_martin                                    # --catalogo cf01 es el predeterminado
+.\.venv\Scripts\python.exe -m pipeline_competencia02.registro migrar --entorno pruebas_martin
+.\.venv\Scripts\python.exe -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
+.\.venv\Scripts\python.exe -m pipeline_competencia02.mensual --ejecucion ejecuciones\entornos\ensayo_martin `
+    --mes 202001 --copiar-desde <ruta>\202001.csv
+.\.venv\Scripts\python.exe -m pipeline_competencia02.correr_meses --nueva ensayo_local --desde 202001 --hasta 202006 `
+    --reintento-en 202003                                        # sin --registro: registro sólo en archivos
+$env:DMEYF_HILOS = "4"                                           # opcional: hilos de la corrida (por defecto, todos)
 ```
 
-Códigos de salida de `mensual`: 0 completado (o recuperado), 2 fallido, 4 rechazado (mes completado,
-con otro intento en curso, de la historia inicial o con un mes previo procesado sin completar). `output/churn_<yyyymm>.csv` tiene
-`numero_de_cliente, probabilidad, enviar`; la probabilidad es la de la recomendación,
-**P(BAJA+1 ∪ BAJA+2)**. Las predicciones y decisiones de las dos estrategias quedan en
-`diagnosticos/<yyyymm>/`. El reporte acumulado tiene una fila por mes completado, con clientes,
-anomalías, distribución de scores, envíos, coincidencia, versiones de modelos y tiempos por etapa.
-Las métricas con target (ganancia, aciertos, AUC de BAJA+2) se completan a posteriori cuando llegan
-los dos meses siguientes (`retrospectiva.py`; regla en `docs/INTEGRACION.md`). Son monitoreo: no cambian
-modelos ni cortes.
+**Reporte de seguimiento** (el reporte guardado; `docs/PLAN_PRUEBAS.md` § 21–22): se genera solo al publicar cada mes
+y al completarlo, en `<ejecución>/registro/reporte_seguimiento.html`, y se abre sin conexión. A mano:
 
-## Uso: pipeline de un modelo (legado) y experimentos
+```powershell
+.\.venv\Scripts\python.exe -m pipeline_competencia02.reporte_html --ejecucion ejecuciones\entornos\ensayo_martin --abrir
+.\.venv\Scripts\python.exe -m pipeline_competencia02.mensual --ejecucion ejecuciones\entornos\ensayo_martin --solo-reporte   # CSV + HTML
+```
+
+Códigos de salida de `mensual`: 0 completado (o recuperado), 2 fallido, 4 rechazado, 5 base inalcanzable, 6 corrida
+reemplazada ([docs/OPERACION.md](docs/OPERACION.md)). Los meses desde 202007 están reservados: el generador de
+archivos solo los acepta en una medición eventual declarada (`preparar_insumos --medicion N --motivo …`).
+
+## 6. Si algo falla
+
+[docs/OPERACION.md](docs/OPERACION.md): síntoma, código y estado → causa → comando; plan B con la base local de la VM
+y restauración desde el bucket (`python -m pipeline_competencia02.respaldo restaurar …`).
+
+## Uso: insumos, verificaciones y experimentos
 
 ```powershell
 # 1. (fuera del tiempo mensual) cortar el crudo en un CSV por mes
 python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
 
-# 2. crear un entorno aislado: historia hasta el mes anterior + copia del modelo
-python -m pipeline_competencia02.entorno --nombre ensayo_X --hasta 201912 --modelo-desde <carpeta con modelo.txt, predictores.json, configuracion.json>
+# 2. verificar una salida (independiente del pipeline)
+python scripts/verificar_salida.py ejecuciones/entornos/vivo_X/output/churn_202001.csv --entrada <ruta>/202001.csv
 
-# 3a. un mes
-python -m pipeline_competencia02.ejecutar_mes --entorno ejecuciones/entornos/ensayo_X `
-    --entrada <ruta>/202001.csv --mes 202001 `
-    --estrategia cupo_fijo:1000 --estrategia porcentaje:1 --principal cupo_fijo
-
-# 4. verificar una salida (independiente del pipeline)
-python scripts/verificar_salida.py ejecuciones/entornos/ensayo_X/output/churn_202001.csv --entrada <ruta>/202001.csv --envios 1000
-
-# pruebas rápidas
-python -m unittest pipeline_competencia02.pruebas_unitarias -v
+# pruebas
 python -m unittest discover -s pruebas -t . -v
 
 # experimentos (sólo 2019; octubre bloqueado)
@@ -137,36 +184,42 @@ python -m experimentos.ce01_estabilidad_corte --e01 ejecuciones/e01/<marca> --tc
 python -m experimentos.ce02_composicion                                       # semillas y ensambles (antes de entrenar)
 python -m experimentos.ce02_entrenar --tc01 ejecuciones/tc01/<marca>          # 15 semillas nuevas por objetivo
 python -m experimentos.ce02_analisis --ce02 ejecuciones/ce02/<marca>          # 5/10/20, composición, reducción de BAJA+2, tiempos
+python -m experimentos.e06_columnas_anomalas [--trabajo ejecuciones/e06/<marca>] # E06, 2019 (antecedente; horas; reanudable)
+python -m experimentos.c02_tratamiento --hilos 8                              # C02, 2019 (reentrena 5 semillas por tratamiento; VM)
+python -m experimentos.cf01_cortes --hilos 8                                  # cortes de cf01 (no sobrescribe el catálogo sin --actualizar)
 ```
 
-`ejecutar_mes` y `entorno` son el pipeline anterior de un solo modelo (diagnóstico):
-se conservan porque `mensual.py` reutiliza su validación, su candado y su publicación. Su
-`reporte_acumulado.csv` tiene una fila por intento.
+El pipeline anterior de un solo modelo se retiró al partir la corrida en etapas (tarea 4.7):
+lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pipeline_competencia02/etapas/` y
+`estado_mes.py`.
 
 ## Estructura
 
 | Ruta | Qué es |
 |---|---|
-| `pipeline_competencia02/` | Inferencia mensual: validación, features (lag/delta 1 y 2), inferencia, estrategias, publicación todo-o-nada, incidentes y reporte. `mensual.py` (dos estrategias), `preparar_ejecucion.py` (carpeta e historia inicial), `catalogo.py` (estrategias desde los modelos de E01), `retrospectiva.py` (métricas con target a posteriori), `correr_meses.py` (ensayo secuencial con comprobaciones). |
+| `pipeline_competencia02/` | La corrida mensual: `mensual.py` (admisión y lista de etapas), `etapas/` (una función por etapa), `ejecutor.py`, `registro.py` y `registro_corrida.py` (Postgres), `agregados.py` y `tablero.py` (tablero en vivo), `reporte_html.py` y `tablero/` (reporte de seguimiento guardado), `calidad.py` y `features.py` (variables rotas y su tratamiento), `tratamiento.py` (detector y tratamientos de E06, antecedente fuera del circuito), `respaldo.py`, `preparar_ejecucion.py`, `correr_meses.py`, `catalogo.py`. |
 | `catalogo/` | Índice versionado de estrategias: modelos con sha256, corte, significado del score y los 760 predictores con su tipo. |
 | `pipeline_competencia02/config.py` | Resolución de rutas desde `config.toml` / variables de entorno. |
 | `scripts/` | `verificar_salida.py` (chequeo independiente de un `churn_<yyyymm>.csv`), `verificar_scores.py` (scores contra los modelos originales) `probar_reintentos.py` (fallas y reintentos) y `analizar_columnas_en_cero.py` (diagnóstico de 202006). |
 | `evaluacion/` | Ganancia (premio bruto, costo, neta; `docs/GANANCIA.md`), curvas, corte por fracción con arrepentimiento mínimo, **definición única del target** (`target.py`), y particiones temporales que **bloquean por código** la lectura de etiquetas fuera de lo permitido. |
-| `experimentos/` | Pruebas incrementales del `docs/PLAN_PRUEBAS.md`: `e01_binario_vs_multiclase.py`, `e02_peso_baja1.py`, `t01_tiempo_inferencia.py`, `tc01_target_2019.py`, `tc01_target_corregido.py`, `ce01_estabilidad_corte.py`, `ce02_composicion.py`, `ce02_entrenar.py`, `ce02_analisis.py`, `ca01_separar_efectos.py`. Salidas completas en `ejecuciones/` (no versionado). |
-| `resultados/` | Resúmenes versionados de cada experimento, sin datos por cliente (`e02_peso_baja1.json`, `i01_ensayo_202001.json`, `i02_secuencia_202001_202006.json`, `i02_columnas_en_cero_202006.json`, `i03_correccion_target_retrospectivo.json`, `tc01_target_2019_v2.json`, `tc01_target_corregido.json`, `i04_secuencia_tc01_202001_202006.json`, `i05_comparacion_secuencias_e01_tc01.json`, `ce01_estabilidad_corte.json`, `ce02_composicion.json`, `ce02_ensambles_20.json`, `i06_secuencia_ce02_202001_202006.json`, `i07_comparacion_secuencias_tc01_ce02.json`, `ca01_separacion_efectos.json`, `ca01_tiempos_catalogos_202001.json`, `ca01_verificacion_scores.json`, `ca02_corte_multiclase_10.json`, `i08_secuencia_ce02_b20m10_202001_202006.json`, `i09_comparacion_secuencias_ce02_b20m10.json`, `ca02_identidad_con_ce02.json`, `ca02_verificacion_scores.json`, `e06_deteccion.json`, `e06_simulacion_2019.json`, `i10_secuencia_reporte_202001_202006.json`). Figuras en `docs/figuras/`. |
+| `experimentos/` | Pruebas incrementales del `docs/PLAN_PRUEBAS.md`: `e01_binario_vs_multiclase.py`, `e02_peso_baja1.py`, `t01_tiempo_inferencia.py`, `tc01_target_2019.py`, `tc01_target_corregido.py`, `ce01_estabilidad_corte.py`, `ce02_composicion.py`, `ce02_entrenar.py`, `ce02_analisis.py`, `ca01_separar_efectos.py`, `e06_columnas_anomalas.py` (E06), `c02_tratamiento.py` (C02), `cf01_cortes.py`. Salidas completas en `ejecuciones/` (no versionado). |
+| `resultados/` | Resúmenes versionados de cada experimento, sin datos por cliente (`e02_peso_baja1.json`, `i01_ensayo_202001.json`, `i02_secuencia_202001_202006.json`, `i02_columnas_en_cero_202006.json`, `i03_correccion_target_retrospectivo.json`, `tc01_target_2019_v2.json`, `tc01_target_corregido.json`, `i04_secuencia_tc01_202001_202006.json`, `i05_comparacion_secuencias_e01_tc01.json`, `ce01_estabilidad_corte.json`, `ce02_composicion.json`, `ce02_ensambles_20.json`, `i06_secuencia_ce02_202001_202006.json`, `i07_comparacion_secuencias_tc01_ce02.json`, `ca01_separacion_efectos.json`, `ca01_tiempos_catalogos_202001.json`, `ca01_verificacion_scores.json`, `ca02_corte_multiclase_10.json`, `i08_secuencia_ce02_b20m10_202001_202006.json`, `i09_comparacion_secuencias_ce02_b20m10.json`, `ca02_identidad_con_ce02.json`, `ca02_verificacion_scores.json`, `e06_deteccion.json`, `e06_simulacion_2019.json`, `i10_secuencia_reporte_202001_202006.json`; y de la rama del esqueleto: `c01_calidad_2019.json`, `c02_tratamiento.json`, `cf01_cortes.json`, `t02_tiempos_vm_202001.json`, `i08_secuencia_tc01_fabricado_202001_202006.json`, `i09_ensayo_cf01_202001_202006.json`, entre otros). Dos resúmenes distintos comparten el prefijo `i08`/`i09` (uno de cada rama): se distinguen por el nombre completo. Figuras en `docs/figuras/`. |
 | `pruebas/` | Pruebas unitarias de `evaluacion/` y del pipeline mensual (`python -m unittest discover -s pruebas -t .`). |
-| `entrenamiento/legado/` | Scripts que produjeron el modelo diagnóstico (copiados sin cambios; todavía usan rutas fijas). |
+| `entrenamiento/` | `fabrica.py` (los catálogos desde el crudo) y `legado/` (historia, target y features de 2019). |
 | `referencia/01_filas_por_mes.csv` | Conteo de filas por mes de 2019 (sin datos de clientes), usado por `preparar_insumos`. |
-| `docs/` | Consigna recuperada, relevamiento, procedencia del código y tareas. |
+| `docs/` | Consigna, lectura del código, operación, registro, reporte, fábrica, tiempos, pruebas, nube, plan de pruebas y antecedentes. |
 
 ## Forma de trabajo
 
-Igual que en el experimento de sampling: `main` protegida, una rama por tarea
-(`<nombre>/<tema>`), PR con revisión de otro integrante. Las decisiones de modelo,
-hiperparámetros y corte se toman **sólo con datos de 201901–201912** (consigna, R1); los
-meses 202001–202006 son ensayos operativos, no se usan para decidir. Cada decisión se
-registra con su fuente en `docs/`. La publicación en GitHub queda pendiente de acordar la
-cuenta propietaria.
+Plan en OpenSpec (`openspec/`, `openspec list`): cada cambio se trabaja en una rama con su nombre (por ejemplo
+`esqueleto-del-pipeline`), que se sube a GitHub recién cuando hace falta ahí (una VM, las pruebas, otro integrante)
+y entra a `main` con un PR al cerrarlo; las pruebas tienen que
+pasar antes de cada commit y corren en cada PR. Nada de commits directos a `main`.
+
+Las decisiones de modelo, hiperparámetros y corte se toman **sólo con datos de 201901–201912** (consigna, R1); los
+meses 202001–202006 son ensayos operativos, no se usan para decidir. Cada decisión se registra con su fuente en
+`docs/`. El repo es **público**: nada del dataset, ni modelos, ni credenciales, ni `config.toml`. Las reglas completas
+están en `CLAUDE.md`.
 
 ## Procedencia
 

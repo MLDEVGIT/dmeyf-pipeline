@@ -12,8 +12,22 @@
   var TODOS = D.meses.map(function (m) { return m.mes; });
   var S = L.leerEstado(location.hash, D);
   var U0 = { metNeg: "ganancia", metScore: "0.5", escala: "log", mesDist: null, variable: null, metVar: "ceros",
-             metCli: "nuevos", metCoinc: "jaccard", ocultas: {}, metMem: "pico_working_set_mb" };
+             metCli: "nuevos", metCoinc: "jaccard", ocultas: {}, metMem: memInicial() };
   var U = JSON.parse(JSON.stringify(U0));
+  function memInicial() {
+    var ks = ["pico_working_set_mb", "pico_commit_privado_mb", "rss_mb"];
+    for (var i = 0; i < ks.length; i++) {
+      if (D.meses.some(function (m) { return m.memoria && m.memoria[ks[i]] !== null && m.memoria[ks[i]] !== undefined; })) return ks[i];
+    }
+    return ks[0];
+  }
+  // Tratamiento de variables rotas (etapa calidad, catálogo con `tratamiento`). Meses sin etapa calidad (ejecuciones
+  // anteriores, con el detector de E06) o con tratamiento «ninguno»: se conserva el dato recibido.
+  function tratadas(m) { return m.tratamiento && m.tratamiento.metodo !== "ninguno" ? m.tratamiento.rotas : []; }
+  function textoDato(m) {
+    var r = tratadas(m);
+    return r.length ? r.length + " variables rotas tratadas con «" + esc(D.catalogo.tratamiento_nombre || m.tratamiento.metodo) + "»" : "se conserva el dato recibido";
+  }
 
   function esc(s) {
     return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -213,7 +227,7 @@
               td('<details class="mas"><summary>sha256</summary>' + e.modelos.map(function (x) { return "<code>" + x.semilla + "·" + x.sha12 + "</code>"; }).join(" ") + "</details>")];
     });
     return '<header class="cab"><div><h1>Seguimiento del pipeline · competencia 02</h1><div class="sub">Ejecución <code>' + esc(D.ejecucion) + "</code> · generado " + esc(D.generado) + "</div></div>" +
-      '<span class="chip" title="Catálogo de modelos y cortes de esta ejecución">catálogo <b>' + esc(cat.nombre || "—") + "</b> · " + esc(cat.sha12 || "") + "</span></header>" +
+      '<span class="chip" title="Catálogo de modelos y cortes de esta ejecución">catálogo <b>' + esc(cat.nombre || "—") + "</b> · " + esc(cat.sha12 || "") + '</span><span class="chip" title="Tratamiento de variables rotas con el que se entrenaron los modelos del catálogo">variables rotas: <b>' + esc(cat.tratamiento_nombre || "ninguno") + "</b></span></header>" +
       '<details class="mas"><summary>Estrategias y modelos del catálogo</summary>' + tabla(["Estrategia", "Id", "Score", "Corte", "Modelos", ""], filas) + "</details>" +
       '<div class="banda"><b>⚠ Importes de ganancia:</b> ' + L.n0(D.importes.premio) + " por BAJA+2 enviado y " + L.n0(D.importes.costo) + " por envío (" + esc(D.importes.fuente) + "). Confirmación para C02 pendiente.</div>";
   }
@@ -244,7 +258,7 @@
       var det = m.deteccion ? m.deteccion.detectadas.length : null;
       var cero = (m.alertas.filter(function (a) { return a.regla === "observados_en_cero"; })[0] || { variables: [] }).variables.length;
       return '<span class="chip">' + L.mesTxt(m.mes) + " · " + cero + " columnas en 0" + (det === null ? "" : " (" + det + " inesperadas)") + "</span>";
-    }).join(" ") + ' <span class="sub">Se conserva el dato recibido.</span> ' + (S.v !== "modelo" ? '<button class="boton" data-accion="vista" data-valor="modelo">ver detalle</button>' : "") + "</div>";
+    }).join(" ") + ' <span class="sub">' + (meses.some(function (m) { return tratadas(m).length; }) ? "Variables rotas: último valor sano del cliente antes de lags y deltas (la historia guarda el dato crudo); el resto de las alertas conserva el dato." : "Se conserva el dato recibido.") + "</span> " + (S.v !== "modelo" ? '<button class="boton" data-accion="vista" data-valor="modelo">ver detalle</button>' : "") + "</div>";
   }
 
   // ---------------------------------------------------------------- Negocio
@@ -304,10 +318,11 @@
     var con = meses.filter(function (m) { return m.calidad === "con_alertas"; });
     if (con.length) {
       o.push('<div class="alerta-lista">' + con.map(function (m) {
-        return '<details class="alerta"><summary><b>⚠ ' + L.mesTxt(m.mes) + "</b> · " + m.alertas.map(function (a) { return esc(a.nombre) + " (" + (a.variables.length || 1) + ")"; }).join(" · ") + " · se conserva el dato recibido</summary>" +
+        return '<details class="alerta"><summary><b>⚠ ' + L.mesTxt(m.mes) + "</b> · " + m.alertas.map(function (a) { return esc(a.nombre) + " (" + (a.variables.length || 1) + ")"; }).join(" · ") + " · " + textoDato(m) + "</summary>" +
           m.alertas.map(function (a) { return '<div class="sub"><b>' + esc(a.nombre) + ":</b> " + a.variables.map(function (v) { return "<code>" + esc(v) + "</code>"; }).join(", ") + "</div>"; }).join("") +
           (m.deteccion && m.deteccion.detectadas.length ? '<div class="sub">E (valores distintos de 0 esperados): ' + L.n0(Math.min.apply(null, m.deteccion.detectadas.map(function (d) { return d.E; }))) + "–" + L.n0(Math.max.apply(null, m.deteccion.detectadas.map(function (d) { return d.E; }))) + ", referencia " + L.mesTxt(m.deteccion.detectadas[0].ref) + "</div>" : "") +
-          '<div class="sub">Las features, el score y la selección usan el dato recibido (E06: ningún tratamiento cumplió el criterio).</div></details>';
+          (tratadas(m).length ? '<div class="sub">Tratamiento del catálogo <code>' + esc(D.catalogo.nombre) + "</code>: las variables rotas toman el último valor sano del cliente (hasta dos observaciones previas) antes de calcular lags y deltas; la historia guarda el dato crudo (C02, docs/PLAN_PRUEBAS.md § 23–24). Las demás alertas no cambian el dato." + (m.tratamiento.degradado ? " Mes degradado: más variables rotas que el máximo de 2019; misma estrategia." : "") + (m.tratamiento.regimen.length ? " Cambio de régimen (3 meses seguidos, quedan faltantes): " + m.tratamiento.regimen.map(function (v) { return "<code>" + esc(v) + "</code>"; }).join(", ") + "." : "") + "</div>"
+            : '<div class="sub">Las features, el score y la selección usan el dato recibido' + (m.tratamiento ? " (catálogo sin tratamiento)." : " (E06: ningún tratamiento cumplió el criterio).") + "</div>") + "</details>";
       }).join("") + "</div>");
     }
     // scores
@@ -326,13 +341,13 @@
     var v = U.variable && D.variables.indexOf(U.variable) >= 0 ? U.variable : (conAl[0] || D.variables[0]);
     var MV = { ceros: { nombre: "% en 0 (entre observados)" }, nulos: { nombre: "% faltantes" } };
     var ptsV = meses.map(function (m) { var val = U.metVar === "ceros" ? L.pctCeros(m, v) : L.pctNulos(m, v); return { mes: m.mes, valor: val, estado: val === null ? "no_disponible" : "ok" }; });
-    var ab = { cero_anomalo: "CA", observados_en_cero: "0", columna_100_nula: "N", constante_no_nula: "K", cambio_tasa_nulos: "Δn", scores_saturados: "S" };
+    var ab = { variable_rota: "R", mes_degradado: "D", cambio_de_regimen: "CR", cero_anomalo: "CA", observados_en_cero: "0", columna_100_nula: "N", constante_no_nula: "K", cambio_tasa_nulos: "Δn", scores_saturados: "S" };
     var calor = conAl.length ? '<div style="max-height:320px;overflow:auto">' + tabla(["Variable"].concat(x.map(L.mesTxt)), conAl.map(function (vr) {
       return [td('<button class="boton" data-accion="variable" data-valor="' + esc(vr) + '">' + esc(vr) + "</button>")].concat(x.map(function (mm) {
         var rr = apv[vr][mm];
         return rr ? '<td class="c on" title="' + esc(rr.join(", ")) + '">' + rr.map(function (q) { return ab[q] || q; }).join(" ") + "</td>" : '<td class="c"></td>';
       }));
-    })) + '</div><div class="nota">CA = columna en 0 inesperada (E06) · 0 = todos los observados en 0 · N = 100 % nula · K = constante · Δn = cambio de tasa de nulos</div>' : '<div class="nota">Ninguna variable con alertas en la selección.</div>';
+    })) + '</div><div class="nota">R = variable rota (tratada según el catálogo) · D = mes degradado · CR = cambio de régimen · CA = columna en 0 inesperada (E06, ejecuciones anteriores) · 0 = todos los observados en 0 · N = 100 % nula · K = constante · Δn = cambio de tasa de nulos</div>' : '<div class="nota">Ninguna variable con alertas en la selección.</div>';
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Ceros y faltantes por variable</h2><div class="ctl"><label class="ctl"><span class="sub">Variable</span><select data-ctl="variable">' +
       D.variables.map(function (vv) { return '<option value="' + esc(vv) + '"' + (vv === v ? " selected" : "") + ">" + esc(vv) + (apv[vv] ? " ⚠" : "") + "</option>"; }).join("") + "</select></label>" +
       sel("metVar", MV, U.metVar, "Medida") + ayuda("% en 0: celdas iguales a 0 sobre las observadas (no nulas). Los meses procesados antes de registrar los ceros figuran como no disponibles.") + "</div></div>" +

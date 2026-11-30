@@ -3,8 +3,8 @@
 No lee etiquetas. Usa los modelos guardados por E01 (63 hojas, 300 rondas) y mide:
   A. `predict` puro sobre las features de 201909 (133.419 filas × 760), con 100/200/300 árboles
      (`num_iteration`), 4 y 8 hilos, binario y multiclase; mediana de 3 repeticiones.
-  B. Punta a punta con el pipeline mensual real (`ejecutar_mes`) sobre 202001 (mes de ensayo,
-     uso operativo), con el modelo binario de E01 en un entorno nuevo.
+  (La parte B, punta a punta con el pipeline de un modelo sobre 202001, se retiró con ese pipeline: su resultado
+  está en docs/PLAN_PRUEBAS.md § Tiempos. La medición punta a punta vigente es scripts/medir_tiempos_catalogos.py.)
 Todo lo que se extrapola (más árboles o más semillas) se marca "estimacion" en la salida.
 
 Uso: python -m experimentos.t01_tiempo_inferencia --e01 ejecuciones/e01/<marca>
@@ -13,9 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import statistics
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -74,7 +72,6 @@ def modelo_con_nombres(origen: Path, destino: Path, pred: list[str]):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--e01", type=Path, required=True)
-    ap.add_argument("--sin-punta-a-punta", action="store_true")
     a = ap.parse_args(argv)
     e01 = a.e01.resolve()
     cfg = json.loads((e01 / "resultados.json").read_text(encoding="utf-8"))
@@ -108,30 +105,6 @@ def main(argv=None) -> int:
                                  "filas (tamaño de 202006); 63 hojas; 4 hilos; sin conversión de datos.")
     del X
 
-    if not a.sin_punta_a_punta:
-        nombre = f"t01_{out.name}"
-        modelo_dir = out / "modelo"
-        modelo_dir.mkdir()
-        modelo_con_nombres(e01 / "modelos" / f"binario_{s0}.txt", modelo_dir / "modelo.txt", pred)
-        (modelo_dir / "predictores.json").write_text(json.dumps(pred), encoding="utf-8")
-        (modelo_dir / "configuracion.json").write_text(json.dumps(
-            {"origen": mostrar(e01), "semilla": s0, "objetivo": "binario", "nota": "modelo de E01 para medir tiempos"},
-            indent=2), encoding="utf-8")
-        py = sys.executable
-        subprocess.run([py, "-m", "pipeline_competencia02.entorno", "--nombre", nombre, "--hasta", "201912",
-                        "--modelo-desde", str(modelo_dir)], cwd=RAIZ, check=True)
-        env = RUTAS.entornos / nombre
-        entrada = RUTAS.insumos / f"competencia_02_{MES_ENSAYO}_crudo.csv"
-        t = time.perf_counter()
-        rc = subprocess.run([py, "-m", "pipeline_competencia02.ejecutar_mes", "--entorno", str(env), "--entrada",
-                             str(entrada), "--mes", str(MES_ENSAYO), "--estrategia", "cupo_fijo:1000",
-                             "--estrategia", "porcentaje:1", "--principal", "cupo_fijo"], cwd=RAIZ).returncode
-        pared = round(time.perf_counter() - t, 1)
-        r = json.loads((env / "diagnosticos" / str(MES_ENSAYO) / "reporte.json").read_text(encoding="utf-8")) \
-            if rc == 0 else {}
-        rep["punta_a_punta"] = {"codigo": rc, "pared_s": pared, "entorno": mostrar(env),
-                                "tiempos": r.get("tiempos"), "memoria": r.get("memoria"),
-                                "arboles": (r.get("modelo") or {}).get("arboles")}
     (out / "t01.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(rep, indent=2, ensure_ascii=False))
     return 0

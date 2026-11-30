@@ -1,5 +1,5 @@
 /* Lógica pura del tablero de seguimiento: selección por filtros, agregación, métricas, estado en la URL y formato.
-   Sin DOM: se prueba con Node (pruebas/test_tablero.py). Reglas:
+   Sin DOM: se prueba con Node (pruebas/test_reporte_tablero.py). Reglas:
    - Al agregar meses sólo se suman métricas aditivas: envíos, costo, BAJA+2 capturadas y ganancia (campañas mensuales).
    - Ganancia y BAJA+2 sólo existen en meses con target completo; los demás quedan "pendiente"/"parcial", nunca 0.
    - AUC, precisión, cuantiles de score, coincidencia y tiempos se muestran por mes: no se suman ni se promedian. */

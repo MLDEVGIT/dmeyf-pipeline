@@ -1,0 +1,3843 @@
+{
+ "experimento": "c02_tratamiento",
+ "protocolo": "docs/PLAN_PRUEBAS.md § 19",
+ "catalogo": "ce02",
+ "semillas": [
+  20261124,
+  20261125,
+  20261126,
+  20261127,
+  20261128
+ ],
+ "fraccion": {
+  "binary": 0.0235,
+  "multiclass": 0.02725
+ },
+ "mascara_historia": {
+  "201903": [
+   "Visa_Finiciomora"
+  ],
+  "201904": [
+   "ctarjeta_visa_debitos_automaticos",
+   "mttarjeta_visa_debitos_automaticos"
+  ],
+  "201905": [
+   "ccomisiones_otras",
+   "mactivos_margen",
+   "mcomisiones",
+   "mcomisiones_otras",
+   "mpasivos_margen",
+   "mrentabilidad",
+   "mrentabilidad_annual"
+  ],
+  "201906": [
+   "Visa_Finiciomora"
+  ],
+  "201907": [
+   "Master_fultimo_cierre",
+   "Visa_fultimo_cierre"
+  ],
+  "201909": [
+   "Visa_Finiciomora"
+  ]
+ },
+ "patrones": {
+  "real": [
+   "ccomisiones_otras",
+   "mactivos_margen",
+   "mcomisiones",
+   "mcomisiones_otras",
+   "mpasivos_margen",
+   "mrentabilidad",
+   "mrentabilidad_annual"
+  ],
+  "n9": [
+   "catm_trx",
+   "ccuenta_corriente",
+   "cprestamos_personales",
+   "cseguro_vida",
+   "ctrx_quarter",
+   "mcomisiones_otras",
+   "mpayroll",
+   "mplazo_fijo_dolares",
+   "mttarjeta_visa_debitos_automaticos"
+  ],
+  "n20": [
+   "Master_mpagominimo",
+   "Visa_mpagominimo",
+   "Visa_msaldopesos",
+   "catm_trx",
+   "ccaja_seguridad",
+   "ccomisiones_mantenimiento",
+   "ccuenta_corriente",
+   "cdescubierto_preacordado",
+   "cprestamos_personales",
+   "cseguro_vida",
+   "ctarjeta_debito",
+   "ctrx_quarter",
+   "matm",
+   "mautoservicio",
+   "mcomisiones_otras",
+   "mpayroll",
+   "mplazo_fijo_dolares",
+   "mprestamos_personales",
+   "mtarjeta_master_consumo",
+   "mttarjeta_visa_debitos_automaticos"
+  ],
+  "n40": [
+   "Master_Fvencimiento",
+   "Master_cconsumos",
+   "Master_fechaalta",
+   "Master_mpagado",
+   "Master_mpagominimo",
+   "Visa_Finiciomora",
+   "Visa_mpagado",
+   "Visa_mpagominimo",
+   "Visa_msaldopesos",
+   "active_quarter",
+   "catm_trx",
+   "ccaja_seguridad",
+   "ccajas_otras",
+   "ccajeros_propios_descuentos",
+   "ccheques_depositados",
+   "ccomisiones_mantenimiento",
+   "ccuenta_corriente",
+   "cdescubierto_preacordado",
+   "cforex",
+   "cpayroll_trx",
+   "cprestamos_personales",
+   "cseguro_accidentes_personales",
+   "cseguro_vida",
+   "ctarjeta_debito",
+   "ctarjeta_debito_transacciones",
+   "ctarjeta_visa",
+   "ctransferencias_emitidas",
+   "ctransferencias_recibidas",
+   "ctrx_quarter",
+   "mactivos_margen",
+   "matm",
+   "mautoservicio",
+   "mcomisiones_otras",
+   "mpayroll",
+   "mplazo_fijo_dolares",
+   "mprestamos_personales",
+   "mtarjeta_master_consumo",
+   "mtarjeta_visa_descuentos",
+   "mtransferencias_recibidas",
+   "mttarjeta_visa_debitos_automaticos"
+  ]
+ },
+ "control_features_iguales_a_versionadas": true,
+ "inyectadas_no_detectadas": {
+  "real_201908": [],
+  "real_201909": [],
+  "n9_201908": [],
+  "n9_201909": [],
+  "n20_201908": [],
+  "n20_201909": [],
+  "n40_201908": [
+   "ctransferencias_recibidas",
+   "mtransferencias_recibidas"
+  ],
+  "n40_201909": [
+   "ccajeros_propios_descuentos",
+   "ctransferencias_recibidas",
+   "mtransferencias_recibidas"
+  ]
+ },
+ "filas": [
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 193132500.0,
+    "semillas": [
+     176632500.0,
+     178832500.0,
+     178832500.0,
+     185432500.0,
+     183232500.0
+    ],
+    "auc_baja2": 0.9031663884701346
+   },
+   "multiclass": {
+    "ensamble": 202647500.0,
+    "semillas": [
+     186147500.0,
+     188347500.0,
+     192747500.0,
+     188347500.0,
+     177347500.0
+    ],
+    "auc_baja2": 0.9006404330031349
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 197532500.0,
+    "semillas": [
+     192032500.0,
+     193132500.0,
+     194232500.0,
+     188732500.0,
+     193132500.0
+    ],
+    "auc_baja2": 0.910379725355582
+   },
+   "multiclass": {
+    "ensamble": 199347500.0,
+    "semillas": [
+     199347500.0,
+     198247500.0,
+     193847500.0,
+     197147500.0,
+     185047500.0
+    ],
+    "auc_baja2": 0.9072306624220926
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 199732500.0,
+    "semillas": [
+     200832500.0,
+     203032500.0,
+     197532500.0,
+     190932500.0,
+     187632500.0
+    ],
+    "auc_baja2": 0.9100761565813127
+   },
+   "multiclass": {
+    "ensamble": 204847500.0,
+    "semillas": [
+     198247500.0,
+     196047500.0,
+     192747500.0,
+     200447500.0,
+     197147500.0
+    ],
+    "auc_baja2": 0.9062418045412272
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 193132500.0,
+    "semillas": [
+     177732500.0,
+     178832500.0,
+     177732500.0,
+     185432500.0,
+     183232500.0
+    ],
+    "auc_baja2": 0.9031772221930328
+   },
+   "multiclass": {
+    "ensamble": 203747500.0,
+    "semillas": [
+     181747500.0,
+     187247500.0,
+     196047500.0,
+     190547500.0,
+     180647500.0
+    ],
+    "auc_baja2": 0.9007395784076383
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 196432500.0,
+    "semillas": [
+     190932500.0,
+     193132500.0,
+     194232500.0,
+     189832500.0,
+     193132500.0
+    ],
+    "auc_baja2": 0.9101976289976438
+   },
+   "multiclass": {
+    "ensamble": 199347500.0,
+    "semillas": [
+     199347500.0,
+     196047500.0,
+     191647500.0,
+     198247500.0,
+     188347500.0
+    ],
+    "auc_baja2": 0.9071219883934342
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 200832500.0,
+    "semillas": [
+     198632500.0,
+     203032500.0,
+     198632500.0,
+     190932500.0,
+     187632500.0
+    ],
+    "auc_baja2": 0.9101017533566578
+   },
+   "multiclass": {
+    "ensamble": 205947500.0,
+    "semillas": [
+     197147500.0,
+     198247500.0,
+     192747500.0,
+     198247500.0,
+     200447500.0
+    ],
+    "auc_baja2": 0.9061617163850347
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 193132500.0,
+    "semillas": [
+     175532500.0,
+     177732500.0,
+     174432500.0,
+     185432500.0,
+     184332500.0
+    ],
+    "auc_baja2": 0.9032317135738802
+   },
+   "multiclass": {
+    "ensamble": 202647500.0,
+    "semillas": [
+     186147500.0,
+     186147500.0,
+     189447500.0,
+     189447500.0,
+     180647500.0
+    ],
+    "auc_baja2": 0.9007454303020015
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 195332500.0,
+    "semillas": [
+     190932500.0,
+     193132500.0,
+     196432500.0,
+     189832500.0,
+     193132500.0
+    ],
+    "auc_baja2": 0.9103448665891579
+   },
+   "multiclass": {
+    "ensamble": 199347500.0,
+    "semillas": [
+     197147500.0,
+     197147500.0,
+     193847500.0,
+     198247500.0,
+     188347500.0
+    ],
+    "auc_baja2": 0.9072045744805538
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 197532500.0,
+    "semillas": [
+     195332500.0,
+     199732500.0,
+     197532500.0,
+     190932500.0,
+     186532500.0
+    ],
+    "auc_baja2": 0.9099619534246465
+   },
+   "multiclass": {
+    "ensamble": 207047500.0,
+    "semillas": [
+     199347500.0,
+     197147500.0,
+     191647500.0,
+     199347500.0,
+     197147500.0
+    ],
+    "auc_baja2": 0.9063362628169117
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 237160000.0,
+    "semillas": [
+     225060000.0,
+     226160000.0,
+     222860000.0,
+     244860000.0,
+     220660000.0
+    ],
+    "auc_baja2": 0.9035154441180265
+   },
+   "multiclass": {
+    "ensamble": 237710000.0,
+    "semillas": [
+     220110000.0,
+     225610000.0,
+     222310000.0,
+     235510000.0,
+     215710000.0
+    ],
+    "auc_baja2": 0.9024097496328717
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 248160000.0,
+    "semillas": [
+     245960000.0,
+     240460000.0,
+     241560000.0,
+     245960000.0,
+     252560000.0
+    ],
+    "auc_baja2": 0.9081216637367421
+   },
+   "multiclass": {
+    "ensamble": 248710000.0,
+    "semillas": [
+     242110000.0,
+     245410000.0,
+     246510000.0,
+     249810000.0,
+     237710000.0
+    ],
+    "auc_baja2": 0.9064094699860887
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 247060000.0,
+    "semillas": [
+     241560000.0,
+     247060000.0,
+     251460000.0,
+     239360000.0,
+     250360000.0
+    ],
+    "auc_baja2": 0.9090336073235135
+   },
+   "multiclass": {
+    "ensamble": 256410000.0,
+    "semillas": [
+     242110000.0,
+     248710000.0,
+     247610000.0,
+     250910000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.906045916924336
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 228360000.0,
+    "semillas": [
+     208560000.0,
+     208560000.0,
+     214060000.0,
+     241560000.0,
+     215160000.0
+    ],
+    "auc_baja2": 0.9007591234762984
+   },
+   "multiclass": {
+    "ensamble": 235510000.0,
+    "semillas": [
+     215710000.0,
+     205810000.0,
+     212410000.0,
+     230010000.0,
+     208010000.0
+    ],
+    "auc_baja2": 0.9002244765377084
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     247060000.0,
+     242660000.0,
+     238260000.0,
+     242660000.0,
+     249260000.0
+    ],
+    "auc_baja2": 0.9076227807321897
+   },
+   "multiclass": {
+    "ensamble": 246510000.0,
+    "semillas": [
+     238810000.0,
+     242110000.0,
+     246510000.0,
+     248710000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.9060284696097165
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 243760000.0,
+    "semillas": [
+     227260000.0,
+     237160000.0,
+     249260000.0,
+     237160000.0,
+     244860000.0
+    ],
+    "auc_baja2": 0.9073947596347743
+   },
+   "multiclass": {
+    "ensamble": 250910000.0,
+    "semillas": [
+     234410000.0,
+     248710000.0,
+     243210000.0,
+     235510000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.9045466110213647
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 236060000.0,
+    "semillas": [
+     212960000.0,
+     216260000.0,
+     218460000.0,
+     245960000.0,
+     218460000.0
+    ],
+    "auc_baja2": 0.9020057677761198
+   },
+   "multiclass": {
+    "ensamble": 237710000.0,
+    "semillas": [
+     215710000.0,
+     217910000.0,
+     215710000.0,
+     228910000.0,
+     211310000.0
+    ],
+    "auc_baja2": 0.9012009017261945
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     244860000.0,
+     240460000.0,
+     240460000.0,
+     242660000.0,
+     250360000.0
+    ],
+    "auc_baja2": 0.9076548225724419
+   },
+   "multiclass": {
+    "ensamble": 246510000.0,
+    "semillas": [
+     241010000.0,
+     243210000.0,
+     244310000.0,
+     247610000.0,
+     239910000.0
+    ],
+    "auc_baja2": 0.9061952536937495
+   }
+  },
+  {
+   "patron": "limpio",
+   "inyectado": null,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 248160000.0,
+    "semillas": [
+     238260000.0,
+     242660000.0,
+     251460000.0,
+     240460000.0,
+     248160000.0
+    ],
+    "auc_baja2": 0.9081981441934235
+   },
+   "multiclass": {
+    "ensamble": 254210000.0,
+    "semillas": [
+     235510000.0,
+     249810000.0,
+     247610000.0,
+     237710000.0,
+     239910000.0
+    ],
+    "auc_baja2": 0.9051708943040456
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 189832500.0,
+    "semillas": [
+     178832500.0,
+     182132500.0,
+     181032500.0,
+     195332500.0,
+     188732500.0
+    ],
+    "auc_baja2": 0.9034157745965927
+   },
+   "multiclass": {
+    "ensamble": 197147500.0,
+    "semillas": [
+     180647500.0,
+     181747500.0,
+     183947500.0,
+     192747500.0,
+     176247500.0
+    ],
+    "auc_baja2": 0.899951298766909
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 194232500.0,
+    "semillas": [
+     188732500.0,
+     196432500.0,
+     195332500.0,
+     185432500.0,
+     183232500.0
+    ],
+    "auc_baja2": 0.9097217450893484
+   },
+   "multiclass": {
+    "ensamble": 198247500.0,
+    "semillas": [
+     187247500.0,
+     190547500.0,
+     198247500.0,
+     194947500.0,
+     180647500.0
+    ],
+    "auc_baja2": 0.9068961501776281
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 195332500.0,
+    "semillas": [
+     193132500.0,
+     199732500.0,
+     182132500.0,
+     192032500.0,
+     192032500.0
+    ],
+    "auc_baja2": 0.9107085962054801
+   },
+   "multiclass": {
+    "ensamble": 203747500.0,
+    "semillas": [
+     189447500.0,
+     188347500.0,
+     187247500.0,
+     193847500.0,
+     183947500.0
+    ],
+    "auc_baja2": 0.9066093792871792
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 190932500.0,
+    "semillas": [
+     179932500.0,
+     176632500.0,
+     175532500.0,
+     186532500.0,
+     183232500.0
+    ],
+    "auc_baja2": 0.9029877443088713
+   },
+   "multiclass": {
+    "ensamble": 202647500.0,
+    "semillas": [
+     181747500.0,
+     186147500.0,
+     186147500.0,
+     191647500.0,
+     167447500.0
+    ],
+    "auc_baja2": 0.8996942364145116
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 194232500.0,
+    "semillas": [
+     192032500.0,
+     197532500.0,
+     194232500.0,
+     185432500.0,
+     197532500.0
+    ],
+    "auc_baja2": 0.9090064667783047
+   },
+   "multiclass": {
+    "ensamble": 201547500.0,
+    "semillas": [
+     196047500.0,
+     185047500.0,
+     194947500.0,
+     190547500.0,
+     196047500.0
+    ],
+    "auc_baja2": 0.9048483660500538
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 200832500.0,
+    "semillas": [
+     196432500.0,
+     204132500.0,
+     187632500.0,
+     193132500.0,
+     192032500.0
+    ],
+    "auc_baja2": 0.9106815680315137
+   },
+   "multiclass": {
+    "ensamble": 202647500.0,
+    "semillas": [
+     192747500.0,
+     186147500.0,
+     193847500.0,
+     197147500.0,
+     204847500.0
+    ],
+    "auc_baja2": 0.9073829800753803
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 195332500.0,
+    "semillas": [
+     170032500.0,
+     176632500.0,
+     175532500.0,
+     186532500.0,
+     186532500.0
+    ],
+    "auc_baja2": 0.9032954669458062
+   },
+   "multiclass": {
+    "ensamble": 205947500.0,
+    "semillas": [
+     189447500.0,
+     189447500.0,
+     187247500.0,
+     182847500.0,
+     168547500.0
+    ],
+    "auc_baja2": 0.8994791617550049
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 199732500.0,
+    "semillas": [
+     194232500.0,
+     194232500.0,
+     205232500.0,
+     188732500.0,
+     197532500.0
+    ],
+    "auc_baja2": 0.9099468816391636
+   },
+   "multiclass": {
+    "ensamble": 208147500.0,
+    "semillas": [
+     199347500.0,
+     192747500.0,
+     202647500.0,
+     197147500.0,
+     198247500.0
+    ],
+    "auc_baja2": 0.905910028794127
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 196432500.0,
+    "semillas": [
+     196432500.0,
+     196432500.0,
+     195332500.0,
+     190932500.0,
+     193132500.0
+    ],
+    "auc_baja2": 0.9091561461674666
+   },
+   "multiclass": {
+    "ensamble": 202647500.0,
+    "semillas": [
+     207047500.0,
+     193847500.0,
+     193847500.0,
+     199347500.0,
+     194947500.0
+    ],
+    "auc_baja2": 0.9053937289247603
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 240460000.0,
+    "semillas": [
+     225060000.0,
+     229460000.0,
+     223960000.0,
+     240460000.0,
+     219560000.0
+    ],
+    "auc_baja2": 0.9040474096798435
+   },
+   "multiclass": {
+    "ensamble": 237710000.0,
+    "semillas": [
+     220110000.0,
+     230010000.0,
+     227810000.0,
+     233310000.0,
+     216810000.0
+    ],
+    "auc_baja2": 0.9028817454073157
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 251460000.0,
+    "semillas": [
+     244860000.0,
+     243760000.0,
+     242660000.0,
+     245960000.0,
+     249260000.0
+    ],
+    "auc_baja2": 0.9085245069266451
+   },
+   "multiclass": {
+    "ensamble": 250910000.0,
+    "semillas": [
+     242110000.0,
+     244310000.0,
+     246510000.0,
+     248710000.0,
+     244310000.0
+    ],
+    "auc_baja2": 0.9066760771972047
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 253660000.0,
+    "semillas": [
+     248160000.0,
+     253660000.0,
+     252560000.0,
+     247060000.0,
+     249260000.0
+    ],
+    "auc_baja2": 0.908539150427196
+   },
+   "multiclass": {
+    "ensamble": 256410000.0,
+    "semillas": [
+     248710000.0,
+     256410000.0,
+     246510000.0,
+     256410000.0,
+     244310000.0
+    ],
+    "auc_baja2": 0.9067009809431247
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 228360000.0,
+    "semillas": [
+     207460000.0,
+     209660000.0,
+     212960000.0,
+     236060000.0,
+     216260000.0
+    ],
+    "auc_baja2": 0.9009560393787728
+   },
+   "multiclass": {
+    "ensamble": 227810000.0,
+    "semillas": [
+     221210000.0,
+     201410000.0,
+     215710000.0,
+     223410000.0,
+     206910000.0
+    ],
+    "auc_baja2": 0.9001275796619899
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 251460000.0,
+    "semillas": [
+     247060000.0,
+     240460000.0,
+     242660000.0,
+     244860000.0,
+     247060000.0
+    ],
+    "auc_baja2": 0.9074297828231738
+   },
+   "multiclass": {
+    "ensamble": 250910000.0,
+    "semillas": [
+     244310000.0,
+     245410000.0,
+     239910000.0,
+     246510000.0,
+     242110000.0
+    ],
+    "auc_baja2": 0.9053030286334308
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     238260000.0,
+     251460000.0,
+     249260000.0,
+     245960000.0,
+     245960000.0
+    ],
+    "auc_baja2": 0.9072846089218098
+   },
+   "multiclass": {
+    "ensamble": 256410000.0,
+    "semillas": [
+     236610000.0,
+     257510000.0,
+     242110000.0,
+     239910000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.9045020316020455
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 233860000.0,
+    "semillas": [
+     214060000.0,
+     216260000.0,
+     220660000.0,
+     243760000.0,
+     222860000.0
+    ],
+    "auc_baja2": 0.9020973263857516
+   },
+   "multiclass": {
+    "ensamble": 235510000.0,
+    "semillas": [
+     216810000.0,
+     221210000.0,
+     217910000.0,
+     226710000.0,
+     213510000.0
+    ],
+    "auc_baja2": 0.9012751721896904
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 248160000.0,
+    "semillas": [
+     247060000.0,
+     241560000.0,
+     242660000.0,
+     240460000.0,
+     243760000.0
+    ],
+    "auc_baja2": 0.9080263218146776
+   },
+   "multiclass": {
+    "ensamble": 253110000.0,
+    "semillas": [
+     246510000.0,
+     249810000.0,
+     249810000.0,
+     253110000.0,
+     243210000.0
+    ],
+    "auc_baja2": 0.9064226564828222
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 247060000.0,
+    "semillas": [
+     236060000.0,
+     248160000.0,
+     247060000.0,
+     244860000.0,
+     249260000.0
+    ],
+    "auc_baja2": 0.9079811485744749
+   },
+   "multiclass": {
+    "ensamble": 248710000.0,
+    "semillas": [
+     233310000.0,
+     255310000.0,
+     247610000.0,
+     246510000.0,
+     239910000.0
+    ],
+    "auc_baja2": 0.9052607143040798
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 232760000.0,
+    "semillas": [
+     220660000.0,
+     223960000.0,
+     228360000.0,
+     247060000.0,
+     217360000.0
+    ],
+    "auc_baja2": 0.9036878480739268
+   },
+   "multiclass": {
+    "ensamble": 237710000.0,
+    "semillas": [
+     221210000.0,
+     225610000.0,
+     220110000.0,
+     224510000.0,
+     215710000.0
+    ],
+    "auc_baja2": 0.9013610007338893
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 242660000.0,
+    "semillas": [
+     242660000.0,
+     241560000.0,
+     241560000.0,
+     239360000.0,
+     255860000.0
+    ],
+    "auc_baja2": 0.9076337143826846
+   },
+   "multiclass": {
+    "ensamble": 246510000.0,
+    "semillas": [
+     235510000.0,
+     244310000.0,
+     236610000.0,
+     243210000.0,
+     231110000.0
+    ],
+    "auc_baja2": 0.9070200770228538
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 250360000.0,
+    "semillas": [
+     238260000.0,
+     237160000.0,
+     251460000.0,
+     239360000.0,
+     239360000.0
+    ],
+    "auc_baja2": 0.9080245893269451
+   },
+   "multiclass": {
+    "ensamble": 246510000.0,
+    "semillas": [
+     237710000.0,
+     236610000.0,
+     243210000.0,
+     246510000.0,
+     233310000.0
+    ],
+    "auc_baja2": 0.9051438723929119
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 220660000.0,
+    "semillas": [
+     208560000.0,
+     204160000.0,
+     205260000.0,
+     233860000.0,
+     214060000.0
+    ],
+    "auc_baja2": 0.9003123130535543
+   },
+   "multiclass": {
+    "ensamble": 225610000.0,
+    "semillas": [
+     214610000.0,
+     203610000.0,
+     210210000.0,
+     227810000.0,
+     202510000.0
+    ],
+    "auc_baja2": 0.8987154368697386
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 245960000.0,
+    "semillas": [
+     241560000.0,
+     241560000.0,
+     237160000.0,
+     237160000.0,
+     244860000.0
+    ],
+    "auc_baja2": 0.9070416076212809
+   },
+   "multiclass": {
+    "ensamble": 243210000.0,
+    "semillas": [
+     243210000.0,
+     239910000.0,
+     232210000.0,
+     247610000.0,
+     239910000.0
+    ],
+    "auc_baja2": 0.905140003374372
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 242660000.0,
+    "semillas": [
+     226160000.0,
+     234960000.0,
+     232760000.0,
+     226160000.0,
+     234960000.0
+    ],
+    "auc_baja2": 0.9061204200186936
+   },
+   "multiclass": {
+    "ensamble": 242110000.0,
+    "semillas": [
+     226710000.0,
+     241010000.0,
+     242110000.0,
+     233310000.0,
+     236610000.0
+    ],
+    "auc_baja2": 0.9035528976867433
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 236060000.0,
+    "semillas": [
+     215160000.0,
+     216260000.0,
+     216260000.0,
+     243760000.0,
+     219560000.0
+    ],
+    "auc_baja2": 0.9020506410449485
+   },
+   "multiclass": {
+    "ensamble": 232210000.0,
+    "semillas": [
+     216810000.0,
+     219010000.0,
+     220110000.0,
+     220110000.0,
+     210210000.0
+    ],
+    "auc_baja2": 0.9001054185114907
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     245960000.0,
+     243760000.0,
+     239360000.0,
+     238260000.0,
+     245960000.0
+    ],
+    "auc_baja2": 0.9070619077248873
+   },
+   "multiclass": {
+    "ensamble": 247610000.0,
+    "semillas": [
+     245410000.0,
+     249810000.0,
+     241010000.0,
+     252010000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.9058415935654793
+   }
+  },
+  {
+   "patron": "real",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 245960000.0,
+    "semillas": [
+     237160000.0,
+     239360000.0,
+     243760000.0,
+     233860000.0,
+     240460000.0
+    ],
+    "auc_baja2": 0.9075004964832336
+   },
+   "multiclass": {
+    "ensamble": 249810000.0,
+    "semillas": [
+     238810000.0,
+     239910000.0,
+     237710000.0,
+     238810000.0,
+     236610000.0
+    ],
+    "auc_baja2": 0.9042437133958401
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 179932500.0,
+    "semillas": [
+     161232500.0,
+     142532500.0,
+     155732500.0,
+     166732500.0,
+     151332500.0
+    ],
+    "auc_baja2": 0.8777092025571627
+   },
+   "multiclass": {
+    "ensamble": 164147500.0,
+    "semillas": [
+     147647500.0,
+     128947500.0,
+     158647500.0,
+     141047500.0,
+     135547500.0
+    ],
+    "auc_baja2": 0.8739187607747828
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 184332500.0,
+    "semillas": [
+     153532500.0,
+     149132500.0,
+     177732500.0,
+     173332500.0,
+     174432500.0
+    ],
+    "auc_baja2": 0.8810571456990905
+   },
+   "multiclass": {
+    "ensamble": 194947500.0,
+    "semillas": [
+     153147500.0,
+     147647500.0,
+     176247500.0,
+     174047500.0,
+     166347500.0
+    ],
+    "auc_baja2": 0.8792114975101523
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 184332500.0,
+    "semillas": [
+     146932500.0,
+     164532500.0,
+     183232500.0,
+     184332500.0,
+     157932500.0
+    ],
+    "auc_baja2": 0.8803654012653788
+   },
+   "multiclass": {
+    "ensamble": 177347500.0,
+    "semillas": [
+     126747500.0,
+     145447500.0,
+     163047500.0,
+     158647500.0,
+     169647500.0
+    ],
+    "auc_baja2": 0.8775085962503867
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 184332500.0,
+    "semillas": [
+     166732500.0,
+     159032500.0,
+     164532500.0,
+     175532500.0,
+     172232500.0
+    ],
+    "auc_baja2": 0.8869922576490574
+   },
+   "multiclass": {
+    "ensamble": 186147500.0,
+    "semillas": [
+     165247500.0,
+     159747500.0,
+     170747500.0,
+     157547500.0,
+     155347500.0
+    ],
+    "auc_baja2": 0.8802486159778664
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 190932500.0,
+    "semillas": [
+     176632500.0,
+     178832500.0,
+     189832500.0,
+     182132500.0,
+     176632500.0
+    ],
+    "auc_baja2": 0.8930887387435935
+   },
+   "multiclass": {
+    "ensamble": 198247500.0,
+    "semillas": [
+     186147500.0,
+     183947500.0,
+     182847500.0,
+     179547500.0,
+     187247500.0
+    ],
+    "auc_baja2": 0.8902939610021902
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 188732500.0,
+    "semillas": [
+     177732500.0,
+     179932500.0,
+     189832500.0,
+     192032500.0,
+     179932500.0
+    ],
+    "auc_baja2": 0.8956032710882627
+   },
+   "multiclass": {
+    "ensamble": 201547500.0,
+    "semillas": [
+     179547500.0,
+     181747500.0,
+     187247500.0,
+     192747500.0,
+     192747500.0
+    ],
+    "auc_baja2": 0.8878080285633069
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 188732500.0,
+    "semillas": [
+     170032500.0,
+     163432500.0,
+     176632500.0,
+     177732500.0,
+     183232500.0
+    ],
+    "auc_baja2": 0.8969659204757587
+   },
+   "multiclass": {
+    "ensamble": 190547500.0,
+    "semillas": [
+     167447500.0,
+     175147500.0,
+     177347500.0,
+     175147500.0,
+     164147500.0
+    ],
+    "auc_baja2": 0.8929671259940645
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 193132500.0,
+    "semillas": [
+     188732500.0,
+     189832500.0,
+     195332500.0,
+     190932500.0,
+     190932500.0
+    ],
+    "auc_baja2": 0.9044112281377716
+   },
+   "multiclass": {
+    "ensamble": 192747500.0,
+    "semillas": [
+     190547500.0,
+     191647500.0,
+     191647500.0,
+     189447500.0,
+     185047500.0
+    ],
+    "auc_baja2": 0.901687501094599
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 197532500.0,
+    "semillas": [
+     185432500.0,
+     197532500.0,
+     190932500.0,
+     192032500.0,
+     187632500.0
+    ],
+    "auc_baja2": 0.904033605534831
+   },
+   "multiclass": {
+    "ensamble": 203747500.0,
+    "semillas": [
+     197147500.0,
+     183947500.0,
+     193847500.0,
+     197147500.0,
+     191647500.0
+    ],
+    "auc_baja2": 0.9011552172739614
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 233860000.0,
+    "semillas": [
+     220660000.0,
+     225060000.0,
+     223960000.0,
+     241560000.0,
+     214060000.0
+    ],
+    "auc_baja2": 0.903133488730749
+   },
+   "multiclass": {
+    "ensamble": 230010000.0,
+    "semillas": [
+     209110000.0,
+     225610000.0,
+     220110000.0,
+     226710000.0,
+     208010000.0
+    ],
+    "auc_baja2": 0.9009147780101638
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 252560000.0,
+    "semillas": [
+     241560000.0,
+     241560000.0,
+     245960000.0,
+     239360000.0,
+     247060000.0
+    ],
+    "auc_baja2": 0.9077338680904655
+   },
+   "multiclass": {
+    "ensamble": 248710000.0,
+    "semillas": [
+     238810000.0,
+     236610000.0,
+     250910000.0,
+     248710000.0,
+     236610000.0
+    ],
+    "auc_baja2": 0.9050996602854797
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 250360000.0,
+    "semillas": [
+     243760000.0,
+     248160000.0,
+     249260000.0,
+     247060000.0,
+     249260000.0
+    ],
+    "auc_baja2": 0.9083789534696648
+   },
+   "multiclass": {
+    "ensamble": 254210000.0,
+    "semillas": [
+     237710000.0,
+     241010000.0,
+     250910000.0,
+     237710000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.9052284643204253
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 221760000.0,
+    "semillas": [
+     206360000.0,
+     204160000.0,
+     215160000.0,
+     232760000.0,
+     209660000.0
+    ],
+    "auc_baja2": 0.9002784713850572
+   },
+   "multiclass": {
+    "ensamble": 233310000.0,
+    "semillas": [
+     217910000.0,
+     202510000.0,
+     203610000.0,
+     216810000.0,
+     206910000.0
+    ],
+    "auc_baja2": 0.8986323631646906
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 252560000.0,
+    "semillas": [
+     243760000.0,
+     237160000.0,
+     247060000.0,
+     240460000.0,
+     250360000.0
+    ],
+    "auc_baja2": 0.9070091862254125
+   },
+   "multiclass": {
+    "ensamble": 255310000.0,
+    "semillas": [
+     242110000.0,
+     246510000.0,
+     247610000.0,
+     247610000.0,
+     245410000.0
+    ],
+    "auc_baja2": 0.9056111665752061
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 242660000.0,
+    "semillas": [
+     230560000.0,
+     238260000.0,
+     238260000.0,
+     240460000.0,
+     242660000.0
+    ],
+    "auc_baja2": 0.9066302427956059
+   },
+   "multiclass": {
+    "ensamble": 250910000.0,
+    "semillas": [
+     230010000.0,
+     245410000.0,
+     245410000.0,
+     235510000.0,
+     239910000.0
+    ],
+    "auc_baja2": 0.9033575612253819
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 237160000.0,
+    "semillas": [
+     215160000.0,
+     218460000.0,
+     220660000.0,
+     243760000.0,
+     222860000.0
+    ],
+    "auc_baja2": 0.902955685290114
+   },
+   "multiclass": {
+    "ensamble": 237710000.0,
+    "semillas": [
+     216810000.0,
+     219010000.0,
+     219010000.0,
+     228910000.0,
+     221210000.0
+    ],
+    "auc_baja2": 0.9019267589892848
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     247060000.0,
+     240460000.0,
+     244860000.0,
+     242660000.0,
+     248160000.0
+    ],
+    "auc_baja2": 0.908638606242392
+   },
+   "multiclass": {
+    "ensamble": 248710000.0,
+    "semillas": [
+     243210000.0,
+     245410000.0,
+     252010000.0,
+     247610000.0,
+     242110000.0
+    ],
+    "auc_baja2": 0.907003829593731
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 247060000.0,
+    "semillas": [
+     243760000.0,
+     242660000.0,
+     250360000.0,
+     241560000.0,
+     249260000.0
+    ],
+    "auc_baja2": 0.9089087947444037
+   },
+   "multiclass": {
+    "ensamble": 255310000.0,
+    "semillas": [
+     238810000.0,
+     247610000.0,
+     249810000.0,
+     239910000.0,
+     242110000.0
+    ],
+    "auc_baja2": 0.9058709662726878
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 228360000.0,
+    "semillas": [
+     215160000.0,
+     200860000.0,
+     181060000.0,
+     218460000.0,
+     189860000.0
+    ],
+    "auc_baja2": 0.8840939750320969
+   },
+   "multiclass": {
+    "ensamble": 211310000.0,
+    "semillas": [
+     184910000.0,
+     173910000.0,
+     188210000.0,
+     193710000.0,
+     183810000.0
+    ],
+    "auc_baja2": 0.8837468897865991
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 233860000.0,
+    "semillas": [
+     190960000.0,
+     196460000.0,
+     227260000.0,
+     227260000.0,
+     225060000.0
+    ],
+    "auc_baja2": 0.882184755185403
+   },
+   "multiclass": {
+    "ensamble": 235510000.0,
+    "semillas": [
+     200310000.0,
+     195910000.0,
+     217910000.0,
+     215710000.0,
+     224510000.0
+    ],
+    "auc_baja2": 0.880507198945668
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 237160000.0,
+    "semillas": [
+     183260000.0,
+     204160000.0,
+     230560000.0,
+     223960000.0,
+     227260000.0
+    ],
+    "auc_baja2": 0.881194219098602
+   },
+   "multiclass": {
+    "ensamble": 231110000.0,
+    "semillas": [
+     177210000.0,
+     210210000.0,
+     217910000.0,
+     226710000.0,
+     225610000.0
+    ],
+    "auc_baja2": 0.878889300278202
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 217360000.0,
+    "semillas": [
+     184360000.0,
+     199760000.0,
+     206360000.0,
+     218460000.0,
+     197560000.0
+    ],
+    "auc_baja2": 0.8884555098374693
+   },
+   "multiclass": {
+    "ensamble": 211310000.0,
+    "semillas": [
+     190410000.0,
+     176110000.0,
+     194810000.0,
+     201410000.0,
+     184910000.0
+    ],
+    "auc_baja2": 0.8852083870526968
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 247060000.0,
+    "semillas": [
+     223960000.0,
+     227260000.0,
+     238260000.0,
+     236060000.0,
+     232760000.0
+    ],
+    "auc_baja2": 0.8966645693157934
+   },
+   "multiclass": {
+    "ensamble": 242110000.0,
+    "semillas": [
+     232210000.0,
+     228910000.0,
+     228910000.0,
+     226710000.0,
+     231110000.0
+    ],
+    "auc_baja2": 0.8927470227535022
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 245960000.0,
+    "semillas": [
+     219560000.0,
+     220660000.0,
+     230560000.0,
+     229460000.0,
+     243760000.0
+    ],
+    "auc_baja2": 0.8966423897996999
+   },
+   "multiclass": {
+    "ensamble": 241010000.0,
+    "semillas": [
+     213510000.0,
+     234410000.0,
+     235510000.0,
+     232210000.0,
+     236610000.0
+    ],
+    "auc_baja2": 0.8906783344511859
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 219560000.0,
+    "semillas": [
+     200860000.0,
+     198660000.0,
+     206360000.0,
+     223960000.0,
+     199760000.0
+    ],
+    "auc_baja2": 0.8946442988420126
+   },
+   "multiclass": {
+    "ensamble": 214610000.0,
+    "semillas": [
+     201410000.0,
+     199210000.0,
+     201410000.0,
+     213510000.0,
+     193710000.0
+    ],
+    "auc_baja2": 0.8921758527696418
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 240460000.0,
+    "semillas": [
+     233860000.0,
+     226160000.0,
+     233860000.0,
+     232760000.0,
+     241560000.0
+    ],
+    "auc_baja2": 0.9012435405143786
+   },
+   "multiclass": {
+    "ensamble": 242110000.0,
+    "semillas": [
+     232210000.0,
+     234410000.0,
+     233310000.0,
+     238810000.0,
+     233310000.0
+    ],
+    "auc_baja2": 0.8999523106733733
+   }
+  },
+  {
+   "patron": "n9",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 234960000.0,
+    "semillas": [
+     229460000.0,
+     232760000.0,
+     232760000.0,
+     222860000.0,
+     237160000.0
+    ],
+    "auc_baja2": 0.9020426703770065
+   },
+   "multiclass": {
+    "ensamble": 245410000.0,
+    "semillas": [
+     225610000.0,
+     241010000.0,
+     237710000.0,
+     232210000.0,
+     234410000.0
+    ],
+    "auc_baja2": 0.8992826153977632
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 127132500.0,
+    "semillas": [
+     99632500.0,
+     97432500.0,
+     128232500.0,
+     78732500.0,
+     71032500.0
+    ],
+    "auc_baja2": 0.8426279518807569
+   },
+   "multiclass": {
+    "ensamble": 76147500.0,
+    "semillas": [
+     57447500.0,
+     49747500.0,
+     70647500.0,
+     65147500.0,
+     46447500.0
+    ],
+    "auc_baja2": 0.8494080801834705
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 145832500.0,
+    "semillas": [
+     110632500.0,
+     123832500.0,
+     126032500.0,
+     135932500.0,
+     67732500.0
+    ],
+    "auc_baja2": 0.8516641889437201
+   },
+   "multiclass": {
+    "ensamble": 93747500.0,
+    "semillas": [
+     76147500.0,
+     66247500.0,
+     76147500.0,
+     59647500.0,
+     40947500.0
+    ],
+    "auc_baja2": 0.8511711984185684
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 127132500.0,
+    "semillas": [
+     105132500.0,
+     107332500.0,
+     108432500.0,
+     112832500.0,
+     69932500.0
+    ],
+    "auc_baja2": 0.8539107410131743
+   },
+   "multiclass": {
+    "ensamble": 92647500.0,
+    "semillas": [
+     70647500.0,
+     69547500.0,
+     71747500.0,
+     93747500.0,
+     20047500.0
+    ],
+    "auc_baja2": 0.8552881955530767
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 159032500.0,
+    "semillas": [
+     144732500.0,
+     139232500.0,
+     135932500.0,
+     150232500.0,
+     150232500.0
+    ],
+    "auc_baja2": 0.874127085407458
+   },
+   "multiclass": {
+    "ensamble": 154247500.0,
+    "semillas": [
+     126747500.0,
+     144347500.0,
+     134447500.0,
+     138847500.0,
+     142147500.0
+    ],
+    "auc_baja2": 0.8718256630575213
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 160132500.0,
+    "semillas": [
+     132632500.0,
+     142532500.0,
+     167832500.0,
+     151332500.0,
+     154632500.0
+    ],
+    "auc_baja2": 0.878496317432347
+   },
+   "multiclass": {
+    "ensamble": 163047500.0,
+    "semillas": [
+     146547500.0,
+     143247500.0,
+     148747500.0,
+     143247500.0,
+     149847500.0
+    ],
+    "auc_baja2": 0.8792880773363907
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 159032500.0,
+    "semillas": [
+     141432500.0,
+     153532500.0,
+     137032500.0,
+     144732500.0,
+     151332500.0
+    ],
+    "auc_baja2": 0.883110515087952
+   },
+   "multiclass": {
+    "ensamble": 146547500.0,
+    "semillas": [
+     130047500.0,
+     150947500.0,
+     125647500.0,
+     120147500.0,
+     148747500.0
+    ],
+    "auc_baja2": 0.8754428073734879
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 177732500.0,
+    "semillas": [
+     155732500.0,
+     159032500.0,
+     161232500.0,
+     157932500.0,
+     173332500.0
+    ],
+    "auc_baja2": 0.8925132322979213
+   },
+   "multiclass": {
+    "ensamble": 171847500.0,
+    "semillas": [
+     155347500.0,
+     156447500.0,
+     165247500.0,
+     161947500.0,
+     139947500.0
+    ],
+    "auc_baja2": 0.888919299092931
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 185432500.0,
+    "semillas": [
+     177732500.0,
+     179932500.0,
+     189832500.0,
+     183232500.0,
+     185432500.0
+    ],
+    "auc_baja2": 0.899816901663027
+   },
+   "multiclass": {
+    "ensamble": 181747500.0,
+    "semillas": [
+     181747500.0,
+     177347500.0,
+     174047500.0,
+     181747500.0,
+     172947500.0
+    ],
+    "auc_baja2": 0.8972462360390919
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 188732500.0,
+    "semillas": [
+     181032500.0,
+     181032500.0,
+     186532500.0,
+     185432500.0,
+     183232500.0
+    ],
+    "auc_baja2": 0.8992532253059601
+   },
+   "multiclass": {
+    "ensamble": 186147500.0,
+    "semillas": [
+     168547500.0,
+     180647500.0,
+     172947500.0,
+     186147500.0,
+     170747500.0
+    ],
+    "auc_baja2": 0.8970353433088907
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 225060000.0,
+    "semillas": [
+     210760000.0,
+     215160000.0,
+     212960000.0,
+     230560000.0,
+     212960000.0
+    ],
+    "auc_baja2": 0.9007553279201356
+   },
+   "multiclass": {
+    "ensamble": 220110000.0,
+    "semillas": [
+     202510000.0,
+     213510000.0,
+     201410000.0,
+     210210000.0,
+     199210000.0
+    ],
+    "auc_baja2": 0.8963629511600079
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     233860000.0,
+     245960000.0,
+     225060000.0,
+     236060000.0,
+     242660000.0
+    ],
+    "auc_baja2": 0.9052759638692437
+   },
+   "multiclass": {
+    "ensamble": 239910000.0,
+    "semillas": [
+     241010000.0,
+     232210000.0,
+     228910000.0,
+     237710000.0,
+     228910000.0
+    ],
+    "auc_baja2": 0.9011683211618419
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 248160000.0,
+    "semillas": [
+     239360000.0,
+     250360000.0,
+     225060000.0,
+     238260000.0,
+     243760000.0
+    ],
+    "auc_baja2": 0.9055843466856102
+   },
+   "multiclass": {
+    "ensamble": 239910000.0,
+    "semillas": [
+     233310000.0,
+     235510000.0,
+     231110000.0,
+     234410000.0,
+     220110000.0
+    ],
+    "auc_baja2": 0.9001818071402001
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 220660000.0,
+    "semillas": [
+     206360000.0,
+     201960000.0,
+     210760000.0,
+     230560000.0,
+     208560000.0
+    ],
+    "auc_baja2": 0.898353046962294
+   },
+   "multiclass": {
+    "ensamble": 214610000.0,
+    "semillas": [
+     198110000.0,
+     199210000.0,
+     189310000.0,
+     193710000.0,
+     187110000.0
+    ],
+    "auc_baja2": 0.8960457528583599
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 245960000.0,
+    "semillas": [
+     239360000.0,
+     239360000.0,
+     222860000.0,
+     225060000.0,
+     248160000.0
+    ],
+    "auc_baja2": 0.9044885206464788
+   },
+   "multiclass": {
+    "ensamble": 239910000.0,
+    "semillas": [
+     230010000.0,
+     237710000.0,
+     227810000.0,
+     236610000.0,
+     231110000.0
+    ],
+    "auc_baja2": 0.9035598766125911
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 243760000.0,
+    "semillas": [
+     230560000.0,
+     242660000.0,
+     222860000.0,
+     233860000.0,
+     244860000.0
+    ],
+    "auc_baja2": 0.9034903750817574
+   },
+   "multiclass": {
+    "ensamble": 235510000.0,
+    "semillas": [
+     224510000.0,
+     237710000.0,
+     224510000.0,
+     223410000.0,
+     221210000.0
+    ],
+    "auc_baja2": 0.9000876406161731
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 229460000.0,
+    "semillas": [
+     215160000.0,
+     215160000.0,
+     218460000.0,
+     238260000.0,
+     220660000.0
+    ],
+    "auc_baja2": 0.9027463175146797
+   },
+   "multiclass": {
+    "ensamble": 231110000.0,
+    "semillas": [
+     213510000.0,
+     217910000.0,
+     211310000.0,
+     224510000.0,
+     219010000.0
+    ],
+    "auc_baja2": 0.9017195216227937
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 243760000.0,
+    "semillas": [
+     242660000.0,
+     236060000.0,
+     241560000.0,
+     242660000.0,
+     240460000.0
+    ],
+    "auc_baja2": 0.9087896938651322
+   },
+   "multiclass": {
+    "ensamble": 245410000.0,
+    "semillas": [
+     235510000.0,
+     239910000.0,
+     244310000.0,
+     245410000.0,
+     238810000.0
+    ],
+    "auc_baja2": 0.9072858149291713
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 240460000.0,
+    "semillas": [
+     240460000.0,
+     240460000.0,
+     240460000.0,
+     234960000.0,
+     241560000.0
+    ],
+    "auc_baja2": 0.908856673187677
+   },
+   "multiclass": {
+    "ensamble": 248710000.0,
+    "semillas": [
+     237710000.0,
+     244310000.0,
+     246510000.0,
+     237710000.0,
+     241010000.0
+    ],
+    "auc_baja2": 0.9060530182874794
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 142560000.0,
+    "semillas": [
+     120560000.0,
+     140360000.0,
+     141460000.0,
+     88660000.0,
+     93060000.0
+    ],
+    "auc_baja2": 0.8479099708770649
+   },
+   "multiclass": {
+    "ensamble": 113410000.0,
+    "semillas": [
+     80410000.0,
+     92510000.0,
+     82610000.0,
+     102410000.0,
+     84810000.0
+    ],
+    "auc_baja2": 0.8584739158361135
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 161260000.0,
+    "semillas": [
+     144760000.0,
+     149160000.0,
+     135960000.0,
+     142560000.0,
+     108460000.0
+    ],
+    "auc_baja2": 0.8542570223298691
+   },
+   "multiclass": {
+    "ensamble": 121110000.0,
+    "semillas": [
+     91410000.0,
+     106810000.0,
+     107910000.0,
+     51810000.0,
+     50710000.0
+    ],
+    "auc_baja2": 0.8535807399277572
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 164560000.0,
+    "semillas": [
+     142560000.0,
+     148060000.0,
+     137060000.0,
+     144760000.0,
+     113960000.0
+    ],
+    "auc_baja2": 0.8557995730856378
+   },
+   "multiclass": {
+    "ensamble": 124410000.0,
+    "semillas": [
+     92510000.0,
+     110110000.0,
+     113410000.0,
+     125510000.0,
+     27610000.0
+    ],
+    "auc_baja2": 0.853726966789863
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 192060000.0,
+    "semillas": [
+     152460000.0,
+     157960000.0,
+     144760000.0,
+     172260000.0,
+     157960000.0
+    ],
+    "auc_baja2": 0.8742847151973823
+   },
+   "multiclass": {
+    "ensamble": 188210000.0,
+    "semillas": [
+     150810000.0,
+     150810000.0,
+     151910000.0,
+     173910000.0,
+     162910000.0
+    ],
+    "auc_baja2": 0.8755182525847125
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 205260000.0,
+    "semillas": [
+     170060000.0,
+     184360000.0,
+     201960000.0,
+     157960000.0,
+     193160000.0
+    ],
+    "auc_baja2": 0.8815707750011447
+   },
+   "multiclass": {
+    "ensamble": 203610000.0,
+    "semillas": [
+     195910000.0,
+     176110000.0,
+     188210000.0,
+     165110000.0,
+     198110000.0
+    ],
+    "auc_baja2": 0.8809280893929388
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 198660000.0,
+    "semillas": [
+     175560000.0,
+     195360000.0,
+     182160000.0,
+     177760000.0,
+     198660000.0
+    ],
+    "auc_baja2": 0.8820011420950932
+   },
+   "multiclass": {
+    "ensamble": 199210000.0,
+    "semillas": [
+     166210000.0,
+     193710000.0,
+     175010000.0,
+     175010000.0,
+     201410000.0
+    ],
+    "auc_baja2": 0.8764949287696545
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 216260000.0,
+    "semillas": [
+     193160000.0,
+     196460000.0,
+     198660000.0,
+     205260000.0,
+     199760000.0
+    ],
+    "auc_baja2": 0.8894545736819073
+   },
+   "multiclass": {
+    "ensamble": 202510000.0,
+    "semillas": [
+     189310000.0,
+     181610000.0,
+     192610000.0,
+     189310000.0,
+     172810000.0
+    ],
+    "auc_baja2": 0.8873019729790684
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 231660000.0,
+    "semillas": [
+     227260000.0,
+     219560000.0,
+     230560000.0,
+     218460000.0,
+     237160000.0
+    ],
+    "auc_baja2": 0.8960053852820086
+   },
+   "multiclass": {
+    "ensamble": 226710000.0,
+    "semillas": [
+     221210000.0,
+     220110000.0,
+     216810000.0,
+     223410000.0,
+     223410000.0
+    ],
+    "auc_baja2": 0.8942784317153735
+   }
+  },
+  {
+   "patron": "n20",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 236060000.0,
+    "semillas": [
+     226160000.0,
+     228360000.0,
+     222860000.0,
+     217360000.0,
+     231660000.0
+    ],
+    "auc_baja2": 0.8963365904102703
+   },
+   "multiclass": {
+    "ensamble": 230010000.0,
+    "semillas": [
+     214610000.0,
+     231110000.0,
+     226710000.0,
+     216810000.0,
+     220110000.0
+    ],
+    "auc_baja2": 0.8938199652620904
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 102932500.0,
+    "semillas": [
+     74332500.0,
+     72132500.0,
+     60032500.0,
+     51232500.0,
+     52332500.0
+    ],
+    "auc_baja2": 0.8125352657326986
+   },
+   "multiclass": {
+    "ensamble": 43147500.0,
+    "semillas": [
+     22247500.0,
+     -12952500.0,
+     17847500.0,
+     39847500.0,
+     42047500.0
+    ],
+    "auc_baja2": 0.8170988311704059
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 129332500.0,
+    "semillas": [
+     98532500.0,
+     90832500.0,
+     94132500.0,
+     118332500.0,
+     25932500.0
+    ],
+    "auc_baja2": 0.8214905305403211
+   },
+   "multiclass": {
+    "ensamble": 70647500.0,
+    "semillas": [
+     55247500.0,
+     21147500.0,
+     51947500.0,
+     32147500.0,
+     17847500.0
+    ],
+    "auc_baja2": 0.8186447136147452
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 102932500.0,
+    "semillas": [
+     94132500.0,
+     87532500.0,
+     84232500.0,
+     95232500.0,
+     19332500.0
+    ],
+    "auc_baja2": 0.8258451959792407
+   },
+   "multiclass": {
+    "ensamble": 69547500.0,
+    "semillas": [
+     35447500.0,
+     31047500.0,
+     45347500.0,
+     68447500.0,
+     -1952500.0
+    ],
+    "auc_baja2": 0.8118507905586518
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 144732500.0,
+    "semillas": [
+     115032500.0,
+     69932500.0,
+     123832500.0,
+     130432500.0,
+     132632500.0
+    ],
+    "auc_baja2": 0.8569226984120568
+   },
+   "multiclass": {
+    "ensamble": 139947500.0,
+    "semillas": [
+     72847500.0,
+     93747500.0,
+     117947500.0,
+     108047500.0,
+     130047500.0
+    ],
+    "auc_baja2": 0.8575102875460909
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 153532500.0,
+    "semillas": [
+     109532500.0,
+     117232500.0,
+     160132500.0,
+     144732500.0,
+     131532500.0
+    ],
+    "auc_baja2": 0.8555103149391314
+   },
+   "multiclass": {
+    "ensamble": 141047500.0,
+    "semillas": [
+     130047500.0,
+     122347500.0,
+     132247500.0,
+     127847500.0,
+     122347500.0
+    ],
+    "auc_baja2": 0.8672419878725173
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 145832500.0,
+    "semillas": [
+     113932500.0,
+     139232500.0,
+     109532500.0,
+     129332500.0,
+     115032500.0
+    ],
+    "auc_baja2": 0.8704560110434368
+   },
+   "multiclass": {
+    "ensamble": 136647500.0,
+    "semillas": [
+     114647500.0,
+     122347500.0,
+     109147500.0,
+     110247500.0,
+     125647500.0
+    ],
+    "auc_baja2": 0.8601690122518739
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 153532500.0,
+    "semillas": [
+     137032500.0,
+     128232500.0,
+     132632500.0,
+     146932500.0,
+     155732500.0
+    ],
+    "auc_baja2": 0.8862907881247128
+   },
+   "multiclass": {
+    "ensamble": 126747500.0,
+    "semillas": [
+     100347500.0,
+     114647500.0,
+     110247500.0,
+     125647500.0,
+     119047500.0
+    ],
+    "auc_baja2": 0.882495687280154
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 175532500.0,
+    "semillas": [
+     171132500.0,
+     167832500.0,
+     181032500.0,
+     181032500.0,
+     182132500.0
+    ],
+    "auc_baja2": 0.8960830562594669
+   },
+   "multiclass": {
+    "ensamble": 170747500.0,
+    "semillas": [
+     166347500.0,
+     161947500.0,
+     160847500.0,
+     170747500.0,
+     168547500.0
+    ],
+    "auc_baja2": 0.8938590276683177
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201908,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 182132500.0,
+    "semillas": [
+     173332500.0,
+     166732500.0,
+     166732500.0,
+     173332500.0,
+     174432500.0
+    ],
+    "auc_baja2": 0.8943497026956996
+   },
+   "multiclass": {
+    "ensamble": 176247500.0,
+    "semillas": [
+     147647500.0,
+     160847500.0,
+     164147500.0,
+     178447500.0,
+     167447500.0
+    ],
+    "auc_baja2": 0.8931391885283335
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 223960000.0,
+    "semillas": [
+     212960000.0,
+     220660000.0,
+     211860000.0,
+     236060000.0,
+     210760000.0
+    ],
+    "auc_baja2": 0.9019040346272262
+   },
+   "multiclass": {
+    "ensamble": 223410000.0,
+    "semillas": [
+     203610000.0,
+     216810000.0,
+     204710000.0,
+     210210000.0,
+     198110000.0
+    ],
+    "auc_baja2": 0.8972346434858584
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 249260000.0,
+    "semillas": [
+     234960000.0,
+     244860000.0,
+     223960000.0,
+     237160000.0,
+     245960000.0
+    ],
+    "auc_baja2": 0.9053395455568363
+   },
+   "multiclass": {
+    "ensamble": 245410000.0,
+    "semillas": [
+     238810000.0,
+     227810000.0,
+     232210000.0,
+     241010000.0,
+     231110000.0
+    ],
+    "auc_baja2": 0.9011995181847544
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 250360000.0,
+    "semillas": [
+     237160000.0,
+     247060000.0,
+     227260000.0,
+     241560000.0,
+     245960000.0
+    ],
+    "auc_baja2": 0.9063592155981195
+   },
+   "multiclass": {
+    "ensamble": 239910000.0,
+    "semillas": [
+     227810000.0,
+     237710000.0,
+     230010000.0,
+     238810000.0,
+     222310000.0
+    ],
+    "auc_baja2": 0.9003460200410264
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 218460000.0,
+    "semillas": [
+     207460000.0,
+     203060000.0,
+     211860000.0,
+     232760000.0,
+     200860000.0
+    ],
+    "auc_baja2": 0.8984964455228722
+   },
+   "multiclass": {
+    "ensamble": 214610000.0,
+    "semillas": [
+     198110000.0,
+     198110000.0,
+     197010000.0,
+     199210000.0,
+     183810000.0
+    ],
+    "auc_baja2": 0.8969111763946771
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 244860000.0,
+    "semillas": [
+     242660000.0,
+     239360000.0,
+     219560000.0,
+     228360000.0,
+     239360000.0
+    ],
+    "auc_baja2": 0.9045346182882631
+   },
+   "multiclass": {
+    "ensamble": 244310000.0,
+    "semillas": [
+     230010000.0,
+     232210000.0,
+     231110000.0,
+     241010000.0,
+     224510000.0
+    ],
+    "auc_baja2": 0.9038870780412873
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 241560000.0,
+    "semillas": [
+     225060000.0,
+     242660000.0,
+     214060000.0,
+     233860000.0,
+     241560000.0
+    ],
+    "auc_baja2": 0.9039522330481279
+   },
+   "multiclass": {
+    "ensamble": 237710000.0,
+    "semillas": [
+     228910000.0,
+     237710000.0,
+     223410000.0,
+     235510000.0,
+     223410000.0
+    ],
+    "auc_baja2": 0.9006040933726405
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 223960000.0,
+    "semillas": [
+     212960000.0,
+     207460000.0,
+     215160000.0,
+     229460000.0,
+     215160000.0
+    ],
+    "auc_baja2": 0.901487943721942
+   },
+   "multiclass": {
+    "ensamble": 222310000.0,
+    "semillas": [
+     205810000.0,
+     202510000.0,
+     211310000.0,
+     215710000.0,
+     214610000.0
+    ],
+    "auc_baja2": 0.9012702257229492
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 238260000.0,
+    "semillas": [
+     240460000.0,
+     238260000.0,
+     238260000.0,
+     236060000.0,
+     238260000.0
+    ],
+    "auc_baja2": 0.9086861853754525
+   },
+   "multiclass": {
+    "ensamble": 239910000.0,
+    "semillas": [
+     231110000.0,
+     241010000.0,
+     244310000.0,
+     241010000.0,
+     228910000.0
+    ],
+    "auc_baja2": 0.9077015997412167
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201908,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 240460000.0,
+    "semillas": [
+     230560000.0,
+     239360000.0,
+     233860000.0,
+     229460000.0,
+     232760000.0
+    ],
+    "auc_baja2": 0.9084060304775812
+   },
+   "multiclass": {
+    "ensamble": 249810000.0,
+    "semillas": [
+     227810000.0,
+     242110000.0,
+     243210000.0,
+     231110000.0,
+     234410000.0
+    ],
+    "auc_baja2": 0.9060488309319704
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 118360000.0,
+    "semillas": [
+     98560000.0,
+     95260000.0,
+     77660000.0,
+     67760000.0,
+     72160000.0
+    ],
+    "auc_baja2": 0.8141376569860395
+   },
+   "multiclass": {
+    "ensamble": 62810000.0,
+    "semillas": [
+     35310000.0,
+     12210000.0,
+     29810000.0,
+     57310000.0,
+     55110000.0
+    ],
+    "auc_baja2": 0.8181971940800099
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 159060000.0,
+    "semillas": [
+     130460000.0,
+     126060000.0,
+     111760000.0,
+     129360000.0,
+     58960000.0
+    ],
+    "auc_baja2": 0.822603510326239
+   },
+   "multiclass": {
+    "ensamble": 81510000.0,
+    "semillas": [
+     59510000.0,
+     46310000.0,
+     37510000.0,
+     25410000.0,
+     27610000.0
+    ],
+    "auc_baja2": 0.8120033851463481
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ninguno",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 153560000.0,
+    "semillas": [
+     127160000.0,
+     127160000.0,
+     115060000.0,
+     123860000.0,
+     53460000.0
+    ],
+    "auc_baja2": 0.8251260859269838
+   },
+   "multiclass": {
+    "ensamble": 81510000.0,
+    "semillas": [
+     30910000.0,
+     46310000.0,
+     78210000.0,
+     94710000.0,
+     3410000.0
+    ],
+    "auc_baja2": 0.7995947447953743
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 171160000.0,
+    "semillas": [
+     135960000.0,
+     112860000.0,
+     134860000.0,
+     161260000.0,
+     153560000.0
+    ],
+    "auc_baja2": 0.8607782959324125
+   },
+   "multiclass": {
+    "ensamble": 142010000.0,
+    "semillas": [
+     92510000.0,
+     106810000.0,
+     123310000.0,
+     126610000.0,
+     149710000.0
+    ],
+    "auc_baja2": 0.8605273055983473
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 201960000.0,
+    "semillas": [
+     155760000.0,
+     160160000.0,
+     198660000.0,
+     157960000.0,
+     170060000.0
+    ],
+    "auc_baja2": 0.8582085819728713
+   },
+   "multiclass": {
+    "ensamble": 186010000.0,
+    "semillas": [
+     168410000.0,
+     133210000.0,
+     162910000.0,
+     157410000.0,
+     180510000.0
+    ],
+    "auc_baja2": 0.863873945416964
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "faltante",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 194260000.0,
+    "semillas": [
+     148060000.0,
+     175560000.0,
+     146960000.0,
+     172260000.0,
+     165660000.0
+    ],
+    "auc_baja2": 0.8679005101472358
+   },
+   "multiclass": {
+    "ensamble": 186010000.0,
+    "semillas": [
+     165110000.0,
+     148610000.0,
+     165110000.0,
+     160710000.0,
+     187110000.0
+    ],
+    "auc_baja2": 0.859310768629508
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "actuales",
+   "binary": {
+    "ensamble": 203060000.0,
+    "semillas": [
+     183260000.0,
+     175560000.0,
+     185460000.0,
+     200860000.0,
+     185460000.0
+    ],
+    "auc_baja2": 0.8851318453773676
+   },
+   "multiclass": {
+    "ensamble": 173910000.0,
+    "semillas": [
+     140910000.0,
+     161810000.0,
+     145310000.0,
+     170610000.0,
+     166210000.0
+    ],
+    "auc_baja2": 0.8818392677466125
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_faltante",
+   "binary": {
+    "ensamble": 227260000.0,
+    "semillas": [
+     223960000.0,
+     210760000.0,
+     222860000.0,
+     222860000.0,
+     229460000.0
+    ],
+    "auc_baja2": 0.8924202804646643
+   },
+   "multiclass": {
+    "ensamble": 224510000.0,
+    "semillas": [
+     217910000.0,
+     204710000.0,
+     212410000.0,
+     222310000.0,
+     220110000.0
+    ],
+    "auc_baja2": 0.8906052393857272
+   }
+  },
+  {
+   "patron": "n40",
+   "inyectado": 201909,
+   "medido": 201909,
+   "tratamiento": "ultimo_valor",
+   "modelos": "reentrenados_ultimo_valor",
+   "binary": {
+    "ensamble": 232760000.0,
+    "semillas": [
+     217360000.0,
+     212960000.0,
+     218460000.0,
+     219560000.0,
+     223960000.0
+    ],
+    "auc_baja2": 0.8924140728937785
+   },
+   "multiclass": {
+    "ensamble": 224510000.0,
+    "semillas": [
+     211310000.0,
+     220110000.0,
+     215710000.0,
+     213510000.0,
+     223410000.0
+    ],
+    "auc_baja2": 0.8897017623379451
+   }
+  }
+ ],
+ "decision": {
+  "hoy": {
+   "inyectados": 2245210000.0,
+   "limpios": 430292500.0
+  },
+  "tratamientos": {
+   "faltante": {
+    "delta_inyectados_ensamble": 348700000.0,
+    "delta_inyectados_semillas": [
+     336600000.0,
+     360800000.0,
+     493900000.0,
+     328900000.0,
+     592900000.0
+    ],
+    "semillas_a_favor": 5,
+    "delta_limpios_ensamble": 15400000.0,
+    "mejora": true,
+    "no_empeora_limpios": true
+   },
+   "ultimo_valor": {
+    "delta_inyectados_ensamble": 444400000.0,
+    "delta_inyectados_semillas": [
+     558800000.0,
+     580800000.0,
+     602800000.0,
+     523600000.0,
+     751300000.0
+    ],
+    "semillas_a_favor": 5,
+    "delta_limpios_ensamble": 15400000.0,
+    "mejora": true,
+    "no_empeora_limpios": true
+   }
+  },
+  "eleccion": "ultimo_valor",
+  "motivo": "cumplen los dos; último valor gana en 5 de 5 semillas"
+ },
+ "segundos": 4601.8
+}

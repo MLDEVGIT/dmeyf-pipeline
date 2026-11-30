@@ -1,0 +1,67 @@
+# Reporte y tablero: qué mide cada cosa
+
+El tablero en vivo (`python -m pipeline_competencia02.tablero`, en Cloud Run con `--publico`) lee el registro de
+corridas y las tablas de lectura de
+`migraciones/0002_lectura.sql`. Las tablas de lectura las escribe la etapa `agregados_y_reporte` después de publicar
+(las filas del mes M y las del mes M−2, cuya clase madura con M) y las rehace `python -m pipeline_competencia02.reconstruir`
+(`docs/registro.md`, `pipeline_competencia02/agregados.py`).
+
+**Reporte guardado.** Es otro circuito, con otra fuente: `registro/reporte_seguimiento.html` (`reporte_html.py` y
+`tablero/`, `docs/PLAN_PRUEBAS.md` § 21–22) se arma con los archivos de la carpeta de ejecución (`registro/meses/`,
+`diagnosticos/<mes>/reporte.json`, `registro/retrospectiva/`), así que existe con o sin base. La etapa
+`agregados_y_reporte` lo genera al publicar (con el mes recién publicado), `mensual` lo regenera al completar el mes y
+con `--solo-reporte`, y `respaldo` lo sube al bucket público como `<entorno>/index.html`. Pestañas Negocio, Modelo y
+datos y Operación, con filtros de meses, estrategia y estado del target en el fragmento de la URL; muestra el
+tratamiento de variables rotas del catálogo y, en ejecuciones anteriores a la integración, el detector de E06.
+Las métricas con clase salen de `retrospectiva.py`, la misma regla que usan las tablas de lectura.
+
+**Cuándo está disponible.** «Al puntuar» = en cuanto se publica el mes. «Con la clase» = dos meses después: la clase
+de M se reconstruye por la presencia de cada cliente en M+1 y M+2 (`retrospectiva.py`, regla versión 2), así que se
+conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
+
+## Tablas de lectura
+
+| Tabla | Una fila por | Qué tiene | Disponible |
+| --- | --- | --- | --- |
+| `dim_mes` | mes | clientes del mes, corrida que lo publicó, si quedó degradado | al puntuar |
+| `dim_estrategia` | estrategia | rol (recomendada o alternativa), objetivo, score, semillas, corte y su fuente | al puntuar |
+| `dim_variable` | variable | las 152 variables originales | al puntuar |
+| `dim_etapa` | etapa | orden de las etapas de la corrida | al puntuar |
+| `h_estrategia_mes` | estrategia × mes | ver abajo | al puntuar y con la clase |
+| `h_curva_ganancia` | estrategia × mes × envíos | ganancia realizada si se enviaran los primeros *k* clientes, cada 250 envíos | con la clase |
+| `h_calidad` | variable × mes | proporción de ceros y de faltantes, PSI y decisión (copia de `control_calidad`) | al puntuar |
+| `h_etapa_corrida` | etapa × corrida | duración, filas y pico de memoria de cada etapa hasta publicar | al puntuar |
+| `h_coincidencia` | par de estrategias × mes | clientes enviados por las dos, jaccard, correlación de rangos | al puntuar |
+| `h_incidente` | regla × mes | cantidad de incidentes de la política y su nivel | al puntuar |
+
+## Métricas de `h_estrategia_mes`
+
+| Métrica | Qué mide | Disponible |
+| --- | --- | --- |
+| `envios`, `fraccion` | clientes enviados y el corte del catálogo (fracción de los clientes del mes) | al puntuar |
+| `probabilidad_minima` | el score del último cliente enviado | al puntuar |
+| `p50`, `p99`, `media`, `saturados` | distribución de los scores del ensamble; saturados = exactamente 0 o 1 | al puntuar |
+| `estado_clase` | `pendiente` o `realizado` | — |
+| `ganancia` | 1.100.000 · BAJA+2 enviados − 27.500 · envíos (`evaluacion/ganancia.py`; los importes de la Primera Competencia) | con la clase |
+| `auc_baja2` | AUC del score para separar BAJA+2 del resto | con la clase |
+| `baja2_enviados`, `baja1_enviados` | aciertos en el corte | con la clase |
+| `precision_corte` | BAJA+2 enviados / envíos | con la clase |
+| `captura_baja2` | BAJA+2 enviados / BAJA+2 del mes | con la clase |
+| `lift` | precisión en el corte / tasa de BAJA+2 del mes | con la clase |
+| `ganancia_maxima`, `envios_ganancia_maxima` | el mejor corte posible con la clase ya conocida (referencia ex post, no usable para decidir) | con la clase |
+| `tasa_baja2` | BAJA+2 del mes / clientes | con la clase |
+
+«Distancia al mejor corte» en el tablero = `ganancia_maxima − ganancia`. «Ganancia realizada acumulada» = suma de
+`ganancia` de la recomendada en los meses `realizado`.
+
+## Del registro (en vivo)
+
+| Vista | Sale de |
+| --- | --- |
+| Corridas: estado, duración contra 15 min, quién, commit, intentos de un mes | `corrida` |
+| Etapas con ícono, duración y filas | `etapa` |
+| Eventos de cada etapa (avance de la inferencia por bloque, incidentes con su regla) | `evento` |
+| Avisos y errores, filtrables por mes, etapa, nivel y regla | `evento` (nivel aviso o error) |
+
+El tablero público devuelve una lista cerrada de campos: no muestra quién corrió, la máquina, las trazas ni los textos
+de error o de eventos que no tienen una forma conocida (pueden nombrar un cliente).

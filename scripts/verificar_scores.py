@@ -1,8 +1,10 @@
-"""Verifica que los scores del pipeline mensual coincidan con los modelos ORIGINALES de E01.
+"""Verifica que los scores del pipeline mensual coincidan con los modelos tal como salieron del entrenamiento.
 
 Para un mes completado de una carpeta de ejecución:
-  1. carga los modelos originales de E01 (ejecuciones/e01/<marca>/modelos, sin nombres de features), según el
-     campo `origen` de cada modelo del catálogo, y comprueba su sha256;
+  1. carga cada modelo desde afuera de la carpeta de ejecución y comprueba su sha256:
+     - con --modelos-de <carpeta>: <carpeta>/<archivo> contra el `sha256` del catálogo, donde <carpeta> es la que dejó
+       la fábrica (RUTAS.modelos) o una bajada del bucket (gs://…/catalogo/<nombre>/);
+     - sin la opción (catálogos del equipo): el modelo original según el campo `origen`, contra `sha256_origen`;
   2. los aplica a diagnosticos/<mes>/features_<mes>.parquet (BIGINT -> float64 exacto, NULL -> NaN);
   3. compara bit a bit cada semilla y el ensamble (np.mean, en el orden del catálogo) con predicciones_<mes>.parquet;
   4. recalcula las decisiones con la fracción del catálogo y las compara con decisiones_<mes>.csv y con
@@ -10,7 +12,7 @@ Para un mes completado de una carpeta de ejecución:
 
 Los CSV se leen con float_precision="round_trip": el parser por defecto de pandas puede diferir en 1 ulp.
 
-Uso: python scripts/verificar_scores.py --ejecucion <carpeta> --mes 202001
+Uso: python scripts/verificar_scores.py --ejecucion <carpeta> --mes 202001 [--modelos-de <carpeta>]
 Código de salida 0 si todo coincide.
 """
 from __future__ import annotations
@@ -42,6 +44,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ejecucion", type=Path, required=True)
     ap.add_argument("--mes", type=int, required=True)
+    ap.add_argument("--modelos-de", type=Path, help="carpeta de los modelos fabricados (o bajados del bucket)")
     a = ap.parse_args(argv)
     env, mes = a.ejecucion.resolve(), a.mes
     cat = json.loads((env / "modelos" / "estrategias.json").read_text(encoding="utf-8"))
@@ -68,8 +71,12 @@ def main(argv=None) -> int:
         r = {"semillas_identicas": [], "sha256_original_ok": []}
         preds = []
         for m in e["modelos"]:
-            orig = RAIZ / m["origen"]
-            r["sha256_original_ok"].append(sha256(orig) == m["sha256_origen"])
+            if a.modelos_de:
+                orig = a.modelos_de / m["archivo"]
+                r["sha256_original_ok"].append(sha256(orig) == m["sha256"])
+            else:
+                orig = RAIZ / m["origen"]
+                r["sha256_original_ok"].append(sha256(orig) == m["sha256_origen"])
             b = lgb.Booster(model_file=str(orig))
             pr = b.predict(X, num_threads=4)
             pr = pr if e["columna_score"] is None else pr[:, e["columna_score"]]

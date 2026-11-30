@@ -11,6 +11,7 @@ Las rutas relativas del archivo se resuelven respecto de la raíz del repo.
 from __future__ import annotations
 
 import os
+import shutil
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,6 +82,12 @@ def cargar() -> Rutas:
 
 
 RUTAS = cargar()
+
+
+def gcloud() -> str:
+    """Ejecutable de gcloud para subprocess. En Windows es gcloud.cmd, que CreateProcess no encuentra por el nombre
+    solo: shutil.which lo resuelve con PATHEXT. En macOS y Linux da la misma ruta que buscaría el shell."""
+    return shutil.which("gcloud") or "gcloud"
 
 
 def mostrar(p: Path) -> str:

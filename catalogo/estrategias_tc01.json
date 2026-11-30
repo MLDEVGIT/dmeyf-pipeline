@@ -54,47 +54,57 @@
         {
           "semilla": 20261124,
           "archivo": "binario_tc01_300r/semilla_20261124.txt",
-          "sha256": "6777957fd7d16c87b98f39f8b3ae05bbb6dcd1d2943df2e61b6a8d6a4c082112",
+          "sha256": "60ebcd658ba6e89eb92d3c53353227ce6f2d0c14d45aab9cf7790e0a52f770e1",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/binario_20261124.txt",
           "sha256_origen": "c44aba4003f91f47ee84c8ab0bf17b11b9fd0389d01c5e2876f7cf5730d3e0c5",
           "rondas": 300,
-          "arboles": 300
+          "arboles": 300,
+          "sha256_equipo": "6777957fd7d16c87b98f39f8b3ae05bbb6dcd1d2943df2e61b6a8d6a4c082112",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261125,
           "archivo": "binario_tc01_300r/semilla_20261125.txt",
-          "sha256": "5031c5d9794f657caf5da112a1471cd232feaf9f9ad13b9cbc3b4026148c5cb6",
+          "sha256": "623c7c04f0df7713974460782a6ce90ee6eb509f8b2d9acfdfcf4089ff5cba16",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/binario_20261125.txt",
           "sha256_origen": "196bf1334043dbc321e04f40a8dee7f97ccaffcd86bab518e178cb782a50b4d1",
           "rondas": 300,
-          "arboles": 300
+          "arboles": 300,
+          "sha256_equipo": "5031c5d9794f657caf5da112a1471cd232feaf9f9ad13b9cbc3b4026148c5cb6",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261126,
           "archivo": "binario_tc01_300r/semilla_20261126.txt",
-          "sha256": "ffd06f4af53dd99deb2d5e549f143527230fce6c38b5ec93edefde8588a05bbd",
+          "sha256": "44dc844468c25ae4cfaafac6c070815d028233f1b41222004e4f1f670de22dfa",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/binario_20261126.txt",
           "sha256_origen": "5ea1fb9e4a4722a69b9dcb9dceddfa55f0028ad927c7ffef4449ae5a0b8b47ea",
           "rondas": 300,
-          "arboles": 300
+          "arboles": 300,
+          "sha256_equipo": "ffd06f4af53dd99deb2d5e549f143527230fce6c38b5ec93edefde8588a05bbd",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261127,
           "archivo": "binario_tc01_300r/semilla_20261127.txt",
-          "sha256": "b3cc4e6b4f66c8690e1b8425e4eca2973499c53919b30949fdb84b9e13c250a2",
+          "sha256": "f8fe6e90897333b1aaf0603967ed0d3f4b878cb01cfe15ce83c2e5d1a79bc35a",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/binario_20261127.txt",
           "sha256_origen": "76e686a0a9b869604dbffb31ebefcca942a4273ece9d199f96a4189a6fc9eb90",
           "rondas": 300,
-          "arboles": 300
+          "arboles": 300,
+          "sha256_equipo": "b3cc4e6b4f66c8690e1b8425e4eca2973499c53919b30949fdb84b9e13c250a2",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261128,
           "archivo": "binario_tc01_300r/semilla_20261128.txt",
-          "sha256": "9f7a17ec4b8f1a1d7dfb25b76bf90bd9b84d7a1d38385576ddf0e4e2d6588c15",
+          "sha256": "b9e9b7552ee653a757124d31684a9ceeb181111c45019cc8020cb415de52e963",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/binario_20261128.txt",
           "sha256_origen": "935da0612c610a386303bbd29e959e658e9d0222b564801b5d0be0fd2513c149",
           "rondas": 300,
-          "arboles": 300
+          "arboles": 300,
+          "sha256_equipo": "9f7a17ec4b8f1a1d7dfb25b76bf90bd9b84d7a1d38385576ddf0e4e2d6588c15",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         }
       ]
     },
@@ -133,49 +143,64 @@
         {
           "semilla": 20261124,
           "archivo": "multiclase_p1_tc01_300r/semilla_20261124.txt",
-          "sha256": "e45e0a5f32b2becabd3df05086059bbc3a494b1828dfd4fb5a0862dacf1484f2",
+          "sha256": "f6f6805e651d1b27196d8e0c16dd804201b26eeeebe69b93121a08b59dbcd9ae",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/multiclase_20261124.txt",
           "sha256_origen": "e8b9a6540378893728996584c9832c5e159fdc5c5b122afc0ce8133a47baedf2",
           "rondas": 300,
-          "arboles": 900
+          "arboles": 900,
+          "sha256_equipo": "e45e0a5f32b2becabd3df05086059bbc3a494b1828dfd4fb5a0862dacf1484f2",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261125,
           "archivo": "multiclase_p1_tc01_300r/semilla_20261125.txt",
-          "sha256": "6059362ca4ebf83e18e09318529577b29ba6610a7f16da2aafa5a2b8c82de500",
+          "sha256": "40e7d5d50e0742a33fd02fd14fd9909e4695d107ddb9443761fad1c700d0aa64",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/multiclase_20261125.txt",
           "sha256_origen": "8437a859882760787ef23558f626815e3e6d61a3ffc78dfd65a987d179b319fb",
           "rondas": 300,
-          "arboles": 900
+          "arboles": 900,
+          "sha256_equipo": "6059362ca4ebf83e18e09318529577b29ba6610a7f16da2aafa5a2b8c82de500",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261126,
           "archivo": "multiclase_p1_tc01_300r/semilla_20261126.txt",
-          "sha256": "234c5d4b6daf576a92ec70107eae15e4f1b941d7680a6f9acefdd365568665d1",
+          "sha256": "9bdd1f00c197ef4da8a2ac2831765fbb18c542c1f971486dc4cdb90b90399e68",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/multiclase_20261126.txt",
           "sha256_origen": "17681ce4881cd6fc3b37b8bf40cb0e2cdac21bfb9e2b852b5a318eadfeb1a41e",
           "rondas": 300,
-          "arboles": 900
+          "arboles": 900,
+          "sha256_equipo": "234c5d4b6daf576a92ec70107eae15e4f1b941d7680a6f9acefdd365568665d1",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261127,
           "archivo": "multiclase_p1_tc01_300r/semilla_20261127.txt",
-          "sha256": "651353c359ae4c93593fdd055091da9f05d7c1133156ddf0c108085f72d4b234",
+          "sha256": "676efbc4f43d7e4b0136b701af7801155e1900251564087aca8bb70f64a87e91",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/multiclase_20261127.txt",
           "sha256_origen": "2528e9e355e3a831801c5e0b69d8afff4debbf522e9a4d0b1348bbe519aea9c0",
           "rondas": 300,
-          "arboles": 900
+          "arboles": 900,
+          "sha256_equipo": "651353c359ae4c93593fdd055091da9f05d7c1133156ddf0c108085f72d4b234",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         },
         {
           "semilla": 20261128,
           "archivo": "multiclase_p1_tc01_300r/semilla_20261128.txt",
-          "sha256": "515f0a31931b29207800379c3979b3bd37905d0cb9e26fa8282d7067e898ece2",
+          "sha256": "de02b2e3766b1929ebeedf02a8f87325da41954c2fef433322ffdd2fe14008c7",
           "origen": "ejecuciones/tc01/20261124T212203_16624/modelos/multiclase_20261128.txt",
           "sha256_origen": "144a79558e7c52f2b3004579edf9ccc766f4d02f188bac57e5d072ba26a43f20",
           "rondas": 300,
-          "arboles": 900
+          "arboles": 900,
+          "sha256_equipo": "515f0a31931b29207800379c3979b3bd37905d0cb9e26fa8282d7067e898ece2",
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
         }
       ]
     }
-  ]
+  ],
+  "fabrica": {
+    "catalogo_del_equipo": "catalogo/estrategias_tc01.json",
+    "todos_iguales_al_equipo": false,
+    "fabricado": "2026-11-28T19:28:16"
+  }
 }

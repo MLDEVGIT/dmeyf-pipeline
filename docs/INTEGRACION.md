@@ -396,6 +396,9 @@ usa etiquetas.
   - L recupera 30–40 M en el mes corrupto.
   - Pierde 3,3 M y 6,6 M en la propagación y con tres meses seguidos.
   - La ganancia de 202006 sigue pendiente.
+  - **Posterior (rama `esqueleto-del-pipeline`, integrada el 30-nov):** C02 (`PLAN_PRUEBAS.md` § 23–24), con
+    modelos reentrenados con cada tratamiento y otro criterio, eligió último valor; el catálogo `cf01`, entrenado con
+    él, es el predeterminado para las carpetas nuevas y trata las variables rotas antes de lags y deltas.
 
 ## Target consistente (TC01) y secuencia con el catálogo `tc01`
 
@@ -569,6 +572,9 @@ guardadas:
      - Está conectado al circuito mensual como alerta (`cero_anomalo`) y conserva el dato recibido.
    - **Ningún tratamiento cumple:** se conserva advertir. Un tratamiento distinto, como una variante
      de L, sería un experimento nuevo, registrado antes de calcular. Lo decide el grupo.
+   - **Así fue:** C02 (§ 23–24) es ese experimento nuevo (último valor sano entre dos observaciones, modelos
+     reentrenados); eligió último valor y `cf01` lo aplica. El detector del circuito pasó a ser la etapa `calidad`
+     (`calidad.py`) y `cero_anomalo` quedó como antecedente.
 2. **Corte y prevalencia.** 202002 mostró que la fracción fija puede enviar cuatro veces más que el
    máximo ex post. Cualquier alternativa, como un umbral de probabilidad calibrada, se evalúa con 2019.
 3. **Tiempo en la máquina del vivo (T12).** En la máquina de Martín, 172–194 s por mes con `tc01` y

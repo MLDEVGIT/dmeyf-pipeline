@@ -1,0 +1,22 @@
+{
+ "fecha": "2026-11-28T19:54:02+00:00",
+ "ejecucion": "secuencia_tc01_fabricado",
+ "catalogo": {
+  "origen": "pipeline_competencia02/modelos/estrategias_tc01.json",
+  "sha256": "f171d77c2fb9b49f7442ce27cbec8ddc0f9cb88f244a60ccf37f7e77a7b12355"
+ },
+ "sha256": {
+  "output/churn_202001.csv": "9451e2573bc2ab8996998c9529cc5e7dd0e8aa992365216d1807f1c5f781367e",
+  "output/churn_202002.csv": "2b42667a16205f79ab52f4add1abf6ede864a87ac5d77ffd41eebc9c6a3d9f72",
+  "output/churn_202003.csv": "7e7687b0eb9c747ec56b977d151b81484f0f537d041501d365a6960314883a85",
+  "output/churn_202004.csv": "fd99c60b23684edb29ce24af085bd2d9fd0ce2980c0b0a68dbea89257a0e460a",
+  "output/churn_202005.csv": "2f09c20f71f05a18001a8afcde3950efe4f0c5fac609716c1f6c88f6cde0fe3e",
+  "output/churn_202006.csv": "a0bc5aa59a9326d0e452ce502cd246f9efaba41c1bcf1a9e19dcbdf843f58864",
+  "diagnosticos/202001/decisiones_202001.csv": "94a4b43e5472f2ec5a00d4c19e010fddc7188fe17feb90c0567d8fba45771dc8",
+  "diagnosticos/202002/decisiones_202002.csv": "980348ed3365ee10f4d39a59de4cabc8a865339aa7f0184cbce599375f3ca773",
+  "diagnosticos/202003/decisiones_202003.csv": "19850fe7e56b48f54e84ed0a6182e90deabc8f1a19f8bb577f64adbe6ac24a88",
+  "diagnosticos/202004/decisiones_202004.csv": "f30ef2a831890cdbb5832168dd434ccb53766f67de4ea001632f36f0c777ec08",
+  "diagnosticos/202005/decisiones_202005.csv": "3bc70ce9a45daab919c145da1401b2530724e0daadf6f57aeaa9b58660c68580",
+  "diagnosticos/202006/decisiones_202006.csv": "b59beda250aa0a8f9b046669a7b09620b913e6a747fe2349f277046dff620c74"
+ }
+}

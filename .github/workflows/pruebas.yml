@@ -1,0 +1,36 @@
+# Todas las pruebas con un solo comando, en cada PR y en cada push a main (tarea 6.9).
+# El Postgres de las pruebas del registro corre como servicio, con la misma versión mayor que Cloud SQL y en el mismo
+# puerto que docker-compose.yml. Sin dataset: las pruebas que lo necesitan usan agregados versionados en resultados/.
+name: pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dmeyf
+          POSTGRES_PASSWORD: dmeyf
+          POSTGRES_DB: dmeyf
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U dmeyf -d dmeyf"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s pruebas -t . -v
+        env:
+          DMEYF_PG_URL_PRUEBAS: postgresql://dmeyf:dmeyf@localhost:5433/dmeyf

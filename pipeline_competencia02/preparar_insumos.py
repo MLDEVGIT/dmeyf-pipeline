@@ -50,7 +50,19 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Prepara CSV crudos mensuales desde el original.")
     ap.add_argument("--desde", type=int, required=True)
     ap.add_argument("--hasta", type=int, required=True)
+    ap.add_argument("--medicion", type=int, help="medición eventual N (1–3): la única forma de pedir meses desde 202007")
+    ap.add_argument("--motivo", help="motivo de la medición eventual (obligatorio con --medicion)")
     a = ap.parse_args(argv)
+    from . import meses_reservados as MR
+    pedidos_todos = [m for m in range(a.desde, a.hasta + 1) if 1 <= m % 100 <= 12]
+    if any(m >= MR.PRIMER_RESERVADO for m in pedidos_todos):   # candado de los meses reservados (decisión 15)
+        from .registro import conectar
+        con = conectar() if a.medicion else None
+        try:
+            MR.comprobar(pedidos_todos, a.medicion, a.motivo, con)
+        finally:
+            if con is not None:
+                con.close()
     t0 = time.perf_counter()
     INSUMOS.mkdir(parents=True, exist_ok=True)
 

@@ -1,123 +1,125 @@
-"""E06 (docs/PLAN_PRUEBAS.md § 19): detector `cero_anomalo`, tratamientos y resultado versionado de la simulación.
+"""Tratamiento de variables rotas antes de lags y deltas (features.sql_tratada), con valores calculados a mano.
 
-python -m unittest discover -s pruebas -t . -v
+La máscara es por mes (como la de control_calidad): una variable rota en un mes está rota para todos los clientes,
+que la traen en 0.
 """
-import json
 import unittest
 
 import duckdb
 
-from pipeline_competencia02 import tratamiento as T
-from pipeline_competencia02.config import RAIZ
+from pipeline_competencia02.features import crear_prev, sql_mes, sql_tratada
 
-TIPOS = [("numero_de_cliente", "INTEGER"), ("foto_mes", "INTEGER"), ("x", "INTEGER"), ("y", "DOUBLE")]
-
-
-class TestDetector(unittest.TestCase):
-    def test_mes_menos(self):
-        self.assertEqual([T.mes_menos(202001, k) for k in (0, 1, 2, 13)], [202001, 201912, 201911, 201812])
-
-    def test_detecta_con_E_suficiente(self):
-        r = T.detectar({"x": (1000, 0)}, {201908: {"x": (1000, 500)}}, 201909)
-        self.assertEqual([d["columna"] for d in r["detectadas"]], ["x"])
-        self.assertEqual(r["detectadas"][0]["esperados_no_cero"], 500.0)
-
-    def test_no_detecta_poca_actividad(self):
-        r = T.detectar({"x": (1000, 0)}, {201908: {"x": (1000, 20)}}, 201909)  # E = 20 < 30
-        self.assertEqual(r["detectadas"], [])
-        self.assertTrue(r["no_detectadas"][0]["motivo"].startswith("E <"))
-
-    def test_consecutiva_usa_mes_anterior_con_actividad(self):
-        hist = {201908: {"x": (1000, 0)}, 201907: {"x": (1000, 900)}}
-        r = T.detectar({"x": (1000, 0)}, hist, 201909)
-        self.assertEqual(r["detectadas"][0]["mes_referencia"], 201907)
-
-    def test_sin_referencia_en_3_meses_no_detecta(self):
-        hist = {201908: {"x": (0, 0)}, 201907: {"x": (0, 0)}, 201906: {"x": (0, 0)}, 201905: {"x": (10, 9)}}
-        r = T.detectar({"x": (1000, 0)}, hist, 201909)
-        self.assertEqual(r["detectadas"], [])
-        self.assertTrue(r["no_detectadas"][0]["motivo"].startswith("sin actividad"))
-
-    def test_columna_con_actividad_o_vacia_no_se_evalua(self):
-        r = T.detectar({"x": (1000, 1), "y": (0, 0)}, {201908: {"x": (1000, 500), "y": (1000, 500)}}, 201909)
-        self.assertEqual(r, {"detectadas": [], "no_detectadas": []})
+SANO = {1: [10, 20, 30, 40, 50], 2: [11, 21, 31, 41, 51]}   # x de cada cliente en 201901..201905 sin romper
+MESES = [201901, 201902, 201903, 201904, 201905]
 
 
-class TestTratamientos(unittest.TestCase):
-    def setUp(self):
-        self.con = duckdb.connect()
-        self.con.execute("CREATE TABLE h2 AS SELECT * FROM (VALUES (1, 201907, 10, 1.0), (2, 201907, 20, 2.0)) "
-                         "t(numero_de_cliente, foto_mes, x, y)")
-        self.con.execute("CREATE TABLE h1 AS SELECT * FROM (VALUES (3, 201908, 0, 3.0), (1, 201908, 11, 1.0)) "
-                         "t(numero_de_cliente, foto_mes, x, y)")
-        self.con.execute("CREATE TABLE a AS SELECT * FROM (VALUES (5, 201909, NULL, 5.0), (1, 201909, 0, 1.5), "
-                         "(3, 201909, 0, 3.5), (2, 201909, 0, 2.5), (4, 201909, 0, 4.5)) t(numero_de_cliente, foto_mes, x, y)")
-        self.hist = {201908: "h1", 201907: "h2"}
-
-    def correr(self, metodo, tratadas=None):
-        s = T.sql_tratado("a", TIPOS, ["x"], metodo, 201909, self.hist, tratadas or {})
-        return None if s is None else self.con.execute(s).fetchall()
-
-    def test_advertir_no_cambia(self):
-        self.assertIsNone(self.correr("advertir"))
-        self.assertIsNone(T.sql_tratado("a", TIPOS, [], "ultimo_valor", 201909, self.hist, {}))
-
-    def test_faltantes(self):
-        filas = self.correr("faltantes")
-        self.assertTrue(all(f[2] is None for f in filas))
-        self.assertEqual([f[3] for f in filas], [5.0, 1.5, 3.5, 2.5, 4.5])  # otras columnas intactas
-
-    def test_ultimo_valor(self):
-        filas = self.correr("ultimo_valor")
-        self.assertEqual([f[0] for f in filas], [5, 1, 3, 2, 4])  # orden de llegada
-        self.assertEqual({f[0]: f[2] for f in filas}, {5: None,  # nulo de origen
-                                                       1: 11,    # t-1
-                                                       3: 0,     # 0 legítimo de t-1
-                                                       2: 20,    # t-2
-                                                       4: None})  # cliente nuevo
-        c = T.conteos(self.con, "a", ["x"], "ultimo_valor", 201909, self.hist, {})
-        self.assertEqual((c["celdas_observadas"], c["imputadas_antiguedad_1"], c["imputadas_antiguedad_2"],
-                          c["a_null_sin_valor_valido"], c["clientes_sin_observaciones_recientes"]), (4, 2, 1, 1, 2))
-
-    def test_ultimo_valor_saltea_meses_tratados(self):
-        filas = self.correr("ultimo_valor", {201908: {"x"}})
-        self.assertEqual({f[0]: f[2] for f in filas}[1], 10)  # 201908 tratado: usa 201907
-        filas = self.correr("ultimo_valor", {201908: {"x"}, 201907: {"x"}})
-        self.assertTrue(all(f[2] is None for f in filas))  # tres meses tratados seguidos: NULL
-
-    def test_metodo_invalido(self):
-        with self.assertRaises(ValueError):
-            T.sql_tratado("a", TIPOS, ["x"], "otro", 201909)
+def tabla(rotas, tratamiento):
+    con = duckdb.connect()
+    con.execute("CREATE TABLE crudo (numero_de_cliente BIGINT, foto_mes INTEGER, x DOUBLE, y DOUBLE)")
+    filas = [(c, m, 0.0 if m in rotas else float(v), 1.0) for c, vs in SANO.items() for m, v in zip(MESES, vs)]
+    con.executemany("INSERT INTO crudo VALUES (?, ?, ?, ?)", filas)
+    con.execute(f"CREATE VIEW src AS {sql_tratada('crudo', {m: ['x'] for m in rotas}, tratamiento)}")
+    return con
 
 
-class TestResultadoE06(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.r = json.loads((RAIZ / "resultados" / "e06_simulacion_2019.json").read_text(encoding="utf-8"))
-        cls.d = json.loads((RAIZ / "resultados" / "e06_deteccion.json").read_text(encoding="utf-8"))
+def x(con, cliente):
+    return [r[0] for r in con.execute(f"SELECT x FROM src WHERE numero_de_cliente = {cliente} ORDER BY foto_mes").fetchall()]
 
-    def test_controles_de_la_simulacion(self):
-        for c in self.r["controles"].values():
-            self.assertTrue(c["features_iguales_a_features_2019"])
-            self.assertTrue(all(v["identico"] for v in c["ensamble_igual_al_promedio_de_ce02"].values()))
 
-    def test_catalogo_y_meses(self):
-        self.assertEqual(self.r["catalogo"]["nombre"], "ce02_b20m10")
-        self.assertEqual(sorted({c["mes"] for c in self.r["celdas"]}), [201908, 201909])
+def derivadas(con, mes, cliente):
+    crear_prev(con, "src")
+    return con.execute(f"SELECT x, x_lag1, x_delta1, x_lag2, x_delta2 FROM ({sql_mes('src', ['x', 'y'], mes)}) "
+                       f"WHERE numero_de_cliente = {cliente}").fetchone()
 
-    def test_detector_en_2019(self):
-        reales = {m: [x["columna"] for x in v["detectadas"]] for m, v in self.d["meses"].items() if v["detectadas"]}
-        self.assertEqual(sorted(reales), ["201904", "201905"])
-        self.assertNotIn("201910", self.d["meses"])
-        self.assertTrue(self.r["detector"]["ok"])
 
-    def test_regla_de_adopcion(self):
-        c = self.r["criterio"]
-        for met in ("faltantes", "ultimo_valor"):
-            self.assertEqual(c[met]["cumple"], all(c[met]["condiciones"].values()))
-        self.assertFalse(c["faltantes"]["cumple"])
-        self.assertFalse(c["ultimo_valor"]["condiciones"]["2_binario_cada_celda"])
-        self.assertEqual(self.r["eleccion"], "advertir")
+class TestTratamiento(unittest.TestCase):
+    def test_ninguno_deja_el_cero(self):
+        self.assertEqual(x(tabla([201903], "ninguno"), 1), [10, 20, 0, 40, 50])
+
+    def test_faltante_en_m_y_en_las_derivadas_de_m1_y_m2(self):
+        con = tabla([201903], "faltante")
+        self.assertEqual(x(con, 1), [10, 20, None, 40, 50])
+        self.assertEqual(derivadas(con, 201904, 1), (40, None, None, 20, 20))   # M+1: lag1 y delta1 faltantes
+        self.assertEqual(derivadas(con, 201905, 1), (50, 40, 10, None, None))   # M+2: lag2 y delta2 faltantes
+
+    def test_ultimo_valor_rota_en_m(self):
+        con = tabla([201903], "ultimo_valor")
+        self.assertEqual(x(con, 1), [10, 20, 20, 40, 50])
+        self.assertEqual(derivadas(con, 201904, 1), (40, 20, 20, 20, 20))       # M+1 usa el tratado, no el 0
+        self.assertEqual(derivadas(con, 201905, 1), (50, 40, 10, 20, 30))       # M+2: lag2 = el tratado de M
+        self.assertEqual(derivadas(con, 201903, 2), (21, 21, 0, 11, 10))
+
+    def test_ultimo_valor_rota_en_m_menos_1_y_en_m(self):
+        con = tabla([201903, 201904], "ultimo_valor")
+        self.assertEqual(x(con, 2), [11, 21, 21, 21, 51])                     # nunca toma un mes roto
+
+    def test_tres_meses_seguidos_cambio_de_regimen(self):
+        con = tabla([201902, 201903, 201904], "ultimo_valor")
+        self.assertEqual(x(con, 1), [10, 10, 10, None, 50])                   # al tercero deja de arrastrar
+
+    def test_toda_la_historia_del_cliente_rota(self):
+        # el cliente 3 aparece recién en 201903 y la variable está rota en 201903 y 201904: no hay valor sano
+        con = tabla([201903, 201904], "ultimo_valor")
+        con.execute("INSERT INTO crudo VALUES (3, 201903, 0, 1), (3, 201904, 0, 1)")
+        self.assertEqual(x(con, 3), [None, None])
+        self.assertEqual(derivadas(con, 201904, 3)[:3], (None, None, None))
+
+    def test_otra_variable_no_se_toca(self):
+        con = tabla([201903], "ultimo_valor")
+        self.assertEqual(con.execute("SELECT sum(y), count(*) FROM src").fetchone(), (10.0, 10))
+
+
+class TestMismosValoresEnFabricaYCorrida(unittest.TestCase):
+    """7.5: con un tratamiento, las features de un mes son iguales por el camino de la fábrica (vista_features sobre
+    la historia cruda) y por el de la corrida mensual (etapas calidad y features sobre la historia por mes)."""
+
+    def test_igualdad(self):
+        import tempfile
+        from pathlib import Path
+
+        from entrenamiento.fabrica import vista_features
+        from pipeline_competencia02 import incidentes
+        from pipeline_competencia02.ejecutor import Contexto
+        from pipeline_competencia02.etapas import calidad as etapa_calidad
+        from pipeline_competencia02.etapas import features as etapa_features
+
+        class Env:   # la carpeta de la corrida: su catálogo declara el tratamiento con que se entrenó
+            cfg = {"catalogo": {"tratamiento": "ultimo_valor"}}
+
+            def leer(self, p):
+                return Path(p).as_posix()
+        meses = [201901, 201902, 201903, 201904, 201905]
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            con = duckdb.connect()
+            con.execute("CREATE TABLE h AS SELECT r AS numero_de_cliente, m AS foto_mes, "
+                        "CASE WHEN m = 201904 THEN 0 ELSE (r % 9 + m % 100)::DOUBLE END AS x, (r % 4)::DOUBLE AS y "
+                        f"FROM range(400) t(r), (SELECT unnest({meses}) AS m)")
+            con.execute(f"COPY h TO '{(d / 'historia.parquet').as_posix()}' (FORMAT parquet)")
+            por_mes = []
+            for m in meses:
+                ruta = d / f"foto_mes={m}.parquet"
+                con.execute(f"COPY (SELECT * FROM h WHERE foto_mes = {m} ORDER BY numero_de_cliente) "
+                            f"TO '{ruta.as_posix()}' (FORMAT parquet)")
+                por_mes.append(ruta.as_posix())
+            # fábrica
+            cf = duckdb.connect()
+            rotas = vista_features(cf, [201905], "ultimo_valor", historia=d / "historia.parquet")
+            fabrica = cf.execute("SELECT * FROM f ORDER BY numero_de_cliente").fetchall()
+            # corrida mensual
+            cm = duckdb.connect()
+            ctx = Contexto(mes=201905, datos={"con": cm, "rep": {}, "pol": incidentes.Politica(), "env": Env(),
+                                              "diag": d})
+            ctx.resultados = {"validacion": {"hist": por_mes[:-1], "actual_pq": por_mes[-1], "filas": 400},
+                              "perfil": {"columnas": ["x", "y"]}}
+            ctx.resultados["calidad"] = etapa_calidad.correr(ctx)
+            etapa_features.correr(ctx)
+            corrida = cm.execute(f"SELECT * FROM read_parquet('{(d / 'features_201905.parquet').as_posix()}') "
+                                 "ORDER BY numero_de_cliente").fetchall()
+        self.assertEqual(rotas.get(201904), ["x"])
+        self.assertEqual(ctx.resultados["calidad"]["rotas"].get(201904), ["x"])
+        self.assertEqual(fabrica, corrida)
+        self.assertTrue(all(fila[4] is not None for fila in corrida))   # x_lag1 (201904, rota): último valor, no NULL
 
 
 if __name__ == "__main__":
