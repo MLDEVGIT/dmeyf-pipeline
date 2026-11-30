@@ -1,0 +1,84 @@
+# Manual de operación
+
+Qué hacer cuando algo falla, solo con este documento. La corrida la inicia una persona que la está mirando: el código de
+salida, el mensaje y el tablero son el aviso. `E` es la carpeta de ejecución y `X` su esquema (`entorno.json`).
+
+## Códigos de salida de `mensual`
+
+| Código | Significa | Estado en el tablero |
+| --- | --- | --- |
+| 0 | completado (o recuperado sin recalcular) | corrida verde, mes completado |
+| 2 | fallido: una etapa falló | corrida roja, etapa roja con su error |
+| 3 | el proceso murió (prueba de reintentos, `PIPELINE_C02_FALLA`) | corrida en curso → interrumpida |
+| 4 | rechazado: no se procesó nada | corrida gris con el motivo |
+| 5 | la base del registro no responde | sin corrida nueva (o la última queda fallida) |
+| 6 | corrida reemplazada: alguien la liberó o la dio por interrumpida | corrida gris «reemplazada» |
+
+## Síntoma → causa → comando
+
+| Síntoma, código y estado | Causa | Comando |
+| --- | --- | --- |
+| 4 · «es parte de la historia inicial» | se pidió un mes que la carpeta ya tiene como historia | pedir el mes siguiente al último de `historia/` |
+| 4 · «meses previos procesados sin estado completado» | un mes anterior quedó publicado pero sin completar (murió después de publicar, o falló una etapa posterior) | reintentar ese mes: `python -m pipeline_competencia02.mensual --ejecucion E --mes <ese mes>`; se recupera sin recalcular |
+| 4 · «completado por la ejecución …» | el mes ya está procesado | nada: cada archivo se procesa una sola vez |
+| 4 · «ya tiene una corrida en curso con señales recientes» | otra corrida del mismo mes está viva (otra terminal u otra VM) | esperar; si está colgada: `python -m pipeline_competencia02.registro estado --entorno X` y, con motivo, `… registro liberar --entorno X --mes M --motivo "…"`; después reintentar |
+| 4 · «no son del mismo entorno» | la carpeta y el esquema no corresponden (otra carpeta, otra base, o falta restaurar una) | revisar `entorno.json`; si es una VM nueva, restaurar (abajo) |
+| 4 · «no coinciden con el sha256 registrado» | un archivo publicado de la carpeta se alteró | restaurar la carpeta desde el bucket (abajo) |
+| 2 · etapa `recepcion`: «no existe input/…» o «ya existe con otro contenido» | falta el archivo, o ya había otro con ese nombre | copiar el archivo correcto y reintentar con `--copiar-desde` |
+| 2 · etapa `validacion` con regla (`columnas_faltantes`, `columnas_adicionales`, `orden_de_columnas_distinto`, `entrada_vacia`, `claves_duplicadas`, `mes_distinto_del_pedido`, `valores_no_tipables`, `claves_nulas`) | el archivo no es el esperado; el mensaje nombra columnas, filas o mes | pedir el archivo correcto y reintentar el mes (no se publicó nada) |
+| 2 · `mes_fuera_de_secuencia` | la historia no termina en el mes anterior | procesar antes el mes que falta, o restaurar la carpeta |
+| 2 · etapa `inferencia`: «sha256 distinto del catálogo» o «el catálogo de la ejecución cambió» | un modelo o el manifiesto de la carpeta cambió | `python -m pipeline_competencia02.catalogo bajar --catalogo <nombre> --destino <ruta>` y preparar una carpeta nueva |
+| 2 · etapa `verificar_features`: «no coinciden con las del entrenamiento» | variables con otro nombre, orden o tipo que el catálogo | revisar el catálogo de la carpeta; no seguir con otro catálogo sin repetir el ensayo |
+| 2 · etapa posterior a publicar (`respaldo_datos`, `agregados_y_reporte`, `respaldo`) | bucket o base con problemas después de publicar | reintentar el mes: retoma desde esa etapa, sin volver a puntuar; la salida no cambia |
+| 5 · «Base del registro inalcanzable» | Cloud SQL o la red no responden | `python -m pipeline_competencia02.registro ping`; si sigue, plan B (abajo) |
+| 5 en medio de la corrida | la base se cortó durante la corrida | si fue antes de publicar, reintentar el mes entero; si fue después, reintentar y se reconcilia con los sha256 |
+| 6 | la corrida dejó de ser la vigente (liberada, o sin latido por más de 120 s) | ver `registro estado`; reintentar el mes |
+| la corrida no avanza (latido al día, etapa quieta) | proceso colgado | `registro liberar --entorno X --mes M --motivo "colgada en <etapa>"` y reintentar |
+| el tablero dice «actualizando cada 2 s» | el canal de eventos se cortó | nada: la página sigue con consultas y vuelve sola al empuje |
+| el tablero no abre | Cloud Run o la base caídos | la corrida no se entera; `registro estado` muestra lo mismo |
+| aviso `mes_degradado` | más variables rotas que el límite (calidad) | nada en el momento: la corrida sigue con la misma estrategia; anotarlo para el reporte |
+
+## Plan B: base local en la VM
+
+Si Cloud SQL no responde el día de la clase:
+
+```bash
+docker compose up -d                                         # Postgres 17 local en la VM
+export DMEYF_PG_URL=postgresql://dmeyf:dmeyf@localhost:5433/dmeyf
+python -m pipeline_competencia02.respaldo restaurar --bucket gs://agustinarazanov_buckito2026 --nombre <carpeta> --destino E
+python -m pipeline_competencia02.mensual --ejecucion E --mes M --copiar-desde <archivo>
+python -m pipeline_competencia02.tablero --puerto 8080      # tablero local (gcloud compute ssh … -- -L 8080:localhost:8080)
+```
+
+Mientras dura, el tablero público queda atrasado. Al volver Cloud SQL, la vuelta: la etapa `respaldo` de la corrida
+local ya subió la carpeta y la exportación de la base local al bucket; se cargan en Cloud SQL reemplazando lo que había
+(la exportación local es la más nueva e incluye todo lo anterior) y recién entonces se sigue con el mes siguiente:
+
+```bash
+unset DMEYF_PG_URL
+python -m pipeline_competencia02.respaldo restaurar --bucket gs://agustinarazanov_buckito2026 --nombre <carpeta> \
+    --destino <carpeta nueva> --esquema <esquema> --reemplazar          # termina con «carpeta y base coinciden»
+python -m pipeline_competencia02.mensual --ejecucion <carpeta nueva> --mes <siguiente> --copiar-desde <archivo>
+```
+
+El ida y vuelta completo está ensayado en `scripts/ensayo_plan_b.sh` (tarea 5.10): las salidas son idénticas a las de
+los mismos meses procesados solo contra Cloud SQL.
+
+## Restaurar en una VM nueva
+
+```bash
+bash scripts/vm.sh crear dmeyf-vm-2
+bash scripts/vm.sh entrar dmeyf-vm-2
+python -m pipeline_competencia02.respaldo restaurar --bucket gs://agustinarazanov_buckito2026 --nombre <carpeta> \
+    --destino /srv/datos/pipeline_competencia02/entornos/<carpeta>
+```
+
+Termina con «carpeta y base coinciden» (código 0) o dice qué no coincide (código 1).
+
+## Comandos de consulta
+
+```bash
+python -m pipeline_competencia02.registro estado --entorno X     # cada mes: completado o no, último intento, etapa en curso
+python -m pipeline_competencia02.registro ping
+python -m pipeline_competencia02.catalogo verificar --catalogo ce02
+```

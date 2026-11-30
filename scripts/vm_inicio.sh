@@ -40,7 +40,7 @@ git config --system --add safe.directory '*'      # el repo es de root y lo usan
 [ -d "$DIR/.git" ] || git clone --branch "$RAMA" "$REPO_URL" "$DIR"
 cd "$DIR"
 uv venv --python "$PYTHON" .venv
-uv pip install --python .venv/bin/python -r requirements.txt
+uv pip install --python .venv/bin/python --require-hashes -r requirements.lock   # versiones y huellas fijas (2.7)
 
 echo "== datos y config.toml"
 mkdir -p "$DATOS/competencia_02"

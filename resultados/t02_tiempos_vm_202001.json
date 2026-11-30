@@ -1,0 +1,544 @@
+{
+  "mes": 202001,
+  "marca": "20261128T225802",
+  "orden": [
+    "tc01/4h",
+    "tc01/8h",
+    "ce02/4h",
+    "ce02/8h",
+    "ce02_b20m10/4h",
+    "ce02_b20m10/8h",
+    "ce02_b20m10/8h",
+    "ce02_b20m10/4h",
+    "ce02/8h",
+    "ce02/4h",
+    "tc01/8h",
+    "tc01/4h"
+  ],
+  "reloj": "pared del proceso mensual, con arranque, imports, copia de la entrada, salida y reporte",
+  "maquina": {
+    "cpu": "x86_64",
+    "cpu_logicos": 8,
+    "cpu_fisicos": 4,
+    "ram_gb": 62.8,
+    "plataforma": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39"
+  },
+  "corridas": [
+    {
+      "repeticion": 0,
+      "catalogo": "tc01",
+      "hilos": 4,
+      "codigo": 0,
+      "sha256_salida": "9451e2573bc2ab8996998c9529cc5e7dd0e8aa992365216d1807f1c5f781367e",
+      "pared_s": 51.4,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.6
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.7,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.2,
+        "inferencia_binario_tc01_300r_s": 5.9,
+        "inferencia_multiclase_p1_tc01_300r_s": 24.2,
+        "lectura_y_conversion_s": 3.3,
+        "estrategias_s": 0.1,
+        "escritura_s": 0.9,
+        "total_hasta_publicacion_s": 49.5
+      },
+      "memoria": {
+        "rss_mb": 330.8,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_tc01_300r": 5,
+        "multiclase_p1_tc01_300r": 5
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_tc01_4h_202001_20261128T225802_r0"
+    },
+    {
+      "repeticion": 0,
+      "catalogo": "tc01",
+      "hilos": 8,
+      "codigo": 0,
+      "sha256_salida": "9451e2573bc2ab8996998c9529cc5e7dd0e8aa992365216d1807f1c5f781367e",
+      "pared_s": 39.0,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.6
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.5,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.2,
+        "inferencia_binario_tc01_300r_s": 4.0,
+        "inferencia_multiclase_p1_tc01_300r_s": 13.8,
+        "lectura_y_conversion_s": 3.3,
+        "estrategias_s": 0.1,
+        "escritura_s": 0.9,
+        "total_hasta_publicacion_s": 37.1
+      },
+      "memoria": {
+        "rss_mb": 375.0,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_tc01_300r": 5,
+        "multiclase_p1_tc01_300r": 5
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_tc01_8h_202001_20261128T225802_r0"
+    },
+    {
+      "repeticion": 0,
+      "catalogo": "ce02",
+      "hilos": 4,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 144.0,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.6
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.5,
+        "perfil_s": 0.9,
+        "features_s": 8.7,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_ce02_20s_s": 23.5,
+        "inferencia_multiclase_p1_ce02_20s_s": 98.2,
+        "lectura_y_conversion_s": 3.4,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.1,
+        "total_hasta_publicacion_s": 142.1
+      },
+      "memoria": {
+        "rss_mb": 437.2,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_20s": 20
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_4h_202001_20261128T225802_r0"
+    },
+    {
+      "repeticion": 0,
+      "catalogo": "ce02",
+      "hilos": 8,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 94.6,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.6,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_ce02_20s_s": 16.0,
+        "inferencia_multiclase_p1_ce02_20s_s": 56.2,
+        "lectura_y_conversion_s": 3.5,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.1,
+        "total_hasta_publicacion_s": 92.7
+      },
+      "memoria": {
+        "rss_mb": 474.3,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_20s": 20
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_8h_202001_20261128T225802_r0"
+    },
+    {
+      "repeticion": 0,
+      "catalogo": "ce02_b20m10",
+      "hilos": 4,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 95.0,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 9.4,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.6,
+        "inferencia_binario_ce02_20s_s": 23.1,
+        "inferencia_multiclase_p1_ce02_10s_s": 49.2,
+        "lectura_y_conversion_s": 3.4,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.0,
+        "total_hasta_publicacion_s": 93.0
+      },
+      "memoria": {
+        "rss_mb": 376.2,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_10s": 10
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_b20m10_4h_202001_20261128T225802_r0"
+    },
+    {
+      "repeticion": 0,
+      "catalogo": "ce02_b20m10",
+      "hilos": 8,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 65.7,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.1
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 9.2,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.6,
+        "inferencia_binario_ce02_20s_s": 15.8,
+        "inferencia_multiclase_p1_ce02_10s_s": 27.3,
+        "lectura_y_conversion_s": 3.4,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.0,
+        "total_hasta_publicacion_s": 63.7
+      },
+      "memoria": {
+        "rss_mb": 392.3,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_10s": 10
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_b20m10_8h_202001_20261128T225802_r0"
+    },
+    {
+      "repeticion": 1,
+      "catalogo": "ce02_b20m10",
+      "hilos": 8,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 67.2,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.6
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 9.6,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.6,
+        "inferencia_binario_ce02_20s_s": 15.8,
+        "inferencia_multiclase_p1_ce02_10s_s": 28.3,
+        "lectura_y_conversion_s": 3.6,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.1,
+        "total_hasta_publicacion_s": 65.3
+      },
+      "memoria": {
+        "rss_mb": 391.9,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_10s": 10
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_b20m10_8h_202001_20261128T225802_r1"
+    },
+    {
+      "repeticion": 1,
+      "catalogo": "ce02_b20m10",
+      "hilos": 4,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 93.6,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.6
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.6,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.6,
+        "inferencia_binario_ce02_20s_s": 23.0,
+        "inferencia_multiclase_p1_ce02_10s_s": 48.7,
+        "lectura_y_conversion_s": 3.4,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.0,
+        "total_hasta_publicacion_s": 91.7
+      },
+      "memoria": {
+        "rss_mb": 381.0,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_10s": 10
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_b20m10_4h_202001_20261128T225802_r1"
+    },
+    {
+      "repeticion": 1,
+      "catalogo": "ce02",
+      "hilos": 8,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 93.6,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.6,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_ce02_20s_s": 15.8,
+        "inferencia_multiclase_p1_ce02_20s_s": 55.5,
+        "lectura_y_conversion_s": 3.3,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.1,
+        "total_hasta_publicacion_s": 91.6
+      },
+      "memoria": {
+        "rss_mb": 439.8,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_20s": 20
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_8h_202001_20261128T225802_r1"
+    },
+    {
+      "repeticion": 1,
+      "catalogo": "ce02",
+      "hilos": 4,
+      "codigo": 0,
+      "sha256_salida": "085fe86985a16860d33384a73bcc3bf72a59dbdfb8806a67b4b7567777623fc5",
+      "pared_s": 144.7,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.5
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.7,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_ce02_20s_s": 23.4,
+        "inferencia_multiclase_p1_ce02_20s_s": 98.8,
+        "lectura_y_conversion_s": 3.3,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.1,
+        "total_hasta_publicacion_s": 142.7
+      },
+      "memoria": {
+        "rss_mb": 432.2,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_ce02_20s": 20,
+        "multiclase_p1_ce02_20s": 20
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_ce02_4h_202001_20261128T225802_r1"
+    },
+    {
+      "repeticion": 1,
+      "catalogo": "tc01",
+      "hilos": 8,
+      "codigo": 0,
+      "sha256_salida": "9451e2573bc2ab8996998c9529cc5e7dd0e8aa992365216d1807f1c5f781367e",
+      "pared_s": 39.3,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.5,
+        "perfil_s": 0.9,
+        "features_s": 8.6,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.2,
+        "inferencia_binario_tc01_300r_s": 4.0,
+        "inferencia_multiclase_p1_tc01_300r_s": 13.9,
+        "lectura_y_conversion_s": 3.3,
+        "estrategias_s": 0.1,
+        "escritura_s": 0.9,
+        "total_hasta_publicacion_s": 37.3
+      },
+      "memoria": {
+        "rss_mb": 313.5,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_tc01_300r": 5,
+        "multiclase_p1_tc01_300r": 5
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_tc01_8h_202001_20261128T225802_r1"
+    },
+    {
+      "repeticion": 1,
+      "catalogo": "tc01",
+      "hilos": 4,
+      "codigo": 0,
+      "sha256_salida": "9451e2573bc2ab8996998c9529cc5e7dd0e8aa992365216d1807f1c5f781367e",
+      "pared_s": 52.4,
+      "cpu_antes": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "cpu_despues": {
+        "frecuencia_mhz": 2800,
+        "carga_pct": 0.4
+      },
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.4,
+        "perfil_s": 0.9,
+        "features_s": 8.7,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 0.2,
+        "inferencia_binario_tc01_300r_s": 6.1,
+        "inferencia_multiclase_p1_tc01_300r_s": 25.0,
+        "lectura_y_conversion_s": 3.3,
+        "estrategias_s": 0.1,
+        "escritura_s": 0.9,
+        "total_hasta_publicacion_s": 50.5
+      },
+      "memoria": {
+        "rss_mb": 308.1,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "modelos": {
+        "binario_tc01_300r": 5,
+        "multiclase_p1_tc01_300r": 5
+      },
+      "ejecucion": "pipeline_competencia02/entornos/tiempos_tc01_4h_202001_20261128T225802_r1"
+    }
+  ],
+  "resumen": {
+    "tc01": {
+      "pared_s_4h": [
+        51.4,
+        52.4
+      ],
+      "pared_s_8h": [
+        39.0,
+        39.3
+      ],
+      "misma_salida_con_todos_los_hilos": true
+    },
+    "ce02": {
+      "pared_s_4h": [
+        144.0,
+        144.7
+      ],
+      "pared_s_8h": [
+        94.6,
+        93.6
+      ],
+      "misma_salida_con_todos_los_hilos": true
+    },
+    "ce02_b20m10": {
+      "pared_s_4h": [
+        95.0,
+        93.6
+      ],
+      "pared_s_8h": [
+        65.7,
+        67.2
+      ],
+      "misma_salida_con_todos_los_hilos": true
+    }
+  },
+  "ok": true
+}

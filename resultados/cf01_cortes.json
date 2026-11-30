@@ -1,0 +1,102 @@
+{
+ "experimento": "cf01_cortes",
+ "protocolo": "PLAN_PRUEBAS.md § 13–14 (procedimiento de ce02)",
+ "tratamiento": "ultimo_valor",
+ "mascara": {
+  "201903": [
+   "Visa_Finiciomora"
+  ],
+  "201904": [
+   "ctarjeta_visa_debitos_automaticos",
+   "mttarjeta_visa_debitos_automaticos"
+  ],
+  "201905": [
+   "ccomisiones_otras",
+   "mactivos_margen",
+   "mcomisiones",
+   "mcomisiones_otras",
+   "mpasivos_margen",
+   "mrentabilidad",
+   "mrentabilidad_annual"
+  ],
+  "201906": [
+   "Visa_Finiciomora"
+  ],
+  "201907": [
+   "Master_fultimo_cierre",
+   "Visa_fultimo_cierre"
+  ],
+  "201909": [
+   "Visa_Finiciomora"
+  ]
+ },
+ "estrategias": {
+  "binario": {
+   "id": "binario_cf01_20s",
+   "semillas": 20,
+   "corte_minimax": 0.02625,
+   "tau": 0.008582038776493049,
+   "corte_mve": 0.024,
+   "arrepentimiento_rho_0_33": {
+    "minimax": {
+     "201908": 0.016567203560391652,
+     "201909": 0.03867037611835966
+    },
+    "mve": {
+     "201908": 0.0008434853656245078,
+     "201909": 0.00792699183190304
+    }
+   },
+   "procedimiento": "MVE",
+   "corte_recomendado": 0.024,
+   "por_mes": {
+    "201908": {
+     "envios": 3163,
+     "ganancia": 199017500.0,
+     "max_suavizada": 200627539.92015967,
+     "auc_baja2": 0.90341
+    },
+    "201909": {
+     "envios": 3203,
+     "ganancia": 245217500.0,
+     "max_suavizada": 243622005.98802397,
+     "auc_baja2": 0.90393
+    }
+   }
+  },
+  "multiclase_p1": {
+   "id": "multiclase_p1_cf01_20s",
+   "semillas": 20,
+   "corte_minimax": 0.02675,
+   "tau": 0.008944164109259824,
+   "corte_mve": 0.02575,
+   "arrepentimiento_rho_0_33": {
+    "minimax": {
+     "201908": 0.0019853165545050677,
+     "201909": 0.07108824339891251
+    },
+    "mve": {
+     "201908": 0.001143439066825347,
+     "201909": 0.059052429060062805
+    }
+   },
+   "procedimiento": "MVE",
+   "corte_recomendado": 0.02575,
+   "por_mes": {
+    "201908": {
+     "envios": 3394,
+     "ganancia": 197065000.0,
+     "max_suavizada": 198743268.46307385,
+     "auc_baja2": 0.89646
+    },
+    "201909": {
+     "envios": 3436,
+     "ganancia": 231110000.0,
+     "max_suavizada": 231155339.32135728,
+     "auc_baja2": 0.89904
+    }
+   }
+  }
+ },
+ "segundos": 142.3
+}

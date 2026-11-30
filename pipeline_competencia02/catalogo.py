@@ -2,7 +2,8 @@
 
 Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 rondas, sin optimización:
   e01          catalogo/estrategias.json             E01, 5 semillas, target versión 1 (experimento_sampling/03). Se conserva.
-  tc01         catalogo/estrategias_tc01.json        TC01, 5 semillas, target versión 2 (evaluacion/target.py). ACTIVO.
+  tc01         catalogo/estrategias_tc01.json        TC01, 5 semillas, target versión 2 (evaluacion/target.py).
+  cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. ACTIVO, CONGELADO.
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
@@ -76,8 +77,13 @@ CATALOGOS = {
                     "estado": ("RESPALDO DE TIEMPO, no activo: binario de 20 semillas y multiclase de 10 (semillas "
                                "0–9), cortes de CE02; se mide sólo si el de 20 + 20 no entra en el tiempo del vivo "
                                "(PLAN_PRUEBAS.md § 15)")},
+    "cf01": {"archivo": RAIZ / "catalogo" / "estrategias_cf01.json",
+             "resumen": RAIZ / "resultados" / "cf01_cortes.json", "sufijo": "cf01", "target_version": 2,
+             "semillas": {"binario": 20, "multiclase_p1": 20},
+             "candidato": "300 rondas, sin optimización (ce02 con el tratamiento de variables rotas de C02)",
+             "estado": "CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor"},
 }
-ACTIVO = "tc01"
+ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "
                        "previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. "
                        "Igual a experimento_sampling/04 y pipeline_competencia02/features.py.")

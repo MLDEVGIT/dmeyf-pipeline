@@ -7,10 +7,12 @@ import json
 import os
 from pathlib import Path
 
-EXIT_FALLA, EXIT_DUPLICADO = 2, 4
-# Hilos de DuckDB y de LightGBM en la corrida mensual. Por defecto 4 (con los que se midió y se guardó la línea de
-# base); en la VM, DMEYF_HILOS=8. Los scores no dependen de los hilos (docs/tiempos.md).
-HILOS = int(os.environ.get("DMEYF_HILOS", "4"))
+# Códigos de salida (contrato con quien opera, docs/OPERACION.md): 0 completado o recuperado, 2 fallido,
+# 4 rechazado, 5 base del registro inalcanzable, 6 corrida reemplazada (dejó de ser la vigente y no publicó).
+EXIT_FALLA, EXIT_DUPLICADO, EXIT_BASE_INALCANZABLE, EXIT_REEMPLAZADA = 2, 4, 5, 6
+# Hilos de DuckDB y de LightGBM en la corrida mensual: por defecto, todos los de la máquina (8 en la VM); se pisan
+# con DMEYF_HILOS. Los scores no dependen de los hilos: con 4 y con 8 la salida tiene el mismo sha256 (docs/tiempos.md).
+HILOS = int(os.environ.get("DMEYF_HILOS") or os.cpu_count() or 4)
 ROL_OFICIAL = "recomendacion_provisional"
 ROL_ALTERNATIVA = "alternativa"
 

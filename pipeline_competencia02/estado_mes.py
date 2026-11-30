@@ -63,6 +63,13 @@ def adquirir(reg: Path, mes: int, ejecucion: str, proc) -> tuple[bool, str, dict
     return True, "", est
 
 
+def marcar(reg: Path, mes: int, est: dict, estado: str) -> None:
+    """Cambia el estado del mes sin soltar el candado (publicado: las etapas posteriores todavía corren)."""
+    est["estado"] = estado
+    est["intentos"][-1]["estado"] = estado
+    escribir_atomico(reg / "meses" / f"{mes}.json", est)
+
+
 def cerrar(reg: Path, mes: int, est: dict, estado: str, motivo: str = ""):
     est.update({"estado": estado, "fin": time.strftime("%Y-%m-%dT%H:%M:%S"), "motivo": motivo})
     est["intentos"][-1]["estado"] = estado
@@ -85,14 +92,27 @@ def integridad(env: Entorno, mes: int, rep: dict) -> bool:
         return False
 
 
-def reconciliar(env: Entorno, mes: int, ejecucion: str, pol: I.Politica) -> str:
-    """'nada' (no hay nada publicado), 'recuperado' (publicado e íntegro) o 'cuarentena' (piezas sueltas movidas)."""
+def reconciliar(env: Entorno, mes: int, ejecucion: str, pol: I.Politica, huellas: dict | None = None) -> str:
+    """'nada' (no hay nada publicado), 'recuperado' (publicado e íntegro) o 'cuarentena' (piezas sueltas movidas).
+
+    Con registro en la base, `huellas` son los sha256 que la corrida anterior anotó en `publicacion` antes de mover
+    los archivos (decisión 5): si los tres archivos están y coinciden, el mes se recupera sin recalcular. Sin base,
+    las huellas salen del reporte.json publicado."""
     r = rutas_mes(env, mes)
     presentes = {k: p for k, p in r.items() if p.exists()}
     if not presentes:
         return "nada"
     rep_path = r["diagnostico"] / "reporte.json"
-    if len(presentes) == 3 and rep_path.exists():
+    if len(presentes) == 3 and huellas is not None:
+        try:
+            iguales = (sha256(r["salida"]) == huellas["salida"] and sha256(r["historia"]) == huellas["historia"]
+                       and sha256(r["diagnostico"] / f"decisiones_{mes}.csv") == huellas["decisiones"])
+        except FileNotFoundError:
+            iguales = False
+        if iguales:
+            pol.registrar("mes_recuperado", detalle={"corrida_que_publico": huellas["corrida_id"]})
+            return "recuperado"
+    elif len(presentes) == 3 and rep_path.exists():
         rep = json.loads(rep_path.read_text(encoding="utf-8"))
         if rep.get("estado") == "completado" and integridad(env, mes, rep):
             pol.registrar("mes_recuperado", detalle={"ejecucion_que_publico": rep.get("ejecucion")})

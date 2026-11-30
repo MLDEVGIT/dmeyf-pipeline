@@ -15,6 +15,7 @@ le dan SELECT a `lector` sobre todas, incluso las de migraciones futuras.
   python -m pipeline_competencia02.acceso entorno produccion
   python -m pipeline_competencia02.acceso integrante <email> --usuario <nombre>     # lector + pruebas_<nombre>
   python -m pipeline_competencia02.acceso vm <usuario de base de la cuenta de servicio>
+  python -m pipeline_competencia02.acceso tablero <usuario de base del tablero> --esquemas produccion ensayo
 
 Todo es idempotente: correrlo dos veces no cambia nada.
 """
@@ -26,6 +27,10 @@ import sys
 from .registro import conectar, validar_esquema
 
 ROLES = ("operador", "lector", "tablero")
+# lo único que lee el tablero: el registro (lo filtra con una lista cerrada de campos) y las tablas de lectura
+TABLAS_TABLERO = ("corrida", "etapa", "evento", "publicacion", "medicion_eventual", "dim_mes", "dim_estrategia", "dim_variable", "dim_etapa",
+                  "h_estrategia_mes", "h_curva_ganancia", "h_calidad", "h_etapa_corrida", "h_coincidencia",
+                  "h_incidente")
 
 
 def _q(nombre: str) -> str:
@@ -77,6 +82,19 @@ def dar_acceso_integrante(con, usuario_db: str, nombre: str) -> str:
     return esquema
 
 
+def dar_acceso_tablero(con, usuario_db: str, esquemas: list[str]) -> None:
+    """El rol `tablero` lee solo TABLAS_TABLERO de los esquemas que muestra (y nada de control_calidad por cliente,
+    envios ni medicion_eventual); la cuenta del tablero (Cloud Run) es miembro de ese rol."""
+    cur = con.cursor()
+    for e in esquemas:
+        e = validar_esquema(e)
+        cur.execute(f"GRANT USAGE ON SCHEMA {e} TO tablero")
+        cur.execute(f"GRANT SELECT ON {', '.join(f'{e}.{t}' for t in TABLAS_TABLERO)} TO tablero")
+    cur.execute(f"GRANT tablero TO {_q(usuario_db)}")
+    con.commit()
+    cur.close()
+
+
 def dar_acceso_vm(con, usuario_db: str) -> None:
     cur = con.cursor()
     cur.execute(f"GRANT operador TO {_q(usuario_db)}")
@@ -95,6 +113,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--usuario", required=True, help="nombre corto para el esquema pruebas_<usuario>")
     p = sub.add_parser("vm")
     p.add_argument("usuario_db")
+    p = sub.add_parser("tablero")
+    p.add_argument("usuario_db")
+    p.add_argument("--esquemas", nargs="+", required=True)
     a = ap.parse_args(argv)
     con = conectar()
     try:
@@ -105,6 +126,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{e}: dueño operador, lectura para lector")
         elif a.cmd == "integrante":
             print(f"{a.usuario_db}: lector y {dar_acceso_integrante(con, a.usuario_db, a.usuario)}")
+        elif a.cmd == "tablero":
+            dar_acceso_tablero(con, a.usuario_db, a.esquemas)
+            print(f"{a.usuario_db}: tablero sobre {a.esquemas}")
         elif a.cmd == "vm":
             dar_acceso_vm(con, a.usuario_db)
             print(f"{a.usuario_db}: operador")

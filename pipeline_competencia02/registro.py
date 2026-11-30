@@ -216,11 +216,14 @@ def migrar(con, esquema: str, exportar_en: Path | None = None) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Registro de corridas: migraciones, versión, ping y exportación.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("migrar", "version", "exportar"):
+    for c in ("migrar", "version", "exportar", "estado", "liberar"):
         p = sub.add_parser(c)
         p.add_argument("--entorno", required=True)
         if c == "exportar":
             p.add_argument("--destino", type=Path)
+        if c == "liberar":
+            p.add_argument("--mes", type=int, required=True)
+            p.add_argument("--motivo", required=True, help="por qué se toma el mes por la fuerza (queda registrado)")
     sub.add_parser("ping")
     a = ap.parse_args(argv)
     con = conectar()
@@ -235,6 +238,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{a.entorno}: " + (f"aplicadas {hechas}" if hechas else "al día"))
         elif a.cmd == "version":
             print(f"{a.entorno}: {comprobar_version(con, a.entorno)}")
+        elif a.cmd == "estado":
+            from .registro_corrida import estado
+            for f in estado(con, a.entorno):
+                en_curso = f" | etapa {f['etapa_en_curso']} | latido {f['latido']:%H:%M:%S}" if f["estado"] == "en_curso" else ""
+                print(f"{f['mes']}: {'completado' if f['completado'] else 'sin completar'} | último intento "
+                      f"{f['estado']} (corrida {f['corrida']}, {f['quien']}@{f['maquina']}, "
+                      f"código {f['codigo']}, publicación {f['publicacion']}){en_curso}"
+                      + (f" — {f['motivo']}" if f["motivo"] else ""))
+        elif a.cmd == "liberar":
+            from .registro_corrida import liberar
+            ids = liberar(con, a.entorno, a.mes, a.motivo)
+            print(f"{a.mes}: " + (f"corrida(s) {ids} liberada(s); ya no pueden publicar. Reintentar el mes."
+                                  if ids else "no había ninguna corrida en curso"))
         elif a.cmd == "exportar":
             d = a.destino or RUTAS.datos / "exportaciones" / a.entorno / time.strftime("%Y%m%dT%H%M%S")
             print(exportar(con, a.entorno, d))

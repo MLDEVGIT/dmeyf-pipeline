@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 
 from .. import incidentes as I
-from ..comun import escribir_atomico, memoria, sha256
-from ..estado_mes import cerrar, regenerar_reporte, rutas_mes
+from ..comun import memoria, sha256
+from ..estado_mes import marcar, rutas_mes
 
 
 def falla_dura(punto: str):
@@ -54,11 +54,19 @@ def correr(ctx) -> dict:
     rutas = rutas_mes(env, mes)
     rep["integridad"] = {"salida": sha256(oficial_tmp), "historia": sha256(actual_pq),
                          "decisiones": sha256(diag / f"decisiones_{mes}.csv")}
+    registro = d.get("registro")
+    if registro is not None:   # paso 1: sha256 a la base con estado publicando, solo si la corrida sigue vigente
+        registro.publicando(mes, rep["integridad"]["salida"], rep["integridad"]["historia"],
+                            rep["integridad"]["decisiones"])
     rep["lecturas"] = env.lecturas
     rep["estado"] = "completado"
     rep["estado_operativo"], rep["estado_calidad"] = "completado", pol.estado_calidad()
     rep["incidentes"], rep["alertas"], rep["aviso"] = pol.incidentes, pol.textos(), I.AVISO
     tiempos["total_hasta_publicacion_s"] = round(time.perf_counter() - d["t0"], 1)
+    margen = float(os.environ.get("DMEYF_MARGEN_TIEMPO_S") or pol.umbrales.get("margen_tiempo_s", 450))
+    if tiempos["total_hasta_publicacion_s"] > margen:   # aviso en el registro y en el tablero (6.11)
+        pol.registrar("tiempo_cerca_del_limite", detalle={"hasta_publicar_s": tiempos["total_hasta_publicacion_s"],
+                                                          "margen_s": margen, "limite_s": 900})
     rep["tiempos"], rep["memoria"] = tiempos, memoria(d["proc"])
     rep["fin"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     (diag / "reporte.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
@@ -66,11 +74,8 @@ def correr(ctx) -> dict:
     publicar([(diag, rutas["diagnostico"]), (actual_pq, rutas["historia"]), (oficial_tmp, rutas["salida"])])
     shutil.rmtree(trabajo, ignore_errors=True)
     falla_dura("tras_publicacion")
-    cerrar(reg, mes, est, "completado")
-    regenerar_reporte(env)
-    tiempos["publicacion_y_reporte_s"] = round(time.perf_counter() - t, 1)
-    est["total_desde_entrada_s"] = round(time.perf_counter() - d["t0"], 1)
-    est["tiempos_finales"] = {"publicacion_y_reporte_s": tiempos["publicacion_y_reporte_s"]}
-    escribir_atomico(reg / "meses" / f"{mes}.json", est)
-    regenerar_reporte(env)  # incorpora el tiempo total al reporte acumulado
+    if registro is not None:   # paso 2: los archivos ya están en su lugar
+        registro.publicado()
+    marcar(reg, mes, est, "publicado")   # completado recién cuando terminan las etapas posteriores (mensual.py)
+    tiempos["publicacion_s"] = round(time.perf_counter() - t, 1)
     return {"salida": rutas["salida"]}

@@ -145,7 +145,8 @@ def validar_cobertura(con, env: Path, hasta: int, esquema: list) -> dict:
             "checks": checks}
 
 
-def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | None = None) -> Path:
+def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | None = None,
+          respaldo: str | None = None, reporte_publico: str | None = None) -> Path:
     env = RUTAS.entornos / nombre
     if env.exists():
         raise FileExistsError(f"{env} ya existe; cada ensayo usa una carpeta nueva")
@@ -166,10 +167,13 @@ def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | 
                                                   "target_version": cat.get("target_version", 1),
                                                   "archivo": "modelos/estrategias.json",
                                                   "sha256": sha256(env / "modelos" / "estrategias.json"),
-                                                  "estrategias": [e["id"] for e in cat["estrategias"]]},
+                                                  "estrategias": [e["id"] for e in cat["estrategias"]],
+                                                  "tratamiento": cat.get("tratamiento", "ninguno")},
            "nota": "entorno aislado: la ejecución mensual sólo lee dentro de este directorio; no lee etiquetas"}
     if registro:  # esquema de la base del registro de corridas (registro.py); sin él, el registro queda en archivos
         cfg["registro"] = {"esquema": validar_esquema(registro)}
+    if respaldo:  # bucket del respaldo (respaldo.py): datos del mes al publicar, carpeta y exportación al final
+        cfg["respaldo"] = {"bucket": respaldo, "reporte_publico": reporte_publico}
     (env / "entorno.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     meses = meses_entre(DESDE, hasta)
     historia = historia_2019(con, env, [m for m in meses if m <= 201912])
@@ -190,8 +194,10 @@ def main(argv=None) -> int:
     ap.add_argument("--catalogo", default=K.ACTIVO,
                     help=f"nombre ({', '.join(sorted(K.CATALOGOS))}) o ruta de un catálogo fabricado (.json)")
     ap.add_argument("--registro", help="esquema de la base del registro (produccion, ensayo, pruebas_<usuario>, …)")
+    ap.add_argument("--respaldo", help="bucket del respaldo, p. ej. gs://agustinarazanov_buckito2026")
+    ap.add_argument("--reporte-publico", help="bucket público donde va la copia del reporte")
     a = ap.parse_args(argv)
-    env = crear(a.nombre, a.hasta, a.catalogo, a.registro)
+    env = crear(a.nombre, a.hasta, a.catalogo, a.registro, a.respaldo, a.reporte_publico)
     cfg = json.loads((env / "entorno.json").read_text(encoding="utf-8"))
     print(f"Ejecución creada: {mostrar(env)} | historia {cfg['historia']['cobertura']} | {cfg['preparacion_s']} s")
     return 0

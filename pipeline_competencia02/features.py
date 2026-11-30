@@ -59,3 +59,40 @@ def sql_mes(src: str, cols: list[str], mes: int) -> str:
         LEFT JOIN p2 ON p2.numero_de_cliente = c.numero_de_cliente AND p2.foto_mes = k.m2
         WHERE c.foto_mes = {mes}
         ORDER BY c.numero_de_cliente"""
+
+
+# --------------------------------------------------------------------------
+# Tratamiento de variables rotas (diseño, decisión 8): se aplica a la fuente ANTES de lags y deltas, con la máscara
+# mes -> variables rotas; la historia en disco guarda siempre el valor crudo.
+TRATAMIENTOS = ("ninguno", "faltante", "ultimo_valor")
+VENTANA_ULTIMO_VALOR = 2   # observaciones previas del cliente (las de los lags): al tercer mes roto seguido, faltante
+
+
+def sql_tratada(src: str, rotas: dict[int, list[str]], tratamiento: str) -> str:
+    """SELECT de `src` con cada variable rota reemplazada en los meses en que está rota.
+
+    - ninguno: sin cambios (el cero que llegó);
+    - faltante: NULL en el mes roto;
+    - ultimo_valor: el último valor del cliente en un mes en que la variable no estaba rota, entre sus
+      VENTANA_ULTIMO_VALOR observaciones previas; si no hay, NULL. Nunca toma el valor de un mes roto, y con tres
+      meses seguidos rotos (cambio de régimen) deja de arrastrar y queda NULL.
+    """
+    if tratamiento not in TRATAMIENTOS:
+        raise ValueError(f"tratamiento desconocido: {tratamiento}")
+    por_variable: dict[str, list[int]] = {}
+    for mes, variables in rotas.items():
+        for v in variables:
+            por_variable.setdefault(v, []).append(int(mes))
+    if tratamiento == "ninguno" or not por_variable:
+        return f"SELECT * FROM {src}"
+    reemplazos = []
+    for v, meses in sorted(por_variable.items()):
+        rota = f"foto_mes IN ({', '.join(str(m) for m in sorted(meses))})"
+        sana = f"CASE WHEN {rota} THEN NULL ELSE {q(v)} END"
+        if tratamiento == "faltante":
+            reemplazos.append(f"{sana} AS {q(v)}")
+        else:
+            previo = (f"last_value({sana} IGNORE NULLS) OVER (PARTITION BY numero_de_cliente ORDER BY foto_mes "
+                      f"ROWS BETWEEN {VENTANA_ULTIMO_VALOR} PRECEDING AND 1 PRECEDING)")
+            reemplazos.append(f"CASE WHEN {rota} THEN {previo} ELSE {q(v)} END AS {q(v)}")
+    return f"SELECT * REPLACE ({', '.join(reemplazos)}) FROM {src}"

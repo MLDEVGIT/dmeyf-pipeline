@@ -1,0 +1,21 @@
+# Lo que `gcloud run deploy --source .` no sube (la imagen del tablero, Dockerfile, solo copia lo que usa)
+.git
+.gitignore
+.venv/
+.claude/
+openspec/
+docs/
+resultados/
+referencia/
+experimentos/
+entrenamiento/
+scripts/
+pruebas/
+catalogo/
+datos/
+ejecuciones/
+config.toml
+*.parquet
+*.csv
+*.csv.gz
+__pycache__/

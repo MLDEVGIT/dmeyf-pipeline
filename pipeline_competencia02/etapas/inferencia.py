@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from ..estrategias import FraccionClientes
 from ..features import q
 
 VECTORES_POR_BLOQUE = 8   # 8 x 2048 filas por bloque de inferencia
+log = logging.getLogger("pipeline_competencia02.mensual")
 
 
 def objetivo_del_modelo(path: str) -> str:
@@ -77,6 +79,8 @@ def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[di
                 por_semilla[e["id"]][i].append(p if e["columna_score"] is None else p[:, e["columna_score"]])
             t_pred[e["id"]] += time.perf_counter() - t
         del df, X
+        # avance por bloque: el registro lo recibe por una cola y lo escribe otro hilo (no se espera a la base acá)
+        log.info("inferencia: bloque %d, %d clientes", len(clientes), sum(len(c) for c in clientes))
     del rel
     con.execute(f"SET threads = {HILOS}")
     total = time.perf_counter() - t0
@@ -96,7 +100,8 @@ def correr(ctx) -> dict:
     t = time.perf_counter()
     cat, estrategias = cargar_estrategias(env)
     tiempos["carga_modelos_s"] = round(time.perf_counter() - t, 1)
-    rep["catalogo"] = {"sha256": env.cfg["catalogo"]["sha256"], "version": cat["version"], "estado": cat["estado"]}
+    rep["catalogo"] = {"sha256": env.cfg["catalogo"]["sha256"], "version": cat["version"], "estado": cat["estado"],
+                       "nombre": cat.get("nombre") or Path(str(env.cfg["catalogo"].get("nombre", ""))).stem}
     clientes, semillas, ensamble = inferir(d["con"], env, f["archivo"], f["predictores"], estrategias, tiempos)
     if len(clientes) != n or len(np.unique(clientes)) != n:
         raise RuntimeError("clientes faltantes o repetidos en las predicciones")

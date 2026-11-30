@@ -48,41 +48,66 @@ from pathlib import Path
 import psutil
 
 from . import incidentes as I
-from .comun import EXIT_DUPLICADO, EXIT_FALLA, HILOS, Entorno, memoria
+from .comun import EXIT_BASE_INALCANZABLE, EXIT_DUPLICADO, EXIT_FALLA, EXIT_REEMPLAZADA, HILOS, Entorno, memoria
 from .ejecutor import Contexto, Etapa, ejecutar
-from .estado_mes import adquirir, anotar_intento, cerrar, previos_sin_completar, reconciliar, regenerar_reporte
-from .etapas import (escritura, estrategias, features, inferencia, perfil, publicacion, recepcion, validacion,
-                     verificar_features)
-from .registro import comprobar_version, conectar
-from .registro_corrida import RegistroCorrida, huella
+from .estado_mes import (adquirir, anotar_intento, cerrar, escribir_atomico, previos_sin_completar, reconciliar,
+                         regenerar_reporte)
+from .etapas import (agregados_y_reporte, calidad, escritura, estrategias, features, inferencia, perfil,
+                     publicacion, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
+from .registro import BaseInalcanzable, comprobar_version, conectar, usar_esquema
+from .registro_corrida import (CorridaEnCurso, CorridaReemplazada, RegistroCorrida, cola_de_eventos,
+                               comprobar_carpeta_y_base, huella, version_congelada)
 
 log = logging.getLogger("pipeline_competencia02.mensual")
 
 ETAPAS = [Etapa("recepcion", recepcion.correr), Etapa("validacion", validacion.correr),
-          Etapa("perfil", perfil.correr), Etapa("features", features.correr),
+          Etapa("perfil", perfil.correr), Etapa("calidad", calidad.correr), Etapa("features", features.correr),
           Etapa("verificar_features", verificar_features.correr), Etapa("inferencia", inferencia.correr),
           Etapa("estrategias", estrategias.correr), Etapa("escritura", escritura.correr),
-          Etapa("publicacion", publicacion.correr)]
+          Etapa("publicacion", publicacion.correr), Etapa("respaldo_datos", respaldo_datos.correr),
+          Etapa("agregados_y_reporte", agregados_y_reporte.correr), Etapa("respaldo", respaldo.correr)]
+# Las que corren después de publicar: un reintento de un mes ya publicado e íntegro retoma desde acá, sin volver a
+# puntuar (el mes pasa a completado recién cuando terminan).
+POSTERIORES = ETAPAS[[e.nombre for e in ETAPAS].index("publicacion") + 1:]
 
 # Claves de tiempo del reporte del mes (las mismas de antes del reordenamiento). La inferencia y la publicación
 # anotan además sus tiempos internos (carga de modelos, cada estrategia, publicación y reporte).
-CLAVE_TIEMPO = {"recepcion": "recepcion_s", "validacion": "validacion_s", "perfil": "perfil_s",
+CLAVE_TIEMPO = {"recepcion": "recepcion_s", "validacion": "validacion_s", "perfil": "perfil_s", "calidad": "calidad_s",
                 "features": "features_s", "verificar_features": "verificacion_features_s",
                 "estrategias": "estrategias_s", "escritura": "escritura_s"}
 
 
 class Cronometro:
-    """Oyente del ejecutor: pasa la duración de cada etapa al reporte del mes."""
+    """Oyente del ejecutor: pasa la duración de cada etapa al reporte del mes y deja una línea al empezar y al
+    terminar cada etapa en el log (el archivo de la corrida y, por la cola, la tabla `evento`): si la base se corta,
+    el archivo dice en qué etapa estaba y con qué error terminó."""
 
     def __init__(self, tiempos: dict):
         self.tiempos = tiempos
 
     def al_empezar(self, etapa: str, ctx: Contexto) -> None:
-        pass
+        log.info("[%s] empieza", etapa)
+        # solo para pruebas (scripts/matriz_de_fallas.py): una falla en cualquier etapa
+        falla = os.environ.get("PIPELINE_C02_FALLA", "")
+        if falla == f"error_en_{etapa}":
+            raise RuntimeError(f"falla inyectada para prueba en {etapa}")
+        if falla == f"muerte_en_{etapa}":
+            logging.shutdown()
+            os._exit(3)
 
     def al_terminar(self, r, ctx: Contexto) -> None:
         if r.nombre in CLAVE_TIEMPO and r.duracion_s is not None:
             self.tiempos[CLAVE_TIEMPO[r.nombre]] = round(r.duracion_s, 1)
+        if r.estado == "fallida":
+            log.error("[%s] fallida en %s s: %s", r.nombre, r.duracion_s, r.error)
+        elif r.estado == "completada":
+            log.info("[%s] completada en %s s%s", r.nombre, r.duracion_s,
+                     f" ({r.filas} filas)" if r.filas is not None else "")
+
+
+def es_de_la_base(e: BaseException) -> bool:
+    """La falla vino de la conexión al registro (base caída o red cortada), no del mes."""
+    return isinstance(e, (BaseInalcanzable, ConnectionError)) or type(e).__module__.startswith("pg8000")
 
 
 def rechazar(env: Entorno, rep: dict, motivo: str, registro: dict | None = None) -> int:
@@ -130,8 +155,20 @@ def main(argv: list[str] | None = None) -> int:
         registro = {"esquema": env.cfg["registro"]["esquema"], "tipo": "mensual", "mes": mes,
                     "huella_catalogo": env.cfg["catalogo"]["sha256"], "huella_config": huella(I.CONFIG),
                     "huella_entrada": huella(a.copiar_desde or entrada)}
-        registro["con"] = conectar()
+        try:
+            registro["con"] = conectar()
+        except BaseInalcanzable as e:
+            log.error("Base del registro inalcanzable: %s. No se tocó nada; reintentar cuando responda.", e)
+            return EXIT_BASE_INALCANZABLE
         comprobar_version(registro["con"], registro["esquema"])
+        usar_esquema(registro["con"], registro["esquema"])
+        distinta = comprobar_carpeta_y_base(registro["con"], env.raiz)
+        registro["con"].commit()
+        if distinta:
+            return rechazar(env, rep, f"Mes {mes} rechazado: {distinta}.", registro)
+        congelada = version_congelada(registro["esquema"])
+        if congelada:
+            return rechazar(env, rep, f"Mes {mes} rechazado: {congelada}.", registro)
 
     # Admisión: meses que no se procesan (historia inicial, previos sin completar) y candado del mes
     if str(mes) in env.cfg["historia"]["meses"]:
@@ -148,10 +185,14 @@ def main(argv: list[str] | None = None) -> int:
     if registro:
         try:
             rc_base = RegistroCorrida.abrir(**registro)
+        except CorridaEnCurso as e:
+            cerrar(reg, mes, est, "fallido", str(e))
+            return rechazar(env, rep, f"Mes {mes} rechazado: {e}.", registro)
         except Exception:
             cerrar(reg, mes, est, "fallido", "no se pudo abrir la corrida en el registro")
             raise
-        logging.getLogger("pipeline_competencia02").addHandler(rc_base)
+        rc_base.iniciar_latido()
+        cerrar_eventos = cola_de_eventos(rc_base, logging.getLogger("pipeline_competencia02"))
         oyentes.append(rc_base)
         rep["corrida_id"] = rc_base.id
 
@@ -159,29 +200,48 @@ def main(argv: list[str] | None = None) -> int:
     ctx = Contexto(mes=mes, carpeta=env.raiz, datos={
         "env": env, "rep": rep, "pol": pol, "tiempos": tiempos, "proc": proc, "t0": t0, "entrada": entrada,
         "copiar_desde": a.copiar_desde, "trabajo": trabajo, "diag": trabajo / "diagnostico", "reg": reg, "est": est,
-        "con": None})
+        "con": None, "registro": rc_base})
     codigo = EXIT_FALLA
     try:
-        situacion = reconciliar(env, mes, ejecucion, pol)
+        huellas = rc_base.huellas_publicadas(mes) if rc_base is not None else None
+        situacion = reconciliar(env, mes, ejecucion, pol, huellas)
         rep["reconciliacion"] = situacion
+        if situacion == "recuperado" and huellas is not None:
+            rc_base.publicado(huellas["corrida_id"])   # la publicación que había quedado a medias, verificada
         if situacion == "recuperado":
-            rep.update({"estado": "completado", "incidentes": pol.incidentes})
+            # publicado e íntegro por un intento anterior: no se vuelve a puntuar, se retoma desde las etapas que
+            # corren después de publicar
+            log.info("Mes %s publicado e íntegro: se retoma desde %s sin recalcular.", mes,
+                     [e.nombre for e in POSTERIORES])
+            if huellas is not None:
+                ctx.datos["corrida_que_publico"] = huellas["corrida_id"]
             est["recuperado"] = True
-            cerrar(reg, mes, est, "completado", "recuperado: publicado e íntegro por un intento anterior")
-            regenerar_reporte(env)
-            codigo = 0
-            log.info("Mes %s recuperado sin recalcular.", mes)
-            return codigo
-        ctx.datos["diag"].mkdir(parents=True)
-        log.info("Ejecución %s | %s | entrada %s", ejecucion, env.cfg["nombre"], rep["entrada"])
-        res = ejecutar(ETAPAS, ctx, oyentes=oyentes)
+            etapas = POSTERIORES
+        else:
+            ctx.datos["diag"].mkdir(parents=True)
+            log.info("Ejecución %s | %s | entrada %s", ejecucion, env.cfg["nombre"], rep["entrada"])
+            etapas = ETAPAS
+        res = ejecutar(etapas, ctx, oyentes=oyentes)
         rep["etapas"] = [{"etapa": r.nombre, "estado": r.estado, "duracion_s": r.duracion_s} for r in res.etapas]
         if not res.ok:
             raise res.fallida.excepcion
+        rep.setdefault("estado", "completado")
+        rep.setdefault("incidentes", pol.incidentes)
+        cerrar(reg, mes, est, "completado", "recuperado: publicado e íntegro por un intento anterior"
+               if situacion == "recuperado" else "")
+        est["total_desde_entrada_s"] = round(time.perf_counter() - t0, 1)
+        escribir_atomico(reg / "meses" / f"{mes}.json", est)
+        regenerar_reporte(env)
         codigo = 0
     except Exception as e:  # noqa: BLE001
         rep["estado"] = "fallido"
         rep["error"] = repr(e)
+        if isinstance(e, CorridaReemplazada):
+            codigo = EXIT_REEMPLAZADA
+        elif es_de_la_base(e):
+            codigo = EXIT_BASE_INALCANZABLE
+            log.error("La base del registro dejó de responder: %r. Si el mes llegó a publicarse, el reintento lo "
+                      "reconcilia con sus sha256; si no, se procesa entero.", e)
         if isinstance(e, I.Rechazo):
             rep["rechazo"] = e.incidentes
             log.error("Entrada rechazada por la política de incidentes: %s", e)
@@ -210,10 +270,15 @@ def main(argv: list[str] | None = None) -> int:
         log.info("Estado %s | calidad %s | tiempos %s | total desde la entrada %s s", rep.get("estado"),
                  rep.get("estado_calidad"), tiempos, rep["total_desde_entrada_s"])
         if rc_base is not None:
-            logging.getLogger("pipeline_competencia02").removeHandler(rc_base)
-            motivo = rep.get("error") or ("recuperado sin recalcular" if rep.get("reconciliacion") == "recuperado" else None)
-            rc_base.cerrar("completada" if codigo == 0 else "fallida", codigo, motivo)
-            rc_base.con.close()
+            rc_base.detener_latido()
+            try:
+                cerrar_eventos()
+                motivo = rep.get("error") or ("recuperado sin recalcular" if rep.get("reconciliacion") == "recuperado"
+                                              else None)
+                rc_base.cerrar("completada" if codigo == 0 else "fallida", codigo, motivo)
+                rc_base.con.close()
+            except Exception as e:  # noqa: BLE001 — la base caída no tapa el resultado; el log del archivo lo tiene
+                log.error("No se pudo cerrar la corrida %s en el registro: %r", rc_base.id, e)
     return codigo
 
 

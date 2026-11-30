@@ -87,5 +87,112 @@ class Historia2019(unittest.TestCase):
             self.assertEqual(self.rotas[m], [], m)
 
 
+class EtapaCalidad(unittest.TestCase):
+    """La etapa calidad con una variable sintética toda en cero en el mes: queda rota y hay una fila por variable
+    para el mes en control_calidad (7.2)."""
+
+    def test_variable_toda_en_cero(self):
+        import tempfile
+        from pipeline_competencia02.ejecutor import Contexto
+        from pipeline_competencia02.etapas import calidad as etapa
+        from pipeline_competencia02 import incidentes as I
+
+        class Registro:
+            id, filas = 1, None
+
+            def control_calidad(self, filas):
+                self.filas = filas
+
+        class Env:
+            def leer(self, p):
+                return Path(p).as_posix()
+
+        with tempfile.TemporaryDirectory() as d:
+            con = duckdb.connect()
+            rutas = []
+            for i, mes in enumerate((201903, 201904, 201905, 201906, 201907)):
+                ruta = Path(d) / f"foto_mes={mes}.parquet"
+                rota = mes == 201907
+                con.execute(f"COPY (SELECT r AS numero_de_cliente, {mes} AS foto_mes, "
+                            f"{'0' if rota else '(r % 7 + 1)'}::DOUBLE AS x, (r % 5)::DOUBLE AS y "
+                            f"FROM range(500) t(r)) TO '{ruta.as_posix()}' (FORMAT parquet)")
+                rutas.append(ruta.as_posix())
+            registro, pol = Registro(), I.Politica()
+            ctx = Contexto(mes=201907, datos={"con": con, "rep": {}, "pol": pol, "env": Env(), "registro": registro})
+            ctx.resultados = {"validacion": {"hist": rutas[:-1], "actual_pq": rutas[-1]},
+                              "perfil": {"columnas": ["x", "y"]}}
+            r = etapa.correr(ctx)
+        self.assertEqual(r["rotas"].get(201907), ["x"])
+        self.assertEqual(sorted(f[2] for f in registro.filas), ["x", "y"])          # una fila por variable
+        fila_x = next(f for f in registro.filas if f[2] == "x")
+        self.assertEqual((fila_x[1], fila_x[3], fila_x[6]), (201907, 1.0, "rota_ninguno"))   # sin catálogo: ninguno
+        self.assertGreater(fila_x[5], 1.0)                                            # PSI alto
+        self.assertIn("variable_rota", [i["regla"] for i in pol.incidentes])
+
+
+class MesDegradadoYRegimen(unittest.TestCase):
+    """7.6: pocas rotas = aviso; más rotas que el límite = mes degradado con la lista, misma estrategia; tres meses
+    seguidos = cambio de régimen."""
+
+    def correr(self, rotas_por_mes: dict[int, list[str]], n_variables=14):
+        import tempfile
+        from pipeline_competencia02 import incidentes as I
+        from pipeline_competencia02.ejecutor import Contexto
+        from pipeline_competencia02.etapas import calidad as etapa
+
+        class Env:
+            def leer(self, p):
+                return Path(p).as_posix()
+        variables = [f"v{i}" for i in range(n_variables)]
+        meses = (201903, 201904, 201905, 201906, 201907, 201908)
+        with tempfile.TemporaryDirectory() as d:
+            con = duckdb.connect()
+            rutas = []
+            for mes in meses:
+                cols = ", ".join(f"{'0' if v in rotas_por_mes.get(mes, []) else '(r % 7 + 1)'}::DOUBLE AS {v}"
+                                 for v in variables)
+                ruta = Path(d) / f"foto_mes={mes}.parquet"
+                con.execute(f"COPY (SELECT r AS numero_de_cliente, {mes} AS foto_mes, {cols} FROM range(300) t(r)) "
+                            f"TO '{ruta.as_posix()}' (FORMAT parquet)")
+                rutas.append(ruta.as_posix())
+            rep, pol = {}, I.Politica()
+            ctx = Contexto(mes=meses[-1], datos={"con": con, "rep": rep, "pol": pol, "env": Env()})
+            ctx.resultados = {"validacion": {"hist": rutas[:-1], "actual_pq": rutas[-1]},
+                              "perfil": {"columnas": variables}}
+            etapa.correr(ctx)
+        return rep["calidad"], [i["regla"] for i in pol.incidentes]
+
+    def test_marca_exactamente_las_inyectadas(self):
+        # 6.3: una sola, las 9 de un patrón como el de 201905 y 40 a la vez; la corrida sigue y el reporte las lista
+        for n in (1, 9, 40):
+            with self.subTest(rotas=n):
+                inyectadas = [f"v{i}" for i in range(n)]
+                cal, reglas = self.correr({201908: inyectadas}, n_variables=45)
+                self.assertEqual(sorted(cal["rotas"]), sorted(inyectadas))
+                self.assertIn("variable_rota", reglas)
+                self.assertEqual(cal["degradado"], n > U["limite_degradado"])
+
+    def test_casi_toda_cero_siempre_no_se_marca(self):
+        cal, _ = self.correr({m: ["v1"] for m in (201903, 201904, 201905, 201906, 201907, 201908)})
+        self.assertNotIn("v1", cal["rotas"])
+
+    def test_pocas_rotas_avisan(self):
+        cal, reglas = self.correr({201908: ["v0", "v1"]})
+        self.assertEqual((cal["rotas"], cal["degradado"]), (["v0", "v1"], False))
+        self.assertEqual(reglas, ["variable_rota"])
+
+    def test_muchas_rotas_degradan_el_mes(self):
+        muchas = [f"v{i}" for i in range(U["limite_degradado"] + 1)]
+        cal, reglas = self.correr({201908: muchas})
+        self.assertTrue(cal["degradado"])
+        self.assertEqual(sorted(cal["rotas"]), sorted(muchas))
+        self.assertIn("mes_degradado", reglas)
+
+    def test_tres_meses_seguidos_cambio_de_regimen(self):
+        cal, reglas = self.correr({201906: ["v3"], 201907: ["v3"], 201908: ["v3"]})
+        self.assertEqual(cal["cambio_de_regimen"], ["v3"])
+        self.assertIn("cambio_de_regimen", reglas)
+
+
 if __name__ == "__main__":
     unittest.main()

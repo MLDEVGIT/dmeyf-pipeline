@@ -21,6 +21,7 @@ Los umbrales están en `politica_incidentes.json` (sección `calidad`), calibrad
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from statistics import median
 
@@ -83,3 +84,49 @@ def detectar_historia(props: dict[int, dict[str, dict]], u: dict) -> dict[int, l
     """Corre la detección mes a mes, cada mes contra todos los anteriores: {mes: variables rotas}."""
     meses = sorted(props)
     return {m: rotas(detectar(props[m], [props[a] for a in meses[:i]], u)) for i, m in enumerate(meses) if i > 0}
+
+
+# --------------------------------------------------------------------------
+# Corrimiento y cambio de régimen
+MESES_REFERENCIA_PSI = (201903, 201904, 201905, 201906)   # los de entrenamiento del catálogo
+INTERVALOS_PSI = 10
+MESES_CAMBIO_DE_REGIMEN = 3
+
+
+def psi(con, fuente: str, columnas: list[str], mes: int, referencia=MESES_REFERENCIA_PSI) -> dict[str, float | None]:
+    """PSI de cada variable del mes contra los meses de referencia, en INTERVALOS_PSI intervalos por cuantiles de la
+    referencia (los faltantes forman un intervalo más). None si la variable no tiene valores en la referencia."""
+    ref = ", ".join(str(m) for m in referencia)
+    cortes_q = [i / INTERVALOS_PSI for i in range(1, INTERVALOS_PSI)]
+    out = {}
+    columnas = [c for c in columnas if c not in CLAVES]
+    exprs = ", ".join(f'quantile_disc("{c}", {cortes_q}) FILTER (WHERE foto_mes IN ({ref}))' for c in columnas)
+    cortes = dict(zip(columnas, con.execute(f"SELECT {exprs} FROM {fuente}").fetchone()))
+    for c in columnas:
+        if not cortes[c]:
+            out[c] = None
+            continue
+        bordes = sorted(set(cortes[c]))
+        caso = " ".join(f'WHEN "{c}" <= {b} THEN {i}' for i, b in enumerate(bordes))
+        cubo = f'CASE WHEN "{c}" IS NULL THEN -1 {caso} ELSE {len(bordes)} END'
+        filas = con.execute(f"SELECT {cubo} AS cubo, count(*) FILTER (WHERE foto_mes IN ({ref})), "
+                            f"count(*) FILTER (WHERE foto_mes = {mes}) FROM {fuente} "
+                            f"WHERE foto_mes IN ({ref}) OR foto_mes = {mes} GROUP BY cubo").fetchall()
+        n_ref, n_mes = sum(f[1] for f in filas), sum(f[2] for f in filas)
+        total = 0.0
+        for _, a, b in filas:
+            p, q = max(a / n_ref, 1e-4), max(b / n_mes, 1e-4) if n_mes else 1e-4
+            total += (q - p) * math.log(q / p)
+        out[c] = round(total, 6)
+    return out
+
+
+def cambio_de_regimen(rotas_por_mes: dict[int, list[str]], mes: int) -> list[str]:
+    """Variables rotas en `mes` y en los MESES_CAMBIO_DE_REGIMEN − 1 meses anteriores de la lista (meses seguidos)."""
+    meses = sorted(m for m in rotas_por_mes if m <= mes)[-MESES_CAMBIO_DE_REGIMEN:]
+    if len(meses) < MESES_CAMBIO_DE_REGIMEN or meses[-1] != mes:
+        return []
+    comunes = set(rotas_por_mes[meses[0]])
+    for m in meses[1:]:
+        comunes &= set(rotas_por_mes[m])
+    return sorted(comunes)

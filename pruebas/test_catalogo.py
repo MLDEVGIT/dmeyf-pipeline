@@ -27,8 +27,18 @@ class TestCatalogoCE02(unittest.TestCase):
         cls.tc01 = leer(K.archivo("tc01"))
         cls.comp = leer(RAIZ / "resultados" / "ce02_composicion.json")
 
-    def test_el_activo_sigue_siendo_tc01(self):
-        self.assertEqual(K.ACTIVO, "tc01")
+    def test_el_activo_es_el_congelado_cf01(self):
+        # 7.7: el catálogo de la clase es cf01 (ce02 reentrenado con último valor, cortes vueltos a derivar)
+        self.assertEqual(K.ACTIVO, "cf01")
+        cf01 = leer(K.archivo("cf01"))
+        self.assertEqual(cf01["tratamiento"], "ultimo_valor")
+        cortes = leer(RAIZ / "resultados" / "cf01_cortes.json")["estrategias"]
+        for e in cf01["estrategias"]:
+            brazo = "binario" if e["objetivo"] == "binary" else "multiclase_p1"
+            self.assertEqual(e["corte"]["fraccion"], cortes[brazo]["corte_recomendado"])
+            self.assertTrue(e["corte"]["fuente"].startswith("resultados/cf01_cortes.json"))
+            self.assertEqual(len(e["modelos"]), 20)
+            self.assertTrue(all(len(m["sha256"]) == 64 for m in e["modelos"]))
 
     def test_cortes_y_procedimiento(self):
         por_obj = {e["objetivo"]: e for e in self.ce02["estrategias"]}

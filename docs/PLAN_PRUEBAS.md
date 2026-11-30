@@ -1697,3 +1697,93 @@ envíos, Jaccard 1 y la misma ganancia retrospectiva, 644,1 M en 202001–202004
 
 **Limitaciones:** 2020 es exploratorio; las ganancias retrospectivas son de 4 meses; los tiempos son de
 una laptop con carga variable y no se trasladan a GCP.
+
+## 19. C02 — tratamiento de variables rotas (protocolo, escrito antes de correr)
+
+Rama `esqueleto-del-pipeline`, tarea 7.3. Script `experimentos/c02_tratamiento.py`; resumen en
+`resultados/c02_tratamiento.json`.
+
+- **Pregunta:** cuando una variable llega rota (toda en cero) en un mes, ¿conviene no tratarla, pasarla a faltante o
+  arrastrar el último valor del cliente? El tratamiento se aplica antes de lags y deltas
+  (`features.sql_tratada`), igual en la fábrica y en la corrida, y la historia guarda el valor crudo.
+- **Datos:** solo 2019. Entrenamiento 201903–201906; medición en 201908 y 201909 (desarrollo). 201910 sigue
+  bloqueado. No se usa nada de 2020; que haga falta probar 40 variables se sabe por 202006 (30 a 47 variables rotas
+  según la regla), y eso se declara al tutor.
+- **Máscara:** la detección de `calidad.py` con los umbrales de `politica_incidentes.json` v3, mes a mes contra los
+  anteriores (`resultados/c01_calidad_2019.json`): en el entrenamiento marca `Visa_Finiciomora` en 201903 y 201906,
+  los débitos automáticos de Visa en 201904 y las 7 de rentabilidad, comisiones y márgenes en 201905. Las variables
+  inyectadas se agregan a la máscara del mes inyectado y se comprueba que la detección también las marca.
+- **Inyección:** las variables elegidas valen 0 para todos los clientes del mes inyectado. Patrones:
+  1. `real`: las 7 de 201905;
+  2. `n9`, `n20`, `n40`: 9, 20 y 40 variables al azar (`numpy default_rng(20261128)`) entre las que no fueron casi
+     todas cero en 2019 (se excluyen las 33 de `c01`), anidadas (las 9 están en las 20 y las 20 en las 40).
+  Casos: inyectar en 201908 y medir en 201908 (el mes roto) y en 201909 (sus lags); inyectar en 201909 y medir en
+  201909. Más los meses limpios (sin inyección) 201908 y 201909.
+- **Tratamientos:** `ninguno`, `faltante` y `ultimo_valor` (el último valor del cliente en un mes sano entre sus
+  dos observaciones previas; con tres meses seguidos rotos, faltante: es la regla de cambio de régimen del diseño,
+  y por eso la ventana es de dos observaciones y no de tres meses).
+- **Modelos** (los hiperparámetros, el binado y las 300 rondas de `ce02`; 8 hilos):
+  - `actuales`: las 5 primeras semillas de `ce02` por objetivo (20261124–20261128, idénticas a `tc01`), entrenadas
+    con el entrenamiento crudo;
+  - `reentrenados_<T>` para `T` = `faltante` y `ultimo_valor`: las mismas 5 semillas, entrenadas con el tratamiento
+    `T` aplicado a la máscara del entrenamiento. Semillas pareadas: la semilla *i* de cada conjunto se compara con la
+    semilla *i* del otro. Control previo: las features sin tratamiento que arma el script son iguales a las
+    versionadas (`RUTAS.features_2019`) en los meses de entrenamiento y de medición.
+- **Medida:** ganancia (`evaluacion/ganancia.py`) del binario (la recomendada) en el corte de `ce02` (2,35 % de los
+  clientes), para el ensamble de 5 y para cada semilla sola en el mismo corte. El multiclase en su corte (2,725 %) y
+  el AUC de BAJA+2 se informan sin entrar en la regla.
+- **Comparación principal:** cada `T` aplicado con sus modelos reentrenados (`reentrenados_<T>` + `T`) contra lo de
+  hoy (`actuales` + `ninguno`). `Δ_T` = suma, sobre los casos inyectados (4 patrones × 3 casos), de la diferencia de
+  ganancia, para el ensamble y semilla por semilla.
+
+**Regla de decisión** (escrita antes de correr):
+1. `T` **mejora** si `Δ_T` del ensamble es positiva y la diferencia pareada es positiva en al menos 4 de las 5
+   semillas (umbral de ruido: con 5 semillas, 4 de 5 a favor es lo mínimo que no se explica por azar con una
+   moneda al 90 %).
+2. `T` **no empeora los meses limpios** si la diferencia del ensamble en 201908 + 201909 sin inyección es mayor que
+   −2 % de la ganancia de `actuales` en esos meses.
+3. Entre los `T` que cumplen 1 y 2 se elige el de mayor `Δ_T`; si los dos cumplen y la diferencia pareada entre ellos
+   no es positiva en al menos 4 de 5 semillas, se elige `faltante` (no inventa valores y es más simple de explicar).
+4. Si ninguno cumple, el tratamiento es `ninguno` y la corrida sigue advirtiendo, como hoy.
+
+Se informa además, sin entrar en la regla, `actuales` con cada tratamiento aplicado solo en la inferencia (lo que
+pasaría sin reentrenar).
+
+**Consecuencia:** el tratamiento elegido se aplica en la fábrica y en la corrida (7.5) y obliga a reentrenar el
+catálogo y volver a derivar los cortes (7.7).
+
+## 20. Resultados de C02
+
+Corrido el 28-nov-2026 en `dmeyf-vm-1` (`experimentos/c02_tratamiento.py`, resumen completo en
+`resultados/c02_tratamiento.json`).
+
+**Verificaciones.** Las features sin tratamiento que arma el script son iguales a las versionadas en 201903 y 201908.
+La detección marca todas las variables inyectadas salvo 2 o 3 de las 40 (`ctransferencias_recibidas`,
+`mtransferencias_recibidas`, `ccajeros_propios_descuentos`), que ya tenían 95 % o más de ceros y la regla no considera
+rotas a propósito; el protocolo las agrega igual a la máscara.
+
+**Ganancia del binario en el corte de ce02 (millones), sumada sobre los casos de cada patrón** (inyectado en 201908
+medido en 201908 y 201909, e inyectado en 201909 medido en 201909; limpio = 201908 + 201909 sin inyectar):
+
+| Patrón | Hoy (actuales, sin tratar) | Faltante, reentrenados | Último valor, reentrenados | Actuales + faltante | Actuales + último valor |
+| --- | --- | --- | --- | --- | --- |
+| limpio | 430,3 | 445,7 | 445,7 | 421,5 | 429,2 |
+| real (7 de 201905) | 663,1 | 691,7 | 689,5 | 640,0 | 665,3 |
+| 9 al azar | 642,2 | 690,6 | 679,6 | 623,5 | 645,5 |
+| 20 al azar | 494,8 | 611,4 | 665,3 | 571,8 | 623,5 |
+| 40 al azar | 445,3 | 600,4 | 655,4 | 534,4 | 580,6 |
+
+**Regla del § 19:**
+1. *Mejora* (casos inyectados, contra hoy): faltante +348,7 M, último valor +444,4 M; los dos con la diferencia pareada
+   positiva en las 5 semillas.
+2. *No empeora los meses limpios*: los dos +15,4 M.
+3. Entre los dos, último valor gana en las 5 semillas pareadas → **se elige último valor**.
+
+Lectura: con pocas variables rotas los dos tratamientos se parecen (faltante apenas arriba); con muchas, arrastrar el
+último valor sano pierde mucho menos, que es justamente el caso de 202006. Reentrenar con el tratamiento suma además
+en los meses limpios (los modelos dejan de aprender del 201905 roto). Sin reentrenar, faltante empeora y último valor
+queda igual o mejor que hoy.
+
+**Consecuencia:** el catálogo de la clase es `cf01` (ce02 reentrenado con último valor, 7.7), con sus cortes vueltos a
+derivar con el procedimiento del § 13 (`experimentos/cf01_cortes.py`). El tratamiento lo declara cada catálogo
+(`tratamiento` en el manifiesto), así ce02 y tc01 siguen corriendo sin tratar.

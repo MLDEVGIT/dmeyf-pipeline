@@ -132,6 +132,15 @@ class TestReintentosYReporte(unittest.TestCase):
         self.assertFalse(any(p.exists() for p in r.values()))
         self.assertTrue((self.raiz / "diagnosticos" / "202001.cuarentena-x" / "churn_202001.csv").exists())
 
+    def test_huellas_de_la_base_recuperan_o_apartan(self):
+        # con registro en la base, las huellas son las que la corrida anterior anotó con estado publicando
+        r = self.publicar_falso(202001)
+        huellas = {"corrida_id": 7, "salida": C.sha256(r["salida"]), "historia": C.sha256(r["historia"]),
+                   "decisiones": C.sha256(r["diagnostico"] / "decisiones_202001.csv")}
+        self.assertEqual(EM.reconciliar(self.env, 202001, "x", I.Politica(), huellas), "recuperado")
+        self.assertEqual(EM.reconciliar(self.env, 202001, "y", I.Politica(), {**huellas, "salida": "0" * 64}),
+                         "cuarentena")
+
     def test_pieza_suelta_va_a_cuarentena(self):
         EM.rutas_mes(self.env, 202001)["historia"].write_bytes(b"h")
         self.assertEqual(EM.reconciliar(self.env, 202001, "x", I.Politica()), "cuarentena")
@@ -162,6 +171,90 @@ class TestReintentosYReporte(unittest.TestCase):
         self.assertEqual((f["rec_baja1_enviados"], f["rec_ganancia"]), ("pendiente", "pendiente"))
         self.assertEqual((f["provisional_ausentes_t1"], f["rec_provisional_ausentes_t1_enviados"],
                           f["alt_provisional_ausentes_t1_enviados"]), (7, 3, 2))
+
+
+class TestBaseInalcanzable(unittest.TestCase):
+    """5.7: si la base se corta antes de publicar, no se publica nada; si se corta después, los archivos y sus sha256
+    ya están y el reintento reconcilia sin recalcular. La etapa publicacion corre con un registro de mentira."""
+
+    class Registro:
+        def __init__(self, falla_en):
+            self.falla_en, self.huellas = falla_en, None
+
+        def publicando(self, mes, salida, historia, decisiones):
+            if self.falla_en == "publicando":
+                raise ConnectionError("la base no responde")
+            self.huellas = {"corrida_id": 1, "salida": salida, "historia": historia, "decisiones": decisiones}
+
+        def publicado(self, corrida_id=None):
+            if self.falla_en == "publicado":
+                raise ConnectionError("la base no responde")
+
+    def correr(self, falla_en):
+        import psutil
+        from pipeline_competencia02.ejecutor import Contexto
+        from pipeline_competencia02.etapas import publicacion
+        self.tmp = tempfile.TemporaryDirectory()
+        raiz = Path(self.tmp.name)
+        for d in ("output", "historia", "diagnosticos", "registro/meses", "tmp/t/diagnostico"):
+            (raiz / d).mkdir(parents=True)
+        (raiz / "entorno.json").write_text(json.dumps({"nombre": "t", "esquema_crudo": [], "historia": {"meses": {}}}))
+        self.env = Entorno(raiz)
+        trabajo = raiz / "tmp" / "t"
+        (trabajo / "diagnostico" / "decisiones_202001.csv").write_text("d\n")
+        (trabajo / "actual.parquet").write_bytes(b"h")
+        (trabajo / "churn_202001.csv").write_text("numero_de_cliente,probabilidad,enviar\n")
+        self.registro = self.Registro(falla_en)
+        ctx = Contexto(mes=202001, carpeta=raiz, datos={
+            "env": self.env, "rep": {}, "pol": I.Politica(), "tiempos": {}, "proc": psutil.Process(), "t0": 0.0,
+            "diag": trabajo / "diagnostico", "trabajo": trabajo, "reg": raiz / "registro",
+            "est": {"mes": 202001, "intentos": [{"estado": "en_curso"}]}, "registro": self.registro})
+        ctx.resultados = {"validacion": {"actual_pq": trabajo / "actual.parquet"},
+                          "escritura": {"salida": trabajo / "churn_202001.csv"}}
+        with self.assertRaises(ConnectionError):
+            publicacion.correr(ctx)
+        return EM.rutas_mes(self.env, 202001)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_se_corta_antes_de_publicar(self):
+        r = self.correr("publicando")
+        self.assertFalse(any(p.exists() for p in r.values()))     # nada publicado: el mes se reintenta entero
+
+    def test_se_corta_despues_de_publicar(self):
+        r = self.correr("publicado")
+        self.assertTrue(all(p.exists() for p in r.values()))      # publicado; la base no llegó a enterarse
+        self.assertEqual(EM.reconciliar(self.env, 202001, "r", I.Politica(), self.registro.huellas), "recuperado")
+
+
+class TestLogDeLaCorrida(unittest.TestCase):
+    """5.12: el archivo de log de la corrida dice en qué etapa estaba y con qué error terminó, aunque la base no
+    responda (el oyente que lo escribe no depende de la base)."""
+
+    def test_archivo_con_la_etapa_y_el_error(self):
+        import logging
+        from pipeline_competencia02 import mensual as M
+        from pipeline_competencia02.ejecutor import Contexto, Etapa, ejecutar
+        with tempfile.TemporaryDirectory() as d:
+            archivo = Path(d) / "log_prueba.txt"
+            h = logging.FileHandler(archivo, encoding="utf-8")
+            lg = logging.getLogger("pipeline_competencia02")
+            lg.addHandler(h)
+            lg.setLevel(logging.INFO)
+
+            def inferencia(ctx):
+                raise ConnectionError("la base no responde")
+            try:
+                ejecutar([Etapa("features", lambda c: None), Etapa("inferencia", inferencia)], Contexto(),
+                         oyentes=[M.Cronometro({})])
+            finally:
+                lg.removeHandler(h)
+                h.close()
+            texto = archivo.read_text(encoding="utf-8")
+        self.assertIn("[features] completada", texto)
+        self.assertIn("[inferencia] fallida", texto)
+        self.assertIn("la base no responde", texto)
 
 
 class TestRetrospectiva(unittest.TestCase):

@@ -1,0 +1,52 @@
+{
+  "catalogo": "pipeline_competencia02/modelos/estrategias_ce02.json",
+  "nombre": "ce02",
+  "estrategias": [
+    {
+      "id": "binario_ce02_20s",
+      "semillas": 20,
+      "modelos_iguales_al_equipo": 0,
+      "obtenido": {
+        "corte_minimax": 0.03675,
+        "201908": {
+          "auc_baja2": 0.9102992161997949,
+          "g_max_suav": 203056157.68463075
+        },
+        "201909": {
+          "auc_baja2": 0.9090065364374615,
+          "g_max_suav": 253036007.98403195
+        }
+      },
+      "referencia": {
+        "fuente": "resultados/ce02_ensambles_20.json",
+        "corte_minimax": 0.03675
+      },
+      "diferencia": {
+        "corte_minimax": 0.0
+      }
+    },
+    {
+      "id": "multiclase_p1_ce02_20s",
+      "semillas": 20,
+      "modelos_iguales_al_equipo": 0,
+      "obtenido": {
+        "corte_minimax": 0.02775,
+        "201908": {
+          "auc_baja2": 0.9071252300903117,
+          "g_max_suav": 209553622.75449103
+        },
+        "201909": {
+          "auc_baja2": 0.9063483860193261,
+          "g_max_suav": 255390523.9520958
+        }
+      },
+      "referencia": {
+        "fuente": "resultados/ce02_ensambles_20.json",
+        "corte_minimax": 0.02775
+      },
+      "diferencia": {
+        "corte_minimax": 0.0
+      }
+    }
+  ]
+}

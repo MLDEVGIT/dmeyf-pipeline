@@ -1,7 +1,7 @@
 """Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes."""
 from __future__ import annotations
 
-from ..features import crear_prev, nombres, sql_mes
+from ..features import crear_prev, nombres, sql_mes, sql_tratada
 
 
 def correr(ctx) -> dict:
@@ -10,7 +10,11 @@ def correr(ctx) -> dict:
     v = ctx.resultados["validacion"]
     cols, n = ctx.resultados["perfil"]["columnas"], v["filas"]
     pred = nombres(cols)
-    con.execute(f"CREATE VIEW src AS SELECT * FROM read_parquet({v['hist'] + [env.leer(v['actual_pq'])]})")
+    con.execute(f"CREATE VIEW crudo_mes AS SELECT * FROM read_parquet({v['hist'] + [env.leer(v['actual_pq'])]})")
+    # las variables rotas se tratan antes de lags y deltas, con la máscara de la etapa calidad (la historia en disco
+    # sigue con el valor crudo); con tratamiento «ninguno», src es la historia tal cual
+    cal = ctx.resultados.get("calidad") or {"rotas": {}, "tratamiento": "ninguno"}
+    con.execute(f"CREATE VIEW src AS {sql_tratada('crudo_mes', cal['rotas'], cal['tratamiento'])}")
     crear_prev(con, "src")
     futuro, n_k, con_l1, con_l2 = con.execute(
         f"SELECT (SELECT count(*) FROM prev WHERE m1 >= foto_mes OR m2 >= m1), count(*), count(m1), count(m2) "

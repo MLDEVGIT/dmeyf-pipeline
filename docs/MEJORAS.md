@@ -1,0 +1,46 @@
+# Registro de mejoras
+
+Una fila por medición de un cambio siguiente (tarea 7.9 de `esqueleto-del-pipeline`), para poder sumar qué mejoró el
+modelo. Cada cambio de OpenSpec que propone una mejora anota acá su resultado.
+
+## Protocolo (vale para todas las filas de esta sección)
+
+El del catálogo congelado `cf01`: ensamble de 20 semillas por objetivo (20261124–20261143), 300 rondas, tratamiento de
+variables rotas «último valor», corte por el procedimiento de `docs/PLAN_PRUEBAS.md` § 13–15 (mínimo volumen
+equivalente con 201908 y 201909), ganancia del binario (la recomendada) en su corte, meses **201908 y 201909**.
+Octubre bloqueado; nada de 2020. Si el protocolo cambia, se vuelve a medir la fila 0 y empieza una sección nueva:
+diferencias medidas con protocolos distintos no se suman.
+
+**En orden, no en paralelo.** La diferencia es siempre contra el catálogo vigente en ese momento. Si dos candidatos se
+miden contra la misma referencia y se adoptan los dos, el segundo se vuelve a medir sobre el primero antes de marcarlo
+sumable; así, la suma en orden de las filas adoptadas y sumables da la mejora total.
+
+**No sumables:** lo que no es «el catálogo con un cambio más» (meses con variables rotas inyectadas, reentrenamiento
+mensual simulado, diagnósticos).
+
+## Filas
+
+| # | Cambio y experimento | Referencia → candidato | Ganancia ensamble 201908 (Δ) | Ganancia ensamble 201909 (Δ) | Semillas con Δ pareada > 0 | Δ AUC BAJA+2 | Δ tiempo de la corrida | Adoptado | Sumable | Respaldo en `resultados/` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `esqueleto-del-pipeline`: catálogo congelado `cf01` (7.7) | — → `cf01` | 199,02 M (corte 2,40 %, 3.163 envíos) | 245,22 M (3.203 envíos) | — | AUC 0,9034 / 0,9039 | 110 s por mes en la VM (202001) | sí | — (es la base) | `cf01_cortes.json`, `t02_tiempos_vm_202001.json`, `docs/tiempos.md` |
+
+## Orden planeado
+
+Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
+
+0. `esqueleto-del-pipeline`: terminar y archivar.
+1. `muestreo-de-continua`. Con él, o en el paso 2, la medición de rondas de `busqueda-de-hiperparametros`, que no
+   reentrena (`num_iteration=k` sobre los modelos existentes).
+2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se
+   vuelve a medir encima antes de adoptarlo («en orden, no en paralelo»).
+3. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.
+4. `variables-de-tendencia-y-evento`.
+5. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
+6. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
+7. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
+   E03).
+8. `reajuste-mensual`.
+9. `correccion-por-inflacion`, o se descarta citando la evidencia en contra de su propuesta.
+
+El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
+ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.

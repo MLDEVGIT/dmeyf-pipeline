@@ -42,7 +42,9 @@ import lightgbm as lgb
 import numpy as np
 
 from evaluacion import particiones as P
+from pipeline_competencia02 import calidad
 from pipeline_competencia02 import catalogo as K
+from pipeline_competencia02.features import KEYS, crear_prev, sql_mes, sql_tratada
 from pipeline_competencia02.config import RUTAS, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
@@ -72,14 +74,36 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
-def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO) -> tuple[np.ndarray, np.ndarray]:
+def vista_features(con, meses: list[int], tratamiento: str, historia: Path | None = None) -> dict:
+    """Crea la vista `f` con las features de `meses`. Sin tratamiento, las versionadas (RUTAS.features_2019). Con un
+    tratamiento, las calcula desde la historia cruda igual que la corrida mensual: máscara de calidad.py (cada mes
+    contra los anteriores, umbrales de la política), features.sql_tratada antes de lags y deltas, y sql_mes.
+    Devuelve la máscara usada (mes -> variables rotas)."""
+    if tratamiento == "ninguno":
+        feats = ", ".join(f"'{(RUTAS.features_2019 / f'features_{m}.parquet').as_posix()}'" for m in meses)
+        con.execute(f"CREATE TEMP VIEW f AS SELECT * FROM read_parquet([{feats}])")
+        return {}
+    historia = historia or RUTAS.historico_2019
+    con.execute(f"CREATE TEMP VIEW crudo AS SELECT * FROM read_parquet('{Path(historia).as_posix()}') "
+                f"WHERE foto_mes <= {max(meses)}")
+    cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
+    props = calidad.proporciones_por_mes(con, "crudo", cols)
+    rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
+    con.execute(f"CREATE TEMP TABLE src AS {sql_tratada('crudo', rotas, tratamiento)}")
+    crear_prev(con, "src")
+    con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m)})"
+                                                                for m in meses))
+    return rotas
+
+
+def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO,
+                         tratamiento: str = "ninguno") -> tuple[np.ndarray, np.ndarray]:
     """X (float64, NULL -> NaN) y clase (0, 1, 2) de los meses (201903–201906), ordenados por mes y cliente."""
     meses = comprobar_meses(meses)
-    feats = ", ".join(f"'{(RUTAS.features_2019 / f'features_{m}.parquet').as_posix()}'" for m in meses)
     con = duckdb.connect()
     try:
         tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), meses).df()  # control de meses: antes de leer
-        con.execute(f"CREATE TEMP VIEW f AS SELECT * FROM read_parquet([{feats}])")
+        vista_features(con, list(meses), tratamiento)
         con.register("tgt_df", tgt)
         con.execute("CREATE TEMP TABLE j AS SELECT f.numero_de_cliente, f.foto_mes, tgt_df.clase_ternaria, "
                     "row_number() OVER (ORDER BY f.foto_mes, f.numero_de_cliente) - 1 AS fila "
@@ -124,7 +148,8 @@ def plan(cat: dict) -> list[dict]:
 
 
 def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictores: list[str], destino: Path,
-             hilos: int, al_terminar: Callable[[dict], None] | None = None) -> list[dict]:
+             hilos: int, al_terminar: Callable[[dict], None] | None = None,
+             al_empezar: Callable[[dict], None] | None = None) -> list[dict]:
     """Entrena los modelos que faltan en `destino`; los que ya están se dejan como están (reanudar)."""
     faltan = [r for r in renglones if not (destino / r["archivo"]).exists()]
     datasets: dict = {}
@@ -137,6 +162,8 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
                                                   "verbosity": -1}).construct()
     hechos = []
     for r in renglones:
+        if al_empezar:
+            al_empezar(r)
         ruta = destino / r["archivo"]
         info = {**r}
         if ruta.exists():
@@ -170,6 +197,7 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
             m["sha256"] = sha[m["archivo"]]
             m["entrenado_en"] = "fábrica (entrenamiento.fabrica)"
     out["fabrica"] = {"catalogo_versionado": mostrar(K.archivo(nombre)),
+                      "tratamiento": cat.get("tratamiento", "ninguno"),
                       "todos_iguales_al_versionado": all(h["igual_al_versionado"] for h in hechos),
                       "todos_iguales_al_equipo": all(h["igual_al_equipo"] for h in hechos),
                       "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}
@@ -189,6 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--modelos", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
     ap.add_argument("--meses", type=int, nargs="+", default=list(P.ENTRENAMIENTO),
                     help="meses de entrenamiento (por defecto 201903–201906; nunca posteriores a 201912)")
+    ap.add_argument("--registro", help="esquema de la base donde registrar la corrida (tipo fabrica, una etapa por modelo)")
     ap.add_argument("--muestra", action="store_true",
                     help="datos de prueba (scripts/muestra_chica.py): no se exige el target del catálogo")
     ap.add_argument("--subir", action="store_true", help=f"copiar la carpeta a {BUCKET}/catalogo/<nombre>/")
@@ -215,23 +244,48 @@ def main(argv: list[str] | None = None) -> int:
                        "lightgbm": lgb.__version__, "duckdb": duckdb.__version__, "numpy": np.__version__,
                        "cpu": os.cpu_count()}}
     rep["muestra"] = a.muestra
+    rep["tratamiento"] = cat.get("tratamiento", "ninguno")   # el del catálogo: el mismo que aplicará la corrida
     if rep["entradas"]["target_2019_v2"]["sha256"] != sha_target and not a.muestra:
         raise SystemExit("el target versión 2 no es el del catálogo; rehacerlo con experimentos.tc01_target_2019")
     faltan = sum(not (destino / r["archivo"]).exists() for r in renglones)
     print(f"{a.catalogo}: {len(renglones)} modelos, {faltan} por entrenar, en {destino}", flush=True)
     if faltan:
         t = time.perf_counter()
-        X, clase = cargar_entrenamiento(predictores, meses)
+        X, clase = cargar_entrenamiento(predictores, meses, rep["tratamiento"])
         rep["carga_s"] = round(time.perf_counter() - t, 1)
         rep["clases_train"] = {k: int((clase == v).sum()) for k, v in CLASES.items()}
     else:
         X = clase = None
 
+    registro = None
+    if a.registro:   # la fábrica en el registro: una corrida de tipo fabrica y una etapa por modelo (3.9)
+        from types import SimpleNamespace
+
+        from pipeline_competencia02.registro import conectar
+        from pipeline_competencia02.registro_corrida import RegistroCorrida
+        registro = RegistroCorrida.abrir(conectar(), a.registro, tipo="fabrica", mes=None,
+                                         huella_catalogo=sha256(K.archivo(a.catalogo)))
+        registro.iniciar_latido()
+        registro.evento("info", f"fábrica de {a.catalogo}: {len(renglones)} modelos, {faltan} por entrenar")
+
+    def empezar(r: dict):
+        if registro:
+            registro.al_empezar(r["archivo"], None)
+
     def avisar(info: dict):
         print(f"  {info['archivo']}: {info['origen']} {info.get('entrenar_s', '')} "
               f"{'= versionado' if info['igual_al_versionado'] else '≠ versionado'}", flush=True)
+        if registro:
+            registro.al_terminar(SimpleNamespace(nombre=info["archivo"], estado="completada", filas=None,
+                                                 error=None, traza=None), None)
 
-    hechos = entrenar(renglones, X, clase, predictores, destino, a.hilos, avisar)
+    try:
+        hechos = entrenar(renglones, X, clase, predictores, destino, a.hilos, avisar, empezar)
+    except Exception as e:
+        if registro:
+            registro.detener_latido()
+            registro.cerrar("fallida", 2, repr(e))
+        raise
     rep["resultado"] = hechos
     rep["iguales_al_versionado"] = sum(h["igual_al_versionado"] for h in hechos)
     rep["iguales_al_equipo"] = sum(h["igual_al_equipo"] for h in hechos)
@@ -243,6 +297,10 @@ def main(argv: list[str] | None = None) -> int:
         rep["bucket"] = subir(destino, a.catalogo)
     (destino / f"fabrica_{a.catalogo}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n",
                                                        encoding="utf-8")
+    if registro:
+        registro.detener_latido()
+        registro.cerrar("completada", 0)
+        registro.con.close()
     print(f"listo en {rep['segundos']} s: {rep['iguales_al_versionado']}/{len(hechos)} iguales al versionado; "
           f"catálogo {mostrar(destino / f'estrategias_{a.catalogo}.json')}", flush=True)
     return 0

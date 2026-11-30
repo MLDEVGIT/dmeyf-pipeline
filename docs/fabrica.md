@@ -1,0 +1,112 @@
+# Fábrica de modelos
+
+Cómo se generan desde cero los modelos de los catálogos, qué meses usa cada parte, de dónde sale cada corte, cuánto
+cuesta reentrenar y qué se comprobó al rehacer los modelos del equipo sin ningún archivo de la notebook de Martín
+(tareas 3.4 y 3.8; diseño, decisión 10).
+
+## El comando
+
+```bash
+bash scripts/cadena_desde_crudo.sh tc01           # en la VM: historia, targets, features, fábrica y la secuencia
+python -m entrenamiento.fabrica --catalogo ce02 --hilos 8 --subir    # solo la fábrica de un catálogo
+python -m pipeline_competencia02.catalogo bajar --catalogo ce02      # en otra máquina: bajar y verificar sha256
+```
+
+La fábrica lee semillas, hiperparámetros y rondas del manifiesto versionado (`catalogo/estrategias_<nombre>.json`),
+entrena sin reutilizar nada, reanuda por modelo (un modelo ya guardado no se reentrena) y deja en `RUTAS.modelos` los
+modelos y su manifiesto; con `--subir` los copia a `gs://agustinarazanov_buckito2026/catalogo/<nombre>/`.
+
+## Roles de los meses
+
+| Meses | Rol |
+| --- | --- |
+| 201901–201902 | solo historia (lags de los meses de entrenamiento) |
+| 201903–201906 | **entrenamiento** de todos los modelos |
+| 201907 | historia (lags de 201908 y 201909); su clase no se usa |
+| 201908–201909 | **desarrollo**: elección y medición de los cortes |
+| 201910 | **evaluación final**, una sola vez y con el protocolo congelado; bloqueada por código (`evaluacion/particiones.py`) |
+| 201911–201912 | solo historia para el ensayo de 2020 |
+
+La fábrica se niega a correr con un mes posterior a 201912 en su configuración (tarea 3.7).
+
+## Hiperparámetros
+
+Iguales para el binario y el multiclase (peso 1), sin búsqueda (va en `busqueda-de-hiperparametros`): `learning_rate`
+0,05, `num_leaves` 63, `min_data_in_leaf` 200, `feature_fraction` 0,5, sin bagging, `lambda_l2` 0, `max_bin` 255,
+`data_random_seed` 1, `deterministic` y `force_col_wise`, **300 rondas**. Semillas 20261124 + *i*. Target versión 2
+(`evaluacion/target.py`); 760 variables (las 152 originales con lag y delta de orden 1 y 2, `features.py`).
+
+## Cortes del catálogo y su fuente
+
+| Catálogo | Estrategia | Corte | Cómo se eligió | Fuente |
+| --- | --- | --- | --- | --- |
+| **`cf01`** (20 + 20 con último valor, **el de la clase, congelado**) | binario, recomendada | 2,40 % | MVE del ensamble de 20 con los modelos de cf01 y las variables tratadas (minimax 2,625 %) | `resultados/cf01_cortes.json` → `estrategias.binario.corte_recomendado` |
+| `cf01` | multiclase, alternativa | 2,575 % | ídem (minimax 2,675 %) | `resultados/cf01_cortes.json` → `estrategias.multiclase_p1.corte_recomendado` |
+| `ce02` (20 + 20) | binario, recomendada | 2,35 % | mínimo volumen equivalente del ensamble de 20 (PLAN_PRUEBAS § 11, 13 y 14); el minimax daría 3,675 % | `resultados/ce02_ensambles_20.json` → `recomendacion.binario.corte_recomendado` |
+| `ce02` | multiclase, alternativa | 2,725 % | ídem (minimax 2,775 %) | `resultados/ce02_ensambles_20.json` → `recomendacion.multiclase_p1.corte_recomendado` |
+| `ce02_b20m10` (respaldo de tiempo) | binario | 2,35 % | el de `ce02` | ídem |
+| `ce02_b20m10` | multiclase de 10 | 2,725 % | el del ensamble de 20 aplicado al de 10 (estable entre 2,7 y 3,0 %, CA02) | ídem |
+| `tc01` (5 + 5, para medir y ensayar) | binario | 4,475 % | minimax del ensamble de 5 | `resultados/tc01_target_corregido.json` → `resultados.binario.corte.fraccion` |
+| `tc01` | multiclase | 2,8 % | ídem | `resultados/tc01_target_corregido.json` → `resultados.multiclase_p1.corte.fraccion` |
+
+Todos se eligieron con 201908 y 201909. El corte de 4,475 % dio ganancia negativa en 202002 y eso motivó volver a
+derivarlo con 2019: la derivación usa solo 2019, pero el disparador fue 2020, y se declara al tutor.
+
+`cf01` se fabricó el 28-nov con `python -m entrenamiento.fabrica --catalogo cf01 --hilos 8 --subir` (5.580 s
+compartiendo la CPU) y sus cortes se derivaron con `python -m experimentos.cf01_cortes --actualizar`: en el corte, el
+binario gana 199,0 M en 201908 y 245,2 M en 201909 (AUC de BAJA+2 0,903 y 0,904).
+
+## Costo de reentrenar
+
+En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo
+(historia, targets, features) ≈ 7 min. `tc01` ≈ 16 min de fábrica; `ce02` ≈ 62 min si la máquina está libre (4.450 s
+medidos compartiendo la CPU con una secuencia); `ce02_b20m10` reusa los binarios y suma 10 multiclase (≈ 23 min).
+A ≈ US$ 0,55 por hora de VM, rehacer el catálogo de la clase cuesta menos de un dólar.
+
+## Comparación con los modelos del equipo (tarea 3.4)
+
+Ningún modelo fabricado tiene el mismo sha256 que el de la notebook de Martín (Windows): 0 de 10 en `tc01`, 0 de 40
+en `ce02`, 0 de 30 en `ce02_b20m10`. Pero:
+
+- **La fábrica es determinista.** La misma semilla da el mismo archivo en la Mac (M1, macOS) y en la VM (Linux), y el
+  mismo modelo en cualquier catálogo: los 5 de `tc01` son los 5 primeros de `ce02`, y los 10 multiclase de
+  `ce02_b20m10` son los 10 primeros de `ce02`.
+- **Los modelos predicen lo mismo que los del equipo.** Con `tc01`, el AUC de BAJA+2, la ganancia máxima suavizada
+  en 201908 y 201909 y el corte minimax son idénticos a `resultados/tc01_target_corregido.json` (diferencia 0,0 en
+  todo); con `ce02` y `ce02_b20m10`, el corte minimax es idéntico al de `resultados/ce02_ensambles_20.json`
+  (`resultados/f01_comparar_fabrica_<nombre>.json`). La secuencia 202001–202006 con el `tc01` fabricado da contra
+  `resultados/i04_secuencia_tc01_202001_202006.json` los mismos envíos, la misma probabilidad mínima enviada (16
+  dígitos), la misma coincidencia y las mismas ganancias; la única diferencia es un cuantil de 202002 en el último bit
+  (1,1e-16) (`resultados/i08_secuencia_tc01_fabricado_202001_202006.json`).
+- **Causa.** La diferencia está en el texto del archivo del modelo, no en los árboles. No la explican los hilos
+  (`[num_threads]`) ni los fines de línea de Windows (probado reescribiendo esas líneas); sin el archivo del equipo no
+  se puede ver qué línea cambia. Como es otro sistema (Windows contra macOS y Linux) con la misma versión de LightGBM,
+  lo más probable es el formato de algún número en el texto.
+
+Por eso, desde el 28-nov los manifiestos versionados son los de la fábrica (`sha256` = el modelo fabricado, que está
+en el bucket), y cada modelo conserva en `sha256_equipo` el de la notebook de Martín como referencia.
+
+Modelo por modelo (`ce02`; los de `tc01` y `ce02_b20m10` son los mismos archivos por semilla):
+
+| Semilla | Binario, fábrica | Binario, equipo | ¿Igual? | Multiclase, fábrica | Multiclase, equipo | ¿Igual? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20261124 | `60ebcd658ba6` | `6777957fd7d1` | no | `f6f6805e651d` | `e45e0a5f32b2` | no |
+| 20261125 | `623c7c04f0df` | `5031c5d9794f` | no | `40e7d5d50e07` | `6059362ca4eb` | no |
+| 20261126 | `44dc844468c2` | `ffd06f4af53d` | no | `9bdd1f00c197` | `234c5d4b6daf` | no |
+| 20261127 | `f8fe6e908973` | `b3cc4e6b4f66` | no | `676efbc4f43d` | `651353c359ae` | no |
+| 20261128 | `b9e9b7552ee6` | `9f7a17ec4b8f` | no | `de02b2e3766b` | `515f0a31931b` | no |
+| 20261129 | `a57c8903d28d` | `01f9cbce690a` | no | `0a57629a107b` | `226271ac8462` | no |
+| 20261130 | `bac93340e50f` | `1b2e56748c42` | no | `51439315ab92` | `83834e0f01b5` | no |
+| 20261131 | `b04f2f88ce74` | `b37455a55536` | no | `647eb4a2345f` | `cb7bb9fe2635` | no |
+| 20261132 | `c85122bef5dd` | `5ada41f782b4` | no | `f5c7d610eb14` | `6431b88ec496` | no |
+| 20261133 | `5eff08d5d97d` | `262245e90e41` | no | `da2ff631c183` | `c31bd5b63dee` | no |
+| 20261134 | `303de5706438` | `b61c1989c328` | no | `9194f762d177` | `514db8d1cdf0` | no |
+| 20261135 | `e98e829f10e0` | `acc727e53f99` | no | `6cd30a83fc6a` | `4e177bc9b233` | no |
+| 20261136 | `4d8fbe8014e8` | `bb2a71cdc6d1` | no | `70430136023c` | `e79404b06e49` | no |
+| 20261137 | `3c54d700ea1f` | `99815ff21d95` | no | `f04211c6832a` | `6ddf342bb707` | no |
+| 20261138 | `c3cbfe9ae62d` | `c88c005a0a46` | no | `08cdcb944c31` | `166e98f8f708` | no |
+| 20261139 | `bc3028133d39` | `e4c136005c64` | no | `afcefaffe74e` | `85688610d3cc` | no |
+| 20261140 | `2c65e145fa23` | `10af3822cb12` | no | `10972c98edd6` | `99c4f469a10c` | no |
+| 20261141 | `fb017775c28b` | `12d7d52581d9` | no | `bcf4c39977b6` | `ba5cbdac9c1f` | no |
+| 20261142 | `1dd77061503a` | `8305836e95c3` | no | `98584a92957c` | `d54224532cb6` | no |
+| 20261143 | `118c8fe4e3d9` | `48b3998d00dd` | no | `511891fe4e8d` | `0ed8d22ec8b6` | no |

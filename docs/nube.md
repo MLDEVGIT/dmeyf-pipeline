@@ -37,6 +37,8 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | Fecha | Tanda | Recursos | Horas | Gasto (US$) | Saldo después (US$) | Quién |
 | --- | --- | --- | --- | --- | --- | --- |
 | 28-nov-2026 | Base del registro: API de Cloud SQL habilitada e instancia `dmeyf-registro` creada (tarea 2.2) | Cloud SQL POSTGRES_17, `db-f1-micro`, 10 GB SSD, `northamerica-northeast2-c`; base `dmeyf` | siempre encendida desde el 28-nov | se anota al día siguiente | | Agustina |
+| 28/29-nov-2026 | Fábrica de tc01, ce02, ce02_b20m10 y cf01; experimento C02; tiempos; secuencias; plan B; ensayo con cf01 | VM `dmeyf-vm-1` (`n2-highmem-8`, 100 GB SSD), creada a las 16:00 y borrada a las 00:20 | ≈ 8,3 h de VM (≈ US$ 4,6) | se anota al día siguiente | | Agustina |
+| 28-nov-2026 | Tablero en Cloud Run (`dmeyf-tablero`, escala a cero), bucket público del reporte | Cloud Run, Cloud Build, Artifact Registry, `gs://dmeyf-reporte-…` | por uso | se anota al día siguiente | | Agustina |
 
 ## Recursos y acceso
 
@@ -75,3 +77,19 @@ Preparar los entornos compartidos y la cuenta de las VMs (hecho el 28-nov):
 python -m pipeline_competencia02.acceso entorno produccion ensayo
 python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
 ```
+
+## Alerta de presupuesto y cierre antes del vencimiento
+
+**Alerta (creada el 28-nov-2026):** presupuesto «dmeyf-pipeline credito» de US$ 256 sobre el proyecto, con avisos por
+mail a la administradora de la cuenta de facturación al 50 %, 80 % y 100 % (`gcloud billing budgets list
+--billing-account=018E4A-1B7B95-E7B80C`).
+
+**Cierre (el crédito vence el 10-ene-2027; con él se van la base, el tablero y los enlaces).** Fechas y comandos:
+
+| Fecha | Qué | Comando |
+| --- | --- | --- |
+| 20-dic-2026 (después del video) | bajar el bucket de datos (historia, salidas, exportaciones, catálogos) | `gcloud storage rsync --recursive gs://agustinarazanov_buckito2026 ~/datos/archivo/dmeyf-bucket-2026-12-20` |
+| 20-dic-2026 | última exportación de cada esquema y el reporte | `for e in produccion ensayo; do python -m pipeline_competencia02.registro exportar --entorno $e --destino ~/datos/archivo/dmeyf-base-2026-12-20/$e; done` |
+| 20-dic-2026 | copia del reporte público | `gcloud storage cp -r gs://<bucket del reporte> ~/datos/archivo/dmeyf-reporte-2026-12-20` |
+| 5-ene-2027 | borrar el tablero y la base | `gcloud run services delete dmeyf-tablero --region=northamerica-northeast2` y `gcloud sql instances patch dmeyf-registro --no-deletion-protection && gcloud sql instances delete dmeyf-registro` |
+| 5-ene-2027 | borrar las VMs que hayan quedado | `bash scripts/vm.sh lista` y `bash scripts/vm.sh borrar <nombre>` |
