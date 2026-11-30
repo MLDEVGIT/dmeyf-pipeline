@@ -38,7 +38,7 @@ variable no estaba rota, entre sus dos observaciones previas; si no hay, faltant
 deltas**, igual en la fábrica (al armar el entrenamiento desde la historia cruda) y en la corrida mensual (etapa
 `features`, con la máscara de la etapa `calidad`). La historia en disco guarda siempre el valor crudo.
 
-Se eligió con el experimento C02 (`docs/PLAN_PRUEBAS.md` § 19, protocolo escrito antes de correr, y § 20; resumen en
+Se eligió con el experimento C02 (`docs/PLAN_PRUEBAS.md` § 23, protocolo escrito antes de correr, y § 24; resumen en
 `resultados/c02_tratamiento.json`): se inyectaron en 201908 y 201909 el patrón real de 201905 y 9, 20 y 40 variables al
 azar, y se compararon no tratar, faltante y último valor, con modelos reentrenados con cada tratamiento y 5 semillas
 pareadas. Sobre los casos inyectados, contra lo de hoy: faltante +348,7 M y último valor +444,4 M (los dos a favor en
@@ -48,6 +48,14 @@ variables rotas los dos se parecen; con muchas (el caso de 202006), último valo
 El tratamiento lo declara cada catálogo (`tratamiento` en `catalogo/estrategias_<nombre>.json`, con el que se
 entrenaron sus modelos): el de la clase, `cf01`, usa último valor; `ce02` y `tc01`, entrenados sin tratar, siguen
 sin tratar.
+
+**Relación con E06** (`docs/PLAN_PRUEBAS.md` § 19–20, de Martín). E06 probó los mismos tratamientos aplicados solo al
+puntuar, con modelos entrenados sin tratar, y no adoptó ninguno: «último valor» sumaba a favor (+134 M en el binario),
+pero perdía más de 2,2 M en dos combinaciones. C02 reentrena con el tratamiento, y ahí gana en todas las semillas. Las
+dos decisiones conviven: un catálogo entrenado sin tratar (`ce02`, `tc01`) solo alerta, y uno entrenado con el
+tratamiento (`cf01`) lo aplica. La regla `cero_anomalo` de E06 sigue corriendo en la etapa `perfil` como alerta
+independiente: una columna con todos los observados en 0 cuando la historia hacía esperar al menos 30 valores
+distintos de 0. No decide la máscara; la máscara la decide la etapa `calidad`.
 
 ## Qué pasa en M+1 y M+2
 

@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import logging
 
+import time
+from pathlib import Path
+
 from .. import incidentes as I
+from .. import tratamiento as T
 from ..features import KEYS, q
 from .validacion import agregar
 
@@ -42,10 +46,39 @@ def perfil_mes(con, tabla: str, cols: list[str], hist_ultimo: str, n: int, pol: 
     if cambio:
         pol.registrar("cambio_tasa_nulos", sorted(cambio), {"umbral": umbral, "cambio": cambio})
     pol.calidad_evaluada = True
+    ceros = {c: int(stats[4 * i + 1]) for i, c in enumerate(cols)}
     faltantes = {"celdas": sum(nulos.values()), "columnas_con_faltantes": sum(1 for v in nulos.values() if v),
-                 "por_columna": {c: v for c, v in nulos.items() if v}}
+                 "por_columna": {c: v for c, v in nulos.items() if v},
+                 "ceros": {"celdas": sum(ceros.values()), "celdas_observadas": sum(nn.values()),
+                           "por_columna": {c: v for c, v in ceros.items() if v}}}
     return faltantes, {k: sorted(v) for k, v in categorias.items()}
 
+
+def detectar_cero_anomalo(con, hist: list[str], mes: int, categorias: dict, pol: I.Politica) -> dict:
+    """Regla cero_anomalo de E06 (tratamiento.detectar) sobre las columnas con todos los observados en 0.
+
+    Solo usa el mes recibido y la historia de la ejecución (t-1 a t-3). Registra un incidente de tipo calidad_datos
+    con acción advertir: no cambia features, score ni selección (el tratamiento lo decide la etapa calidad con el
+    del catálogo). Sin candidatas no lee la historia.
+    """
+    u = pol.umbrales.get("cero_anomalo", {})
+    params = {**T.PARAMS, **{k: u[k] for k in ("esperados_min", "meses_referencia") if k in u}}
+    candidatas = list(categorias.get("observados_en_cero", []))
+    out = {"regla": "cero_anomalo", "parametros": params, "candidatas": len(candidatas), "detectadas": [],
+           "no_detectadas": [], "tratamiento": "ninguno en esta regla: solo alerta (E06); el tratamiento del mes lo "
+                                               "aplica la etapa calidad con el del catálogo"}
+    if not candidatas:
+        return out
+    por_mes = {int(Path(h).stem.split("=")[1]): h for h in hist}
+    perfil_hist = {m: T.perfil(con, f"read_parquet('{por_mes[m]}')", candidatas)
+                   for m in (T.mes_menos(mes, k) for k in range(1, params["meses_referencia"] + 1)) if m in por_mes}
+    det = T.detectar(T.perfil(con, "actual", candidatas), perfil_hist, mes, params)
+    out.update(det)
+    if det["detectadas"]:
+        pol.registrar("cero_anomalo", [d["columna"] for d in det["detectadas"]],
+                      {d["columna"]: {"esperados_no_cero": d["esperados_no_cero"], "mes_referencia": d["mes_referencia"]}
+                       for d in det["detectadas"]})
+    return out
 
 
 def correr(ctx) -> dict:
@@ -55,5 +88,9 @@ def correr(ctx) -> dict:
     d["rep"]["faltantes"], d["rep"]["categorias_columnas"] = perfil_mes(d["con"], "actual", cols, v["hist"][-1],
                                                                         v["filas"], d["pol"])
     d["pol"].cortar_si_rechazo()
+    t = time.perf_counter()
+    d["rep"]["deteccion_cero_anomalo"] = detectar_cero_anomalo(d["con"], v["hist"], ctx.mes,
+                                                               d["rep"]["categorias_columnas"], d["pol"])
+    d["tiempos"]["deteccion_cero_anomalo_s"] = round(time.perf_counter() - t, 2)
     log.info("[validación] %s", d["rep"]["validacion"])
     return {"columnas": cols}

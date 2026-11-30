@@ -1,9 +1,13 @@
 {
-  "version": 5,
+  "version": 6,
   "nota": "Acciones ante incidentes de la ejecución mensual. 'rechazar' corta la ejecución sin publicar nada (estado fallido). 'advertir' registra el incidente y sigue: no cambia el score, las features ni la selección. Ninguna advertencia se interpreta como error ni como garantía de calidad.",
   "umbrales": {
     "cambio_tasa_nulos": 0.2,
-    "margen_tiempo_s": 450
+    "margen_tiempo_s": 450,
+    "cero_anomalo": {
+      "esperados_min": 30,
+      "meses_referencia": 3
+    }
   },
   "calidad": {
     "nota": "Detección de variables rotas contra la propia historia (calidad.py). Calibrado solo con 201901–201912: scripts/calibrar_calidad.py -> resultados/c01_calidad_2019.json.",
@@ -13,7 +17,7 @@
     "limite_degradado": 10,
     "nota_limite": "Mes degradado si llegan rotas más variables que el máximo de un mes de 2019 (10, en 201910; resultados/c01_calidad_2019.json). La corrida sigue con la misma estrategia.",
     "tratamiento_elegido": "ultimo_valor",
-    "nota_tratamiento": "Elegido por C02 (PLAN_PRUEBAS.md § 19–20, resultados/c02_tratamiento.json) para los catálogos nuevos. El tratamiento que se aplica lo declara cada catálogo (campo `tratamiento` del manifiesto: con el que se entrenaron sus modelos); un catálogo sin ese campo usa `ninguno`."
+    "nota_tratamiento": "Elegido por C02 (PLAN_PRUEBAS.md § 23–24, resultados/c02_tratamiento.json) para los catálogos nuevos. El tratamiento que se aplica lo declara cada catálogo (campo `tratamiento` del manifiesto: con el que se entrenaron sus modelos); un catálogo sin ese campo usa `ninguno`."
   },
   "reglas": {
     "columnas_faltantes": {
@@ -85,6 +89,11 @@
       "tipo": "calidad_datos",
       "accion": "advertir",
       "criterio": "al menos un valor no nulo y todos los no nulos valen 0"
+    },
+    "cero_anomalo": {
+      "tipo": "calidad_datos",
+      "accion": "advertir",
+      "criterio": "todos los observados en 0 cuando el mes de referencia (el más reciente con algún valor distinto de 0 entre t-1 y t-3) hacía esperar al menos umbrales.cero_anomalo.esperados_min valores distintos de 0 (E06, docs/PLAN_PRUEBAS.md § 19–20). Se conserva el dato recibido: no cambia features, score ni selección"
     },
     "constante_no_nula": {
       "tipo": "calidad_datos",

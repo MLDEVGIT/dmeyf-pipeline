@@ -45,8 +45,9 @@ class TestEtapasSolas(unittest.TestCase):
                             "--hasta", "201912", "--catalogo", catalogo], cwd=RAIZ, env=entorno, check=True,
                            stdout=subprocess.DEVNULL)
         cls.ref, cls.sola = (RUTAS.entornos / n for n in cls.nombres)
-        from pipeline_competencia02.correr_meses import insumo
-        cls.insumo = insumo(MES)
+        from pipeline_competencia02 import correr_meses
+        importlib.reload(correr_meses)   # si otra prueba lo importó antes, tiene las rutas de la otra configuración
+        cls.insumo = correr_meses.insumo(MES)
         rc = subprocess.run([sys.executable, "-m", "pipeline_competencia02.mensual", "--ejecucion", str(cls.ref),
                              "--mes", str(MES), "--copiar-desde", str(cls.insumo)], cwd=RAIZ, env=entorno,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode

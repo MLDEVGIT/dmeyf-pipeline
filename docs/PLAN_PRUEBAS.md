@@ -99,7 +99,7 @@ usa sola porque sesgaría la clase.
 |---|---|---|
 | **Detección** | Regla objetiva sobre el mes que llega, sin etiquetas: columna 100 % nula; todos los observados en 0; constante no nula; cambio > 20 pp en la tasa de nulos (`politica_incidentes.json`). A agregar: PSI por variable contra la referencia de 2019, con NaN como bin aparte. | Implementada, menos PSI |
 | **Alerta** | Incidente en `reporte.json` y `reporte_acumulado.csv` con variable, regla y acción. `estado_calidad = con_alertas`. No bloquea. | Implementada |
-| **Tratamiento** | Cambiar el dato antes de calcular features. **Hoy no hay ninguno**: el score usa el dato tal como llega. | No implementado |
+| **Tratamiento** | Cambiar el dato antes de calcular features. E06 (§ 19–20) evaluó N y L **con los modelos fijos** (entrenados sin tratar) y ninguno cumplió el criterio fijado. C02 (§ 23–24) evaluó los mismos tratamientos **reentrenando** con cada uno y adoptó «último valor» (L) para los catálogos nuevos: el de la clase, `cf01`, lo aplica; `ce02` y `tc01` siguen sin tratar. El tratamiento lo declara cada catálogo. | E06: no adoptado con modelos fijos · C02: adoptado al reentrenar (`cf01`) |
 
 **Sustitución automática por faltante (NA): no se adopta sin prueba.**
 - *A favor:* LightGBM trata NA como faltante con una dirección aprendida. Un 0 por falla de carga se
@@ -109,7 +109,7 @@ usa sola porque sesgaría la clase.
   esa variable, NA alteró más la selección que el 0. Además, el valor sustituido entra en la
   historia y cambia los lags del mes siguiente.
 
-**Prueba E06** (tras E01, sobre el modelo ganador; meses de desarrollo):
+**Prueba E06** (diseño original; el protocolo vigente, ampliado, está en el § 19):
 
 | Variante | Qué se hace con las columnas detectadas en el mes |
 |---|---|
@@ -146,7 +146,8 @@ Cada paso cambia **una** cosa respecto del de referencia. Todos comparten:
 | E03 | Escalado monetario por mes, antes de lags: crudo (= E01), rank con cero fijo, división por la mediana mensual | Objetivo elegido en E01 | Pendiente; requiere cambiar `features.py` en entrenamiento **y** producción |
 | E04 | Combinación por rangos de binario y multiclase | Predicciones guardadas de E01, sin reentrenar | Pendiente; costo bajo |
 | E05 | Lags por calendario con indicador de disponibilidad contra lags por fila | El mejor de E01–E04 | Pendiente |
-| E06 | Tratamiento de anomalías (§ 3) | Modelo elegido | Pendiente |
+| E06 | Tratamiento de anomalías (§ 3; protocolo ampliado en § 19) | `ce02_b20m10` fijo | **Ejecutada** (§ 20): N y L no cumplen el criterio; se conserva advertir |
+| C02 | Tratamiento de variables rotas reentrenando con cada tratamiento: ninguno, faltante, último valor (§ 23) | Fábrica de `ce02`, 5 semillas pareadas | **Ejecutada** (§ 24): se adopta último valor; catálogo `cf01` |
 | T01 | Tiempo de inferencia con modelos representativos | Modelos de E01 | **Ejecutada** (§ 6) |
 | F01 | Evaluación final en 201910, protocolo congelado (§ 2) | Todo lo anterior | Al final, una vez |
 
@@ -1698,7 +1699,528 @@ envíos, Jaccard 1 y la misma ganancia retrospectiva, 644,1 M en 202001–202004
 **Limitaciones:** 2020 es exploratorio; las ganancias retrospectivas son de 4 meses; los tiempos son de
 una laptop con carga variable y no se trasladan a GCP.
 
-## 19. C02 — tratamiento de variables rotas (protocolo, escrito antes de correr)
+## 19. E06 — detección y tratamiento de columnas anómalas (protocolo, escrito antes de calcular)
+
+Rama `martin/e06-columnas-anomalas`. Amplía el diseño del § 3, que queda como antecedente.
+- **Scripts:**
+  - `pipeline_competencia02/tratamiento.py`: detector y tratamientos, los mismos para la simulación y
+    para el pipeline;
+  - `experimentos/e06_columnas_anomalas.py`: simulación en 2019.
+- **Catálogo de trabajo:** `ce02_b20m10`, pasado explícitamente, con modelos y cortes fijos: binario de
+  20 semillas en 2,35 % (salida oficial) y multiclase de 10 en 2,725 %. No se reentrena nada.
+  `catalogo.ACTIVO` sigue en `tc01`.
+
+**Origen del problema.** Se identificó en el ensayo exploratorio de 2020 (§ 3, `INTEGRACION.md`):
+- en 202006 llegaron 47 columnas con todos los observados en 0, y en 202002 llegaron 6;
+- el pipeline advierte y no trata, así que esos 0 entran al score del mes y a la historia, y de ahí a
+  los lags y deltas de los meses siguientes.
+
+La política se elige **sólo con 2019**. 202006 se usa después, sólo para describir el efecto de la
+política ya definida. No se elige por normalización de scores ni por coincidencia entre modelos. Su
+ganancia queda pendiente hasta tener 202007 y 202008.
+
+**Lo que muestra el crudo de 2019, sin etiquetas** (revisado antes de fijar la regla; 201910 no se
+lee):
+- **No hay ceros legítimos a nivel de columna.** Las únicas columnas con todos los observados en 0 son:
+  - **201904:** las 2 de débitos automáticos de Visa, que eran distintas de 0 en el 67 % de los
+    observados el mes anterior;
+  - **201905:** 7 columnas de rentabilidad, comisiones y márgenes, que eran distintas de 0 en el
+    96–99,8 % de los observados.
+
+  Las dos vuelven al nivel normal el mes siguiente: son incidentes reales de carga y sirven como
+  positivos reales del detector.
+- **Los ceros legítimos están dentro de las columnas.** Hay columnas dispersas, como cheques
+  rechazados, adelantos en dólares o payroll2, con entre 15 y 900 valores distintos de 0 por mes.
+- **Las columnas 100 % nulas** de 201901–201906 (`tmobile_app`, `cmobile_app_trx`) son estructurales y
+  no entran en E06.
+
+### 1. Regla de detección `cero_anomalo`
+
+Sólo usa el mes recibido y su historia disponible; no usa etiquetas. Una columna *c* se detecta en el
+mes *t* si se cumplen las tres condiciones:
+1. En *t* tiene al menos un valor observado (no nulo) y todos los observados valen 0.
+2. Existe un **mes de referencia** *r*: el más reciente de la historia, entre *t*−1 y *t*−3, en el que
+   *c* tiene al menos un observado distinto de 0. Si *t*−1 también fue anómalo, la referencia es
+   *t*−2 o *t*−3, así que las anomalías consecutivas se siguen detectando.
+3. La cantidad **esperada** de valores distintos de 0 es **E = observados en *t* × fracción distinta de
+   0 en *r* ≥ 30**.
+   - Si nada hubiera cambiado, la probabilidad de ver todos en 0 es de alrededor de e^−E, menor que
+     10^−13 con E ≥ 30.
+   - Columnas con poca actividad, como la de adelantos en dólares (E ≈ 15–20), o sin actividad en los
+     últimos 3 meses, no se detectan: un 0 en todas puede ser legítimo.
+
+Fuera de esta regla:
+- las reglas existentes (`observados_en_cero`, `columna_100_nula`, `constante_no_nula`,
+  `cambio_tasa_nulos`) siguen advirtiendo como hasta ahora;
+- **no se detectan corrupciones parciales**, por ejemplo una columna en 0 sólo para algunos clientes.
+
+### 2. Tratamientos
+
+Se aplican sólo a las columnas detectadas, **antes de calcular las features**. La historia guarda el
+mes **tratado**, así que los lags y deltas de *t*+1 y *t*+2 heredan el tratamiento.
+
+| Tratamiento | Qué se hace con la columna detectada en *t* |
+|---|---|
+| **A, advertir** (vigente) | nada: se usa el valor recibido; incidente y alerta, como hoy |
+| **N, faltantes** | todos los valores pasan a NULL |
+| **L, último valor válido** | cada valor observado pasa al último valor válido del cliente |
+
+**Definición de L:**
+- **Último valor válido:** el del mes más reciente *m* con *t* − *m* ≤ **2 meses calendario**, en el
+  que el cliente fue observado, la columna no fue tratada en *m* y el valor no es nulo.
+- **Antigüedad máxima de 2 meses:** la de los dos lags de las features. Así un valor imputado no se
+  arrastra más allá de *t*−2.
+- **Sin valor válido:** NULL. Le pasa a los clientes nuevos, a los que no tienen observaciones en *t*−1
+  ni en *t*−2, y a los que tienen tres meses consecutivos tratados.
+- **Valores nulos de origen:** siguen nulos, porque no hay evidencia de que estén corruptos.
+- **Historia inicial:** no se trata retroactivamente; por ejemplo, 201905 queda como llegó.
+
+### 3. Escenarios simulados en 2019
+
+**Corrupción inyectada:** todos los valores observados de un conjunto de columnas pasan a 0, y los
+nulos se conservan. Es el patrón de 202002 y 202006.
+
+| Conjunto | Columnas | Por qué |
+|---|---|---|
+| **C47** | las 47 de 202006 | el caso que motivó E06 |
+| **C7** | las 7 de 201905 | el patrón real de 2019 |
+| **C6** | las 6 de descuentos de 202002 | dispersas y de poca importancia |
+
+**Meses inyectados y meses evaluados.** Sólo se evalúan 201908 y 201909, los meses de desarrollo;
+201907 se inyecta pero no se evalúa, y octubre sigue bloqueado.
+
+| Escenario | Meses inyectados | Evaluado en | Qué prueba |
+|---|---|---|---|
+| S1 | 201909 | 201909 | anomalía en el mes |
+| S2 | 201908 | 201908 y 201909 | el mes y su propagación a lag1 y delta1 en el mes siguiente |
+| S3 | 201907 | 201908 y 201909 | propagación a lag1 y delta1, y a lag2 y delta2 |
+| S4 | 201908 y 201909 | 201908 y 201909 | anomalías consecutivas |
+| S5 | 201907, 201908 y 201909 | 201909 | tres consecutivas: L llega a su antigüedad máxima |
+
+- C47 corre en S1–S5, C7 en S1 y S2, y C6 en S1.
+- **Referencia O:** sin corrupción, por el mismo camino de código. Sus features deben ser idénticas a
+  las de `features_2019/` (control de la simulación) y el detector no debe marcar nada en 201907–201909.
+
+**Ceros legítimos y falsas alarmas del detector:**
+- **Meses reales 201902–201909:** el detector debe marcar sólo los incidentes de 201904 y 201905. Toda
+  otra detección cuenta como falsa alarma, sobre todas las combinaciones de columna y mes.
+- **Columnas de poca actividad:** en 201908 y 201909, todas las columnas activas con E < 30 se pasan a
+  0. El detector no debe marcarlas.
+- **Ceros legítimos dentro de las columnas:** en C47 la mayoría de los valores son 0 legítimos. L los
+  repone con el valor del cliente (0 si lo era) y N los pierde.
+- **2020, sólo descriptivo:** qué marcaría el detector en 202001–202006.
+
+### 4. Medidas
+
+Por escenario, mes evaluado, tratamiento y estrategia, con los cortes fijos:
+- envíos, BAJA+2 enviados y ganancia (target versión 2);
+- pérdida contra O, y la parte que recupera cada tratamiento respecto de A;
+- cambio de selección contra O: Jaccard, clientes que entran y que salen;
+- AUC de BAJA+2.
+
+Además se registra:
+- columnas detectadas y no detectadas, con su E;
+- cantidad de valores imputados según su antigüedad, puestos en NULL y sin historia;
+- tiempo de detección y tratamiento por mes y pico de memoria del proceso.
+
+### 5. Criterio de adopción (fijado ahora)
+
+N o L se adoptan sólo si cumplen todo lo siguiente:
+1. **Detector:**
+   - ninguna falsa alarma en 201902–201909;
+   - no marca ninguna columna de poca actividad;
+   - detecta todas las columnas inyectadas con E ≥ 30;
+   - no marca nada en O.
+2. **Salida oficial (binario), en C47 y C7:**
+   - en cada combinación de escenario y mes, G_T ≥ G_A − 2,2 M, una tolerancia de 2 BAJA+2;
+   - la suma de G_T − G_A sobre esas combinaciones es > 0.
+3. **Alternativa (multiclase):** la suma de G_T − G_A sobre las mismas combinaciones es ≥ 0.
+4. **C6:** ninguna combinación con G_T < G_A − 2,2 M en el binario.
+5. **Costo:**
+   - detección y tratamiento ≤ 30 s por mes en esta máquina, con ≤ 1 GB más de pico;
+   - una vez integrado, el mes completo respeta los 900 s de la consigna.
+
+Si cumplen los dos, se elige el de mayor suma en el binario. Si la diferencia es ≤ 2,2 M, se elige N,
+que no depende de la historia. **Si ninguno cumple, se conserva A, la política de alerta,** y se
+documenta.
+
+### 6. Conservación del crudo, del dato tratado y de la trazabilidad (en el pipeline)
+
+- **Crudo:**
+  - `input/<mes>.csv` no se toca; su sha256 ya está en `reporte.json`;
+  - además, `diagnosticos/<mes>/crudo_columnas_tratadas_<mes>.parquet` guarda el cliente y los
+    valores recibidos de las columnas tratadas.
+- **Tratado:** `historia/foto_mes=<mes>.parquet`, la base de las features del mes y de los lags de los
+  dos meses siguientes; `features_<mes>.parquet` como siempre.
+- **Trazabilidad:** `diagnosticos/<mes>/tratamiento.json`. Lo lee el tratamiento L de los meses
+  siguientes para saber qué columnas fueron tratadas.
+  - Registra la regla, los parámetros y el método; por columna, observados, mes de referencia,
+    fracción distinta de 0 y E.
+  - Registra los conteos: imputados según su antigüedad, puestos en NULL y nulos de origen.
+  - Registra los sha256 del crudo, del parquet de columnas crudas y de la historia tratada.
+  - En `reporte.json` hay un resumen, con el incidente `tratamiento_aplicado`.
+- **Activación:** configurable por ejecución. El valor por defecto sigue siendo A.
+- **En la simulación,** los mismos objetos quedan en `ejecuciones/e06/<marca>/`, que no se versiona;
+  los resúmenes van a `resultados/e06_*.json`.
+
+**Si un tratamiento se adopta:** se integra en forma configurable y se repite la secuencia
+202001–202006 con `ce02_b20m10` y el tratamiento, con reintento en 202003, para verificar el tiempo
+mensual completo y la trazabilidad. Esa secuencia también describe 202006.
+
+## 20. Resultados de E06
+
+**Archivos:**
+- `resultados/e06_simulacion_2019.json`: celdas, controles, detector, criterio y medición de tiempos;
+- `resultados/e06_deteccion.json`: detector sobre los meses reales de 2019, las columnas de poca
+  actividad y 2020;
+- trabajo en `ejecuciones/e06/20261125T211705/`, que no se versiona.
+
+**Catálogo:** `ce02_b20m10` fijo, con binario en 2,35 % y multiclase en 2,725 %. `catalogo.ACTIVO` sigue
+en `tc01`.
+
+**Datos:** crudo de 201901–201909 y target versión 2 de 201908–201909. 201910 no se leyó.
+
+> **Resultado: ningún tratamiento cumple el criterio del § 19. Se conserva A, la política de alerta.**
+> El tratamiento no se integra en el pipeline. `pipeline_competencia02/tratamiento.py` queda probado
+> para un experimento futuro, pero ninguna ejecución mensual lo llama.
+
+### 1. Controles de la simulación
+
+| Control | Resultado |
+|---|---|
+| Features de O recalculadas desde el crudo con `features.sql_mes` = `features_2019/` (201908 y 201909, todas las filas y las 760 features) | ✓ |
+| Ensamble de O = promedio de las predicciones guardadas por CE02 (semillas 0–19 del binario y 0–9 del multiclase), bit a bit | ✓ |
+| En los meses sin inyección el detector no marca nada, así que los tratamientos no cambian nada | ✓ |
+
+### 2. Detector `cero_anomalo`
+
+| Prueba | Resultado |
+|---|---|
+| Meses reales 201902–201909 | Marca sólo **201904** (2 columnas de débitos automáticos de Visa, E ≈ 84.000) y **201905** (7 de rentabilidad, comisiones y márgenes, E ≈ 122.000–127.000), que se interpretan como incidentes porque vuelven al nivel normal el mes siguiente. No marca ninguna otra columna. **Alcance:** en esos meses no hubo ninguna columna legítimamente en 0 contra la cual medir falsas alarmas (ver abajo) |
+| Ceros legítimos por poca actividad: columnas activas con E < 30 pasadas a 0 en 201908 y 201909 (`Master_madelantodolares`, E = 18 y 20) | no detectadas ✓ |
+| Columnas inyectadas con E ≥ 30, en todos los escenarios | todas detectadas ✓ (incluidas las anomalías consecutivas, con referencia en *t*−2 o *t*−3) |
+| Columnas inyectadas sin referencia | `tmobile_app` y `cmobile_app_trx` empiezan a tener datos en 201907 (antes eran 100 % nulas): inyectadas en 201907, o en tres meses seguidos, no tienen referencia y la regla no las evalúa. Quedan fuera del criterio por definición. **Limitación:** una columna nueva que falla en sus primeros meses no se detecta |
+| 2020, descriptivo | 202002: las 6 de descuentos (E = 1.769–21.510); 202006: las 47 (E = 559–152.278). Ningún otro mes |
+
+**Alcance de la verificación de falsas alarmas** (aclaración posterior, 27-nov):
+- **Qué evalúa la regla:** sólo las columnas con todos los observados en 0. En 201902–201909 las únicas
+  fueron las 9 de 201904 y 201905.
+- **Qué quedó verificado:**
+  - el detector no se dispara en los meses sin columnas enteras en 0;
+  - no marca la columna sintética de poca actividad (`Master_madelantodolares`, 2 meses);
+  - marca todas las columnas inyectadas con E ≥ 30.
+- **Qué no quedó verificado:**
+  - **La tasa de falsas alarmas no está estimada.** No hubo en 2019 un caso real de columna entera en
+    0 que fuera legítima: con productos que dejan de usarse de verdad, la regla podría marcar.
+  - **Que 201904 y 201905 son incidentes** es una inferencia, no una verdad conocida.
+  - **En 2020,** las 6 columnas de descuentos de 202002 podrían ser legítimas, por ejemplo sin
+    descuentos ese mes; no hay forma de saberlo con los datos.
+- **«Ninguna falsa alarma en 2019»** debe leerse con este alcance.
+
+**Reconciliación de la referencia O con CE02** (27-nov): la ganancia de O es idéntica a la de CE02 con
+el mismo ensamble y el mismo corte.
+
+| Estrategia | 201908 | 201909 |
+|---|---|---|
+| Binario, 20 semillas, 2,35 % | 200,83 M (3.097 envíos) | 251,46 M (3.136 envíos) |
+| Multiclase, 10 semillas, 2,725 % | 210,35 M (3.591 envíos) | 254,21 M (3.636 envíos) |
+
+- **Qué se verificó:**
+  - **Modelos:** los scores de O son bit a bit el promedio de las predicciones de CE02, sobre los
+    originales de `ejecuciones/ce02/<marca>/`; E06 usa las copias del catálogo.
+  - **Cortes:** la fracción del catálogo y el redondeo hacia arriba de `envios`.
+  - **Etiquetas:** los BAJA+2 de CE02 (543 y 615) coinciden cliente a cliente con el target versión 2.
+  - **Datos:** las features de O coinciden con `features_2019/`.
+- **Por qué los números de `resultados/ce02_ensambles_20.json` son distintos:**
+  - el binario de 20 que figura en `anidados.20.por_mes` está en su corte minimax, de 3,675 %:
+    203,42 M y 252,34 M;
+  - además se informa la ganancia suavizada.
+
+  No es una diferencia de datos ni de modelos.
+
+### 3. Ganancia por escenario (millones; cortes fijos)
+
+Referencia O sin corrupción: binario 200,8 M en 201908 y 251,5 M en 201909; multiclase 210,3 M y 254,2 M.
+
+| Conjunto · escenario | Mes evaluado | Binario: A / N / L | Multiclase: A / N / L | Jaccard del binario con O: A / N / L |
+|---|---|---|---|---|
+| C47 · S1 (201909) | 201909 | 216,3 / 198,7 / **246,0** | 232,2 / 231,1 / **248,7** | 0,45 / 0,40 / 0,77 |
+| C47 · S2 (201908) | 201908 | 162,3 / 146,9 / **201,9** | 190,5 / 189,4 / **208,1** | 0,47 / 0,41 / 0,77 |
+| C47 · S2 (201908) | 201909, propagación | 252,6 / 252,6 / 253,7 | 256,4 / 252,0 / 253,1 | 0,91 / 0,81 / 0,94 |
+| C47 · S3 (201907) | 201908, propagación a lag1 | 200,8 / 194,2 / **197,5** | 210,3 / 207,0 / 208,1 | 0,91 / 0,81 / 0,93 |
+| C47 · S3 (201907) | 201909, propagación a lag2 | 244,9 / 249,3 / 251,5 | 255,3 / 243,2 / 252,0 | 0,74 / 0,70 / 0,90 |
+| C47 · S4 (201908 y 201909) | 201908 | 162,3 / 146,9 / **201,9** | 190,5 / 189,4 / **208,1** | 0,47 / 0,41 / 0,77 |
+| C47 · S4 (201908 y 201909) | 201909 | 206,4 / 183,3 / **229,5** | 238,8 / 221,2 / 233,3 | 0,45 / 0,34 / 0,70 |
+| C47 · S5 (201907–201909) | 201909 | 202,0 / 196,5 / **195,4** | 231,1 / 212,4 / 231,1 | 0,47 / 0,37 / 0,39 |
+| C7 · S1 (201909) | 201909 | 242,7 / 246,0 / 246,0 | 250,9 / 243,2 / 254,2 | 0,91 / 0,89 / 0,94 |
+| C7 · S2 (201908) | 201908 | 198,6 / 205,2 / 200,8 | 202,6 / 211,4 / 212,5 | 0,92 / 0,91 / 0,95 |
+| C7 · S2 (201908) | 201909, propagación | 253,7 / 255,9 / 252,6 | 255,3 / 254,2 / 257,5 | 0,96 / 0,95 / 0,97 |
+| C6 · S1 (201909) | 201909 | 250,4 / 254,8 / 251,5 | 254,2 / 257,5 / 254,2 | 1,00 / 0,96 / 1,00 |
+
+- **El daño de la corrupción está en el mes afectado.**
+  - Con A, el binario pierde 35–50 M frente a O cuando las 47 columnas llegan en 0 en el mes evaluado.
+  - La propagación al mes siguiente casi no pierde: −6,6 M a lag2 y 0 a +1,1 M a lag1.
+  - C7 y C6 mueven ±9 M o menos.
+- **L recupera la mayor parte cuando el mes evaluado es el corrupto:** +29,7 M en S1, +39,6 M en S2 y
+  +23,1 M en S4. El AUC sube de 0,889–0,894 a 0,904–0,905, contra 0,909–0,910 de O.
+- **L pierde en dos situaciones:**
+  - **Propagación donde A no pierde:** C47 · S3 en 201908, −3,3 M.
+  - **Tres meses seguidos tratados:** C47 · S5 en 201909, −6,6 M. Ahí L llega a su antigüedad máxima y
+    deja la columna en NULL, como N.
+- **N es peor que A en casi todo C47:** hasta −23,1 M. Los modelos no vieron esas columnas vacías en
+  entrenamiento.
+
+**Celdas tratadas por L** (C47, mes inyectado):
+- el 98 % de los valores se imputa con *t*−1 y el 1,7–1,9 % queda en NULL, por 2.147–2.514 clientes sin
+  observaciones en *t*−1 ni *t*−2;
+- con dos meses seguidos se imputa con *t*−2 (96 %);
+- con tres, todo queda en NULL.
+
+### 4. Tiempo y memoria
+
+**Detección y tratamiento por mes**, medidos aparte, sin features ni inferencia, con la máquina
+despierta (2 repeticiones de los 8 escenarios):
+
+| Tratamiento | Mediana (s) | Máximo (s) |
+|---|---|---|
+| A | 2,5 | 7,9 |
+| N | 4,8 | 9,2 |
+| L | 4,5 | 7,7 |
+
+- **Pico de working set del proceso de medición:** 1,2 GB, con DuckDB limitado a 4 GB.
+- **Los tiempos medidos dentro de las celdas no sirven para el criterio:**
+  - una celda incluye una suspensión de la máquina (24.579 s);
+  - otras corrieron con la laptop cargada: la inferencia tardó 2,5 veces lo normal y L llegó a 39 s.
+
+  Se informan en el JSON, pero el criterio usa la medición aparte. La elección no depende de esto: L
+  falla por ganancia.
+- **Costo total de la simulación:** 35 celdas de 3–9 minutos, dominadas por la inferencia de los 30
+  modelos.
+
+### 5. Criterio del § 19
+
+| Condición | N | L |
+|---|---|---|
+| 1. Detector | ✓ | ✓ |
+| 2a. Binario: en cada combinación de C47 y C7, G_T ≥ G_A − 2,2 M | ✗ (peor: −23,1 M) | **✗** (C47 · S3 201908: −3,3 M; C47 · S5 201909: −6,6 M) |
+| 2b. Binario: suma de G_T − G_A > 0 | ✗ (−67,1 M) | ✓ (+134,2 M) |
+| 3. Multiclase: suma ≥ 0 | ✗ (−59,4 M) | ✓ (+52,8 M) |
+| 4. C6 sin pérdida mayor a 2,2 M | ✓ (+4,4 M) | ✓ (+1,1 M) |
+| 5. Costo ≤ 30 s por mes | ✓ (9,2 s) | ✓ (7,7 s) |
+| **Cumple** | **no** | **no** |
+
+**Decisión:**
+- **Se conserva A:** detectar y alertar sin cambiar el dato. Es lo que el § 3 y el § 19 fijaron para el
+  caso en que ningún tratamiento cumpla.
+- **El tratamiento sigue siendo una decisión humana registrada.**
+- **No se integra** el tratamiento al pipeline, ni se mide el mes completo con él.
+
+**202006, sólo descriptivo.**
+- Con la política definida (A), lo publicado no cambia: es la corrida de CA02. El detector marcaría
+  las 47 columnas, las mismas que ya informa la alerta `observados_en_cero`.
+- La ganancia de 202006 sigue pendiente de las etiquetas de 202007 y 202008.
+
+**Lectura** (no cambia la decisión):
+- **L es el único tratamiento con beneficio claro** cuando la columna corrupta está en el mes evaluado:
+  suma +134 M en el binario.
+- **Su riesgo está en dos lugares:** la propagación, donde A casi no pierde, y las anomalías largas,
+  donde termina en NULL.
+- **Una variante,** por ejemplo L sólo para el mes y no para la historia, o con otro tratamiento al
+  agotar la antigüedad, sería un experimento nuevo. Habría que registrarlo antes de calcular y no
+  podría evaluarse con estas mismas celdas como si fueran independientes. Lo decide el grupo.
+
+**Limitaciones:**
+- la corrupción simulada es sólo el patrón "toda la columna en 0"; no hay corrupciones parciales;
+- son dos meses de desarrollo y una sola realización por escenario;
+- los modelos se entrenaron con 201905, que trae el incidente real;
+- 202006 no tiene ganancia medible todavía.
+
+## 21. Reporte de seguimiento y detector en el circuito mensual
+
+Rama `martin/reporte-seguimiento`, 27-nov. Pruebas locales con `ce02_b20m10`, pasado explícitamente;
+`catalogo.ACTIVO` sigue en `tc01`.
+
+### 1. Antes del reporte
+
+- **Ganancias de referencia de E06 y CE02:** coinciden exactamente. Se verificaron modelos, cortes,
+  etiquetas y datos (§ 20). Los números distintos de `ce02_ensambles_20.json` corresponden a otro
+  corte, el minimax de 3,675 %, y a la ganancia suavizada.
+- **Falsas alarmas:** la afirmación del § 20 se ajustó al alcance verificado. La tasa de falsas alarmas
+  no está estimada, porque 2019 no tiene columnas legítimamente en 0.
+- **Detector de E06:** no estaba conectado al circuito mensual; `tratamiento.py` sólo lo usaba la
+  simulación. Ahora sí lo está, como **alerta**:
+  - **Regla:** `cero_anomalo` en `politica_incidentes.json` (versión 3), de tipo `calidad_datos` y
+    acción `advertir`, con `umbrales.cero_anomalo` (E ≥ 30 y referencia entre *t*−1 y *t*−3).
+  - **Dónde corre:** `mensual.detectar_cero_anomalo`, después del perfil del mes y antes de las
+    features.
+  - **Qué no cambia:** el dato recibido, las features, el score, la selección ni la historia.
+  - **Qué registra:** `reporte.json` → `deteccion_cero_anomalo`, con las columnas, E y el mes de
+    referencia, y el incidente `cero_anomalo`; en el CSV acumulado, la columna
+    `columnas_cero_anomalo`.
+  - **Costo:** sin columnas candidatas, es decir sin columnas enteras en 0, no lee la historia.
+- **Perfil del mes:** registra además los ceros por columna (`faltantes.ceros`), para la evolución de
+  ceros del reporte.
+- **Retrospectiva:** guarda los puntos de la curva de ganancia de cada estrategia (`curva`: 160 puntos,
+  más el corte y el máximo ex post). Recalcula los meses completos que todavía no la tenían.
+
+### 2. Reporte HTML
+
+`<ejecución>/registro/reporte_seguimiento.html`, generado por `pipeline_competencia02/reporte_html.py`.
+
+**Cuándo se genera.** Dentro de `mensual.regenerar_reporte`, el mismo paso que reescribe
+`reporte_acumulado.csv`:
+- al completar un mes;
+- al recuperarlo después de un fallo;
+- con `--solo-reporte`.
+
+Se escribe en un temporal y se reemplaza entero. Si falla, se registra el error y la salida, la historia
+y el CSV no cambian.
+
+**A mano:** `python -m pipeline_competencia02.reporte_html --ejecucion <carpeta> --abrir`.
+
+**Autocontenido.** No tiene scripts ni recursos externos: CSS y SVG van en línea, así que abre sin
+conexión. Se adapta a modo claro y oscuro, y a un celular de 390 px sin desplazamiento horizontal.
+
+**Contenido:**
+1. **Resumen:** meses procesados, tiempo máximo, meses con alertas y meses con etiquetas completas.
+2. **Catálogo y modelos:** id, score, corte, semillas y sha256 de cada modelo; versión de la política.
+3. **Meses procesados:** estado, recuperado, intentos, calidad, clientes y estado de las etiquetas.
+4. **Tiempo por mes y por etapa:** barras apiladas, con el límite de 900 s y el margen interno de 450 s
+   marcados, y una tabla.
+5. **Clientes, clientes nuevos e historia disponible.**
+6. **Calidad de datos:**
+   - un recuadro por mes con alertas (202002 y 202006), con reglas, alcance y la decisión de conservar
+     los datos;
+   - la evolución de ceros y faltantes;
+   - una tabla por regla.
+7. **Distribución de scores:** mediana y percentil 99 en escala logarítmica; el cambio contra el mes
+   anterior; el significado de cada score.
+8. **Envíos y coincidencia entre estrategias.**
+9. **Etiquetas y ganancia:**
+   - el estado de las etiquetas por mes, completa, parcial o pendiente;
+   - las métricas pendientes se muestran como «pendiente», nunca como 0;
+   - la ganancia, los BAJA+2 enviados, el AUC y el máximo ex post;
+   - las curvas de ganancia de los meses completos.
+10. **Importes:** 1.100.000 y 27.500, de la competencia 01, con su confirmación pendiente para la
+    competencia 02; definiciones y límites.
+
+**Gráficos:** colores validados con `validate_palette` en los dos modos. Como en modo claro tres colores
+quedan por debajo de 3:1, cada gráfico tiene su tabla y su leyenda.
+
+### 3. Verificación
+
+| Prueba | Resultado |
+|---|---|
+| Secuencia guardada de CA02 (copia `reporte_copia_secuencia_ce02_b20m10_…`, `--solo-reporte`) | genera los 6 meses; los meses anteriores a esta rama muestran «no evaluada» o «no registrado» en lo que no tenían |
+| **Secuencia nueva por el punto de entrada normal** (`secuencia_reporte_ce02_b20m10_202001_202006_20261127T205026`, `correr_meses` → `mensual` mes a mes, con reintento en 202003): todas las comprobaciones de siempre más `reporte_html_con_todos_los_completados` | ✓ en los 6 meses, incluido 202003, recuperado tras el fallo provocado |
+| Detector en la secuencia | 202002: 6 columnas (E = 1.769–21.510, referencia 202001); 202006: 47 (E = 559–152.278, referencia 202005); ningún otro mes. El dato no cambia: `output/churn_<mes>.csv` e `historia/foto_mes=<mes>.parquet` son byte a byte iguales a los de CA02 en los 6 meses |
+| Revisión visual (Chrome sin interfaz: escritorio en modo oscuro y claro, y 390 px en un marco) | se corrigieron escalas que no cubrían el máximo, rótulos superpuestos, marcas de eje no redondas y desbordes en celular |
+| Pruebas | `pruebas/test_reporte.py`: HTML autocontenido, pendiente distinto de 0, alertas, límites e importes; detector en el circuito sin cambiar el dato; puntos de la curva |
+
+### 4. Costo añadido al tiempo mensual
+
+| Parte | Costo medido en la secuencia |
+|---|---|
+| Detector `cero_anomalo` | 0 s en los meses sin candidatas; 0,09 s en 202002 y 1,02 s en 202006 |
+| Generación del HTML | 0,02–0,05 s, dos veces por mes (la segunda incorpora el tiempo total) |
+| Curvas en la retrospectiva | dentro de la regeneración del reporte: 0,09–0,51 s en total |
+| **Total** | **≤ 1,7 s por mes (< 0,5 %)** |
+
+**Tiempo mensual de la secuencia,** con arranque: 282,7, 321,1, 327,8 (320,0 + 7,8), 293,1, 297,2 y
+390,7 s. Cumple el límite de 900 s y el margen interno de 450 s en los 6 meses.
+- La máquina estaba menos cargada que en CA02 (347–476 s).
+- La diferencia entre las dos corridas es carga de la máquina, no el reporte.
+
+### 5. Pendientes para migrar a GCP
+
+- **Rutas:** `config.toml` o variables `DMEYF_*` para datos, insumos, modelos y entornos.
+  - Conviene que la carpeta de ejecución esté en el **disco local de la VM**: la publicación usa
+    `os.replace` y renombres de carpetas, que no son atómicos sobre un bucket montado.
+  - El bucket sirve para copiar las entradas y para respaldar `output/`, `registro/` y el HTML.
+- **Modelos:** subir las copias de `RUTAS.modelos` (`ce02_b20m10`: 30 archivos). El catálogo verifica su
+  sha256 al preparar la ejecución.
+- **Versiones:** fijar Python, LightGBM, DuckDB y numpy iguales a las locales, y repetir en la VM la
+  verificación de scores bit a bit (`scripts/verificar_scores.py`).
+- **Hilos:** `HILOS = 4` está fijo; revisarlo según las vCPU de la VM.
+- **Medición en la VM (T12):**
+  - `scripts/medir_tiempos_catalogos.py` y una secuencia completa con reintento;
+  - el reporte HTML muestra el tiempo por etapa contra 900 s y 450 s.
+- **Diferencias de sistema operativo:**
+  - las condiciones de máquina en Linux no tienen plan de energía, y la batería da `None`;
+  - evitar la suspensión es sólo de Windows; en la VM, correr bajo `tmux` o `nohup`.
+- **Ver el reporte:** abrirlo localmente después de copiarlo desde la VM o el bucket. Es un solo
+  archivo y no necesita servidor ni conexión.
+
+## 22. Tablero de seguimiento interactivo
+
+Rama `martin/dashboard-seguimiento`. Reemplaza el reporte estático del § 21 por un tablero, en el mismo
+archivo y con la misma integración: `<ejecución>/registro/reporte_seguimiento.html`, regenerado por
+`mensual.regenerar_reporte` al publicar, al recuperar y con `--solo-reporte`.
+
+**Cómo está armado:**
+- **`reporte_html.py`:** arma un JSON sólo con los datos registrados y lo incrusta en el HTML.
+- **`tablero/logica.js`:** selección, agregación, reglas de pendientes y formato; sin DOM, probado con
+  Node.
+- **`tablero/interfaz.js`:** pestañas, filtros y gráficos SVG.
+- **`tablero/tablero.css`:** estilos con modo claro y oscuro.
+- **Sin conexión:** JS y CSS van en línea, sin recursos externos.
+- **Estado en la URL:** el de los filtros queda en el fragmento, por ejemplo
+  `#v=negocio&m=202001,202002&e=binario&t=completa&c=202001`.
+
+**Vistas** (pestañas en el mismo archivo):
+
+| Vista | Contenido |
+|---|---|
+| **Negocio** | tarjetas de envíos, BAJA+2 capturadas, ganancia acumulada y costo, por estrategia; evolución con selector de métrica (ganancia, BAJA+2, envíos, costo, precisión, AUC, máximo ex post, ganancia / máximo); tabla con la diferencia entre estrategias; curva de ganancia del mes elegido; disponibilidad de etiquetas |
+| **Modelo y datos** | scores con selector de estadístico y escala logarítmica, con el significado de cada score; cuantiles del mes; ceros y faltantes por variable, con selector de variable y mapa de alertas; clientes nuevos e historia; coincidencia entre estrategias; indicadores de deriva con su definición |
+| **Operación** | meses completados, tiempo máximo, meses sobre 450 s o 900 s, intentos y rechazos; tiempo por etapa con etapas seleccionables y las líneas de 900 s (continua) y 450 s (punteada); memoria; versiones de catálogo, política, regla del target, software y modelos |
+
+**Filtros compartidos:** meses, estrategia (ambas, binario o multiclase) y estado del target (completa,
+parcial o pendiente), más el botón «Restablecer filtros». El catálogo de la ejecución se ve en el
+encabezado, con su detalle desplegable.
+
+**Reglas de agregación y pendientes:**
+- **Al sumar meses** sólo se suman métricas aditivas: envíos, costo, BAJA+2 capturadas y ganancia.
+- **La ganancia acumulada** es la suma de las campañas mensuales con target completo y se rotula así.
+- **Los meses sin target** no suman: quedan «pendiente» o «parcial», nunca 0, al filtrar y al agregar
+  meses.
+- **AUC, precisión, cuantiles, coincidencia, tiempos y memoria** se muestran por mes: no hay promedios.
+- **Dato faltante:** lo que una ejecución no registró, por ejemplo ceros, detector o versiones en meses
+  anteriores, se muestra como «no disponible».
+
+**Visible en todas las vistas:**
+- **Importes:** 1.100.000 y 27.500, de la competencia 01, con la confirmación para C02 pendiente.
+- **Alertas de datos:** las de 202002 y 202006, con la decisión de conservar el dato.
+- **Por vista:** en Negocio, los meses sin target; en Operación, los meses sobre los límites y los
+  reintentos.
+
+**Indicadores de deriva disponibles**, contra el mes procesado anterior:
+- **Δ nulos:** mayor cambio de la tasa de faltantes de una variable, y cuántas variables superan 20 pp.
+- **Δ ceros:** lo mismo con el % de ceros entre observados, sólo para variables con al menos 1.000
+  observados en los dos meses.
+- **Mediana del score:** cociente contra el mes anterior.
+- **Columnas en 0 inesperadas:** las de `cero_anomalo`.
+- **PSI contra 2019:** no implementado; se muestra como «no disponible».
+
+**Registro nuevo:** `reporte.json` → `versiones` (Python, LightGBM, DuckDB, numpy y pandas), para la vista
+de Operación.
+
+**Verificación:**
+
+| Prueba | Resultado |
+|---|---|
+| Lógica (Node, `pruebas/test_tablero.py`): filtros combinados, combinación sin meses, selección vacía, sumas sólo aditivas y sólo con target, meses sin target siguen pendientes, AUC por mes, agregar un mes, estado en la URL, formato | ✓ 8 pruebas |
+| Dibujo (Chrome sin interfaz sobre `file://`): Negocio, Negocio con target pendiente, selección vacía, Modelo con filtro de estrategia, Operación | ✓ 5 pruebas |
+| Apertura sin conexión: Chrome con la red bloqueada (proxy y DNS inválidos) | ✓ se dibuja |
+| Corrida anterior al registro de ceros, detector y versiones (copia de CA02) | ✓ las tres vistas; lo faltante figura «no disponible» |
+| Actualización mensual por el punto de entrada normal: copia de la secuencia sin 202006, `mensual --mes 202006 --copiar-desde` | ✓ 6 meses; 202004 pasa de parcial a completa, 202005 parcial, 202006 pendiente; salida idéntica a la original |
+| Revisión visual: escritorio en modo claro y oscuro, y celular de 390 px | ajustados el tamaño de texto, los rótulos, el mapa de alertas con desplazamiento y el indicador de ceros |
+
+**Costo de generación:**
+- 0,07–0,13 s fuera del proceso, para 6 meses y un archivo de 149 KB;
+- dentro del mes, 0,06 s más 0,05 s, con la regeneración final.
+
+## 23. C02 — tratamiento de variables rotas (protocolo, escrito antes de correr)
 
 Rama `esqueleto-del-pipeline`, tarea 7.3. Script `experimentos/c02_tratamiento.py`; resumen en
 `resultados/c02_tratamiento.json`.
@@ -1752,7 +2274,7 @@ pasaría sin reentrenar).
 **Consecuencia:** el tratamiento elegido se aplica en la fábrica y en la corrida (7.5) y obliga a reentrenar el
 catálogo y volver a derivar los cortes (7.7).
 
-## 20. Resultados de C02
+## 24. Resultados de C02
 
 Corrido el 28-nov-2026 en `dmeyf-vm-1` (`experimentos/c02_tratamiento.py`, resumen completo en
 `resultados/c02_tratamiento.json`).
@@ -1773,7 +2295,7 @@ medido en 201908 y 201909, e inyectado en 201909 medido en 201909; limpio = 2019
 | 20 al azar | 494,8 | 611,4 | 665,3 | 571,8 | 623,5 |
 | 40 al azar | 445,3 | 600,4 | 655,4 | 534,4 | 580,6 |
 
-**Regla del § 19:**
+**Regla del § 23:**
 1. *Mejora* (casos inyectados, contra hoy): faltante +348,7 M, último valor +444,4 M; los dos con la diferencia pareada
    positiva en las 5 semillas.
 2. *No empeora los meses limpios*: los dos +15,4 M.
@@ -1787,3 +2309,17 @@ queda igual o mejor que hoy.
 **Consecuencia:** el catálogo de la clase es `cf01` (ce02 reentrenado con último valor, 7.7), con sus cortes vueltos a
 derivar con el procedimiento del § 13 (`experimentos/cf01_cortes.py`). El tratamiento lo declara cada catálogo
 (`tratamiento` en el manifiesto), así ce02 y tc01 siguen corriendo sin tratar.
+
+### Relación con E06 (§ 19–20)
+
+E06 y C02 no se contradicen: responden preguntas distintas.
+- **E06** trata el dato solo al puntuar, con los modelos de `ce02_b20m10` entrenados sin tratar. «Último valor» (L)
+  sumó +134,2 M en el binario y +52,8 M en el multiclase, pero no cumplió la condición 2a: perdió más de 2,2 M en dos
+  combinaciones. Los modelos nunca habían visto variables tratadas.
+- **C02** reentrena con cada tratamiento aplicado también al entrenamiento: el modelo aprende con la misma vista
+  que va a recibir. Ahí «último valor» mejora en las 5 semillas pareadas y no empeora los meses limpios.
+
+Por eso conviven las dos decisiones. Para un catálogo entrenado sin tratar (`ce02`, `tc01`) vale E06: se alerta y no
+se trata. Para un catálogo entrenado con el tratamiento (`cf01`, el de la clase) se aplica el tratamiento, el mismo
+que vieron sus modelos. La regla `cero_anomalo` de E06 sigue corriendo como alerta en la etapa `perfil`, junto a la
+detección de la etapa `calidad` que decide la máscara del tratamiento (`docs/calidad.md`).

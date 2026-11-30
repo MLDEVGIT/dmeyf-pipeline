@@ -30,7 +30,7 @@ inicial y escribe `entorno.json`.
 | --- | --- | --- | --- |
 | 1 | recepcion | `etapas/recepcion.py::correr` | copia la entrada a `input/<mes>.csv` y anota tamaño, sha256 y fechas |
 | 2 | validacion | `etapas/validacion.py::validar_entrada` | esquema igual al crudo, valores tipables, claves únicas, mes pedido, historia hasta el mes anterior; deja el mes tipado en Parquet |
-| 3 | perfil | `etapas/perfil.py::perfil_mes` | faltantes y columnas todas nulas, en cero o constantes |
+| 3 | perfil | `etapas/perfil.py::perfil_mes`, `detectar_cero_anomalo` | faltantes, ceros y columnas todas nulas, en cero o constantes; alerta `cero_anomalo` de E06 (`tratamiento.detectar`) |
 | 4 | calidad | `etapas/calidad.py::correr` (`calidad.py`) | variables rotas contra su historia, PSI, cambio de régimen, mes degradado; la máscara para tratar |
 | 5 | features | `etapas/features.py::correr` (`features.py`) | trata las rotas (`sql_tratada`) y calcula lags y deltas por fila (`crear_prev`, `sql_mes`) |
 | 6 | verificar_features | `etapas/verificar_features.py::verificar_features` | nombres, orden y tipos iguales a los del catálogo; lags por fila contra calendario |

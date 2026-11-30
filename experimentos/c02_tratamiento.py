@@ -1,9 +1,9 @@
-"""C02 — tratamiento de variables rotas (docs/PLAN_PRUEBAS.md § 19, protocolo escrito antes de correr).
+"""C02 — tratamiento de variables rotas (docs/PLAN_PRUEBAS.md § 23, protocolo escrito antes de correr).
 
 Inyecta variables en cero en 201908 y 201909, calcula las features con cada tratamiento (features.sql_tratada antes
 de lags y deltas), entrena las 5 primeras semillas de ce02 con el tratamiento aplicado al entrenamiento y compara la
 ganancia del binario en el corte de ce02 contra lo de hoy (modelos actuales, sin tratamiento). Solo 2019; 201910
-bloqueado por evaluacion/particiones.leer_target. La regla de decisión del § 19 se aplica al final.
+bloqueado por evaluacion/particiones.leer_target. La regla de decisión del § 23 se aplica al final.
 
 Uso: python -m experimentos.c02_tratamiento [--hilos 8] [--salida resultados/c02_tratamiento.json]
 """
@@ -115,7 +115,7 @@ def main(argv=None) -> int:
     candidatas = sorted(v for v in cols if v not in casi_cero)
     orden = list(np.random.default_rng(SEMILLA_AZAR).permutation(candidatas))
     patrones = {"real": sorted(rotas_hist[201905]), **{f"n{t}": sorted(orden[:t]) for t in TAMANIOS}}
-    rep = {"experimento": "c02_tratamiento", "protocolo": "docs/PLAN_PRUEBAS.md § 19", "catalogo": a.catalogo,
+    rep = {"experimento": "c02_tratamiento", "protocolo": "docs/PLAN_PRUEBAS.md § 23", "catalogo": a.catalogo,
            "semillas": [m["semilla"] for m in est["binary"]["modelos"][:SEMILLAS]],
            "fraccion": {o: est[o]["corte"]["fraccion"] for o in est}, "mascara_historia": rotas_hist,
            "patrones": patrones}
@@ -190,7 +190,7 @@ def main(argv=None) -> int:
 
 
 def decidir(filas: list[dict]) -> dict:
-    """Regla del § 19."""
+    """Regla del § 23."""
     def g(patron_filtro, T, conjunto):
         sel = [f for f in filas if patron_filtro(f) and f["tratamiento"] == T and f["modelos"] == conjunto]
         ens = sum(f["binary"]["ensamble"] for f in sel)
@@ -217,7 +217,7 @@ def decidir(filas: list[dict]) -> dict:
             "no_empeora_limpios": bool(el - hoy_lim > -0.02 * hoy_lim), "_semillas": s}
     ok = [T for T, r in out["tratamientos"].items() if r["mejora"] and r["no_empeora_limpios"]]
     if not ok:
-        eleccion, motivo = "ninguno", "ningún tratamiento cumple las condiciones 1 y 2 del § 19"
+        eleccion, motivo = "ninguno", "ningún tratamiento cumple las condiciones 1 y 2 del § 23"
     elif len(ok) == 1:
         eleccion, motivo = ok[0], "único que cumple las condiciones 1 y 2"
     else:

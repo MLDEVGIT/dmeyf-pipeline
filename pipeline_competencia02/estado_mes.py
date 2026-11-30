@@ -13,6 +13,7 @@ from pathlib import Path
 import psutil
 
 from . import incidentes as I
+from . import reporte_html as H
 from . import retrospectiva as R
 from .comun import ROL_ALTERNATIVA, ROL_OFICIAL, Entorno, escribir_atomico, sha256
 
@@ -126,6 +127,9 @@ def reconciliar(env: Entorno, mes: int, ejecucion: str, pol: I.Politica, huellas
     return "cuarentena"
 
 
+ULTIMO_HTML: dict = {"segundos": None, "error": None}  # medición del último reporte HTML generado
+
+
 def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -> dict:
     rep = json.loads((rutas_mes(env, mes)["diagnostico"] / "reporte.json").read_text(encoding="utf-8"))
     e = {x["rol"]: x for x in rep["estrategias"]}
@@ -141,6 +145,8 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
             "reglas_activadas": ";".join(f"{i['regla']}:{i['accion']}:{len(i['variables']) or 1}" for i in rep["incidentes"]),
             "columnas_100_nulas": len(cat.get("nula_100", [])), "columnas_observados_en_cero": len(cat.get("observados_en_cero", [])),
             "columnas_constantes_no_nulas": len(cat.get("constante_no_nula", [])),
+            "columnas_cero_anomalo": (len(rep["deteccion_cero_anomalo"]["detectadas"])
+                                      if "deteccion_cero_anomalo" in rep else "no_evaluado"),
             "celdas_faltantes": rep["faltantes"]["celdas"]}
     for pref, x in (("rec", rec), ("alt", alt)):
         d = x["distribucion"]
@@ -214,6 +220,15 @@ def regenerar_reporte(env: Entorno) -> Path:
         w.writeheader()
         w.writerows(filas)
     os.replace(tmp, destino)
+    # Reporte HTML de seguimiento (reporte_html.py): derivado de lo publicado, como el CSV. Si falla, la salida y el
+    # CSV no cambian.
+    t = time.perf_counter()
+    try:
+        H.generar(env.raiz)
+        ULTIMO_HTML["segundos"], ULTIMO_HTML["error"] = round(time.perf_counter() - t, 2), None
+    except Exception as e:  # noqa: BLE001
+        ULTIMO_HTML["segundos"], ULTIMO_HTML["error"] = round(time.perf_counter() - t, 2), repr(e)
+        log.warning("No se pudo generar el reporte HTML: %r", e)
     return destino
 
 

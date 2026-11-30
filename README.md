@@ -15,6 +15,9 @@ cualquiera de los tres, solo, desde su cuenta de Google.
   [docs/OPERACION.md](docs/OPERACION.md).
 - **Tablero en vivo:** https://dmeyf-tablero-411419693023.northamerica-northeast2.run.app (público, solo lectura).
 - **Reporte guardado** (se abre sin servidor; uno por entorno): `https://storage.googleapis.com/dmeyf-reporte-proj-uba-261012163242176/<entorno>/index.html`.
+- **Tablero de seguimiento** de cada carpeta (Negocio, Modelo y datos, Operación, con filtros; autocontenido, abre sin
+  conexión): `<carpeta>/registro/reporte_seguimiento.html`, se regenera con cada mes publicado o recuperado
+  (`docs/PLAN_PRUEBAS.md` § 21–22).
 - Consigna: [docs/CONSIGNA.md](docs/CONSIGNA.md). Plan: OpenSpec (`openspec list`). Decisiones con su fuente en `docs/`.
 
 ## 1. Acceso (una vez por persona)
@@ -89,6 +92,8 @@ python -m pipeline_competencia02.correr_meses --nueva ensayo_agus --desde 202001
 
 python -m pipeline_competencia02.registro estado --entorno pruebas_agus      # cada mes, sin el tablero
 python -m pipeline_competencia02.tablero                                     # tablero local en http://localhost:8080
+python -m pipeline_competencia02.reporte_html --ejecucion <carpeta> --abrir   # tablero de seguimiento de la carpeta
+python -m pipeline_competencia02.mensual --ejecucion <carpeta> --solo-reporte # rehace el CSV acumulado y el HTML
 ```
 
 Códigos de salida de `mensual`: 0 completado (o recuperado), 2 fallido, 4 rechazado, 5 base inalcanzable, 6 corrida
@@ -123,6 +128,8 @@ python -m experimentos.ce01_estabilidad_corte --e01 ejecuciones/e01/<marca> --tc
 python -m experimentos.ce02_composicion                                       # semillas y ensambles (antes de entrenar)
 python -m experimentos.ce02_entrenar --tc01 ejecuciones/tc01/<marca>          # 15 semillas nuevas por objetivo
 python -m experimentos.ce02_analisis --ce02 ejecuciones/ce02/<marca>          # 5/10/20, composición, reducción de BAJA+2, tiempos
+python -m experimentos.e06_columnas_anomalas [--trabajo ejecuciones/e06/<marca>]                            # E06, 2019 (horas; reanudable)
+python -m experimentos.c02_tratamiento                                        # C02, tratamiento reentrenando (VM)
 ```
 
 El pipeline anterior de un solo modelo se retiró al partir la corrida en etapas (tarea 4.7):
@@ -139,7 +146,7 @@ lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pi
 | `scripts/` | `verificar_salida.py` (chequeo independiente de un `churn_<yyyymm>.csv`), `verificar_scores.py` (scores contra los modelos originales) `probar_reintentos.py` (fallas y reintentos) y `analizar_columnas_en_cero.py` (diagnóstico de 202006). |
 | `evaluacion/` | Ganancia (premio bruto, costo, neta; `docs/GANANCIA.md`), curvas, corte por fracción con arrepentimiento mínimo, **definición única del target** (`target.py`), y particiones temporales que **bloquean por código** la lectura de etiquetas fuera de lo permitido. |
 | `experimentos/` | Pruebas incrementales del `docs/PLAN_PRUEBAS.md`: `e01_binario_vs_multiclase.py`, `e02_peso_baja1.py`, `t01_tiempo_inferencia.py`, `tc01_target_2019.py`, `tc01_target_corregido.py`, `ce01_estabilidad_corte.py`, `ce02_composicion.py`, `ce02_entrenar.py`, `ce02_analisis.py`, `ca01_separar_efectos.py`. Salidas completas en `ejecuciones/` (no versionado). |
-| `resultados/` | Resúmenes versionados de cada experimento, sin datos por cliente (`e02_peso_baja1.json`, `i01_ensayo_202001.json`, `i02_secuencia_202001_202006.json`, `i02_columnas_en_cero_202006.json`, `i03_correccion_target_retrospectivo.json`, `tc01_target_2019_v2.json`, `tc01_target_corregido.json`, `i04_secuencia_tc01_202001_202006.json`, `i05_comparacion_secuencias_e01_tc01.json`, `ce01_estabilidad_corte.json`, `ce02_composicion.json`, `ce02_ensambles_20.json`, `i06_secuencia_ce02_202001_202006.json`, `i07_comparacion_secuencias_tc01_ce02.json`, `ca01_separacion_efectos.json`, `ca01_tiempos_catalogos_202001.json`, `ca01_verificacion_scores.json`, `ca02_corte_multiclase_10.json`, `i08_secuencia_ce02_b20m10_202001_202006.json`, `i09_comparacion_secuencias_ce02_b20m10.json`, `ca02_identidad_con_ce02.json`, `ca02_verificacion_scores.json`). Figuras en `docs/figuras/`. |
+| `resultados/` | Resúmenes versionados de cada experimento, sin datos por cliente (`e02_peso_baja1.json`, `i01_ensayo_202001.json`, `i02_secuencia_202001_202006.json`, `i02_columnas_en_cero_202006.json`, `i03_correccion_target_retrospectivo.json`, `tc01_target_2019_v2.json`, `tc01_target_corregido.json`, `i04_secuencia_tc01_202001_202006.json`, `i05_comparacion_secuencias_e01_tc01.json`, `ce01_estabilidad_corte.json`, `ce02_composicion.json`, `ce02_ensambles_20.json`, `i06_secuencia_ce02_202001_202006.json`, `i07_comparacion_secuencias_tc01_ce02.json`, `ca01_separacion_efectos.json`, `ca01_tiempos_catalogos_202001.json`, `ca01_verificacion_scores.json`, `ca02_corte_multiclase_10.json`, `i08_secuencia_ce02_b20m10_202001_202006.json`, `i09_comparacion_secuencias_ce02_b20m10.json`, `ca02_identidad_con_ce02.json`, `ca02_verificacion_scores.json`, `e06_deteccion.json`, `e06_simulacion_2019.json`, `i10_secuencia_reporte_202001_202006.json`). Figuras en `docs/figuras/`. |
 | `pruebas/` | Pruebas unitarias de `evaluacion/` y del pipeline mensual (`python -m unittest discover -s pruebas -t .`). |
 | `entrenamiento/` | `fabrica.py` (los catálogos desde el crudo) y `legado/` (historia, target y features de 2019). |
 | `referencia/01_filas_por_mes.csv` | Conteo de filas por mes de 2019 (sin datos de clientes), usado por `preparar_insumos`. |
