@@ -83,6 +83,16 @@ class TestTablero(unittest.TestCase):
         self.assertEqual([v["mensaje"] for v in publico["eventos"]],
                          ["[validacion] empieza", "inferencia: bloque 3, 49152 clientes"])
 
+    def test_importancia_con_campos_nombrados(self):
+        cur = self.admin.cursor()
+        cur.execute(f"INSERT INTO {self.esquema}.h_importancia VALUES ('ab' || repeat('0', 62), 'tc01', 'binario', 1, "
+                    f"'ctrx_quarter', 123.4, 0.2, 5) ON CONFLICT DO NOTHING")
+        self.admin.commit()
+        imp = T.estado(self.base, self.esquema, None, publico=True)["importancia"]
+        self.assertEqual([(x["variable"], x["semillas"]) for x in imp], [("ctrx_quarter", 5)])
+        self.assertEqual(set(imp[0]), {"catalogo_sha256", "catalogo", "estrategia", "puesto", "variable",
+                                       "ganancia_lgbm", "proporcion", "semillas"})
+
     def test_resumen_marca_un_respaldo_fallido(self):
         cur = self.admin.cursor()
         cur.execute(f"INSERT INTO {self.esquema}.etapa (corrida_id, orden, nombre, estado, error) VALUES "

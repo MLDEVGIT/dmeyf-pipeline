@@ -223,7 +223,32 @@ function modelos() {
     ${E.meses.filter((m) => m.catalogo).map((m, i, xs) => `<tr${i > 0 && xs[i - 1].catalogo_sha256 !== m.catalogo_sha256 ? ' style="font-weight:bold"' : ""}><td>${m.mes}</td><td>${esc(m.catalogo)}</td><td class="tenue">${(m.catalogo_sha256 || "").slice(0, 12)}${i > 0 && xs[i - 1].catalogo_sha256 !== m.catalogo_sha256 ? " · cambio" : ""}</td></tr>`).join("")}</table></div>
     <div class="panel"><table><tr><th>estrategia</th><th>rol</th><th>objetivo</th><th>score</th><th>semillas</th><th>corte</th><th>fuente del corte</th></tr>
     ${E.modelos.map((m) => `<tr><td>${m.estrategia}</td><td>${m.rol}</td><td>${m.objetivo}</td><td>${m.score}</td><td class="n">${m.semillas}</td>
-    <td class="n">${(100 * m.corte).toFixed(3)} %</td><td class="tenue">${esc(m.fuente_corte ?? "")}</td></tr>`).join("")}</table></div>`;
+    <td class="n">${(100 * m.corte).toFixed(3)} %</td><td class="tenue">${esc(m.fuente_corte ?? "")}</td></tr>`).join("")}</table></div>
+    ${importancia()}`;
+}
+
+// Variables más importantes por catálogo (h_importancia), el más reciente primero. Una variable que no estaba entre
+// las primeras del catálogo anterior para la misma estrategia va en negrita con «nueva».
+function importancia() {
+  if (!E.importancia.length) return `<div class="panel"><b>Variables más importantes</b> <span class="tenue">(todavía ninguna: se calculan al publicar el primer mes de cada catálogo)</span></div>`;
+  const usos = {}; E.meses.filter((m) => m.catalogo_sha256).forEach((m) => (usos[m.catalogo_sha256] ??= []).push(m.mes));
+  const huellas = [...new Set(E.importancia.map((x) => x.catalogo_sha256))]
+    .sort((a, b) => Math.max(0, ...(usos[b] || [])) - Math.max(0, ...(usos[a] || [])));
+  return huellas.map((h, k) => {
+    const filas = E.importancia.filter((x) => x.catalogo_sha256 === h), previo = huellas[k + 1];
+    const meses = usos[h] || [];
+    return `<div class="panel"><b>Variables más importantes · catálogo ${esc(filas[0].catalogo ?? "")}</b>
+      <span class="tenue">${h.slice(0, 12)} · ${meses.length ? `meses ${meses[0]}–${meses[meses.length - 1]}` : "sin meses"}
+      · gain de LightGBM promediado entre las semillas del ensamble, % del total</span>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">${[...new Set(filas.map((x) => x.estrategia))].map((est) => {
+        const antes = new Set(E.importancia.filter((x) => x.catalogo_sha256 === previo && x.estrategia === est).map((x) => x.variable));
+        return `<table><tr><th>#</th><th>${esc(est)} <span class="tenue">(${filas.find((x) => x.estrategia === est).semillas} semillas)</span></th><th>%</th></tr>${filas.filter((x) => x.estrategia === est).map((x) => {
+          const nueva = previo && !antes.has(x.variable);
+          return `<tr${nueva ? ' style="font-weight:bold"' : ""}><td class="n">${x.puesto}</td><td>${esc(x.variable)}${nueva ? ' <span class="tenue">nueva</span>' : ""}</td>
+            <td class="n">${(100 * x.proporcion).toFixed(1)}</td></tr>`;
+        }).join("")}</table>`;
+      }).join("")}</div></div>`;
+  }).join("");
 }
 
 function operacion() {

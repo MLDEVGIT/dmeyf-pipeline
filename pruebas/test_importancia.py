@@ -1,0 +1,147 @@
+"""8.8: variables más importantes de cada estrategia (agregados.importancia → h_importancia → vista Modelos).
+
+- Con dos modelos chicos entrenados acá: el gain es el promedio entre semillas, ordenado, cortado en el top y con
+  proporciones sobre el total.
+- Con la muestra chica y el Postgres local: 202001 procesado con tc01 y 202002 con otro catálogo (los mismos modelos,
+  3 semillas en lugar de 5) puesto en la misma carpeta, como haría quien cambia el catálogo de un entorno; la vista Modelos del tablero muestra el cambio (dos catálogos en
+  dim_mes y dos juegos de variables) y la importancia se calcula una sola vez por catálogo.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import lightgbm as lgb
+import numpy as np
+
+from pipeline_competencia02 import agregados as A
+from pipeline_competencia02 import registro as R
+from pipeline_competencia02 import tablero as T
+from pipeline_competencia02.comun import sha256
+from pruebas.test_registro import URL, base_local, hay_base_local
+
+RAIZ = Path(__file__).resolve().parents[1]
+MUESTRA = os.environ.get("DMEYF_MUESTRA_CONFIG")
+
+
+class TestCalculo(unittest.TestCase):
+    def test_promedio_entre_semillas_y_top(self):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(2000, 6))
+        y = (X[:, 2] + 0.5 * X[:, 4] + rng.normal(scale=0.3, size=2000) > 0).astype(int)
+        nombres = [f"v{i}" for i in range(6)]
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            (raiz / "modelos" / "bin").mkdir(parents=True)
+            modelos, esperado = [], []
+            for s in (1, 2):
+                b = lgb.train({"objective": "binary", "seed": s, "verbose": -1, "num_leaves": 7,
+                               "feature_fraction": 0.7}, lgb.Dataset(X, y, feature_name=nombres), 20)
+                b.save_model(str(raiz / "modelos" / "bin" / f"s{s}.txt"))
+                modelos.append({"archivo": f"bin/s{s}.txt"})
+                esperado.append(b.feature_importance(importance_type="gain"))
+            (raiz / "modelos" / "estrategias.json").write_text(json.dumps(
+                {"estrategias": [{"id": "bin", "modelos": modelos}]}))
+            imp = A.importancia(raiz, top=3)["bin"]
+        media = np.mean(esperado, axis=0)
+        self.assertEqual([x["variable"] for x in imp], [nombres[j] for j in np.argsort(-media)[:3]])
+        self.assertEqual(imp[0]["variable"], "v2")
+        self.assertEqual([x["puesto"] for x in imp], [1, 2, 3])
+        self.assertAlmostEqual(imp[0]["ganancia_lgbm"], float(media.max()))
+        self.assertAlmostEqual(imp[0]["proporcion"], float(media.max() / media.sum()))
+        self.assertEqual(imp[0]["semillas"], 2)
+
+
+@unittest.skipIf(not MUESTRA or not hay_base_local(), "sin muestra chica (DMEYF_MUESTRA_CONFIG) o sin Postgres local")
+class TestCambioDeCatalogo(unittest.TestCase):
+    def test_la_vista_modelos_muestra_el_cambio(self):
+        pid = os.getpid()
+        esquema = f"pruebas_imp{pid}"
+        admin = base_local()
+        R.migrar(admin, esquema)
+        entorno = {**os.environ, "DMEYF_CONFIG": MUESTRA, "DMEYF_PG_URL": URL}
+        modelos, entornos = subprocess.run(
+            [sys.executable, "-c", "from pipeline_competencia02.config import RUTAS; print(RUTAS.modelos, RUTAS.entornos)"],
+            cwd=RAIZ, env=entorno, capture_output=True, text=True, check=True).stdout.split()
+        tc01 = Path(modelos) / "estrategias_tc01.json"
+        nombre = f"imp_{pid}"
+        carpeta = Path(entornos) / nombre
+        try:
+            rc = subprocess.run([sys.executable, "-m", "pipeline_competencia02.correr_meses", "--nueva", nombre,
+                                 "--desde", "202001", "--hasta", "202001", "--catalogo", str(tc01),
+                                 "--registro", esquema], cwd=RAIZ, env=entorno,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+            self.assertEqual(rc, 0)
+            # otro catálogo en la misma carpeta (una carpeta = un entorno del registro): los mismos modelos con 3
+            # semillas por estrategia; cambian la huella y el promedio
+            cat = json.loads(tc01.read_text(encoding="utf-8"))
+            cat["nombre"] = "tc01_tres_semillas"
+            for e in cat["estrategias"]:
+                e["modelos"] = e["modelos"][:3]
+            (carpeta / "modelos" / "estrategias.json").write_text(json.dumps(cat, indent=2, ensure_ascii=False),
+                                                                  encoding="utf-8")
+            cfg = json.loads((carpeta / "entorno.json").read_text(encoding="utf-8"))
+            cfg["catalogo"].update(nombre="tc01_tres_semillas", sha256=sha256(carpeta / "modelos" / "estrategias.json"))
+            (carpeta / "entorno.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+            rc = subprocess.run([sys.executable, "-m", "pipeline_competencia02.correr_meses", "--ejecucion",
+                                 str(carpeta), "--desde", "202002", "--hasta", "202002"], cwd=RAIZ, env=entorno,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+            self.assertEqual(rc, 0)
+            with mock.patch.dict(os.environ, {"DMEYF_PG_URL": URL}):
+                base = T.Base()
+            try:
+                local = T.estado(base, esquema, None, publico=False)
+                publico = T.estado(base, esquema, None, publico=True)
+            finally:
+                base.con.close()
+            meses = {m["mes"]: m for m in local["meses"]}
+            self.assertEqual(meses[202001]["catalogo"], "tc01")
+            self.assertEqual(meses[202002]["catalogo"], "tc01_tres_semillas")
+            self.assertNotEqual(meses[202001]["catalogo_sha256"], meses[202002]["catalogo_sha256"])
+            imp = local["importancia"]
+            por = {}
+            for x in imp:
+                por.setdefault((x["catalogo_sha256"], x["estrategia"]), []).append(x)
+            self.assertEqual(len(por), 4)                     # 2 catálogos × 2 estrategias
+            self.assertTrue(all(len(v) == A.TOP_IMPORTANCIA for v in por.values()))
+            semillas = {m["catalogo"]: {x["semillas"] for x in imp if x["catalogo_sha256"] == m["catalogo_sha256"]}
+                        for m in meses.values()}
+            self.assertEqual(semillas, {"tc01": {5}, "tc01_tres_semillas": {3}})
+            # los valores coinciden con los modelos (el catálogo actual de la carpeta es el de 202002)
+            for est, filas in A.importancia(carpeta).items():
+                guardadas = por[(meses[202002]["catalogo_sha256"], est)]
+                self.assertEqual([x["variable"] for x in guardadas], [x["variable"] for x in filas])
+                np.testing.assert_allclose([x["ganancia_lgbm"] for x in guardadas], [x["ganancia_lgbm"] for x in filas])
+            # y con 5 semillas el ranking es otro promedio: algún valor distinto
+            cinco = [x["ganancia_lgbm"] for x in imp if x["catalogo_sha256"] == meses[202001]["catalogo_sha256"]]
+            tres = [x["ganancia_lgbm"] for x in imp if x["catalogo_sha256"] == meses[202002]["catalogo_sha256"]]
+            self.assertNotEqual(cinco, tres)
+            # el tablero público ve lo mismo, con la lista cerrada de campos
+            self.assertEqual(publico["importancia"], imp)
+            self.assertEqual(set(imp[0]), {"catalogo_sha256", "catalogo", "estrategia", "puesto", "variable",
+                                           "ganancia_lgbm", "proporcion", "semillas"})
+            # una vez por catálogo: repetir agregados del mes no agrega ni cambia filas
+            con = base_local()
+            try:
+                R.usar_esquema(con, esquema)
+                r = A.actualizar(con, carpeta, 202002, None)
+            finally:
+                con.close()
+            self.assertNotIn("importancia", r)
+            cur = admin.cursor()
+            cur.execute(f"SELECT count(*) FROM {esquema}.h_importancia")
+            self.assertEqual(cur.fetchone()[0], 4 * A.TOP_IMPORTANCIA)
+        finally:
+            admin.rollback()
+            cur = admin.cursor()
+            cur.execute(f"DROP SCHEMA IF EXISTS {esquema} CASCADE")
+            admin.commit()
+            admin.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

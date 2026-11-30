@@ -159,7 +159,7 @@ def _lectura(base: Base, e: str) -> dict:
     """Tablas de lectura (vacías si el esquema todavía no tiene la migración 0002)."""
     if not _hay(base, e, "h_estrategia_mes"):
         return {"estrategias": [], "curvas": [], "calidad": [], "modelos": [], "operacion": [], "incidentes": [],
-                "meses": [], "coincidencia": [], "mediciones": [], "respaldos": []}
+                "meses": [], "coincidencia": [], "mediciones": [], "respaldos": [], "importancia": []}
     return {
         "meses": base.consultar(f"SELECT * FROM {e}.dim_mes ORDER BY mes"),
         "mediciones": base.consultar(f"SELECT mes, motivo, hora FROM {e}.medicion_eventual ORDER BY id"),
@@ -179,6 +179,11 @@ def _lectura(base: Base, e: str) -> dict:
         "operacion": base.consultar(f"SELECT mes, etapa, duracion_s, filas, pico_memoria_mb FROM {e}.h_etapa_corrida "
                                     f"JOIN {e}.dim_etapa USING (etapa) ORDER BY mes, orden"),
         "incidentes": base.consultar(f"SELECT mes, regla, nivel, cantidad FROM {e}.h_incidente ORDER BY mes, regla"),
+        # campos con nombre (la lista cerrada también vale para el público): nombres de variables, ningún cliente
+        "importancia": base.consultar(f"SELECT catalogo_sha256, catalogo, estrategia, puesto, variable, ganancia_lgbm, "
+                                      f"proporcion, semillas FROM {e}.h_importancia "
+                                      f"ORDER BY catalogo_sha256, estrategia, puesto") if _hay(base, e, "h_importancia")
+                      else [],
     }
 
 
