@@ -9,6 +9,10 @@ claves naturales: repetirla no cambia nada, y una corrida que falla antes de pub
 `reconstruir` (python -m pipeline_competencia02.reconstruir) vacía las tablas y las rehace mes a mes con la misma
 función: es la herramienta para cuando cambia la definición de una métrica.
 
+La importancia de las variables (h_importancia) no depende del mes sino del catálogo: se calcula con los modelos de
+la carpeta la primera vez que un mes publicado trae una huella de catálogo que la base todavía no tiene, y no se
+vuelve a calcular mientras el catálogo no cambie.
+
 Las agregaciones por cliente se calculan con los archivos publicados (decisiones del mes y presencia en la historia);
 a la base van solo las filas resultantes, nunca datos de clientes.
 """
@@ -18,6 +22,7 @@ import json
 from pathlib import Path
 
 import duckdb
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
@@ -28,10 +33,11 @@ from .comun import anterior
 
 PASO_CURVA = 250           # la curva de ganancia se guarda cada 250 envíos
 TOPE_CURVA = 20_000
+TOP_IMPORTANCIA = 20       # variables más importantes que se guardan por estrategia
 # las etapas posteriores a publicar no entran en h_etapa_corrida: la que escribe esta tabla no puede medirse a sí
 # misma (sus duraciones se ven en vivo en `etapa`)
 ETAPAS_POSTERIORES = ("agregados_y_reporte", "respaldo")
-TABLAS = ("h_curva_ganancia", "h_estrategia_mes", "h_coincidencia", "h_calidad", "h_incidente", "h_etapa_corrida",
+TABLAS = ("h_importancia", "h_curva_ganancia", "h_estrategia_mes", "h_coincidencia", "h_calidad", "h_incidente", "h_etapa_corrida",
           "dim_mes", "dim_estrategia", "dim_variable", "dim_etapa")
 
 
@@ -74,6 +80,24 @@ def filas_del_mes(raiz: Path, mes: int) -> dict:
         k = cuenta.setdefault(i["regla"], {"mes": mes, "regla": i["regla"], "nivel": nivel, "cantidad": 0})
         k["cantidad"] += len(i["variables"]) or 1
     out["h_incidente"] = list(cuenta.values())
+    return out
+
+
+def importancia(raiz: Path, top: int = TOP_IMPORTANCIA) -> dict[str, list[dict]]:
+    """Por estrategia del catálogo de la carpeta: importancia por gain de LightGBM de cada modelo (una semilla),
+    promediada entre las semillas, y sus `top` primeras variables. En el multiclase el gain suma los árboles de las
+    tres clases. `proporcion` es la parte del gain total del ensamble que se lleva la variable."""
+    cat = json.loads((raiz / "modelos" / "estrategias.json").read_text(encoding="utf-8"))
+    out = {}
+    for e in cat["estrategias"]:
+        boosters = [lgb.Booster(model_file=str(raiz / "modelos" / m["archivo"])) for m in e["modelos"]]
+        nombres = boosters[0].feature_name()
+        gain = np.mean([b.feature_importance(importance_type="gain") for b in boosters], axis=0)
+        total = float(gain.sum()) or 1.0
+        orden = np.argsort(-gain, kind="stable")[:top]
+        out[e["id"]] = [{"puesto": i + 1, "variable": nombres[j], "ganancia_lgbm": float(gain[j]),
+                         "proporcion": float(gain[j]) / total, "semillas": len(boosters)}
+                        for i, j in enumerate(orden)]
     return out
 
 
@@ -139,6 +163,14 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
                                            "p99", "media", "saturados", "estado_clase")])
         for fila in f["h_coincidencia"]:
             _upsert(cur, "h_coincidencia", ("mes", "par"), fila)
+        huella, nombre = f["dim_mes"][0]["catalogo_sha256"], f["dim_mes"][0]["catalogo"]
+        cur.execute("SELECT 1 FROM h_importancia WHERE catalogo_sha256 = %s LIMIT 1", (huella,))
+        if huella and cur.fetchone() is None:   # una vez por catálogo
+            for estrategia, filas in importancia(raiz).items():
+                for fila in filas:
+                    _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"),
+                            {"catalogo_sha256": huella, "catalogo": nombre, "estrategia": estrategia, **fila})
+            resumen["importancia"] = nombre or huella[:12]
         cur.execute("DELETE FROM h_incidente WHERE mes = %s", (mes,))
         for fila in f["h_incidente"]:
             _upsert(cur, "h_incidente", ("mes", "regla"), fila)
