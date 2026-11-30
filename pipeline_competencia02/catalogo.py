@@ -48,7 +48,7 @@ import duckdb
 import lightgbm as lgb
 import numpy as np
 
-from .config import RAIZ, RUTAS, mostrar
+from .config import RAIZ, RUTAS, gcloud, mostrar
 
 CATALOGO = RAIZ / "catalogo" / "estrategias.json"  # e01 (se conserva)
 PREDICTORES = RAIZ / "catalogo" / "predictores.json"
@@ -265,7 +265,7 @@ def verificar(destino: Path, nombre: str | None = None) -> list[str]:
 def bajar(nombre: str, destino: Path) -> list[str]:
     """Copia los modelos del bucket a `destino` (gcloud storage rsync) y los verifica contra el manifiesto."""
     destino.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["gcloud", "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{nombre}/", str(destino)],
+    subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{nombre}/", str(destino)],
                    check=True)
     return verificar(destino, nombre)
 

@@ -1,10 +1,19 @@
 # Reporte y tablero: qué mide cada cosa
 
-El tablero (`python -m pipeline_competencia02.tablero`, en Cloud Run con `--publico`) y su copia guardada
-(`reporte/index.html`, con los datos incrustados) leen el registro de corridas y las tablas de lectura de
+El tablero en vivo (`python -m pipeline_competencia02.tablero`, en Cloud Run con `--publico`) lee el registro de
+corridas y las tablas de lectura de
 `migraciones/0002_lectura.sql`. Las tablas de lectura las escribe la etapa `agregados_y_reporte` después de publicar
 (las filas del mes M y las del mes M−2, cuya clase madura con M) y las rehace `python -m pipeline_competencia02.reconstruir`
 (`docs/registro.md`, `pipeline_competencia02/agregados.py`).
+
+**Reporte guardado.** Es otro circuito, con otra fuente: `registro/reporte_seguimiento.html` (`reporte_html.py` y
+`tablero/`, `docs/PLAN_PRUEBAS.md` § 21–22) se arma con los archivos de la carpeta de ejecución (`registro/meses/`,
+`diagnosticos/<mes>/reporte.json`, `registro/retrospectiva/`), así que existe con o sin base. La etapa
+`agregados_y_reporte` lo genera al publicar (con el mes recién publicado), `mensual` lo regenera al completar el mes y
+con `--solo-reporte`, y `respaldo` lo sube al bucket público como `<entorno>/index.html`. Pestañas Negocio, Modelo y
+datos y Operación, con filtros de meses, estrategia y estado del target en el fragmento de la URL; muestra el
+tratamiento de variables rotas del catálogo y, en ejecuciones anteriores a la integración, el detector de E06.
+Las métricas con clase salen de `retrospectiva.py`, la misma regla que usan las tablas de lectura.
 
 **Cuándo está disponible.** «Al puntuar» = en cuanto se publica el mes. «Con la clase» = dos meses después: la clase
 de M se reconstruye por la presencia de cada cliente en M+1 y M+2 (`retrospectiva.py`, regla versión 2), así que se

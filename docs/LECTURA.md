@@ -30,7 +30,7 @@ inicial y escribe `entorno.json`.
 | --- | --- | --- | --- |
 | 1 | recepcion | `etapas/recepcion.py::correr` | copia la entrada a `input/<mes>.csv` y anota tamaño, sha256 y fechas |
 | 2 | validacion | `etapas/validacion.py::validar_entrada` | esquema igual al crudo, valores tipables, claves únicas, mes pedido, historia hasta el mes anterior; deja el mes tipado en Parquet |
-| 3 | perfil | `etapas/perfil.py::perfil_mes`, `detectar_cero_anomalo` | faltantes, ceros y columnas todas nulas, en cero o constantes; alerta `cero_anomalo` de E06 (`tratamiento.detectar`) |
+| 3 | perfil | `etapas/perfil.py::perfil_mes` | faltantes y columnas todas nulas, en cero o constantes |
 | 4 | calidad | `etapas/calidad.py::correr` (`calidad.py`) | variables rotas contra su historia, PSI, cambio de régimen, mes degradado; la máscara para tratar |
 | 5 | features | `etapas/features.py::correr` (`features.py`) | trata las rotas (`sql_tratada`) y calcula lags y deltas por fila (`crear_prev`, `sql_mes`) |
 | 6 | verificar_features | `etapas/verificar_features.py::verificar_features` | nombres, orden y tipos iguales a los del catálogo; lags por fila contra calendario |
@@ -39,7 +39,7 @@ inicial y escribe `entorno.json`.
 | 9 | escritura | `etapas/escritura.py::correr` | predicciones, decisiones y la salida oficial en el área de trabajo |
 | 10 | publicacion | `etapas/publicacion.py::correr` | sha256 a la base (`publicando`), renombra todo o nada (`publicar`), `publicado` |
 | 11 | respaldo_datos | `etapas/respaldo_datos.py::correr` (`respaldo.py`) | la salida, la historia y el diagnóstico del mes al bucket |
-| 12 | agregados_y_reporte | `etapas/agregados_y_reporte.py::correr` (`agregados.py`) | tablas de lectura de M y de M−2, y `reporte/index.html` |
+| 12 | agregados_y_reporte | `etapas/agregados_y_reporte.py::correr` (`agregados.py`) | tablas de lectura de M y de M−2 (con base), y `registro/reporte_seguimiento.html` (`reporte_html.py`, siempre) |
 | 13 | respaldo | `etapas/respaldo.py::correr` (`respaldo.py`) | exportación del esquema y la carpeta al bucket |
 
 Después, `mensual.main` pasa el mes a `completado`, cierra la corrida en la base con su código y regenera el reporte
@@ -60,7 +60,7 @@ acumulado.
 | escritura | lo anterior | predicciones, decisiones y salida en el área de trabajo | sí |
 | publicacion | el área de trabajo | `diagnosticos/<mes>/`, `historia/foto_mes=<mes>.parquet`, `output/churn_<mes>.csv`, `publicacion` | no: una vez publicado, el reintento reconcilia |
 | respaldo_datos | lo publicado | el bucket | sí |
-| agregados_y_reporte | lo publicado, el registro | tablas de lectura, `reporte/index.html` | sí (upserts) |
+| agregados_y_reporte | lo publicado, el registro | tablas de lectura, `registro/reporte_seguimiento.html` | sí (upserts; el HTML se reescribe entero) |
 | respaldo | la carpeta, el esquema | `exportaciones/ultima/`, el bucket | sí |
 
 Que una etapa se reemplaza sin tocar el resto lo prueba `pruebas/test_ejecutor.py` (etapas de mentira) y la

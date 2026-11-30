@@ -28,7 +28,7 @@ Reintentos y consistencia:
 
 Uso:
   python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 [--copiar-desde <csv>]
-  python -m pipeline_competencia02.mensual --ejecucion <carpeta> --solo-reporte
+  python -m pipeline_competencia02.mensual --ejecucion <carpeta> --solo-reporte   # CSV + HTML de seguimiento
 Con --copiar-desde, el reloj arranca antes de copiar el archivo a input/: mide desde la entrada hasta la salida y
 el reporte. Sin esa opción, arranca al iniciar el proceso, con el archivo ya en input/.
 Códigos de salida: 0 completado (o recuperado), 2 fallido, 4 rechazado.
@@ -51,8 +51,8 @@ import psutil
 from . import incidentes as I
 from .comun import EXIT_BASE_INALCANZABLE, EXIT_DUPLICADO, EXIT_FALLA, EXIT_REEMPLAZADA, HILOS, Entorno, memoria
 from .ejecutor import Contexto, Etapa, ejecutar
-from .estado_mes import (adquirir, anotar_intento, cerrar, escribir_atomico, previos_sin_completar, reconciliar,
-                         regenerar_reporte)
+from .estado_mes import (ULTIMO_HTML, adquirir, anotar_intento, cerrar, escribir_atomico, previos_sin_completar,
+                         reconciliar, regenerar_reporte)
 from .etapas import (agregados_y_reporte, calidad, escritura, estrategias, features, inferencia, perfil,
                      publicacion, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
 from .registro import BaseInalcanzable, comprobar_version, conectar, usar_esquema
@@ -126,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ejecucion", type=Path, required=True, help="carpeta creada con preparar_ejecucion")
     ap.add_argument("--mes", type=int)
     ap.add_argument("--copiar-desde", type=Path, help="CSV a copiar a input/<mes>.csv; el reloj arranca antes de copiar")
-    ap.add_argument("--solo-reporte", action="store_true", help="sólo regenera registro/reporte_acumulado.csv")
+    ap.add_argument("--solo-reporte", action="store_true",
+                    help="sólo regenera registro/reporte_acumulado.csv y registro/reporte_seguimiento.html")
     a = ap.parse_args(argv)
     t0 = time.perf_counter()
     env = Entorno(a.ejecucion)
@@ -233,7 +234,13 @@ def main(argv: list[str] | None = None) -> int:
                if situacion == "recuperado" else "")
         est["total_desde_entrada_s"] = round(time.perf_counter() - t0, 1)
         escribir_atomico(reg / "meses" / f"{mes}.json", est)
-        regenerar_reporte(env)
+        t = time.perf_counter()
+        regenerar_reporte(env)  # CSV y HTML con el mes ya completado y su tiempo total
+        # fuera de total_desde_entrada_s (el HTML con el mes ya se generó en agregados_y_reporte): se anota aparte
+        est["tiempos_finales"] = {"regeneracion_final_s": round(time.perf_counter() - t, 2),
+                                  "reporte_html_s": ULTIMO_HTML.get("segundos"),
+                                  "reporte_html_error": ULTIMO_HTML.get("error")}
+        escribir_atomico(reg / "meses" / f"{mes}.json", est)
         codigo = 0
     except Exception as e:  # noqa: BLE001
         rep["estado"] = "fallido"

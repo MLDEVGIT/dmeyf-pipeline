@@ -45,7 +45,7 @@ from evaluacion import particiones as P
 from pipeline_competencia02 import calidad
 from pipeline_competencia02 import catalogo as K
 from pipeline_competencia02.features import KEYS, crear_prev, sql_mes, sql_tratada
-from pipeline_competencia02.config import RUTAS, mostrar
+from pipeline_competencia02.config import RUTAS, gcloud, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
 BUCKET = K.BUCKET
@@ -206,7 +206,7 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
 
 def subir(destino: Path, nombre: str) -> str:
     url = f"{BUCKET}/catalogo/{nombre}/"
-    subprocess.run(["gcloud", "storage", "rsync", "--recursive", str(destino), url], check=True)
+    subprocess.run([gcloud(), "storage", "rsync", "--recursive", str(destino), url], check=True)
     return url
 
 

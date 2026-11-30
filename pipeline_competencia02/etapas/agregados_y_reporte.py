@@ -1,8 +1,17 @@
-"""Agregados y reporte, después de publicar (diseño, decisión 6): recalcula en una transacción las filas de lectura del
-mes M y las del mes M−2, cuya clase madura con M (agregados.py). Sin registro en la base, no hace nada."""
+"""Agregados y reporte, después de publicar (diseño, decisión 6).
+
+1. Con registro en la base: recalcula en una transacción las filas de lectura del mes M y las del mes M−2, cuya clase
+   madura con M (agregados.py). Son las que lee el tablero en vivo (tablero.py, Cloud Run).
+2. Siempre (con o sin base): el reporte guardado, registro/reporte_seguimiento.html (reporte_html.py), con el mes que
+   se acaba de publicar. Es el único reporte guardado: la etapa `respaldo` sube esa misma página al bucket público.
+   Antes se actualiza la retrospectiva de los meses completados, para que M−2 aparezca con su ganancia.
+   Si el HTML falla, la etapa no falla (la salida ya está publicada): queda el error en el resultado y en el log.
+"""
 from __future__ import annotations
 
 from .. import agregados
+from .. import retrospectiva as R
+from ..estado_mes import generar_html, meses_completados
 from ..registro import conectar, usar_esquema
 from .publicacion import falla_inyectada
 
@@ -10,21 +19,22 @@ from .publicacion import falla_inyectada
 def correr(ctx) -> dict:
     d = ctx.datos
     falla_inyectada("en_agregados")   # solo para pruebas: una etapa posterior a la publicación que falla
+    env = d["env"]
     registro = d.get("registro")
-    if registro is None:
-        return {"sin_registro": True}
-    esquema = d["env"].cfg["registro"]["esquema"]
-    con = conectar()
+    r: dict = {"sin_registro": True} if registro is None else {}
+    if registro is not None:
+        con = conectar()
+        try:
+            usar_esquema(con, env.cfg["registro"]["esquema"])
+            r = agregados.actualizar(con, env.raiz, ctx.mes, d.get("corrida_que_publico", registro.id))
+        finally:
+            con.close()
     try:
-        usar_esquema(con, esquema)
-        r = agregados.actualizar(con, d["env"].raiz, ctx.mes, d.get("corrida_que_publico", registro.id))
-    finally:
-        con.close()
-    # la copia guardada del reporte, con los datos incrustados (respaldo la copia al bucket público)
-    from ..tablero import Base, copia_guardada
-    base = Base()
-    try:
-        r["reporte"] = str(copia_guardada(base, esquema, d["env"].raiz / "reporte" / "index.html"))
-    finally:
-        base.con.close()
+        R.actualizar(env.raiz, meses_completados(env))
+    except Exception as e:  # noqa: BLE001 — la retrospectiva se reintenta al regenerar el reporte acumulado
+        r["retrospectiva_error"] = repr(e)
+    html = generar_html(env, incluir=ctx.mes)
+    r["reporte"] = html.get("archivo")
+    if html.get("error"):
+        r["reporte_error"] = html["error"]
     return r

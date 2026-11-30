@@ -427,10 +427,13 @@ Una etapa fallida muestra el mensaje y la traza del error; una corrida rechazada
 
 Todas las vistas se filtran por entorno (`produccion`, `ensayo`, …).
 
-**Copia guardada.** La etapa `agregados_y_reporte` escribe `reporte/index.html`, la misma página con los datos
-incrustados, y la deja en un bucket aparte, público, que solo contiene el reporte: tiene también su enlace, se abre
+**Copia guardada.** La etapa `agregados_y_reporte` escribe el reporte guardado y la etapa `respaldo` lo deja en un bucket aparte, público, que solo contiene el reporte: tiene también su enlace, se abre
 sin servidor y sigue existiendo cuando se borre la base. El bucket de datos (historia, salidas, exportaciones) no tiene
-ningún acceso público.
+ningún acceso público. *Integración con `main` (30-nov):* el reporte guardado no es más una copia de esta página con
+los datos incrustados (`reporte/index.html`), sino el tablero de seguimiento de `main` (`reporte_html.py`,
+`registro/reporte_seguimiento.html`: pestañas Negocio, Modelo y datos y Operación, con filtros), que se arma con los
+archivos de la carpeta de ejecución y por eso existe también sin base; se sube al bucket público como
+`<entorno>/index.html`. Así hay un solo reporte guardado; el tablero en vivo sigue leyendo la base.
 
 *Por qué en vivo y con enlace:* la corrida en clase es el examen. Mientras un mes tarda sus minutos, cualquiera, el
 tutor incluido, abre el enlace y ve en qué etapa está y cuánto queda del límite.

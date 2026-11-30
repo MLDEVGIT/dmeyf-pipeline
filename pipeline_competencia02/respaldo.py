@@ -3,7 +3,8 @@ esquema, el bucket alcanza para reconstruir todo, aunque se borren la VM y la ba
 
   - respaldo_datos (etapa, apenas se publica): la salida, la historia y el diagnóstico del mes al bucket;
   - respaldo (etapa, al final): COPY de cada tabla del esquema a CSV en la carpeta (exportaciones/ultima/), y la
-    carpeta entera sincronizada con gs://<bucket>/entornos/<nombre>/; el reporte, además, al bucket público;
+    carpeta entera sincronizada con gs://<bucket>/entornos/<nombre>/; el reporte guardado
+    (registro/reporte_seguimiento.html), además, al bucket público como <entorno>/index.html;
   - restaurar (comando): baja la carpeta, carga la exportación en un esquema (Cloud SQL o el Postgres local, plan B)
     y comprueba que carpeta y base coincidan en meses y sha256.
 
@@ -21,14 +22,16 @@ import sys
 import time
 from pathlib import Path
 
+from .config import gcloud
 from .registro import conectar, exportar, migrar, tablas, usar_esquema, validar_esquema
+from .reporte_html import ARCHIVO as ARCHIVO_REPORTE
 from .registro_corrida import comprobar_carpeta_y_base
 
 EXCLUIR = r"(^|/)(tmp|input|exportaciones/antes_de_.*)(/|$)"   # lo que no hace falta para reconstruir
 
 
 def gs(*args: str) -> None:
-    subprocess.run(["gcloud", "storage", *args], check=True, capture_output=True, text=True)
+    subprocess.run([gcloud(), "storage", *args], check=True, capture_output=True, text=True)
 
 
 def destino(cfg: dict) -> str:
@@ -54,8 +57,9 @@ def respaldar_todo(raiz: Path, cfg: dict) -> dict:
     d = destino(cfg)
     gs("rsync", "--recursive", "--delete-unmatched-destination-objects", f"--exclude={EXCLUIR}", str(raiz), d)
     publico = cfg["respaldo"].get("reporte_publico")
-    if publico and (raiz / "reporte" / "index.html").exists():
-        gs("cp", str(raiz / "reporte" / "index.html"), f"{publico.rstrip('/')}/{cfg['nombre']}/index.html")
+    reporte = raiz / "registro" / ARCHIVO_REPORTE   # el reporte guardado (reporte_html.py), el mismo que se abre local
+    if publico and reporte.exists():
+        gs("cp", str(reporte), f"{publico.rstrip('/')}/{cfg['nombre']}/index.html")
     return {"destino": d, "segundos": round(time.perf_counter() - t, 1)}
 
 

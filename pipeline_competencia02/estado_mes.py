@@ -18,6 +18,20 @@ from . import retrospectiva as R
 from .comun import ROL_ALTERNATIVA, ROL_OFICIAL, Entorno, escribir_atomico, sha256
 
 log = logging.getLogger("pipeline_competencia02.mensual")
+ULTIMO_HTML: dict = {"segundos": None, "error": None}  # medición del último reporte HTML generado
+
+
+def generar_html(env: Entorno, incluir: int | None = None) -> dict:
+    """registro/reporte_seguimiento.html (reporte_html.py). Derivado de lo publicado: si falla, la salida y el CSV no
+    cambian; se anota el error y se sigue."""
+    t = time.perf_counter()
+    try:
+        destino = H.generar(env.raiz, incluir)
+        ULTIMO_HTML.update(segundos=round(time.perf_counter() - t, 2), error=None, archivo=str(destino))
+    except Exception as e:  # noqa: BLE001
+        ULTIMO_HTML.update(segundos=round(time.perf_counter() - t, 2), error=repr(e), archivo=None)
+        log.warning("No se pudo generar el reporte HTML: %r", e)
+    return dict(ULTIMO_HTML)
 
 
 def proceso_vivo(info: dict) -> bool:
@@ -127,7 +141,6 @@ def reconciliar(env: Entorno, mes: int, ejecucion: str, pol: I.Politica, huellas
     return "cuarentena"
 
 
-ULTIMO_HTML: dict = {"segundos": None, "error": None}  # medición del último reporte HTML generado
 
 
 def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -> dict:
@@ -145,8 +158,13 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
             "reglas_activadas": ";".join(f"{i['regla']}:{i['accion']}:{len(i['variables']) or 1}" for i in rep["incidentes"]),
             "columnas_100_nulas": len(cat.get("nula_100", [])), "columnas_observados_en_cero": len(cat.get("observados_en_cero", [])),
             "columnas_constantes_no_nulas": len(cat.get("constante_no_nula", [])),
+            # E06 (detector cero_anomalo): sólo las ejecuciones anteriores a la integración lo tienen
             "columnas_cero_anomalo": (len(rep["deteccion_cero_anomalo"]["detectadas"])
                                       if "deteccion_cero_anomalo" in rep else "no_evaluado"),
+            # etapa calidad: variables rotas del mes y tratamiento del catálogo
+            "tratamiento": (rep.get("calidad") or {}).get("tratamiento", "no_evaluado"),
+            "variables_rotas": len((rep.get("calidad") or {}).get("rotas", [])) if "calidad" in rep else "no_evaluado",
+            "mes_degradado": (rep.get("calidad") or {}).get("degradado", "no_evaluado"),
             "celdas_faltantes": rep["faltantes"]["celdas"]}
     for pref, x in (("rec", rec), ("alt", alt)):
         d = x["distribucion"]
@@ -188,8 +206,18 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
     return fila
 
 
+def meses_completados(env: Entorno) -> list[int]:
+    out = []
+    for p in sorted((env.raiz / "registro" / "meses").glob("*.json")):
+        est = json.loads(p.read_text(encoding="utf-8"))
+        if est.get("estado") == "completado":
+            out.append(int(est["mes"]))
+    return out
+
+
 def regenerar_reporte(env: Entorno) -> Path:
-    """Una fila por mes completado, ordenadas; se reescribe entero (tmp + replace).
+    """Una fila por mes completado, ordenadas; se reescribe entero (tmp + replace). Después, el reporte HTML de
+    seguimiento (generar_html), con los mismos meses.
 
     Antes actualiza la retrospectiva (retrospectiva.actualizar) de los meses completados. Si falla, el reporte se
     regenera igual y esas filas quedan con metricas_con_target = error (la salida ya publicada no depende de esto).
@@ -220,15 +248,7 @@ def regenerar_reporte(env: Entorno) -> Path:
         w.writeheader()
         w.writerows(filas)
     os.replace(tmp, destino)
-    # Reporte HTML de seguimiento (reporte_html.py): derivado de lo publicado, como el CSV. Si falla, la salida y el
-    # CSV no cambian.
-    t = time.perf_counter()
-    try:
-        H.generar(env.raiz)
-        ULTIMO_HTML["segundos"], ULTIMO_HTML["error"] = round(time.perf_counter() - t, 2), None
-    except Exception as e:  # noqa: BLE001
-        ULTIMO_HTML["segundos"], ULTIMO_HTML["error"] = round(time.perf_counter() - t, 2), repr(e)
-        log.warning("No se pudo generar el reporte HTML: %r", e)
+    generar_html(env)
     return destino
 
 

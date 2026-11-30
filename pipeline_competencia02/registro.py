@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from .config import RUTAS
+from .config import RUTAS, gcloud
 
 MIGRACIONES = Path(__file__).resolve().parent / "migraciones"
 NOMBRE_ESQUEMA = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
@@ -69,7 +69,7 @@ _conector = None
 def _usuario_google() -> str:
     usuario = os.environ.get("DMEYF_PG_USUARIO")
     if not usuario:
-        usuario = subprocess.run(["gcloud", "config", "get", "account"], capture_output=True, text=True,
+        usuario = subprocess.run([gcloud(), "config", "get", "account"], capture_output=True, text=True,
                                  check=True).stdout.strip()
     # las cuentas de servicio entran sin el sufijo .gserviceaccount.com
     return usuario.removesuffix(".gserviceaccount.com")

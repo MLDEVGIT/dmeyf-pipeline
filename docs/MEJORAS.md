@@ -11,6 +11,10 @@ equivalente con 201908 y 201909), ganancia del binario (la recomendada) en su co
 Octubre bloqueado; nada de 2020. Si el protocolo cambia, se vuelve a medir la fila 0 y empieza una sección nueva:
 diferencias medidas con protocolos distintos no se suman.
 
+**Semillas a favor.** La columna «Semillas con Δ pareada > 0» es descriptiva: con 5 semillas, 4 de 5 a favor pasa por
+azar el 18,75 % de las veces y sólo 5 de 5 queda por debajo de 10 % (nota del § 23 de `docs/PLAN_PRUEBAS.md`); con 20
+semillas, 15 de 20 queda por debajo de 2,1 %. Las semillas se miden sobre los mismos meses: no reemplazan otro mes.
+
 **En orden, no en paralelo.** La diferencia es siempre contra el catálogo vigente en ese momento. Si dos candidatos se
 miden contra la misma referencia y se adoptan los dos, el segundo se vuelve a medir sobre el primero antes de marcarlo
 sumable; así, la suma en orden de las filas adoptadas y sumables da la mejora total.

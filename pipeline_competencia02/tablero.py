@@ -9,6 +9,9 @@ minuto sin nada (ni el mensaje vacío de cada 20 s), pregunta cada 2 s y lo indi
 
   python -m pipeline_competencia02.tablero [--puerto 8080] [--publico] [--entornos ensayo produccion]
 
+El reporte guardado (sin servidor ni base) no sale de acá: es registro/reporte_seguimiento.html (reporte_html.py), que
+la etapa `agregados_y_reporte` genera y `respaldo` sube al bucket público.
+
 Con --publico (Cloud Run) cada dirección devuelve una lista cerrada de campos: sin quién corrió, la máquina, trazas ni
 textos de error (pueden nombrar un cliente), y de los eventos solo los de forma conocida. Si el tablero se cae, la
 corrida no se entera: solo lee.
@@ -177,19 +180,6 @@ def _lectura(base: Base, e: str) -> dict:
                                     f"JOIN {e}.dim_etapa USING (etapa) ORDER BY mes, orden"),
         "incidentes": base.consultar(f"SELECT mes, regla, nivel, cantidad FROM {e}.h_incidente ORDER BY mes, regla"),
     }
-
-
-def copia_guardada(base: Base, esquema: str, destino: Path) -> Path:
-    """reporte/index.html: la página del tablero con el estado público incrustado. Se abre sin servidor ni conexión
-    y sigue existiendo cuando se borre la base (decisión 11, copia guardada)."""
-    datos = json.dumps(estado(base, esquema, None, publico=True), default=_json, ensure_ascii=False)
-    html = PAGINA.read_text(encoding="utf-8").replace(
-        "window.DATOS = null;", "window.DATOS = " + datos.replace("</", "<\\/") + ";", 1)
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    tmp = destino.with_name(destino.name + ".tmp")
-    tmp.write_text(html, encoding="utf-8")
-    tmp.replace(destino)
-    return destino
 
 
 def servidor(base: Base, publico: bool, permitidos: list[str] | None):

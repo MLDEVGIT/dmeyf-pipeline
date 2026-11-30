@@ -147,7 +147,7 @@ Cada paso cambia **una** cosa respecto del de referencia. Todos comparten:
 | E04 | Combinación por rangos de binario y multiclase | Predicciones guardadas de E01, sin reentrenar | Pendiente; costo bajo |
 | E05 | Lags por calendario con indicador de disponibilidad contra lags por fila | El mejor de E01–E04 | Pendiente |
 | E06 | Tratamiento de anomalías (§ 3; protocolo ampliado en § 19) | `ce02_b20m10` fijo | **Ejecutada** (§ 20): N y L no cumplen el criterio; se conserva advertir |
-| C02 | Tratamiento de variables rotas reentrenando con cada tratamiento: ninguno, faltante, último valor (§ 23) | Fábrica de `ce02`, 5 semillas pareadas | **Ejecutada** (§ 24): se adopta último valor; catálogo `cf01` |
+| C02 | Tratamiento de variables rotas, con modelos reentrenados (posterior a E06, otro diseño y criterio; § 23) | `ce02`, 5 semillas reentrenadas | **Ejecutada** (§ 24): último valor; catálogo `cf01` |
 | T01 | Tiempo de inferencia con modelos representativos | Modelos de E01 | **Ejecutada** (§ 6) |
 | F01 | Evaluación final en 201910, protocolo congelado (§ 2) | Todo lo anterior | Al final, una vez |
 
@@ -2209,7 +2209,7 @@ de Operación.
 
 | Prueba | Resultado |
 |---|---|
-| Lógica (Node, `pruebas/test_tablero.py`): filtros combinados, combinación sin meses, selección vacía, sumas sólo aditivas y sólo con target, meses sin target siguen pendientes, AUC por mes, agregar un mes, estado en la URL, formato | ✓ 8 pruebas |
+| Lógica (Node, `pruebas/test_tablero.py`; desde la integración, `pruebas/test_reporte_tablero.py`): filtros combinados, combinación sin meses, selección vacía, sumas sólo aditivas y sólo con target, meses sin target siguen pendientes, AUC por mes, agregar un mes, estado en la URL, formato | ✓ 8 pruebas |
 | Dibujo (Chrome sin interfaz sobre `file://`): Negocio, Negocio con target pendiente, selección vacía, Modelo con filtro de estrategia, Operación | ✓ 5 pruebas |
 | Apertura sin conexión: Chrome con la red bloqueada (proxy y DNS inválidos) | ✓ se dibuja |
 | Corrida anterior al registro de ceros, detector y versiones (copia de CA02) | ✓ las tres vistas; lo faltante figura «no disponible» |
@@ -2219,8 +2219,31 @@ de Operación.
 **Costo de generación:**
 - 0,07–0,13 s fuera del proceso, para 6 meses y un archivo de 149 KB;
 - dentro del mes, 0,06 s más 0,05 s, con la regeneración final.
-
 ## 23. C02 — tratamiento de variables rotas (protocolo, escrito antes de correr)
+
+> **Numeración y relación con E06 (nota de la integración, 30-nov-2026).** En la rama `esqueleto-del-pipeline` este
+> protocolo y sus resultados eran los § 19 y § 20; al integrarla con `main`, esos números ya eran de E06 (§ 19–20) y
+> del reporte y el tablero de seguimiento (§ 21–22), así que C02 pasa a § 23–24. `resultados/c02_tratamiento.json` y
+> el historial de la rama citan «§ 19»: es este protocolo. El texto del protocolo, la regla y los resultados no se
+> cambiaron; sólo se agregaron esta nota y la del umbral de ruido (después de la regla).
+>
+> **C02 es un experimento posterior a E06, con otro diseño y otro criterio de adopción.** No revisa E06 ni lo
+> invalida: responde otra pregunta.
+>
+> | | E06 (§ 19–20) | C02 (§ 23–24) |
+> |---|---|---|
+> | Modelos | `ce02_b20m10` fijo, sin reentrenar | 5 semillas de `ce02` **reentrenadas** con cada tratamiento (y las actuales, como referencia) |
+> | Detector | `cero_anomalo` (`tratamiento.py`): columna en 0 con E ≥ 30 valores distintos de 0 esperados | `calidad.py`: proporción de ceros o faltantes contra la mediana de la historia (`politica_incidentes.json`) |
+> | Último valor | valor del mes anterior del cliente, hasta tres meses tratados | último valor **sano** entre las dos observaciones previas; al tercer mes roto seguido, faltante |
+> | Inyección | patrones C47 (las 47 de 202006, con su forma), C7 y C6 en 201907–201909 | patrón real de 201905 y 9, 20 y 40 variables al azar, en 201908 y 201909 |
+> | Criterio | sin falsas alarmas del detector; **en cada** escenario y mes, pérdida ≤ 2,2 M (2 BAJA+2); suma > 0 en binario y ≥ 0 en multiclase; costo | **suma** de la ganancia del binario sobre los casos inyectados > 0, con 4 de 5 semillas a favor; meses limpios sin caer más de 2 % |
+> | Resultado | N y L no cumplen (L pierde 3,3 M y 6,6 M en dos combinaciones): **se conserva advertir** | faltante y último valor cumplen; **último valor** (catálogo `cf01`) |
+>
+> Las dos conclusiones no se contradicen como mediciones: E06 mide L sin reentrenar y exige no perder en ninguna
+> combinación; C02 mide el tratamiento con modelos entrenados con él y juzga la suma. La pérdida puntual que hizo caer
+> L en E06 (propagación y tres meses seguidos tratados) no está evaluada por el criterio de C02. Que se adopte C02 para
+> el catálogo de la clase es una decisión del grupo registrada en `cf01` (`catalogo.ACTIVO`), no un resultado de E06.
+
 
 Rama `esqueleto-del-pipeline`, tarea 7.3. Script `experimentos/c02_tratamiento.py`; resumen en
 `resultados/c02_tratamiento.json`.
@@ -2261,12 +2284,24 @@ Rama `esqueleto-del-pipeline`, tarea 7.3. Script `experimentos/c02_tratamiento.p
 **Regla de decisión** (escrita antes de correr):
 1. `T` **mejora** si `Δ_T` del ensamble es positiva y la diferencia pareada es positiva en al menos 4 de las 5
    semillas (umbral de ruido: con 5 semillas, 4 de 5 a favor es lo mínimo que no se explica por azar con una
-   moneda al 90 %).
+   moneda al 90 %; **la justificación es incorrecta**, ver la nota después de la regla).
 2. `T` **no empeora los meses limpios** si la diferencia del ensamble en 201908 + 201909 sin inyección es mayor que
    −2 % de la ganancia de `actuales` en esos meses.
 3. Entre los `T` que cumplen 1 y 2 se elige el de mayor `Δ_T`; si los dos cumplen y la diferencia pareada entre ellos
    no es positiva en al menos 4 de 5 semillas, se elige `faltante` (no inventa valores y es más simple de explicar).
 4. Si ninguno cumple, el tratamiento es `ninguno` y la corrida sigue advirtiendo, como hoy.
+
+> **Nota sobre el umbral de ruido (agregada en la integración, 30-nov-2026; la regla y los resultados no cambian).**
+> La justificación «4 de 5 es lo mínimo que no se explica por azar con una moneda al 90 %» es incorrecta. Si cada
+> semilla tuviera la misma probabilidad de quedar a favor o en contra (moneda equilibrada, independientes), la
+> probabilidad de ver **al menos 4 de 5** a favor es (5 + 1)/32 = **18,75 %**: 4 de 5 se explica por azar casi una vez
+> de cada cinco. Con 5 semillas, el único resultado por debajo de 10 % (prueba de signos unilateral) es **5 de 5**,
+> con 1/32 = 3,1 %. Además, las semillas se miden sobre los mismos meses y casos inyectados: miden la variación entre
+> semillas, no la de meses nuevos, así que ni 5 de 5 garantiza que el efecto se repita en otros meses.
+> Lo que se observó (§ 24): 5 de 5 en las tres comparaciones (faltante contra hoy, último valor contra hoy y último
+> valor contra faltante); cada una tiene p = 1/32 ≈ 0,031 unilateral y, corrigiendo por las tres (Bonferroni),
+> ≈ 0,094. La elección de último valor también pasa con el umbral bien justificado (5 de 5), pero la regla escrita
+> (4 de 5) no es un control al 90 %, y su uso en otros experimentos debe leerse así.
 
 Se informa además, sin entrar en la regla, `actuales` con cada tratamiento aplicado solo en la inferencia (lo que
 pasaría sin reentrenar).
@@ -2295,11 +2330,13 @@ medido en 201908 y 201909, e inyectado en 201909 medido en 201909; limpio = 2019
 | 20 al azar | 494,8 | 611,4 | 665,3 | 571,8 | 623,5 |
 | 40 al azar | 445,3 | 600,4 | 655,4 | 534,4 | 580,6 |
 
-**Regla del § 23:**
+**Regla del § 23** (citada como § 19 en el resumen guardado):
 1. *Mejora* (casos inyectados, contra hoy): faltante +348,7 M, último valor +444,4 M; los dos con la diferencia pareada
    positiva en las 5 semillas.
 2. *No empeora los meses limpios*: los dos +15,4 M.
 3. Entre los dos, último valor gana en las 5 semillas pareadas → **se elige último valor**.
+
+Las tres diferencias pareadas quedaron a favor en 5 de 5 semillas (prueba de signos: ver la nota del § 23).
 
 Lectura: con pocas variables rotas los dos tratamientos se parecen (faltante apenas arriba); con muchas, arrastrar el
 último valor sano pierde mucho menos, que es justamente el caso de 202006. Reentrenar con el tratamiento suma además
@@ -2309,17 +2346,3 @@ queda igual o mejor que hoy.
 **Consecuencia:** el catálogo de la clase es `cf01` (ce02 reentrenado con último valor, 7.7), con sus cortes vueltos a
 derivar con el procedimiento del § 13 (`experimentos/cf01_cortes.py`). El tratamiento lo declara cada catálogo
 (`tratamiento` en el manifiesto), así ce02 y tc01 siguen corriendo sin tratar.
-
-### Relación con E06 (§ 19–20)
-
-E06 y C02 no se contradicen: responden preguntas distintas.
-- **E06** trata el dato solo al puntuar, con los modelos de `ce02_b20m10` entrenados sin tratar. «Último valor» (L)
-  sumó +134,2 M en el binario y +52,8 M en el multiclase, pero no cumplió la condición 2a: perdió más de 2,2 M en dos
-  combinaciones. Los modelos nunca habían visto variables tratadas.
-- **C02** reentrena con cada tratamiento aplicado también al entrenamiento: el modelo aprende con la misma vista
-  que va a recibir. Ahí «último valor» mejora en las 5 semillas pareadas y no empeora los meses limpios.
-
-Por eso conviven las dos decisiones. Para un catálogo entrenado sin tratar (`ce02`, `tc01`) vale E06: se alerta y no
-se trata. Para un catálogo entrenado con el tratamiento (`cf01`, el de la clase) se aplica el tratamiento, el mismo
-que vieron sus modelos. La regla `cero_anomalo` de E06 sigue corriendo como alerta en la etapa `perfil`, junto a la
-detección de la etapa `calidad` que decide la máscara del tratamiento (`docs/calidad.md`).

@@ -1,4 +1,6 @@
-"""Reporte HTML de seguimiento, detector cero_anomalo en el circuito mensual y puntos de la curva de ganancia.
+"""Reporte HTML de seguimiento (el único reporte guardado), lectura de ejecuciones anteriores a la integración (con el
+detector cero_anomalo de E06) y nuevas (etapa calidad, tratamiento del catálogo), E06 fuera del circuito y puntos de la
+curva de ganancia.
 
 python -m unittest discover -s pruebas -t . -v
 """
@@ -8,13 +10,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import duckdb
 import numpy as np
 
+from pipeline_competencia02 import estado_mes as EM
 from pipeline_competencia02 import incidentes as I
+from pipeline_competencia02 import mensual
 from pipeline_competencia02 import reporte_html as H
 from pipeline_competencia02 import retrospectiva as R
-from pipeline_competencia02.etapas.perfil import detectar_cero_anomalo
+from pipeline_competencia02 import tratamiento as T
 
 
 def escribir(p: Path, d):
@@ -30,6 +33,7 @@ def estrategia(rol, id_, envios):
 
 
 def ejecucion_falsa(raiz: Path):
+    """Ejecución con el formato anterior a la integración (detector cero_anomalo de E06, sin etapa calidad)."""
     escribir(raiz / "entorno.json", {"nombre": "prueba", "catalogo": {"nombre": "ce02_b20m10", "sha256": "c" * 64},
                                      "esquema_crudo": [["numero_de_cliente", "BIGINT"], ["foto_mes", "BIGINT"], ["x", "BIGINT"]]})
     for mes, calidad in ((202001, "sin_alertas"), (202002, "con_alertas")):
@@ -66,7 +70,7 @@ def ejecucion_falsa(raiz: Path):
 
 
 class TestReporteHTML(unittest.TestCase):
-    """El generador (datos + HTML); la lógica y el dibujo del tablero se prueban en test_tablero.py."""
+    """El generador (datos + HTML); la lógica y el dibujo del tablero se prueban en test_reporte_tablero.py (test_tablero.py es el tablero en vivo)."""
 
     @classmethod
     def setUpClass(cls):
@@ -118,30 +122,94 @@ class TestReporteHTML(unittest.TestCase):
         self.assertAlmostEqual(sum(v or 0 for v in m2["etapas"].values()), 470.0, places=1)
 
 
-class TestDetectorEnElCircuito(unittest.TestCase):
-    def test_registra_alerta_y_no_cambia_el_dato(self):
-        con = duckdb.connect()
-        con.execute("CREATE TABLE actual AS SELECT range AS numero_de_cliente, 0 AS x FROM range(100)")
-        with tempfile.TemporaryDirectory() as d:
-            h = (Path(d) / "foto_mes=202001.parquet").as_posix()
-            con.execute(f"COPY (SELECT range AS numero_de_cliente, 5 AS x FROM range(100)) TO '{h}' (FORMAT parquet)")
-            pol = I.Politica()
-            antes = con.execute("SELECT sum(x), count(x) FROM actual").fetchone()
-            r = detectar_cero_anomalo(con, [h], 202002, {"observados_en_cero": ["x"]}, pol)
-            self.assertEqual([x["columna"] for x in r["detectadas"]], ["x"])
-            self.assertEqual(con.execute("SELECT sum(x), count(x) FROM actual").fetchone(), antes)
-            inc = [i for i in pol.incidentes if i["regla"] == "cero_anomalo"]
-            self.assertEqual((inc[0]["accion"], inc[0]["tipo"], inc[0]["variables"]), ("advertir", "calidad_datos", ["x"]))
-            self.assertEqual(pol.estado_calidad(), "con_alertas")
+def ejecucion_nueva(raiz: Path):
+    """Ejecución con la arquitectura por etapas: catálogo con tratamiento, etapa calidad, memoria de Linux (picos en 0)
+    y el último mes todavía «publicado» (la etapa agregados_y_reporte lo incluye antes de pasar a completado)."""
+    escribir(raiz / "entorno.json", {"nombre": "nueva", "catalogo": {"nombre": "cf01", "sha256": "f" * 64,
+                                                                     "tratamiento": "ultimo_valor"},
+                                     "esquema_crudo": [["numero_de_cliente", "BIGINT"], ["foto_mes", "BIGINT"], ["x", "BIGINT"]]})
+    for mes, estado in ((202005, "completado"), (202006, "publicado")):
+        rotas = ["x"] if mes == 202006 else []
+        rep = {"mes": mes, "estado_calidad": "con_alertas" if rotas else "sin_alertas",
+               "validacion": {"clientes": 1000, "historia_meses": [201901]}, "features": {"clientes_sin_historia": 10},
+               "faltantes": {"celdas": 0, "por_columna": {},
+                             "ceros": {"celdas": 0, "celdas_observadas": 1000, "por_columna": {}}},
+               "calidad": {"politica_version": 6, "tratamiento": "ultimo_valor", "rotas": rotas,
+                           "cambio_de_regimen": [], "degradado": False},
+               "incidentes": [{"regla": "variable_rota", "variables": rotas, "detalle": {"tratamiento": "ultimo_valor"}}]
+               if rotas else [],
+               "tiempos": {"recepcion_s": 0.2, "validacion_s": 4.5, "perfil_s": 0.9, "calidad_s": 13.0,
+                           "features_s": 12.0, "inferencia_b_s": 16.0, "inferencia_m_s": 57.0, "publicacion_s": 0.5,
+                           "total_hasta_publicacion_s": 110.0},
+               "memoria": {"rss_mb": 600.0, "pico_working_set_mb": 0.0, "pico_commit_privado_mb": 0.0},
+               "versiones": {"python": "3.12.13"}, "coincidencia": {"jaccard": 0.73},
+               "catalogo": {"sha256": "f" * 64}, "politica_incidentes": {"version": 6},
+               "metricas_con_target": {"estado": "pendiente", "requiere_listas_de": "t+1 y t+2"},
+               "estrategias": [estrategia("recomendacion_provisional", "b", 24), estrategia("alternativa", "m", 28)]}
+        escribir(raiz / "diagnosticos" / str(mes) / "reporte.json", rep)
+        escribir(raiz / "registro" / "meses" / f"{mes}.json", {"mes": mes, "estado": estado, "intentos": [{}]})
 
-    def test_sin_candidatas_no_lee_historia(self):
-        r = detectar_cero_anomalo(None, ["no/existe/foto_mes=202001.parquet"], 202002, {}, I.Politica())
-        self.assertEqual((r["candidatas"], r["detectadas"]), (0, []))
 
-    def test_regla_en_la_politica(self):
+class TestEjecucionNueva(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raiz = Path(self.tmp.name)
+        ejecucion_nueva(self.raiz)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_tratamiento_y_variables_rotas(self):
+        d = H.datos(self.raiz, incluir=202006)
+        self.assertEqual((d["catalogo"]["nombre"], d["catalogo"]["tratamiento"]), ("cf01", "ultimo_valor"))
+        m = d["meses"][-1]
+        self.assertEqual(m["tratamiento"], {"metodo": "ultimo_valor", "rotas": ["x"], "regimen": [], "degradado": False})
+        self.assertEqual([a["regla"] for a in m["alertas"]], ["variable_rota"])
+        self.assertIsNone(m["deteccion"])   # sin detector de E06 en el circuito
+
+    def test_publicado_solo_si_se_pide(self):
+        self.assertEqual([m["mes"] for m in H.datos(self.raiz)["meses"]], [202005])
+        self.assertEqual([m["mes"] for m in H.datos(self.raiz, incluir=202006)["meses"]], [202005, 202006])
+        self.assertIn('data-meses="202005,202006"', H.generar(self.raiz, incluir=202006).read_text(encoding="utf-8"))
+
+    def test_etapa_calidad_y_memoria_de_linux(self):
+        m = H.datos(self.raiz)["meses"][0]
+        self.assertEqual(m["etapas"]["calidad"], 13.0)
+        self.assertIsNone(m["memoria"]["pico_working_set_mb"])   # 0 en Linux: no disponible, no 0 MB
+        self.assertEqual(m["memoria"]["rss_mb"], 600.0)
+
+    def test_catalogo_por_ruta_sin_la_ruta_de_la_maquina(self):
+        self.assertEqual(H.nombre_catalogo(r"C:\Users\alguien\modelos\estrategias_cf01.json"), "cf01")
+        self.assertEqual(H.nombre_catalogo("/srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json"), "cf01")
+        self.assertEqual(H.nombre_catalogo("cf01"), "cf01")
+
+    def test_mes_recuperado_sin_tiempo_total(self):
+        # el reloj del intento que recupera sólo mide la reconciliación y las etapas posteriores
+        self.assertIsNone(H.total_mes({"recuperado": True, "total_desde_entrada_s": 0.4}))
+        self.assertEqual(H.total_mes({"total_desde_entrada_s": 150.0}), 150.0)
+
+    def test_falla_del_html_no_corta(self):
+        env = type("E", (), {"raiz": self.raiz / "no_existe"})()
+        self.assertIsNotNone(EM.generar_html(env)["error"])
+
+
+class TestE06FueraDelCircuito(unittest.TestCase):
+    """E06 queda como antecedente (tratamiento.py, experimentos/e06_columnas_anomalas.py, test_e06_tratamiento.py): el
+    circuito mensual detecta con la etapa calidad (calidad.py) y no corre dos detectores."""
+
+    def test_etapas_sin_cero_anomalo(self):
+        nombres = [e.nombre for e in mensual.ETAPAS]
+        self.assertIn("calidad", nombres)
+        self.assertFalse(any("cero_anomalo" in n for n in nombres))
+
+    def test_politica_sin_la_regla_de_e06(self):
         pol = I.Politica()
-        self.assertEqual(pol.reglas["cero_anomalo"]["accion"], "advertir")
-        self.assertEqual(pol.umbrales["cero_anomalo"]["esperados_min"], 30)
+        self.assertNotIn("cero_anomalo", pol.reglas)
+        self.assertEqual(pol.reglas["variable_rota"]["accion"], "advertir")
+
+    def test_detector_de_e06_sigue_disponible(self):
+        r = T.detectar({"x": (1000, 0)}, {201908: {"x": (1000, 500)}}, 201909)
+        self.assertEqual([d["columna"] for d in r["detectadas"]], ["x"])
 
 
 class TestCurva(unittest.TestCase):

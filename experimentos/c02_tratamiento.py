@@ -1,4 +1,5 @@
-"""C02 — tratamiento de variables rotas (docs/PLAN_PRUEBAS.md § 23, protocolo escrito antes de correr).
+"""C02 — tratamiento de variables rotas (docs/PLAN_PRUEBAS.md § 23, protocolo escrito antes de correr; era el § 19 antes de
+integrar la rama con main, y así lo cita resultados/c02_tratamiento.json).
 
 Inyecta variables en cero en 201908 y 201909, calcula las features con cada tratamiento (features.sql_tratada antes
 de lags y deltas), entrena las 5 primeras semillas de ce02 con el tratamiento aplicado al entrenamiento y compara la
@@ -190,7 +191,7 @@ def main(argv=None) -> int:
 
 
 def decidir(filas: list[dict]) -> dict:
-    """Regla del § 23."""
+    """Regla del § 23 (el umbral de 4 de 5 semillas se conserva; su justificación está corregida en la nota del § 23)."""
     def g(patron_filtro, T, conjunto):
         sel = [f for f in filas if patron_filtro(f) and f["tratamiento"] == T and f["modelos"] == conjunto]
         ens = sum(f["binary"]["ensamble"] for f in sel)
