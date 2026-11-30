@@ -75,6 +75,9 @@ Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scr
 ## 5. Procesar meses
 
 ```bash
+# una vez por VM (≈ 5 min): la historia de 2019 en parquet, desde el crudo que bajó la VM
+python entrenamiento/legado/02_convertir_parquet.py
+
 # carpeta de ejecución (fuera del tiempo mensual): catálogo verificado, historia 201901..hasta, esquema del registro y respaldo
 python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_agus --hasta 201912 \
     --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json \
