@@ -40,6 +40,7 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | 28/29-nov-2026 | Fábrica de tc01, ce02, ce02_b20m10 y cf01; experimento C02; tiempos; secuencias; plan B; ensayo con cf01 | VM `dmeyf-vm-1` (`n2-highmem-8`, 100 GB SSD), creada a las 16:00 y borrada a las 00:20 | ≈ 8,3 h de VM (≈ US$ 4,6) | se anota al día siguiente | | Agustina |
 | 29/30-nov-2026 | VM limpia desde el repo (tarea 2.7: instala del lock con huellas, 171 pruebas OK, mismas versiones que el lock) | VM `dmeyf-vm-2` (`n2-highmem-8`), creada el 30-nov 01:19 UTC y borrada 21:07 UTC; quedó ociosa ≈ 19 h esperando una decisión (no se borró a tiempo) | ≈ 19,8 h de VM (≈ US$ 11) | se anota al día siguiente | | Agustina |
 | 30-nov-2026 | `produccion` con la versión de la clase (`v2` descartada y `v3`), restauración y ensayo general pendientes | VM `dmeyf-vm-3` (`n2-highmem-8`): 21:19–21:44 UTC (se apagó sola) y 22:59–23:15 UTC; borrada | ≈ 0,7 h de VM (≈ US$ 0,4) | se anota al día siguiente | | Agustina |
+| 30-nov-2026 | Restauración de `produccion` en una VM nueva (10.4) y ensayo general (10.5) | VM `dmeyf-vm-4` (`n2-highmem-8`): 23:20–23:48 UTC; borrada | ≈ 0,5 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
 | 28-nov-2026 | Tablero en Cloud Run (`dmeyf-tablero`, escala a cero), bucket público del reporte | Cloud Run, Cloud Build, Artifact Registry, `gs://dmeyf-reporte-…` | por uso | se anota al día siguiente | | Agustina |
 
 ## Recursos y acceso

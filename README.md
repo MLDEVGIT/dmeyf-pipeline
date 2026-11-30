@@ -316,8 +316,8 @@ lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pi
 
 ## Forma de trabajo
 
-Plan en OpenSpec (`openspec/`, `openspec list`): cada cambio se trabaja en una rama con su nombre (por ejemplo
-`esqueleto-del-pipeline`), que se sube a GitHub recién cuando hace falta ahí (una VM, las pruebas, otro integrante)
+Plan en OpenSpec (`openspec/`, `openspec list`): cada cambio se trabaja en una rama con el nombre de
+quien la trabaja y el del cambio (por ejemplo `agustina/modelo-de-respaldo`, `martin/integracion-gcp`), que se sube a GitHub recién cuando hace falta ahí (una VM, las pruebas, otro integrante)
 y entra a `main` con un PR al cerrarlo; las pruebas tienen que
 pasar antes de cada commit y corren en cada PR. Nada de commits directos a `main`.
 
