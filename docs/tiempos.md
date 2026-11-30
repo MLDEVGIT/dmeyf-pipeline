@@ -55,3 +55,24 @@ contra el margen es `scripts/control_de_tiempo.py`.
 (108,0 hasta publicar) y **202006 en 122,6 s** (120,5). Entra con margen (450 s). Son unos 15 s más que `ce02` por la
 etapa `calidad` (proporciones de la historia y PSI) y el tratamiento antes de lags y deltas. Es el tiempo de referencia
 del catálogo de la clase.
+
+## Ensayo general de la clase (10.5, 30-nov)
+
+`scripts/ensayo_general.sh` en `dmeyf-vm-4` (`n2-highmem-8`, 8 hilos), desde `clase-cf01-v3` y con `cf01`, contra
+Cloud SQL (esquema `ensayo_general`): carpeta hasta 202003 con `correr_meses`, y después 202004, 202005 y 202006
+copiados a mano en `input/` y procesados de a uno con `mensual`, seguidos desde otra máquina por el tablero público.
+
+| Mes | Pared del proceso (s) | Desde la entrada (s) | Hasta publicar (s) | Corrida en el registro (s) |
+| --- | --- | --- | --- | --- |
+| 202001 | | | | 122,8 |
+| 202002 | | | | 126,1 |
+| 202003 | | | | 128,4 |
+| 202004 | 133 | 131,7 | 116,2 | 130,2 |
+| 202005 | 135 | 132,7 | 117,4 | 131,3 |
+| 202006 | 140 | 138,1 | 122,3 | 136,6 |
+
+La inferencia del multiclase es la etapa más larga (58–59 s), después el binario (17 s), `calidad` (14 s) y `features`
+(13–17 s). El mes más largo usa el 31 % de los 450 s de margen. Las seis salidas tienen el mismo sha256 que las de
+`produccion` (mismo código y catálogo), y `produccion` no cambió: las mismas filas en la base y los mismos objetos en el
+bucket antes y después. La etapa `respaldo` subió el reporte (`gs://dmeyf-reporte-…/ensayo_general/index.html`) al
+terminar cada mes.
