@@ -25,7 +25,7 @@ conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 
 | Tabla | Una fila por | Qué tiene | Disponible |
 | --- | --- | --- | --- |
-| `dim_mes` | mes | clientes del mes, corrida que lo publicó, si quedó degradado | al puntuar |
+| `dim_mes` | mes | clientes del mes, corrida que lo publicó, si quedó degradado, catálogo (nombre y huella) | al puntuar |
 | `dim_estrategia` | estrategia | rol (recomendada o alternativa), objetivo, score, semillas, corte y su fuente | al puntuar |
 | `dim_variable` | variable | las 152 variables originales | al puntuar |
 | `dim_etapa` | etapa | orden de las etapas de la corrida | al puntuar |
@@ -35,6 +35,7 @@ conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 | `h_etapa_corrida` | etapa × corrida | duración, filas y pico de memoria de cada etapa hasta publicar | al puntuar |
 | `h_coincidencia` | par de estrategias × mes | clientes enviados por las dos, jaccard, correlación de rangos | al puntuar |
 | `h_incidente` | regla × mes | cantidad de incidentes de la política y su nivel | al puntuar |
+| `h_importancia` | catálogo × estrategia × puesto | las 20 variables más importantes: gain de LightGBM promediado entre las semillas del ensamble y su proporción del total | al puntuar el primer mes de cada catálogo |
 
 ## Métricas de `h_estrategia_mes`
 
@@ -52,6 +53,16 @@ conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 | `lift` | precisión en el corte / tasa de BAJA+2 del mes | con la clase |
 | `ganancia_maxima`, `envios_ganancia_maxima` | el mejor corte posible con la clase ya conocida (referencia ex post, no usable para decidir) | con la clase |
 | `tasa_baja2` | BAJA+2 del mes / clientes | con la clase |
+
+**Variables más importantes** (`h_importancia`, vista Modelos). La importancia no cambia mes a mes sino con el
+catálogo, así que se guarda una vez por huella (`dim_mes.catalogo_sha256`): `agregados_y_reporte` la calcula con los
+modelos de la carpeta (`agregados.importancia`) solo cuando la base no tiene filas de esa huella, y la vista muestra un
+bloque por catálogo, el más reciente primero, con los meses en que se usó. La medida es el gain de LightGBM (cuánto
+bajó la pérdida en los cortes que usan la variable; en el multiclase suma los árboles de las tres clases), no la
+cantidad de cortes: con 300 rondas una variable puede cortar muchas veces y aportar poco. Se promedia entre las semillas
+porque el ensamble es el promedio de sus modelos, y se muestra como proporción del total para comparar catálogos con
+distinta cantidad de semillas. En negrita, las que no estaban entre las 20 del catálogo anterior para la misma
+estrategia. Son nombres de variables, ningún dato de cliente: el tablero público las muestra con los mismos campos.
 
 «Distancia al mejor corte» en el tablero = `ganancia_maxima − ganancia`. «Ganancia realizada acumulada» = suma de
 `ganancia` de la recomendada en los meses `realizado`.
