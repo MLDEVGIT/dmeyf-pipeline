@@ -27,7 +27,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from pipeline_competencia02.config import RUTAS, mostrar  # noqa: E402
-from pipeline_competencia02.ejecutar_mes import anterior  # noqa: E402
+from pipeline_competencia02.comun import anterior  # noqa: E402
 
 
 def sha(p: Path) -> str | None:
@@ -67,10 +67,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mes", type=int, required=True)
     ap.add_argument("--entrada", type=Path, required=True)
+    ap.add_argument("--catalogo", help="nombre o ruta de un catálogo fabricado (por defecto, el activo)")
+    ap.add_argument("--registro", help="esquema de la base del registro (sin él, el registro queda en archivos)")
     a = ap.parse_args(argv)
     nombre = f"reintentos_{a.mes}_{time.strftime('%Y%m%dT%H%M%S')}"
+    extra = (["--catalogo", a.catalogo] if a.catalogo else []) + (["--registro", a.registro] if a.registro else [])
     subprocess.run([sys.executable, "-m", "pipeline_competencia02.preparar_ejecucion", "--nombre", nombre,
-                    "--hasta", str(anterior(a.mes))], cwd=RAIZ, check=True,
+                    "--hasta", str(anterior(a.mes)), *extra], cwd=RAIZ, check=True,
                    stdout=subprocess.DEVNULL)
     env, mes = RUTAS.entornos / nombre, a.mes
     pasos = []

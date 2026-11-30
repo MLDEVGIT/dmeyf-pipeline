@@ -53,7 +53,7 @@ from evaluacion.ganancia import envios as envios_fraccion
 from . import catalogo as K
 from . import retrospectiva as R
 from .config import RAIZ, RUTAS, mostrar
-from .ejecutar_mes import anterior
+from .comun import anterior
 from .estrategias import orden_por_score
 
 REC, ALT = "recomendacion_provisional", "alternativa"
@@ -329,10 +329,14 @@ def provocar_reintento(env: Path, mes: int, origen: Path, proximo: tuple[int, Pa
     return [a, c], detalle
 
 
-def preparar(nombre: str, hasta: int, catalogo: str) -> tuple[Path, dict]:
+def preparar(nombre: str, hasta: int, catalogo: str, registro: str | None = None,
+             respaldo: str | None = None, reporte_publico: str | None = None) -> tuple[Path, dict]:
     t = time.perf_counter()
     rc = subprocess.run([sys.executable, "-m", "pipeline_competencia02.preparar_ejecucion", "--nombre", nombre,
-                         "--hasta", str(hasta), "--catalogo", catalogo], cwd=RAIZ).returncode
+                         "--hasta", str(hasta), "--catalogo", catalogo, *(["--registro", registro] if registro else []),
+                         *(["--respaldo", respaldo] if respaldo else []),
+                         *(["--reporte-publico", reporte_publico] if reporte_publico else [])],
+                        cwd=RAIZ).returncode
     pared = round(time.perf_counter() - t, 1)
     if rc != 0:
         raise RuntimeError(f"preparar_ejecucion terminó con código {rc}")
@@ -353,9 +357,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--hasta", type=int, required=True)
     ap.add_argument("--reintento-en", type=int, help="mes intermedio en el que se provoca y se prueba un reintento")
     ap.add_argument("--resumen", type=Path, help="copia del resumen, además de <ejecución>/pruebas/")
-    ap.add_argument("--catalogo", choices=sorted(K.CATALOGOS), default=K.ACTIVO, help="sólo con --nueva")
+    ap.add_argument("--catalogo", default=K.ACTIVO,
+                    help="sólo con --nueva: nombre del catálogo o ruta de uno fabricado (.json)")
+    ap.add_argument("--registro", help="sólo con --nueva: esquema de la base del registro de corridas")
+    ap.add_argument("--respaldo", help="sólo con --nueva: bucket del respaldo (gs://…)")
+    ap.add_argument("--reporte-publico", help="sólo con --nueva: bucket público de la copia del reporte")
     a = ap.parse_args(argv)
     meses = meses_entre(a.desde, a.hasta)
+    from . import meses_reservados as MR
+    if any(m >= MR.PRIMER_RESERVADO for m in meses):   # los meses reservados solo con una medición eventual
+        if not MR.es_entorno_de_medicion(a.registro):
+            ap.error(f"meses desde {MR.PRIMER_RESERVADO}: solo en un entorno medicion_<n> (--registro medicion_<n>), "
+                     f"preparado con preparar_insumos --medicion n --motivo …")
     if a.reintento_en and a.reintento_en not in meses[:-1]:
         ap.error("--reintento-en debe ser un mes de la secuencia que no sea el último")
     origenes = {m: insumo(m) for m in meses}  # verificación de los insumos, fuera del reloj
@@ -364,7 +377,8 @@ def main(argv: list[str] | None = None) -> int:
                         "input/) hasta que termina, con la salida publicada y el reporte acumulado regenerado",
                "meses": []}
     if a.nueva:
-        env, resumen["preparacion"] = preparar(a.nueva, anterior(a.desde), a.catalogo)
+        env, resumen["preparacion"] = preparar(a.nueva, anterior(a.desde), a.catalogo, a.registro, a.respaldo,
+                                           a.reporte_publico)
         print(f"Preparación: {resumen['preparacion']['pared_s']} s (fuera del tiempo mensual)", flush=True)
     else:
         env = a.ejecucion.resolve()

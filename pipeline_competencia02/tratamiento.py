@@ -1,6 +1,10 @@
 """Detección y tratamiento de columnas anómalas (E06, docs/PLAN_PRUEBAS.md § 19).
 
-Mismo código para la simulación de 2019 (experimentos/e06_columnas_anomalas.py) y para el pipeline mensual.
+Código de la simulación de 2019 (experimentos/e06_columnas_anomalas.py). Hasta la integración con la rama
+esqueleto-del-pipeline (30-nov-2026) el pipeline mensual corría además el detector como alerta `cero_anomalo`; desde
+entonces es un antecedente fuera del circuito: la detección es la etapa `calidad` (calidad.py) y el tratamiento, el que
+declara el catálogo (features.sql_tratada; C02, docs/PLAN_PRUEBAS.md § 23–24). Este módulo y sus pruebas
+(pruebas/test_e06_tratamiento.py) se conservan para reproducir E06.
 
 Regla `cero_anomalo` (sólo el mes recibido y su historia; sin etiquetas). La columna c se detecta en el mes t si:
   1. en t tiene >= 1 observado (no nulo) y todos los observados valen 0;

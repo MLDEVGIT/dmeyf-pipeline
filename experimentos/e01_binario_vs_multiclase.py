@@ -97,7 +97,7 @@ def main(argv=None) -> int:
     ap.add_argument("--semillas", type=int, default=5)
     ap.add_argument("--rondas", type=int, default=300)
     ap.add_argument("--hilos", type=int, default=8)
-    ap.add_argument("--hilos-prediccion", type=int, default=4, help="los del pipeline mensual (ejecutar_mes.HILOS)")
+    ap.add_argument("--hilos-prediccion", type=int, default=4, help="los del pipeline mensual (comun.HILOS)")
     a = ap.parse_args(argv)
     marca = time.strftime("%Y%m%dT%H%M%S") + f"_{os.getpid()}"
     out = RAIZ / "ejecuciones" / "e01" / marca

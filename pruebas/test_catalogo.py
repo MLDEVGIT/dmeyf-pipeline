@@ -2,8 +2,11 @@
 
 Lee sólo archivos versionados (catalogo/, resultados/). python -m unittest discover -s pruebas -t . -v
 """
+import hashlib
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 
@@ -24,8 +27,18 @@ class TestCatalogoCE02(unittest.TestCase):
         cls.tc01 = leer(K.archivo("tc01"))
         cls.comp = leer(RAIZ / "resultados" / "ce02_composicion.json")
 
-    def test_el_activo_sigue_siendo_tc01(self):
-        self.assertEqual(K.ACTIVO, "tc01")
+    def test_el_activo_es_el_congelado_cf01(self):
+        # 7.7: el catálogo de la clase es cf01 (ce02 reentrenado con último valor, cortes vueltos a derivar)
+        self.assertEqual(K.ACTIVO, "cf01")
+        cf01 = leer(K.archivo("cf01"))
+        self.assertEqual(cf01["tratamiento"], "ultimo_valor")
+        cortes = leer(RAIZ / "resultados" / "cf01_cortes.json")["estrategias"]
+        for e in cf01["estrategias"]:
+            brazo = "binario" if e["objetivo"] == "binary" else "multiclase_p1"
+            self.assertEqual(e["corte"]["fraccion"], cortes[brazo]["corte_recomendado"])
+            self.assertTrue(e["corte"]["fuente"].startswith("resultados/cf01_cortes.json"))
+            self.assertEqual(len(e["modelos"]), 20)
+            self.assertTrue(all(len(m["sha256"]) == 64 for m in e["modelos"]))
 
     def test_cortes_y_procedimiento(self):
         por_obj = {e["objetivo"]: e for e in self.ce02["estrategias"]}
@@ -107,3 +120,24 @@ class TestSeleccionCA01(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVerificarContraManifiesto(unittest.TestCase):
+    """catalogo.verificar: un modelo que falta o cuyo sha256 no coincide con el manifiesto se informa (tarea 3.5)."""
+
+    def test_sha256_que_no_coincide_y_modelo_que_falta(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "bin").mkdir()
+            for n in ("a", "b"):
+                (d / "bin" / f"{n}.txt").write_text(f"modelo {n}")
+            sha = {n: hashlib.sha256(f"modelo {n}".encode()).hexdigest() for n in ("a", "b", "c")}
+            man = {"estrategias": [{"id": "x", "modelos": [{"archivo": f"bin/{n}.txt", "sha256": sha[n]}
+                                                          for n in ("a", "b", "c")]}]}
+            (d / "estrategias_prueba.json").write_text(json.dumps(man))
+            (d / "bin" / "b.txt").write_text("modelo b alterado")
+            malos = K.verificar(d, str(d / "estrategias_prueba.json"))
+            self.assertEqual(malos, ["bin/b.txt: sha256 distinto del manifiesto", "bin/c.txt: falta"])
+            (d / "bin" / "b.txt").write_text("modelo b")
+            (d / "bin" / "c.txt").write_text("modelo c")
+            self.assertEqual(K.verificar(d, str(d / "estrategias_prueba.json")), [])

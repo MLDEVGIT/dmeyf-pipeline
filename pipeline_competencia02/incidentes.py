@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 CONFIG = Path(__file__).with_name("politica_incidentes.json")
@@ -49,6 +50,12 @@ class Politica:
         inc = {"regla": regla, "tipo": r["tipo"], "accion": r["accion"], "variables": list(variables),
                "detalle": detalle, "criterio": r["criterio"]}
         self.incidentes.append(inc)
+        # al log (y de ahí al registro, con su regla): rechazar = error, calidad de datos = aviso, el resto info
+        nivel = (logging.ERROR if r["accion"] == "rechazar" else
+                 logging.WARNING if r["tipo"] in TIPOS_DE_CALIDAD or r.get("nivel") == "aviso" else logging.INFO)
+        texto = f"{regla}: " + (f"{len(inc['variables'])} variable(s) {inc['variables']}" if inc["variables"]
+                                else str(detalle))
+        logging.getLogger("pipeline_competencia02.incidentes").log(nivel, texto[:2000], extra={"regla": regla})
         if r["accion"] == "rechazar":
             self._pendientes.append(inc)
         return inc

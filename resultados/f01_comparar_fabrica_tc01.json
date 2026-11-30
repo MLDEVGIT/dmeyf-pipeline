@@ -1,0 +1,84 @@
+{
+  "catalogo": "pipeline_competencia02/modelos/estrategias_tc01.json",
+  "nombre": "tc01",
+  "estrategias": [
+    {
+      "id": "binario_tc01_300r",
+      "semillas": 5,
+      "modelos_iguales_al_equipo": 0,
+      "obtenido": {
+        "corte_minimax": 0.04475,
+        "201908": {
+          "auc_baja2": 0.9093776059874898,
+          "g_max_suav": 201458962.0758483
+        },
+        "201909": {
+          "auc_baja2": 0.908026891148102,
+          "g_max_suav": 252370354.29141715
+        }
+      },
+      "referencia": {
+        "fuente": "resultados/tc01_target_corregido.json",
+        "corte_minimax": 0.04475,
+        "201908": {
+          "auc_baja2": 0.9093776059874898,
+          "g_max_suav": 201458962.0758483
+        },
+        "201909": {
+          "auc_baja2": 0.908026891148102,
+          "g_max_suav": 252370354.29141715
+        }
+      },
+      "diferencia": {
+        "corte_minimax": 0.0,
+        "201908": {
+          "auc_baja2": 0.0,
+          "g_max_suav": 0.0
+        },
+        "201909": {
+          "auc_baja2": 0.0,
+          "g_max_suav": 0.0
+        }
+      }
+    },
+    {
+      "id": "multiclase_p1_tc01_300r",
+      "semillas": 5,
+      "modelos_iguales_al_equipo": 0,
+      "obtenido": {
+        "corte_minimax": 0.028,
+        "201908": {
+          "auc_baja2": 0.9078974556131708,
+          "g_max_suav": 209745134.73053893
+        },
+        "201909": {
+          "auc_baja2": 0.9059030570878582,
+          "g_max_suav": 252473657.68463075
+        }
+      },
+      "referencia": {
+        "fuente": "resultados/tc01_target_corregido.json",
+        "corte_minimax": 0.028,
+        "201908": {
+          "auc_baja2": 0.9078974556131708,
+          "g_max_suav": 209745134.73053893
+        },
+        "201909": {
+          "auc_baja2": 0.9059030570878582,
+          "g_max_suav": 252473657.68463075
+        }
+      },
+      "diferencia": {
+        "corte_minimax": 0.0,
+        "201908": {
+          "auc_baja2": 0.0,
+          "g_max_suav": 0.0
+        },
+        "201909": {
+          "auc_baja2": 0.0,
+          "g_max_suav": 0.0
+        }
+      }
+    }
+  ]
+}

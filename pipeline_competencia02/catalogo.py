@@ -2,7 +2,8 @@
 
 Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 rondas, sin optimización:
   e01          catalogo/estrategias.json             E01, 5 semillas, target versión 1 (experimento_sampling/03). Se conserva.
-  tc01         catalogo/estrategias_tc01.json        TC01, 5 semillas, target versión 2 (evaluacion/target.py). ACTIVO.
+  tc01         catalogo/estrategias_tc01.json        TC01, 5 semillas, target versión 2 (evaluacion/target.py).
+  cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. ACTIVO, CONGELADO.
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
@@ -23,14 +24,22 @@ reemplazada (en bytes, sin tocar los árboles) y se verifica que la copia predig
 Las copias van a RUTAS.modelos/<id>/ (fuera del repo). El índice versionado es catalogo/estrategias.json
 y la lista ordenada de predictores con sus tipos es catalogo/predictores.json.
 
-Uso: python -m pipeline_competencia02.catalogo --catalogo tc01 --modelos-de ejecuciones/tc01/<marca>
-     python -m pipeline_competencia02.catalogo --catalogo e01 --modelos-de ejecuciones/e01/<marca>
+Desde el 28-nov los manifiestos versionados de tc01, ce02 y ce02_b20m10 son los de la fábrica (entrenamiento.fabrica,
+desde el crudo, con los sha256 de esos modelos); cada modelo conserva en `sha256_equipo` el de la notebook de Martín.
+Los modelos viven en el bucket (gs://…/catalogo/<nombre>/): `bajar` los copia a RUTAS.modelos y verifica cada sha256
+contra el manifiesto versionado; un modelo que falta o no coincide se informa y el comando termina con 1.
+
+Uso: python -m pipeline_competencia02.catalogo bajar --catalogo tc01 [--destino DIR]
+     python -m pipeline_competencia02.catalogo verificar --catalogo tc01 [--destino DIR]
+     python -m pipeline_competencia02.catalogo construir --catalogo tc01 --modelos-de ejecuciones/tc01/<marca>   # histórico
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -39,11 +48,12 @@ import duckdb
 import lightgbm as lgb
 import numpy as np
 
-from .config import RAIZ, RUTAS, mostrar
+from .config import RAIZ, RUTAS, gcloud, mostrar
 
 CATALOGO = RAIZ / "catalogo" / "estrategias.json"  # e01 (se conserva)
 PREDICTORES = RAIZ / "catalogo" / "predictores.json"
 RESUMEN_E02 = RAIZ / "resultados" / "e02_peso_baja1.json"
+BUCKET = os.environ.get("DMEYF_BUCKET", "gs://agustinarazanov_buckito2026")
 CATALOGOS = {
     "e01": {"archivo": CATALOGO, "resumen": RESUMEN_E02, "sufijo": "e01", "target_version": 1,
             "candidato": "300 rondas, sin optimización (E01)",
@@ -67,8 +77,13 @@ CATALOGOS = {
                     "estado": ("RESPALDO DE TIEMPO, no activo: binario de 20 semillas y multiclase de 10 (semillas "
                                "0–9), cortes de CE02; se mide sólo si el de 20 + 20 no entra en el tiempo del vivo "
                                "(PLAN_PRUEBAS.md § 15)")},
+    "cf01": {"archivo": RAIZ / "catalogo" / "estrategias_cf01.json",
+             "resumen": RAIZ / "resultados" / "cf01_cortes.json", "sufijo": "cf01", "target_version": 2,
+             "semillas": {"binario": 20, "multiclase_p1": 20},
+             "candidato": "300 rondas, sin optimización (ce02 con el tratamiento de variables rotas de C02)",
+             "estado": "CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor"},
 }
-ACTIVO = "tc01"
+ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "
                        "previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. "
                        "Igual a experimento_sampling/04 y pipeline_competencia02/features.py.")
@@ -136,6 +151,9 @@ def corte_ce02(resumen: dict, brazo: str, spec: dict) -> dict:
 
 
 def archivo(nombre: str | None = None) -> Path:
+    """Catálogo versionado por nombre, o la ruta de un catálogo fabricado (entrenamiento.fabrica)."""
+    if nombre and nombre.endswith(".json"):
+        return Path(nombre).expanduser().resolve()
     return CATALOGOS[nombre or ACTIVO]["archivo"]
 
 
@@ -231,16 +249,51 @@ def cargar(path: Path | None = None) -> dict:
     return json.loads(Path(path or archivo()).read_text(encoding="utf-8"))
 
 
+def verificar(destino: Path, nombre: str | None = None) -> list[str]:
+    """Modelos del catálogo versionado que faltan en `destino` o cuyo sha256 no coincide con el manifiesto."""
+    malos = []
+    for e in cargar(archivo(nombre))["estrategias"]:
+        for m in e["modelos"]:
+            p = destino / m["archivo"]
+            if not p.exists():
+                malos.append(f"{m['archivo']}: falta")
+            elif sha256(p) != m["sha256"]:
+                malos.append(f"{m['archivo']}: sha256 distinto del manifiesto")
+    return sorted(set(malos))
+
+
+def bajar(nombre: str, destino: Path) -> list[str]:
+    """Copia los modelos del bucket a `destino` (gcloud storage rsync) y los verifica contra el manifiesto."""
+    destino.mkdir(parents=True, exist_ok=True)
+    subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{nombre}/", str(destino)],
+                   check=True)
+    return verificar(destino, nombre)
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Arma un catálogo de estrategias desde los modelos de un experimento.")
-    ap.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
-    ap.add_argument("--modelos-de", "--e01", dest="modelos_de", type=Path, required=True)
+    ap = argparse.ArgumentParser(description="Catálogos de estrategias: bajar del bucket, verificar o construir.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for c in ("bajar", "verificar"):
+        p = sub.add_parser(c)
+        p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
+        p.add_argument("--destino", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
+    p = sub.add_parser("construir", help="histórico: desde las corridas de un experimento con modelos sin nombres")
+    p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
+    p.add_argument("--modelos-de", "--e01", dest="modelos_de", type=Path, required=True)
     a = ap.parse_args(argv)
-    cat = construir(a.modelos_de.resolve(), a.catalogo)
-    for e in cat["estrategias"]:
-        print(e["id"], e["rol"], e["corte"]["fraccion"], [m["sha256"][:12] for m in e["modelos"]])
-    print(f"catálogo: {mostrar(CATALOGOS[a.catalogo]['archivo'])}; modelos en {RUTAS.modelos}")
-    return 0
+    if a.cmd == "construir":
+        cat = construir(a.modelos_de.resolve(), a.catalogo)
+        for e in cat["estrategias"]:
+            print(e["id"], e["rol"], e["corte"]["fraccion"], [m["sha256"][:12] for m in e["modelos"]])
+        print(f"catálogo: {mostrar(CATALOGOS[a.catalogo]['archivo'])}; modelos en {RUTAS.modelos}")
+        return 0
+    malos = bajar(a.catalogo, a.destino) if a.cmd == "bajar" else verificar(a.destino, a.catalogo)
+    for m in malos:
+        print(m, file=sys.stderr)
+    total = sum(len(e["modelos"]) for e in cargar(archivo(a.catalogo))["estrategias"])
+    print(f"{a.catalogo}: {'todos los modelos coinciden con el manifiesto' if not malos else f'{len(malos)} con problemas'} "
+          f"({total} en el catálogo) en {a.destino}")
+    return 1 if malos else 0
 
 
 if __name__ == "__main__":

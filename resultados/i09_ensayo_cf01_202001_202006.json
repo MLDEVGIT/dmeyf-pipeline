@@ -1,0 +1,1458 @@
+{
+  "inicio": "2026-11-29T02:46:22",
+  "desde": 202001,
+  "hasta": 202006,
+  "reloj": "pared del proceso mensual: desde antes de lanzarlo (incluye arranque e imports y la copia a input/) hasta que termina, con la salida publicada y el reporte acumulado regenerado",
+  "meses": [
+    {
+      "mes": 202001,
+      "ok": true,
+      "checks": {
+        "completado": true,
+        "integridad_sha256": true,
+        "salida_cabecera_exacta": true,
+        "salida_clientes_igual_entrada": true,
+        "features_decisiones_historia_igual_entrada": true,
+        "salida_probabilidades_en_0_1": true,
+        "salida_es_la_recomendacion": true,
+        "decisiones_dos_estrategias": true,
+        "historia_inicial_mas_completados_sin_huecos": true,
+        "lee_solo_entrada_historia_previa_y_modelos": true,
+        "reporte_una_fila_por_completado": true,
+        "retrospectiva_segun_meses_recibidos": true
+      },
+      "clientes": 142929,
+      "envios": {
+        "recomendacion": 3431,
+        "alternativa": 3681
+      },
+      "probabilidad_minima_enviada": {
+        "recomendacion_provisional": 0.06555848021983376,
+        "alternativa": 0.029555260584884606
+      },
+      "distribucion": {
+        "recomendacion_provisional": {
+          "cuantiles": {
+            "0": 3.7367713402975938e-06,
+            "0.01": 4.546833756434133e-05,
+            "0.1": 0.0001314656401614783,
+            "0.25": 0.0002475170747474567,
+            "0.5": 0.0006224448512144342,
+            "0.75": 0.002245347765579548,
+            "0.9": 0.010481238862082094,
+            "0.99": 0.15725786109472384,
+            "0.999": 0.8396725687730102,
+            "1": 0.984323495907853
+          },
+          "media": 0.008925533461925936,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 512
+        },
+        "alternativa": {
+          "cuantiles": {
+            "0": 1.8512806623826178e-06,
+            "0.01": 1.6370287755586053e-05,
+            "0.1": 5.140564130723823e-05,
+            "0.25": 9.965410221562429e-05,
+            "0.5": 0.0002502007912247502,
+            "0.75": 0.0009318638421623799,
+            "0.9": 0.0048621770890352545,
+            "0.99": 0.0746238554151673,
+            "0.999": 0.37246087830365354,
+            "1": 0.7851549341439569
+          },
+          "media": 0.003921035393415474,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 54
+        }
+      },
+      "coincidencia": {
+        "interseccion": 2989,
+        "solo_recomendacion": 442,
+        "solo_alternativa": 692,
+        "jaccard": 0.724958,
+        "correlacion_de_rangos": 0.970857
+      },
+      "estado_calidad": "sin_alertas",
+      "anomalias": {
+        "clientes_sin_historia": 4165,
+        "lag_fila_distinto_calendario": 14,
+        "columnas_100_nulas": [],
+        "columnas_observados_en_cero": [],
+        "columnas_constantes_no_nulas": [],
+        "cambio_tasa_nulos": [],
+        "reglas": [
+          "clientes_sin_historia",
+          "estrategia_provisional",
+          "lag_fila_distinto_calendario"
+        ]
+      },
+      "historia_leida": "201901-201912 (12 meses)",
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.5,
+        "perfil_s": 0.9,
+        "calidad_s": 12.7,
+        "features_s": 12.0,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_cf01_20s_s": 16.1,
+        "inferencia_multiclase_p1_cf01_20s_s": 57.2,
+        "lectura_y_conversion_s": 3.5,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.2,
+        "total_hasta_publicacion_s": 111.8
+      },
+      "total_interno_desde_entrada_s": 124.3,
+      "memoria": {
+        "rss_mb": 601.5,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "reconciliacion": "nada",
+      "recuperado": false,
+      "intentos": [
+        {
+          "codigo": 0,
+          "pared_s": 126.4,
+          "falla_inyectada": null,
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:46:36",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.9,
+              "ram_libre_gb": 60.92,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 182
+            },
+            "despues": {
+              "momento": "2026-11-29T02:48:44",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 60.8,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 177
+            }
+          }
+        }
+      ],
+      "tiempo_total_s": 126.4,
+      "arranque_y_cierre_s": 2.1
+    },
+    {
+      "mes": 202002,
+      "ok": true,
+      "checks": {
+        "completado": true,
+        "integridad_sha256": true,
+        "salida_cabecera_exacta": true,
+        "salida_clientes_igual_entrada": true,
+        "features_decisiones_historia_igual_entrada": true,
+        "salida_probabilidades_en_0_1": true,
+        "salida_es_la_recomendacion": true,
+        "decisiones_dos_estrategias": true,
+        "historia_inicial_mas_completados_sin_huecos": true,
+        "lee_solo_entrada_historia_previa_y_modelos": true,
+        "reporte_una_fila_por_completado": true,
+        "retrospectiva_segun_meses_recibidos": true
+      },
+      "clientes": 146184,
+      "envios": {
+        "recomendacion": 3509,
+        "alternativa": 3765
+      },
+      "probabilidad_minima_enviada": {
+        "recomendacion_provisional": 0.08120490341455684,
+        "alternativa": 0.029692171463116625
+      },
+      "distribucion": {
+        "recomendacion_provisional": {
+          "cuantiles": {
+            "0": 7.847003389051705e-06,
+            "0.01": 6.0130236591499696e-05,
+            "0.1": 0.0001800006008900874,
+            "0.25": 0.0003350029430422772,
+            "0.5": 0.0008250500307976749,
+            "0.75": 0.0029382418824167797,
+            "0.9": 0.013519933781148354,
+            "0.99": 0.1811859047985881,
+            "0.999": 0.8685826203875585,
+            "1": 0.9736872017020322
+          },
+          "media": 0.0103915263542436,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 557
+        },
+        "alternativa": {
+          "cuantiles": {
+            "0": 1.7185260562059432e-06,
+            "0.01": 1.6945686386995684e-05,
+            "0.1": 5.7507395122574054e-05,
+            "0.25": 0.00011172926252245142,
+            "0.5": 0.0002744448100881993,
+            "0.75": 0.0010109808004419786,
+            "0.9": 0.005035777531858089,
+            "0.99": 0.07059362683477619,
+            "0.999": 0.32273625856134286,
+            "1": 0.796797500874505
+          },
+          "media": 0.0038897764946815116,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 48
+        }
+      },
+      "coincidencia": {
+        "interseccion": 3020,
+        "solo_recomendacion": 489,
+        "solo_alternativa": 745,
+        "jaccard": 0.70992,
+        "correlacion_de_rangos": 0.968561
+      },
+      "estado_calidad": "con_alertas",
+      "anomalias": {
+        "clientes_sin_historia": 3849,
+        "lag_fila_distinto_calendario": 21,
+        "columnas_100_nulas": [],
+        "columnas_observados_en_cero": [
+          "ccajeros_propios_descuentos",
+          "ctarjeta_master_descuentos",
+          "ctarjeta_visa_descuentos",
+          "mcajeros_propios_descuentos",
+          "mtarjeta_master_descuentos",
+          "mtarjeta_visa_descuentos"
+        ],
+        "columnas_constantes_no_nulas": [],
+        "cambio_tasa_nulos": [],
+        "reglas": [
+          "clientes_sin_historia",
+          "estrategia_provisional",
+          "lag_fila_distinto_calendario",
+          "observados_en_cero",
+          "variable_rota"
+        ]
+      },
+      "historia_leida": "201901-202001 (13 meses)",
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.5,
+        "perfil_s": 0.9,
+        "calidad_s": 12.9,
+        "features_s": 12.4,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_cf01_20s_s": 16.3,
+        "inferencia_multiclase_p1_cf01_20s_s": 57.0,
+        "lectura_y_conversion_s": 3.5,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.2,
+        "total_hasta_publicacion_s": 112.3
+      },
+      "total_interno_desde_entrada_s": 124.2,
+      "memoria": {
+        "rss_mb": 582.1,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "reconciliacion": "nada",
+      "recuperado": false,
+      "intentos": [
+        {
+          "codigo": 0,
+          "pared_s": 126.6,
+          "falla_inyectada": null,
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:48:46",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 60.88,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 177
+            },
+            "despues": {
+              "momento": "2026-11-29T02:50:53",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.9,
+              "ram_libre_gb": 61.14,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 179
+            }
+          }
+        }
+      ],
+      "tiempo_total_s": 126.6,
+      "arranque_y_cierre_s": 2.4
+    },
+    {
+      "mes": 202003,
+      "ok": true,
+      "checks": {
+        "completado": true,
+        "integridad_sha256": true,
+        "salida_cabecera_exacta": true,
+        "salida_clientes_igual_entrada": true,
+        "features_decisiones_historia_igual_entrada": true,
+        "salida_probabilidades_en_0_1": true,
+        "salida_es_la_recomendacion": true,
+        "decisiones_dos_estrategias": true,
+        "historia_inicial_mas_completados_sin_huecos": true,
+        "lee_solo_entrada_historia_previa_y_modelos": true,
+        "reporte_una_fila_por_completado": true,
+        "retrospectiva_segun_meses_recibidos": true
+      },
+      "clientes": 148313,
+      "envios": {
+        "recomendacion": 3560,
+        "alternativa": 3820
+      },
+      "probabilidad_minima_enviada": {
+        "recomendacion_provisional": 0.07135576718164688,
+        "alternativa": 0.033146372831075695
+      },
+      "distribucion": {
+        "recomendacion_provisional": {
+          "cuantiles": {
+            "0": 5.729017109046256e-06,
+            "0.01": 5.4259841308545335e-05,
+            "0.1": 0.0001581719484097083,
+            "0.25": 0.00029491703958494536,
+            "0.5": 0.0007289422556184567,
+            "0.75": 0.0026109647300710187,
+            "0.9": 0.012216483930464572,
+            "0.99": 0.16359242913513006,
+            "0.999": 0.8440527412527764,
+            "1": 0.9757493749845272
+          },
+          "media": 0.00955439348442656,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 550
+        },
+        "alternativa": {
+          "cuantiles": {
+            "0": 1.9906771401116202e-06,
+            "0.01": 1.8860402895376603e-05,
+            "0.1": 6.0588750316737415e-05,
+            "0.25": 0.00011741504979230091,
+            "0.5": 0.00028980332479604985,
+            "0.75": 0.0010813105568594865,
+            "0.9": 0.005510380248686795,
+            "0.99": 0.08077840644853658,
+            "0.999": 0.4120234362317796,
+            "1": 0.8394101012001055
+          },
+          "media": 0.0044391701659053,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 96
+        }
+      },
+      "coincidencia": {
+        "interseccion": 3124,
+        "solo_recomendacion": 436,
+        "solo_alternativa": 696,
+        "jaccard": 0.734023,
+        "correlacion_de_rangos": 0.970886
+      },
+      "estado_calidad": "sin_alertas",
+      "anomalias": {
+        "clientes_sin_historia": 2643,
+        "lag_fila_distinto_calendario": 24,
+        "columnas_100_nulas": [],
+        "columnas_observados_en_cero": [],
+        "columnas_constantes_no_nulas": [],
+        "cambio_tasa_nulos": [],
+        "reglas": [
+          "clientes_sin_historia",
+          "estrategia_provisional",
+          "lag_fila_distinto_calendario"
+        ]
+      },
+      "historia_leida": "201901-202002 (14 meses)",
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.6,
+        "perfil_s": 0.9,
+        "calidad_s": 13.1,
+        "features_s": 12.8,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_cf01_20s_s": 16.8,
+        "inferencia_multiclase_p1_cf01_20s_s": 59.1,
+        "lectura_y_conversion_s": 3.6,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.2,
+        "total_hasta_publicacion_s": 115.8
+      },
+      "total_interno_desde_entrada_s": 15.4,
+      "memoria": {
+        "rss_mb": 580.0,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "reconciliacion": "nada",
+      "recuperado": true,
+      "intentos": [
+        {
+          "codigo": 3,
+          "pared_s": 117.5,
+          "falla_inyectada": "tras_publicacion",
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:50:55",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.9,
+              "ram_libre_gb": 61.18,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 179
+            },
+            "despues": {
+              "momento": "2026-11-29T02:52:54",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 1.0,
+              "ram_libre_gb": 61.38,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 177
+            }
+          }
+        },
+        {
+          "codigo": 0,
+          "pared_s": 18.1,
+          "falla_inyectada": null,
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:53:02",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 61.35,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 177
+            },
+            "despues": {
+              "momento": "2026-11-29T02:53:21",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 61.21,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 177
+            }
+          }
+        }
+      ],
+      "tiempo_total_s": 135.6,
+      "arranque_y_cierre_s": null
+    },
+    {
+      "mes": 202004,
+      "ok": true,
+      "checks": {
+        "completado": true,
+        "integridad_sha256": true,
+        "salida_cabecera_exacta": true,
+        "salida_clientes_igual_entrada": true,
+        "features_decisiones_historia_igual_entrada": true,
+        "salida_probabilidades_en_0_1": true,
+        "salida_es_la_recomendacion": true,
+        "decisiones_dos_estrategias": true,
+        "historia_inicial_mas_completados_sin_huecos": true,
+        "lee_solo_entrada_historia_previa_y_modelos": true,
+        "reporte_una_fila_por_completado": true,
+        "retrospectiva_segun_meses_recibidos": true
+      },
+      "clientes": 148831,
+      "envios": {
+        "recomendacion": 3572,
+        "alternativa": 3833
+      },
+      "probabilidad_minima_enviada": {
+        "recomendacion_provisional": 0.07902641633730466,
+        "alternativa": 0.03134628241867159
+      },
+      "distribucion": {
+        "recomendacion_provisional": {
+          "cuantiles": {
+            "0": 4.29125945034625e-06,
+            "0.01": 5.499363703412323e-05,
+            "0.1": 0.00016838652807379704,
+            "0.25": 0.00032117808165906523,
+            "0.5": 0.0008139307972951032,
+            "0.75": 0.0029231725306272495,
+            "0.9": 0.013769825183227603,
+            "0.99": 0.2030629005897338,
+            "0.999": 0.8413911246492232,
+            "1": 0.9631942520827856
+          },
+          "media": 0.01057857072318393,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 642
+        },
+        "alternativa": {
+          "cuantiles": {
+            "0": 1.7396598383475946e-06,
+            "0.01": 1.8247113804310597e-05,
+            "0.1": 5.981430604632863e-05,
+            "0.25": 0.00011797686433463122,
+            "0.5": 0.0003027406828587636,
+            "0.75": 0.0011331051548106163,
+            "0.9": 0.005703752353533948,
+            "0.99": 0.08302647864013042,
+            "0.999": 0.3093121503833284,
+            "1": 0.6522169680245592
+          },
+          "media": 0.004144713455246129,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 6
+        }
+      },
+      "coincidencia": {
+        "interseccion": 3176,
+        "solo_recomendacion": 396,
+        "solo_alternativa": 657,
+        "jaccard": 0.751005,
+        "correlacion_de_rangos": 0.970355
+      },
+      "estado_calidad": "sin_alertas",
+      "anomalias": {
+        "clientes_sin_historia": 727,
+        "lag_fila_distinto_calendario": 14,
+        "columnas_100_nulas": [],
+        "columnas_observados_en_cero": [],
+        "columnas_constantes_no_nulas": [],
+        "cambio_tasa_nulos": [],
+        "reglas": [
+          "clientes_sin_historia",
+          "estrategia_provisional",
+          "lag_fila_distinto_calendario"
+        ]
+      },
+      "historia_leida": "201901-202003 (15 meses)",
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.5,
+        "perfil_s": 0.9,
+        "calidad_s": 13.5,
+        "features_s": 13.0,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_cf01_20s_s": 16.8,
+        "inferencia_multiclase_p1_cf01_20s_s": 58.9,
+        "lectura_y_conversion_s": 3.7,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.2,
+        "total_hasta_publicacion_s": 116.2
+      },
+      "total_interno_desde_entrada_s": 129.9,
+      "memoria": {
+        "rss_mb": 580.0,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "reconciliacion": "nada",
+      "recuperado": false,
+      "intentos": [
+        {
+          "codigo": 0,
+          "pared_s": 132.8,
+          "falla_inyectada": null,
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:53:31",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 61.3,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 177
+            },
+            "despues": {
+              "momento": "2026-11-29T02:55:45",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 1.0,
+              "ram_libre_gb": 61.22,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 174
+            }
+          }
+        }
+      ],
+      "tiempo_total_s": 132.8,
+      "arranque_y_cierre_s": 2.9
+    },
+    {
+      "mes": 202005,
+      "ok": true,
+      "checks": {
+        "completado": true,
+        "integridad_sha256": true,
+        "salida_cabecera_exacta": true,
+        "salida_clientes_igual_entrada": true,
+        "features_decisiones_historia_igual_entrada": true,
+        "salida_probabilidades_en_0_1": true,
+        "salida_es_la_recomendacion": true,
+        "decisiones_dos_estrategias": true,
+        "historia_inicial_mas_completados_sin_huecos": true,
+        "lee_solo_entrada_historia_previa_y_modelos": true,
+        "reporte_una_fila_por_completado": true,
+        "retrospectiva_segun_meses_recibidos": true
+      },
+      "clientes": 150267,
+      "envios": {
+        "recomendacion": 3607,
+        "alternativa": 3870
+      },
+      "probabilidad_minima_enviada": {
+        "recomendacion_provisional": 0.080321894367704,
+        "alternativa": 0.035942538373114806
+      },
+      "distribucion": {
+        "recomendacion_provisional": {
+          "cuantiles": {
+            "0": 8.641346073046092e-06,
+            "0.01": 5.3815266007364037e-05,
+            "0.1": 0.00017042271379970312,
+            "0.25": 0.00032507429630300845,
+            "0.5": 0.0008254123748385178,
+            "0.75": 0.0030488886319669064,
+            "0.9": 0.014605571283387115,
+            "0.99": 0.18745994279405298,
+            "0.999": 0.8117289343019768,
+            "1": 0.9559036870083842
+          },
+          "media": 0.010412662860819507,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 549
+        },
+        "alternativa": {
+          "cuantiles": {
+            "0": 1.663154738076078e-06,
+            "0.01": 1.7119029155784727e-05,
+            "0.1": 6.076550713670251e-05,
+            "0.25": 0.00012255847903159373,
+            "0.5": 0.0003143620365800482,
+            "0.75": 0.0012270333394666221,
+            "0.9": 0.006530079748622904,
+            "0.99": 0.08923934321298713,
+            "0.999": 0.2793334228481834,
+            "1": 0.6562578830836485
+          },
+          "media": 0.004385827420137205,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 3
+        }
+      },
+      "coincidencia": {
+        "interseccion": 3144,
+        "solo_recomendacion": 463,
+        "solo_alternativa": 726,
+        "jaccard": 0.725594,
+        "correlacion_de_rangos": 0.970631
+      },
+      "estado_calidad": "con_alertas",
+      "anomalias": {
+        "clientes_sin_historia": 1826,
+        "lag_fila_distinto_calendario": 13,
+        "columnas_100_nulas": [],
+        "columnas_observados_en_cero": [],
+        "columnas_constantes_no_nulas": [],
+        "cambio_tasa_nulos": [],
+        "reglas": [
+          "clientes_sin_historia",
+          "estrategia_provisional",
+          "lag_fila_distinto_calendario",
+          "variable_rota"
+        ]
+      },
+      "historia_leida": "201901-202004 (16 meses)",
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.6,
+        "perfil_s": 0.9,
+        "calidad_s": 13.6,
+        "features_s": 13.7,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_cf01_20s_s": 16.9,
+        "inferencia_multiclase_p1_cf01_20s_s": 58.8,
+        "lectura_y_conversion_s": 3.7,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.2,
+        "total_hasta_publicacion_s": 117.1
+      },
+      "total_interno_desde_entrada_s": 130.6,
+      "memoria": {
+        "rss_mb": 571.2,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "reconciliacion": "nada",
+      "recuperado": false,
+      "intentos": [
+        {
+          "codigo": 0,
+          "pared_s": 133.6,
+          "falla_inyectada": null,
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:55:47",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 1.2,
+              "ram_libre_gb": 61.26,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 174
+            },
+            "despues": {
+              "momento": "2026-11-29T02:58:01",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 61.18,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 174
+            }
+          }
+        }
+      ],
+      "tiempo_total_s": 133.6,
+      "arranque_y_cierre_s": 3.0
+    },
+    {
+      "mes": 202006,
+      "ok": true,
+      "checks": {
+        "completado": true,
+        "integridad_sha256": true,
+        "salida_cabecera_exacta": true,
+        "salida_clientes_igual_entrada": true,
+        "features_decisiones_historia_igual_entrada": true,
+        "salida_probabilidades_en_0_1": true,
+        "salida_es_la_recomendacion": true,
+        "decisiones_dos_estrategias": true,
+        "historia_inicial_mas_completados_sin_huecos": true,
+        "lee_solo_entrada_historia_previa_y_modelos": true,
+        "reporte_una_fila_por_completado": true,
+        "retrospectiva_segun_meses_recibidos": true
+      },
+      "clientes": 152712,
+      "envios": {
+        "recomendacion": 3666,
+        "alternativa": 3933
+      },
+      "probabilidad_minima_enviada": {
+        "recomendacion_provisional": 0.07824351839450064,
+        "alternativa": 0.03084436941631553
+      },
+      "distribucion": {
+        "recomendacion_provisional": {
+          "cuantiles": {
+            "0": 9.918523113138887e-06,
+            "0.01": 6.615376684847602e-05,
+            "0.1": 0.00022961672538026988,
+            "0.25": 0.0004386629571046672,
+            "0.5": 0.0010686033470280166,
+            "0.75": 0.0037747721612605024,
+            "0.9": 0.016453298874037167,
+            "0.99": 0.19536657237272928,
+            "0.999": 0.8095478413786584,
+            "1": 0.9754550105994211
+          },
+          "media": 0.010896526117093415,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 577
+        },
+        "alternativa": {
+          "cuantiles": {
+            "0": 2.2578959633046277e-06,
+            "0.01": 2.1396219440569035e-05,
+            "0.1": 7.861046582118095e-05,
+            "0.25": 0.00015638185145139982,
+            "0.5": 0.00038954584377893196,
+            "0.75": 0.0014659906280881747,
+            "0.9": 0.006815595690881091,
+            "0.99": 0.08015994662485525,
+            "0.999": 0.34140680015575603,
+            "1": 0.7129366179025558
+          },
+          "media": 0.004426211635566192,
+          "exactamente_0": 0,
+          "exactamente_1": 0,
+          "mayor_0_5": 32
+        }
+      },
+      "coincidencia": {
+        "interseccion": 3218,
+        "solo_recomendacion": 448,
+        "solo_alternativa": 715,
+        "jaccard": 0.734535,
+        "correlacion_de_rangos": 0.969918
+      },
+      "estado_calidad": "con_alertas",
+      "anomalias": {
+        "clientes_sin_historia": 2957,
+        "lag_fila_distinto_calendario": 24,
+        "columnas_100_nulas": [],
+        "columnas_observados_en_cero": [
+          "active_quarter",
+          "catm_trx",
+          "catm_trx_other",
+          "ccajas_consultas",
+          "ccajas_depositos",
+          "ccajas_extracciones",
+          "ccajas_otras",
+          "ccajas_transacciones",
+          "ccajeros_propios_descuentos",
+          "ccallcenter_transacciones",
+          "ccheques_depositados",
+          "ccheques_depositados_rechazados",
+          "ccheques_emitidos",
+          "ccheques_emitidos_rechazados",
+          "ccomisiones_otras",
+          "cextraccion_autoservicio",
+          "chomebanking_transacciones",
+          "cmobile_app_trx",
+          "ctarjeta_debito_transacciones",
+          "ctarjeta_master_descuentos",
+          "ctarjeta_master_transacciones",
+          "ctarjeta_visa_descuentos",
+          "ctarjeta_visa_transacciones",
+          "internet",
+          "mactivos_margen",
+          "matm",
+          "matm_other",
+          "mautoservicio",
+          "mcajeros_propios_descuentos",
+          "mcheques_depositados",
+          "mcheques_depositados_rechazados",
+          "mcheques_emitidos",
+          "mcheques_emitidos_rechazados",
+          "mcomisiones",
+          "mcomisiones_otras",
+          "mcuentas_saldo",
+          "mextraccion_autoservicio",
+          "mpasivos_margen",
+          "mrentabilidad",
+          "mrentabilidad_annual",
+          "mtarjeta_master_consumo",
+          "mtarjeta_master_descuentos",
+          "mtarjeta_visa_consumo",
+          "mtarjeta_visa_descuentos",
+          "tcallcenter",
+          "thomebanking",
+          "tmobile_app"
+        ],
+        "columnas_constantes_no_nulas": [],
+        "cambio_tasa_nulos": [],
+        "reglas": [
+          "clientes_sin_historia",
+          "estrategia_provisional",
+          "lag_fila_distinto_calendario",
+          "mes_degradado",
+          "observados_en_cero",
+          "variable_rota"
+        ]
+      },
+      "historia_leida": "201901-202005 (17 meses)",
+      "tiempos_internos": {
+        "recepcion_s": 0.2,
+        "validacion_s": 4.8,
+        "perfil_s": 0.8,
+        "calidad_s": 14.2,
+        "features_s": 18.3,
+        "verificacion_features_s": 0.0,
+        "carga_modelos_s": 1.0,
+        "inferencia_binario_cf01_20s_s": 17.2,
+        "inferencia_multiclase_p1_cf01_20s_s": 59.8,
+        "lectura_y_conversion_s": 3.8,
+        "estrategias_s": 0.1,
+        "escritura_s": 1.3,
+        "total_hasta_publicacion_s": 123.8
+      },
+      "total_interno_desde_entrada_s": 138.5,
+      "memoria": {
+        "rss_mb": 626.5,
+        "pico_working_set_mb": 0.0,
+        "pico_commit_privado_mb": 0.0
+      },
+      "reconciliacion": "nada",
+      "recuperado": false,
+      "intentos": [
+        {
+          "codigo": 0,
+          "pared_s": 141.6,
+          "falla_inyectada": null,
+          "maquina": {
+            "antes": {
+              "momento": "2026-11-29T02:58:03",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 61.23,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 174
+            },
+            "despues": {
+              "momento": "2026-11-29T03:00:26",
+              "frecuencia_mhz": 2800,
+              "frecuencia_max_mhz": 0,
+              "carga_cpu_pct": 0.0,
+              "ram_libre_gb": 61.17,
+              "enchufada": null,
+              "bateria_pct": null,
+              "plan_energia": null,
+              "procesos": 170
+            }
+          }
+        }
+      ],
+      "tiempo_total_s": 141.6,
+      "arranque_y_cierre_s": 3.1
+    }
+  ],
+  "preparacion": {
+    "pared_s": 14.7,
+    "interno_s": 12.9,
+    "historia": {
+      "desde": 201901,
+      "hasta": 201912,
+      "meses": 12,
+      "proximo_mes": 202001,
+      "checks": {
+        "empieza_en_201901": true,
+        "termina_en_hasta": true,
+        "meses_consecutivos_sin_huecos": true,
+        "nombre_igual_contenido": true,
+        "un_foto_mes_por_archivo": true,
+        "mismo_esquema_en_todos": true
+      }
+    },
+    "catalogo": {
+      "nombre": "cf01",
+      "origen": "catalogo/estrategias_cf01.json",
+      "target_version": 2,
+      "archivo": "modelos/estrategias.json",
+      "sha256": "4b8b8019b790db4931e783baaff5c26fcadc3fb985b213df24f7950c8cf1fb0c",
+      "estrategias": [
+        "binario_cf01_20s",
+        "multiclase_p1_cf01_20s"
+      ],
+      "tratamiento": "ultimo_valor"
+    },
+    "incluye": "copia y verificación de modelos y catálogo; historia inicial desde el Parquet de 2019 controlada contra la auditoría de filas; validación de cobertura"
+  },
+  "ejecucion": "pipeline_competencia02/entornos/ensayo_cf01",
+  "reintento": {
+    "mes": 202003,
+    "a_muere_tras_publicar": {
+      "codigo": 3,
+      "pared_s": 117.5,
+      "falla_inyectada": "tras_publicacion",
+      "maquina": {
+        "antes": {
+          "momento": "2026-11-29T02:50:55",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 0.9,
+          "ram_libre_gb": 61.18,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 179
+        },
+        "despues": {
+          "momento": "2026-11-29T02:52:54",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 1.0,
+          "ram_libre_gb": 61.38,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        }
+      },
+      "esperado": 3,
+      "publicado": {
+        "salida": true,
+        "historia": true,
+        "diagnostico": true
+      },
+      "estado": "en_curso",
+      "candado_huerfano": true,
+      "reporte_sin_el_mes": true,
+      "ok": true
+    },
+    "b_mes_siguiente_rechazado": {
+      "codigo": 4,
+      "pared_s": 3.3,
+      "falla_inyectada": null,
+      "maquina": {
+        "antes": {
+          "momento": "2026-11-29T02:52:55",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 1.1,
+          "ram_libre_gb": 61.38,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        },
+        "despues": {
+          "momento": "2026-11-29T02:53:00",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 1.0,
+          "ram_libre_gb": 61.34,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        }
+      },
+      "mes": 202004,
+      "esperado": 4,
+      "cambios": [],
+      "motivo": "meses previos procesados sin estado completado: [202003]; reintentá esos meses primero",
+      "ok": true
+    },
+    "c_reintento_recupera": {
+      "codigo": 0,
+      "pared_s": 18.1,
+      "falla_inyectada": null,
+      "maquina": {
+        "antes": {
+          "momento": "2026-11-29T02:53:02",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 0.0,
+          "ram_libre_gb": 61.35,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        },
+        "despues": {
+          "momento": "2026-11-29T02:53:21",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 0.0,
+          "ram_libre_gb": 61.21,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        }
+      },
+      "esperado": 0,
+      "estado": "completado",
+      "recuperado": true,
+      "sin_recalcular": true,
+      "intentos": [
+        "fallido",
+        "completado"
+      ],
+      "ok": true
+    },
+    "d_repetir_rechazado": {
+      "codigo": 4,
+      "pared_s": 3.4,
+      "falla_inyectada": null,
+      "maquina": {
+        "antes": {
+          "momento": "2026-11-29T02:53:24",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 1.0,
+          "ram_libre_gb": 61.24,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        },
+        "despues": {
+          "momento": "2026-11-29T02:53:28",
+          "frecuencia_mhz": 2800,
+          "frecuencia_max_mhz": 0,
+          "carga_cpu_pct": 1.0,
+          "ram_libre_gb": 61.28,
+          "enchufada": null,
+          "bateria_pct": null,
+          "plan_energia": null,
+          "procesos": 177
+        }
+      },
+      "esperado": 4,
+      "cambios": [],
+      "ok": true
+    },
+    "ok": true
+  },
+  "retrospectiva": {
+    "202001": {
+      "version": 2,
+      "mes": 202001,
+      "regla": {
+        "CONTINUA": "presente en t+2 (aunque falte en t+1)",
+        "BAJA+2": "presente en t+1 y ausente en t+2",
+        "BAJA+1": "ausente en t+1 y ausente en t+2",
+        "horizonte": "la clase definitiva necesita t+1 y t+2",
+        "verificacion": "igual a las etiquetas oficiales de competencia 01 (experimento_sampling/03b, 0 diferencias)",
+        "fuente": "presencia de numero_de_cliente en historia/foto_mes=<t+1|t+2>.parquet (meses recibidos)"
+      },
+      "disponibilidad": {
+        "estado": "completa",
+        "requiere": [
+          202002,
+          202003
+        ],
+        "falta": []
+      },
+      "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)",
+      "clases": {
+        "clientes": 142929,
+        "BAJA+1": 606,
+        "BAJA+2": 521,
+        "CONTINUA": 141802,
+        "ausentes_en_t1_que_vuelven_en_t2": 2,
+        "definitivas": true
+      },
+      "estrategias": [
+        {
+          "id": "binario_cf01_20s",
+          "rol": "recomendacion_provisional",
+          "score": "P(BAJA+1∪BAJA+2)",
+          "envios": 3431,
+          "baja1_enviados": 429,
+          "baja2_enviados": 325,
+          "precision_baja2": 0.094725,
+          "recall_baja2": 0.6238,
+          "ganancia": 263147500,
+          "auc_baja2": 0.938094,
+          "ganancia_maxima_ex_post": 266172500,
+          "envios_ganancia_maxima_ex_post": 3081,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        },
+        {
+          "id": "multiclase_p1_cf01_20s",
+          "rol": "alternativa",
+          "score": "P(BAJA+2)",
+          "envios": 3681,
+          "baja1_enviados": 409,
+          "baja2_enviados": 326,
+          "precision_baja2": 0.088563,
+          "recall_baja2": 0.62572,
+          "ganancia": 257372500,
+          "auc_baja2": 0.936322,
+          "ganancia_maxima_ex_post": 259545000,
+          "envios_ganancia_maxima_ex_post": 3882,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        }
+      ],
+      "diferencia_ganancia_recomendacion_menos_alternativa": 5775000
+    },
+    "202002": {
+      "version": 2,
+      "mes": 202002,
+      "regla": {
+        "CONTINUA": "presente en t+2 (aunque falte en t+1)",
+        "BAJA+2": "presente en t+1 y ausente en t+2",
+        "BAJA+1": "ausente en t+1 y ausente en t+2",
+        "horizonte": "la clase definitiva necesita t+1 y t+2",
+        "verificacion": "igual a las etiquetas oficiales de competencia 01 (experimento_sampling/03b, 0 diferencias)",
+        "fuente": "presencia de numero_de_cliente en historia/foto_mes=<t+1|t+2>.parquet (meses recibidos)"
+      },
+      "disponibilidad": {
+        "estado": "completa",
+        "requiere": [
+          202003,
+          202004
+        ],
+        "falta": []
+      },
+      "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)",
+      "clases": {
+        "clientes": 146184,
+        "BAJA+1": 524,
+        "BAJA+2": 213,
+        "CONTINUA": 145447,
+        "ausentes_en_t1_que_vuelven_en_t2": 0,
+        "definitivas": true
+      },
+      "estrategias": [
+        {
+          "id": "binario_cf01_20s",
+          "rol": "recomendacion_provisional",
+          "score": "P(BAJA+1∪BAJA+2)",
+          "envios": 3509,
+          "baja1_enviados": 384,
+          "baja2_enviados": 120,
+          "precision_baja2": 0.034198,
+          "recall_baja2": 0.56338,
+          "ganancia": 35502500,
+          "auc_baja2": 0.950178,
+          "ganancia_maxima_ex_post": 58300000,
+          "envios_ganancia_maxima_ex_post": 1560,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        },
+        {
+          "id": "multiclase_p1_cf01_20s",
+          "rol": "alternativa",
+          "score": "P(BAJA+2)",
+          "envios": 3765,
+          "baja1_enviados": 332,
+          "baja2_enviados": 125,
+          "precision_baja2": 0.033201,
+          "recall_baja2": 0.586854,
+          "ganancia": 33962500,
+          "auc_baja2": 0.948892,
+          "ganancia_maxima_ex_post": 55550000,
+          "envios_ganancia_maxima_ex_post": 1140,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        }
+      ],
+      "diferencia_ganancia_recomendacion_menos_alternativa": 1540000
+    },
+    "202003": {
+      "version": 2,
+      "mes": 202003,
+      "regla": {
+        "CONTINUA": "presente en t+2 (aunque falte en t+1)",
+        "BAJA+2": "presente en t+1 y ausente en t+2",
+        "BAJA+1": "ausente en t+1 y ausente en t+2",
+        "horizonte": "la clase definitiva necesita t+1 y t+2",
+        "verificacion": "igual a las etiquetas oficiales de competencia 01 (experimento_sampling/03b, 0 diferencias)",
+        "fuente": "presencia de numero_de_cliente en historia/foto_mes=<t+1|t+2>.parquet (meses recibidos)"
+      },
+      "disponibilidad": {
+        "estado": "completa",
+        "requiere": [
+          202004,
+          202005
+        ],
+        "falta": []
+      },
+      "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)",
+      "clases": {
+        "clientes": 148313,
+        "BAJA+1": 213,
+        "BAJA+2": 398,
+        "CONTINUA": 147702,
+        "ausentes_en_t1_que_vuelven_en_t2": 0,
+        "definitivas": true
+      },
+      "estrategias": [
+        {
+          "id": "binario_cf01_20s",
+          "rol": "recomendacion_provisional",
+          "score": "P(BAJA+1∪BAJA+2)",
+          "envios": 3560,
+          "baja1_enviados": 154,
+          "baja2_enviados": 234,
+          "precision_baja2": 0.06573,
+          "recall_baja2": 0.58794,
+          "ganancia": 159500000,
+          "auc_baja2": 0.941743,
+          "ganancia_maxima_ex_post": 163762500,
+          "envios_ganancia_maxima_ex_post": 3245,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        },
+        {
+          "id": "multiclase_p1_cf01_20s",
+          "rol": "alternativa",
+          "score": "P(BAJA+2)",
+          "envios": 3820,
+          "baja1_enviados": 143,
+          "baja2_enviados": 228,
+          "precision_baja2": 0.059686,
+          "recall_baja2": 0.572864,
+          "ganancia": 145750000,
+          "auc_baja2": 0.939997,
+          "ganancia_maxima_ex_post": 153092500,
+          "envios_ganancia_maxima_ex_post": 4353,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        }
+      ],
+      "diferencia_ganancia_recomendacion_menos_alternativa": 13750000
+    },
+    "202004": {
+      "version": 2,
+      "mes": 202004,
+      "regla": {
+        "CONTINUA": "presente en t+2 (aunque falte en t+1)",
+        "BAJA+2": "presente en t+1 y ausente en t+2",
+        "BAJA+1": "ausente en t+1 y ausente en t+2",
+        "horizonte": "la clase definitiva necesita t+1 y t+2",
+        "verificacion": "igual a las etiquetas oficiales de competencia 01 (experimento_sampling/03b, 0 diferencias)",
+        "fuente": "presencia de numero_de_cliente en historia/foto_mes=<t+1|t+2>.parquet (meses recibidos)"
+      },
+      "disponibilidad": {
+        "estado": "completa",
+        "requiere": [
+          202005,
+          202006
+        ],
+        "falta": []
+      },
+      "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)",
+      "clases": {
+        "clientes": 148831,
+        "BAJA+1": 398,
+        "BAJA+2": 524,
+        "CONTINUA": 147909,
+        "ausentes_en_t1_que_vuelven_en_t2": 1,
+        "definitivas": true
+      },
+      "estrategias": [
+        {
+          "id": "binario_cf01_20s",
+          "rol": "recomendacion_provisional",
+          "score": "P(BAJA+1∪BAJA+2)",
+          "envios": 3572,
+          "baja1_enviados": 252,
+          "baja2_enviados": 245,
+          "precision_baja2": 0.068589,
+          "recall_baja2": 0.467557,
+          "ganancia": 171270000,
+          "auc_baja2": 0.930795,
+          "ganancia_maxima_ex_post": 185680000,
+          "envios_ganancia_maxima_ex_post": 5728,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        },
+        {
+          "id": "multiclase_p1_cf01_20s",
+          "rol": "alternativa",
+          "score": "P(BAJA+2)",
+          "envios": 3833,
+          "baja1_enviados": 234,
+          "baja2_enviados": 243,
+          "precision_baja2": 0.063397,
+          "recall_baja2": 0.46374,
+          "ganancia": 161892500,
+          "auc_baja2": 0.928658,
+          "ganancia_maxima_ex_post": 176192500,
+          "envios_ganancia_maxima_ex_post": 4233,
+          "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"
+        }
+      ],
+      "diferencia_ganancia_recomendacion_menos_alternativa": 9377500
+    },
+    "202005": {
+      "version": 2,
+      "mes": 202005,
+      "regla": {
+        "CONTINUA": "presente en t+2 (aunque falte en t+1)",
+        "BAJA+2": "presente en t+1 y ausente en t+2",
+        "BAJA+1": "ausente en t+1 y ausente en t+2",
+        "horizonte": "la clase definitiva necesita t+1 y t+2",
+        "verificacion": "igual a las etiquetas oficiales de competencia 01 (experimento_sampling/03b, 0 diferencias)",
+        "fuente": "presencia de numero_de_cliente en historia/foto_mes=<t+1|t+2>.parquet (meses recibidos)"
+      },
+      "disponibilidad": {
+        "estado": "parcial",
+        "requiere": [
+          202006,
+          202007
+        ],
+        "falta": [
+          "202007"
+        ]
+      },
+      "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)",
+      "clases": {
+        "clientes": 150267,
+        "definitivas": false
+      },
+      "provisional": {
+        "ausentes_en_t1": 527,
+        "nota": "BAJA+1 provisional: pasan a CONTINUA si vuelven en t+2; los presentes en t+1 pueden ser BAJA+2 o CONTINUA. Ninguna clase es definitiva hasta recibir t+2."
+      },
+      "estrategias": [
+        {
+          "id": "binario_cf01_20s",
+          "rol": "recomendacion_provisional",
+          "score": "P(BAJA+1∪BAJA+2)",
+          "envios": 3607,
+          "provisional_ausentes_en_t1_enviados": 293
+        },
+        {
+          "id": "multiclase_p1_cf01_20s",
+          "rol": "alternativa",
+          "score": "P(BAJA+2)",
+          "envios": 3870,
+          "provisional_ausentes_en_t1_enviados": 281
+        }
+      ]
+    },
+    "202006": {
+      "version": 2,
+      "mes": 202006,
+      "regla": {
+        "CONTINUA": "presente en t+2 (aunque falte en t+1)",
+        "BAJA+2": "presente en t+1 y ausente en t+2",
+        "BAJA+1": "ausente en t+1 y ausente en t+2",
+        "horizonte": "la clase definitiva necesita t+1 y t+2",
+        "verificacion": "igual a las etiquetas oficiales de competencia 01 (experimento_sampling/03b, 0 diferencias)",
+        "fuente": "presencia de numero_de_cliente en historia/foto_mes=<t+1|t+2>.parquet (meses recibidos)"
+      },
+      "disponibilidad": {
+        "estado": "pendiente",
+        "requiere": [
+          202007,
+          202008
+        ],
+        "falta": [
+          "202007",
+          "202008"
+        ]
+      },
+      "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)"
+    }
+  },
+  "fin": "2026-11-29T03:00:28",
+  "ok": true
+}
