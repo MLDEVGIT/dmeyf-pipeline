@@ -2037,6 +2037,11 @@ despierta (2 repeticiones de los 8 escenarios):
 
 ## 21. Reporte de seguimiento y detector en el circuito mensual
 
+> **Desde la integración (30-nov-2026):** el detector `cero_anomalo` quedó fuera del circuito (la detección es la
+> etapa `calidad`; ver § 23 y `politica_incidentes.json`) y `mensual.detectar_cero_anomalo` ya no existe. El HTML lo
+> genera la etapa `agregados_y_reporte` al publicar y `estado_mes.regenerar_reporte` al completar. Lo que sigue es la
+> bitácora del 27-nov.
+
 Rama `martin/reporte-seguimiento`, 27-nov. Pruebas locales con `ce02_b20m10`, pasado explícitamente;
 `catalogo.ACTIVO` sigue en `tc01`.
 

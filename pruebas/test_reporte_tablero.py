@@ -7,7 +7,6 @@
 python -m unittest discover -s pruebas -t . -v
 """
 import json
-import os
 import shutil
 import subprocess
 import tempfile

@@ -100,9 +100,6 @@ def etapas_mes(rep: dict, est: dict, ids: dict) -> dict:
             vals = [float(t[c]) for c in campos if t.get(c) is not None]
             v = sum(vals) if vals else None
         out[clave] = None if v is None else round(float(v), 2)
-    pub = (est.get("tiempos_finales") or {}).get("publicacion_y_reporte_s")
-    if pub is not None:
-        out["escritura"] = round((out["escritura"] or 0) + float(pub), 2)
     total = total_mes(est)
     if total is not None:
         resto = float(total) - sum(v or 0 for v in out.values())

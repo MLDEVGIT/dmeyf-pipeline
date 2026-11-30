@@ -10,7 +10,9 @@ corridas y las tablas de lectura de
 `tablero/`, `docs/PLAN_PRUEBAS.md` § 21–22) se arma con los archivos de la carpeta de ejecución (`registro/meses/`,
 `diagnosticos/<mes>/reporte.json`, `registro/retrospectiva/`), así que existe con o sin base. La etapa
 `agregados_y_reporte` lo genera al publicar (con el mes recién publicado), `mensual` lo regenera al completar el mes y
-con `--solo-reporte`, y `respaldo` lo sube al bucket público como `<entorno>/index.html`. Pestañas Negocio, Modelo y
+con `--solo-reporte`, y `respaldo` lo sube al bucket público como `<entorno>/index.html`. La copia pública queda un paso
+atrás de la local: `respaldo` sube la versión de `agregados_y_reporte` (el mes publicado, sin su tiempo total) y la
+regenerada al completar se sube con el mes siguiente. Pestañas Negocio, Modelo y
 datos y Operación, con filtros de meses, estrategia y estado del target en el fragmento de la URL; muestra el
 tratamiento de variables rotas del catálogo y, en ejecuciones anteriores a la integración, el detector de E06.
 Las métricas con clase salen de `retrospectiva.py`, la misma regla que usan las tablas de lectura.

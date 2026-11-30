@@ -141,8 +141,6 @@ def reconciliar(env: Entorno, mes: int, ejecucion: str, pol: I.Politica, huellas
     return "cuarentena"
 
 
-
-
 def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -> dict:
     rep = json.loads((rutas_mes(env, mes)["diagnostico"] / "reporte.json").read_text(encoding="utf-8"))
     e = {x["rol"]: x for x in rep["estrategias"]}
