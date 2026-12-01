@@ -96,7 +96,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 6. Sin atraso en la copia pública
 
-- [ ] 6.1 `respaldo.subir_reporte(raiz, cfg)`: sube `registro/reporte_seguimiento.html` a
+- [x] 6.1 `respaldo.subir_reporte(raiz, cfg)`: sube `registro/reporte_seguimiento.html` a
   `<reporte_publico>/<esquema>/index.html` (el de la carpeta si no hay registro) con `--cache-control=no-store`. La
   usan la etapa `respaldo` y `mensual` después de `regenerar_reporte` y antes de cerrar la corrida, fuera de
   `total_desde_entrada_s` (`tiempos_finales.subida_reporte_s`). Si falla, el mes sigue completado y queda el error en
