@@ -68,10 +68,9 @@ Solo se calcula si el catálogo que tiene la carpeta es el de la huella del mes,
 de su catálogo en lugar de recibir las del nuevo. Los meses publicados antes de la migración 0004 no tienen huella en
 su `reporte.json` y quedan sin variables.
 
-**Al desplegar la migración 0005:** primero `python -m pipeline_competencia02.registro migrar --entorno <esquema>` en
-cada esquema que muestra el tablero (sin eso la corrida mensual no arranca), y después volver a correr
-`python -m pipeline_competencia02.acceso tablero <usuario> --esquemas …`: los permisos del rol `tablero` se dan tabla
-por tabla, y sin ese paso el tablero de Cloud Run no ve `h_importancia` y muestra la vista vacía, sin error.
+**Permisos del tablero.** Los da `python -m pipeline_competencia02.registro migrar --entorno <esquema>`, en la misma
+transacción que las migraciones (`docs/nube.md` § Recursos y acceso): no hay un paso aparte al crear un entorno ni al
+desplegar una migración que agrega una tabla que el tablero lee.
 
 «Distancia al mejor corte» en el tablero = `ganancia_maxima − ganancia`. «Ganancia realizada acumulada» = suma de
 `ganancia` de la recomendada en los meses `realizado`.

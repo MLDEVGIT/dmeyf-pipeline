@@ -62,10 +62,23 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 | --- | --- | --- |
 | `operador` | la cuenta `dmeyf-vm` | escribir los entornos compartidos (`produccion`, `ensayo`, `medicion_<n>`): son esquemas suyos |
 | `lector` | cada integrante | leer los entornos compartidos; escribe solo en su `pruebas_<usuario>` |
-| `tablero` | la cuenta del tablero (Cloud Run) | leer solo las tablas que muestra el tablero (se le dan con las tablas de lectura) |
+| `tablero` | la cuenta del tablero (Cloud Run) | leer solo `registro.TABLAS_TABLERO` (`corrida`, `etapa`, `evento`, `publicacion`, `medicion_eventual`, `h_importancia`) de cada entorno compartido |
 
 `produccion` se escribe solo desde una VM. `registro.py` escribe con el rol dueño del esquema (`SET ROLE operador`),
 así las tablas quedan de `operador` y `lector` las lee, incluidas las de migraciones futuras.
+
+**El permiso del tablero lo da `registro migrar`.** Al final de cada `migrar` (también si no faltaba ninguna
+migración), con el rol dueño y en la misma transacción: si el esquema es de `operador` y existe el rol `tablero`,
+`GRANT USAGE` sobre el esquema y `GRANT SELECT` sobre las tablas de la lista que el esquema tiene. Como `migrar` ya se
+corre en todo entorno nuevo y en toda migración, el tablero muestra el entorno sin otro paso, y volver a correrlo
+repara los permisos. Los `pruebas_<usuario>` no son de `operador`: el tablero público no los ve. La cuenta del tablero
+se hace miembro del rol una sola vez (`acceso tablero <usuario>`, desde `scripts/tablero_desplegar.sh`).
+
+*Por qué no con privilegios por defecto* (`ALTER DEFAULT PRIVILEGES … GRANT SELECT ON TABLES TO tablero`, como
+`lector`): le darían también `control_calidad` y `envios`, que tienen datos por cliente, y cualquier tabla futura;
+fallan abiertos. La lista cerrada falla cerrado: una tabla nueva no se ve en el tablero hasta que se la agrega a
+`TABLAS_TABLERO` a propósito. `produccion` y `ensayo_general` (0004, la `v3`) no se migran: conservan los permisos que
+les dieron a mano antes de este cambio, que alcanzan.
 
 **Dar acceso a un integrante** (la administradora, una vez por persona):
 
@@ -101,9 +114,8 @@ entera, `registro.py`, `config.py`, `Dockerfile`, `requirements-tablero.txt` o e
 - **Solo el código:** la cuenta del servicio, los entornos, el modo público y las instancias mínimas los fija
   `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la clase
   no apaga la instancia siempre encendida.
-- **Fuera del workflow:** `acceso tablero` (que el rol `tablero` lea una tabla nueva o un entorno nuevo) necesita la
-  cuenta de administración de la base y cambia solo al crear un entorno o una tabla de lectura: se corre a mano con
-  `scripts/tablero_desplegar.sh`.
+- **Sin pasos a mano por entorno:** que el rol `tablero` lea un entorno nuevo o una tabla nueva lo hace
+  `registro migrar` (§ Recursos y acceso); los entornos no se listan en el servicio.
 
 Se crea una vez, como administradora: `bash scripts/tablero_ci_crear.sh` (idempotente).
 

@@ -46,7 +46,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   con el de la corrida más reciente primero. Verificar: `pruebas/test_tablero.py` crea dos esquemas de `operador` y
   uno `pruebas_…`, y `/api/entornos` (conectado con un usuario del rol `tablero`) lista solo los dos primeros, con el
   de la corrida más reciente primero
-- [ ] 3.3 Documentar en `docs/nube.md` (roles) y `docs/reporte.md` (quitar § «Al desplegar la migración 0005») que el
+- [x] 3.3 Documentar en `docs/nube.md` (roles) y `docs/reporte.md` (quitar § «Al desplegar la migración 0005») que el
   permiso del tablero lo da `migrar`, y por qué no los privilegios por defecto. Verificar: ningún documento ni script
   nombra `acceso tablero … --esquemas` ni `DMEYF_TABLERO_ENTORNOS` (`grep -rn`)
 

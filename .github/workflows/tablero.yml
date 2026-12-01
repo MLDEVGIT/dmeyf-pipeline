@@ -3,10 +3,10 @@
 # proveedor de identidades rechaza cualquier otra ref). Sin claves en el repo, que es público: Workload Identity
 # Federation (scripts/tablero_ci_crear.sh, docs/nube.md § Despliegue automático del tablero).
 #
-# Solo cambia el código: la cuenta del servicio, los entornos que muestra, el modo público y las instancias mínimas los
-# fija scripts/tablero_desplegar.sh y `gcloud run deploy` los conserva al no pasarlos. Así un merge el día de la clase
-# no apaga la instancia siempre encendida. El acceso del rol `tablero` a la base (`acceso tablero`) sigue a mano: pide
-# la cuenta de administración de la base y solo cambia al crear un entorno o una tabla de lectura.
+# Solo cambia el código: la cuenta del servicio, el modo público y las instancias mínimas los fija
+# scripts/tablero_desplegar.sh y `gcloud run deploy` los conserva al no pasarlos. Así un merge el día de la clase no
+# apaga la instancia siempre encendida. Los entornos no se listan: el tablero muestra los que su rol puede leer, y ese
+# permiso lo da `registro migrar` en cada entorno.
 name: tablero
 
 on:
