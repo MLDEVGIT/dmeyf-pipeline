@@ -229,6 +229,9 @@ bajan del curso y los modelos se generan desde cero (grupo 3).
 ## Workflow follow-up
 
 - Archivar el cambio cuando el ensayo general esté hecho y las specs coincidan con lo implementado.
+- Al archivarlo, aplicar después a `openspec/specs/reporte-de-seguimiento/spec.md` la spec de
+  `openspec/changes/archive/2026-12-01-tablero-unico/specs/reporte-de-seguimiento/spec.md` (3 requisitos MODIFIED y 4
+  ADDED): `tablero-unico` se archivó el 1-dic sin sincronizar porque esta capacidad todavía no existía.
 - Las estrategias nuevas se planifican cuando el pipeline esté estable y con resultados medidos (decisión del
   27-nov). Un catálogo nuevo obliga a repetir los cortes, la medición de tiempo y el ensayo, y a volver a congelar.
 - Orden planeado de los cambios siguientes: en `docs/MEJORAS.md` § Orden planeado (decisión del 28-nov; se mudó ahí al

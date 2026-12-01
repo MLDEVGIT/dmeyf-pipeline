@@ -162,8 +162,9 @@ la fase 2 no esperó a la clase (decisión 11, actualizada). Nunca se migra ni s
 
 ## Workflow follow-up
 
-- Archivar `esqueleto-del-pipeline` antes que este cambio: la spec `reporte-de-seguimiento` tiene requisitos
-  MODIFIED que necesitan la capacidad ya creada.
+- Archivado el 1-dic sin sincronizar la spec, sin esperar a `esqueleto-del-pipeline` (decisión de Agustina): la spec
+  `reporte-de-seguimiento` tiene requisitos MODIFIED que necesitan la capacidad ya creada. Se aplica a mano al
+  archivar `esqueleto-del-pipeline` (anotado en su «Workflow follow-up»).
 - Decidir con el equipo, después de la clase, qué pasa con las tablas `h_*` y `dim_*` (design, Open Questions), en un
   cambio aparte.
 - Agregar `tablero-unico` al orden de `docs/MEJORAS.md` § Orden planeado.
