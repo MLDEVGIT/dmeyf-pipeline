@@ -1,0 +1,149 @@
+# Tasks
+
+Fase 1 (grupos 1–7): antes de la clase, con corte el 7-dic (design, decisión 11). Si el 7-dic no está verificada, se
+mergea después del 10. Del 8 al 10 no se mergea nada que toque `pipeline_competencia02/tablero/`. Fase 2 (grupo 8):
+después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general` desde esta rama.
+
+## 1. Comprobaciones previas
+
+- [ ] 1.1 Comprobar que una lectura **con credenciales** de `gs://dmeyf-reporte-…/produccion/index.html` (API JSON,
+  `alt=media`, `Authorization: Bearer $(gcloud auth print-access-token)`) devuelve la generación nueva enseguida
+  después de reemplazar un objeto de prueba (`gs://dmeyf-reporte-…/prueba_cache/index.html`, que después se borra),
+  mientras la lectura anónima sigue sirviendo la vieja. Verificar: anotado en `docs/nube.md` con los encabezados y
+  las generaciones observadas. Si la lectura con credenciales también pasa por la caché, cambiar la decisión 3 por
+  pedir `generation=<n>` antes de seguir
+- [ ] 1.2 Portar a esta rama el sondeo cuando falla `pedir()` que otra sesión está escribiendo en `tablero.html`
+  (8.4/8.9 de `esqueleto-del-pipeline`) en cuanto llegue a `main`, o anotar su comportamiento esperado para el
+  grupo 4. Verificar: el comportamiento figura en `docs/reporte.md` § En vivo
+
+## 2. Una carpeta para el tablero
+
+- [ ] 2.1 Mover `tablero.py` a `pipeline_competencia02/tablero/servidor.py`, crear `tablero/__init__.py` y
+  `tablero/__main__.py`, y dejar `tablero/logica.js`, `interfaz.js` y `tablero.css` donde están. Verificar:
+  `python -m pipeline_competencia02.tablero --help` funciona, ya no hay un módulo y una carpeta con el mismo nombre, y
+  las pruebas pasan sin cambiar lo que comprueban
+- [ ] 2.2 Sacar el armado del HTML de `reporte_html.py` a `tablero/pagina.py` (`html(R=None)`), sin importar
+  `evaluacion` ni nada fuera de la biblioteca estándar. Verificar: `reporte_html.generar` produce el mismo archivo
+  byte a byte que antes para la carpeta de muestra de `test_reporte.py`
+- [ ] 2.3 `Dockerfile`: copiar la carpeta `tablero/` entera más `__init__.py`, `config.py` y `registro.py`.
+  `.github/workflows/tablero.yml`: disparar con `pipeline_competencia02/tablero/**`, `registro.py`, `config.py`,
+  `Dockerfile`, `requirements-tablero.txt` y el propio workflow. Prueba nueva (`pruebas/test_imagen_tablero.py`): lee
+  el `Dockerfile` y el workflow, recorre con `ast` los `import` de `servidor.py` y `pagina.py`, y falla si algo que
+  importan no se copia o no dispara el despliegue. Verificar: la prueba falla si se borra una línea del `COPY` y pasa
+  con el `Dockerfile` nuevo
+
+## 3. Permisos y entornos sin pasos a mano
+
+- [ ] 3.1 Al final de `registro.migrar`, con el rol dueño y en la misma transacción: si existe el rol `tablero` y el
+  dueño del esquema es `operador`, `GRANT USAGE` sobre el esquema y `GRANT SELECT` sobre las `TABLAS_TABLERO` que el
+  esquema tiene, también cuando no faltaba ninguna migración. Reducir `TABLAS_TABLERO` a `corrida`, `etapa`,
+  `evento`, `publicacion`, `medicion_eventual` y `h_importancia`. Verificar con el Postgres local
+  (`pruebas/test_acceso.py`): un esquema de `operador` recién migrado queda legible por `tablero` en esas tablas y
+  no en `control_calidad`, `envios` ni `h_estrategia_mes`; un esquema `pruebas_<usuario>` no queda legible; sin el
+  rol `tablero`, `migrar` no falla; correr `migrar` dos veces no cambia nada
+- [ ] 3.2 `acceso tablero <usuario>` solo hace miembro del rol a la cuenta (sin `--esquemas`). `tablero.py --entornos`
+  y `DMEYF_TABLERO_ENTORNOS` se retiran. `/api/entornos` devuelve los esquemas con `corrida` visible para el rol,
+  con el de la corrida más reciente primero. Verificar: `pruebas/test_tablero.py` crea dos esquemas de `operador` y
+  uno `pruebas_…`, y `/api/entornos` (conectado con un usuario del rol `tablero`) lista solo los dos primeros, con el
+  de la corrida más reciente primero
+- [ ] 3.3 Documentar en `docs/nube.md` (roles) y `docs/reporte.md` (quitar § «Al desplegar la migración 0005») que el
+  permiso del tablero lo da `migrar`, y por qué no los privilegios por defecto. Verificar: ningún documento ni script
+  nombra `acceso tablero … --esquemas` ni `DMEYF_TABLERO_ENTORNOS` (`grep -rn`)
+
+## 4. Una sola página
+
+- [ ] 4.1 `interfaz.js`: arrancar desde `iniciar(R, vivo)` en vez de leer `#datos` al cargar; con `vivo`, pedir
+  `/api/estado` y `/api/reporte?entorno=…`, abrir los eventos (`EventSource`, sondeo cada 2 s con la marca al tercer
+  error o al minuto sin nada, conexión cerrada con la pestaña oculta), y volver a pedir el reporte solo cuando
+  `/api/estado` trae otra generación. Selector de entorno en el encabezado y `entorno` en el fragmento de la URL.
+  Verificar: con el servidor local y la base local, la página en vivo dibuja Negocio, Modelo y datos y Operación con
+  las mismas cifras que el archivo guardado de la misma carpeta
+- [ ] 4.2 Portar las pestañas **Corridas** (lista, etapas desplegables que se mantienen abiertas, eventos, barra de
+  15 min con el margen, intentos) y **Avisos** (filtros por mes, etapa, nivel y regla; cantidad por regla y mes) de
+  `tablero.html`, y la franja de estado del encabezado (último mes publicado, corrida en curso contra 15 min, último
+  respaldo, marcado en rojo si falló). Las funciones puras van a `logica.js`. Verificar: `pruebas/test_reporte_tablero.py`
+  (Node) prueba la cantidad por regla y mes, el estado del último respaldo y los intentos de un mes; a mano, una
+  corrida de humo en otra terminal avanza en Corridas sin recargar
+- [ ] 4.3 Bloques del en vivo en las pestañas de Martín: variables más importantes por catálogo (asignadas a los meses
+  por los primeros 12 caracteres de la huella, en negrita las nuevas contra el catálogo anterior) y el cambio de
+  catálogo marcado, en Modelo y datos; commit y estado de cada corrida y respaldos, en Operación; mediciones
+  eventuales, en Negocio. Sin E, cada bloque dice «solo en el tablero en vivo». Verificar: `test_reporte_tablero.py`
+  prueba la asignación por huella y la marca «nueva»; `test_importancia.py` sigue pasando contra la página nueva
+- [ ] 4.4 Modo guardado: con `R` incrustado, la página no abre conexiones, oculta Corridas y Avisos y dice «copia del
+  <fecha>» con el enlace al tablero en vivo. Verificar: `pruebas/test_reporte.py` comprueba que el archivo no tiene
+  `EventSource` activo ni pedidos a `/api/`, y que abre con `file://` (prueba existente de autocontención)
+- [ ] 4.5 Borrar `tablero.html`, `_lectura` y `_resumen` de `servidor.py` y el `window.DATOS` sin uso. Verificar:
+  `grep -rn "tablero.html\|_lectura\|window.DATOS"` no encuentra nada fuera de la historia de OpenSpec; las pruebas
+  pasan
+- [ ] 4.6 Actualizar `docs/reporte.md` (una página, dos fuentes: qué sale de la carpeta y qué del registro, cuáles
+  vistas existen solo en vivo) y `docs/PLAN_PRUEBAS.md` § 22 (pestañas nuevas). Verificar: cada pestaña y cada
+  bloque de la página figura en `docs/reporte.md` con su fuente
+
+## 5. El servidor lee el reporte publicado
+
+- [ ] 5.1 `/api/reporte?entorno=<esquema>`: baja `<esquema>/index.html` de `--reportes` (bucket con la API JSON y
+  credenciales según 1.1, o una carpeta local), extrae el JSON de `<script id="datos">`, lo guarda en memoria por
+  generación y lo devuelve. `/api/estado` informa la generación. Si no hay objeto o no se puede leer: 200 con
+  `{"disponible": false, "motivo": …}` y Corridas y Avisos siguen andando. Verificar: `pruebas/test_tablero.py` con
+  `--reportes <carpeta temporal>`: devuelve los meses del archivo, no lo vuelve a leer si no cambió, y con el archivo
+  borrado responde `disponible: false` sin afectar `/api/estado`
+- [ ] 5.2 Prueba del modo público: recorrer `/`, `/api/entornos`, `/api/estado` y `/api/reporte` para una corrida que
+  falló por un cliente repetido, y comprobar que ninguna respuesta tiene `quien`, `maquina`, `latido`, `error`,
+  `traza`, mails ni números de cliente. Verificar: `pruebas/test_tablero.py` (extiende la prueba de hoy)
+- [ ] 5.3 `scripts/tablero_desplegar.sh`: `storage.objectViewer` para `dmeyf-tablero` solo sobre el bucket del reporte,
+  `DMEYF_REPORTES=gs://dmeyf-reporte-…` en el servicio, y quitar la lista de entornos. Verificar: corrido una vez; `gcloud
+  run services describe` muestra `DMEYF_REPORTES` y no `DMEYF_TABLERO_ENTORNOS`; gasto anotado en `docs/nube.md`
+
+## 6. Sin atraso en la copia pública
+
+- [ ] 6.1 `respaldo.subir_reporte(raiz, cfg)`: sube `registro/reporte_seguimiento.html` a
+  `<reporte_publico>/<esquema>/index.html` (el de la carpeta si no hay registro) con `--cache-control=no-store`. La
+  usan la etapa `respaldo` y `mensual` después de `regenerar_reporte` y antes de cerrar la corrida, fuera de
+  `total_desde_entrada_s` (`tiempos_finales.subida_reporte_s`). Si falla, el mes sigue completado y queda el error en
+  `tiempos_finales` y en el log. Verificar: prueba con `gs` simulado: al completar un mes se sube dos veces (respaldo y
+  cierre), la segunda con el mes completado y su tiempo total, antes de `cerrar`; una subida que falla no cambia el
+  código de salida
+- [ ] 6.2 Documentar en `docs/reporte.md` que la copia pública ya no va un paso atrás, salvo en `produccion` y
+  `ensayo_general` con la `v3`, donde Corridas muestra el mes completado en el momento. Verificar: el párrafo del
+  atraso de hoy ya no está, y el caso de la `v3` sí
+
+## 7. Despliegue y verificación de la fase 1
+
+- [ ] 7.1 Workflow: `gcloud run deploy --no-traffic --tag candidata --remove-env-vars DMEYF_TABLERO_ENTORNOS`, prueba
+  de humo contra la dirección de la etiqueta (`/`, `/api/entornos`, `/api/estado` y `/api/reporte` del primer entorno,
+  con 200 y JSON) y después `update-traffic --to-latest`. Documentar en `docs/nube.md` § Despliegue automático, y la
+  vuelta atrás (`update-traffic --to-revisions=<anterior>=100`) en `docs/OPERACION.md`. Verificar: con
+  `workflow_dispatch`, una revisión que falla la prueba de humo (provocada en una rama de prueba con un `/api/entornos`
+  que devuelve 500, desplegada a mano con `--no-traffic`) no recibe tráfico
+- [ ] 7.2 Desplegar a mano una candidata desde la rama y mirarla contra `produccion`, `ensayo_general` y `ensayo`
+  (solo lectura). Verificar: los seis meses de `produccion` con 632,0 M de ganancia realizada acumulada, iguales al
+  `index.html` del bucket; Corridas muestra sus corridas; ninguna fila nueva en `produccion` ni en `ensayo_general`
+  (conteo antes y después)
+- [ ] 7.3 Correr `registro migrar` en `ensayo`, `humo` y `planb` (nunca en `produccion` ni `ensayo_general`).
+  Verificar: el rol `tablero` lee sus tablas sin haber corrido `acceso tablero`, y `aplicadas()` no cambió
+- [ ] 7.4 Ensayo de punta a punta: crear un entorno compartido nuevo (`acceso entorno tablero_unico` + `registro
+  migrar`), procesar 202001 con `--reporte-publico` en una VM y seguirlo por el enlace público. Verificar: el entorno
+  aparece solo, Corridas avanza en vivo, al completar el mes el reporte del enlace y el del bucket lo muestran
+  completado con su tiempo total, y no se corrió ningún comando de permisos ni se tocó la configuración del servicio.
+  Después, borrar el esquema, el objeto del bucket y la VM; gasto anotado en `docs/nube.md`
+- [ ] 7.5 README: un solo enlace (el tablero) y el reporte guardado como copia sin conexión. Verificar: el README no
+  describe dos tableros
+- [ ] 7.6 PR a `main` antes del 7-dic, con las pruebas pasando. Verificar: el workflow despliega la candidata, pasa la
+  prueba de humo y mueve el tráfico; el enlace público muestra la página nueva
+
+## 8. Fase 2 (después del 10-dic)
+
+- [ ] 8.1 La etapa `calidad` deja el PSI de cada variable en `reporte.json`, y el bloque de deriva lo muestra (la
+  columna «PSI 2019» deja de decir «no disponible» en las ejecuciones nuevas). Verificar: prueba sobre la muestra
+  con el mismo PSI que `h_calidad` para un mes
+- [ ] 8.2 Las variables más importantes pasan al reporte (`diagnosticos/importancia_<huella>.json` al calcularlas en
+  `agregados_y_reporte`, y en `R`), así la copia sin base las muestra. Verificar: el reporte de una ejecución sin base
+  muestra el bloque con los mismos valores que `h_importancia`
+
+## Workflow follow-up
+
+- Archivar `esqueleto-del-pipeline` antes que este cambio: la spec `reporte-de-seguimiento` tiene requisitos
+  MODIFIED que necesitan la capacidad ya creada.
+- Decidir con el equipo, después de la clase, qué pasa con las tablas `h_*` y `dim_*` (design, Open Questions), en un
+  cambio aparte.
+- Agregar `tablero-unico` al orden de `docs/MEJORAS.md` § Orden planeado.
