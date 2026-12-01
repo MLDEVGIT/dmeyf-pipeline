@@ -7,7 +7,10 @@ Los cambios se empujan: la base emite NOTIFY en la misma transacción que escrib
 al reconectar, la página pide el estado completo (/api/estado); si los eventos fallan tres veces seguidas o pasa un
 minuto sin nada (ni el mensaje vacío de cada 20 s), pregunta cada 2 s y lo indica, y vuelve al empuje al reconectar.
 
-  python -m pipeline_competencia02.tablero [--puerto 8080] [--publico] [--entornos ensayo produccion]
+  python -m pipeline_competencia02.tablero [--puerto 8080] [--publico]
+
+Muestra los entornos que su usuario de base puede leer: los compartidos a los que `registro migrar` le dio permiso
+al rol `tablero` (sin lista que mantener), con el de la corrida más reciente primero.
 
 Todo el tablero vive en la carpeta pipeline_competencia02/tablero/ (servidor, página, logica.js, interfaz.js,
 tablero.css): la imagen de Cloud Run y el workflow que la despliega cubren la carpeta entera.
@@ -91,11 +94,15 @@ class Base:
             q.put(aviso)
 
 
-def esquemas(base: Base, permitidos: list[str] | None) -> list[str]:
-    filas = base.consultar("SELECT table_schema FROM information_schema.tables WHERE table_name = 'corrida' "
-                           "ORDER BY 1")
-    todos = [f["table_schema"] for f in filas]
-    return [e for e in todos if not permitidos or e in permitidos]
+def esquemas(base: Base) -> list[str]:
+    """Los esquemas con una tabla `corrida` que el usuario puede leer (information_schema solo lista las tablas sobre
+    las que tiene algún permiso), el de la corrida más reciente primero."""
+    filas = base.consultar("SELECT table_schema FROM information_schema.tables WHERE table_name = 'corrida'")
+    ultima = {}
+    for f in filas:
+        e = validar_esquema(f["table_schema"])
+        ultima[e] = base.consultar(f"SELECT max(inicio) AS t FROM {e}.corrida")[0]["t"]
+    return sorted(ultima, key=lambda e: (ultima[e] is not None, ultima[e] or 0, e), reverse=True)
 
 
 def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict:
@@ -190,7 +197,7 @@ def _lectura(base: Base, e: str) -> dict:
     }
 
 
-def servidor(base: Base, publico: bool, permitidos: list[str] | None):
+def servidor(base: Base, publico: bool):
     class Manejador(BaseHTTPRequestHandler):
         def log_message(self, *a):   # sin ruido en la consola
             pass
@@ -210,10 +217,11 @@ def servidor(base: Base, publico: bool, permitidos: list[str] | None):
                 if u.path in ("/", "/index.html"):
                     self.responder(200, PAGINA.read_bytes(), "text/html; charset=utf-8")
                 elif u.path == "/api/entornos":
-                    self.responder(200, json.dumps(esquemas(base, permitidos)).encode(), "application/json")
+                    self.responder(200, json.dumps(esquemas(base)).encode(), "application/json")
                 elif u.path == "/api/estado":
-                    e = q.get("entorno") or (esquemas(base, permitidos) or [""])[0]
-                    if e not in esquemas(base, permitidos):
+                    visibles = esquemas(base)
+                    e = q.get("entorno") or (visibles or [""])[0]
+                    if e not in visibles:
                         return self.responder(404, b'{"error": "entorno desconocido"}', "application/json")
                     c = int(q["corrida"]) if q.get("corrida", "").isdigit() else None
                     cuerpo = json.dumps(estado(base, e, c, publico), default=_json, ensure_ascii=False)
@@ -264,13 +272,10 @@ def main(argv=None) -> int:
                                  description="Tablero de solo lectura del registro de corridas.")
     ap.add_argument("--puerto", type=int, default=int(os.environ.get("PORT", "8080")))
     ap.add_argument("--publico", action="store_true", default=os.environ.get("DMEYF_TABLERO_PUBLICO") == "1")
-    ap.add_argument("--entornos", nargs="*", default=re.split(r"[;\s]+", os.environ.get("DMEYF_TABLERO_ENTORNOS", "").strip())
-                    if os.environ.get("DMEYF_TABLERO_ENTORNOS", "").strip() else None,
-                    help="esquemas que se muestran (por defecto, todos los que tienen registro)")
     a = ap.parse_args(argv)
     base = Base()
     threading.Thread(target=base.escuchar, name="escucha", daemon=True).start()
-    srv = ThreadingHTTPServer(("0.0.0.0", a.puerto), servidor(base, a.publico, a.entornos))
+    srv = ThreadingHTTPServer(("0.0.0.0", a.puerto), servidor(base, a.publico))
     print(f"tablero en http://localhost:{a.puerto} ({'público' if a.publico else 'local'})", flush=True)
     srv.serve_forever()
     return 0

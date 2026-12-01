@@ -214,11 +214,11 @@ administradora crea una vez desde su notebook. La VM no puede crear esquemas (de
 `pruebas_<usuario>` son de cada integrante y se usan desde su notebook (Windows, abajo).
 
 ```bash
-# una vez por entorno, la administradora desde su notebook: el esquema, de `operador`, y que el tablero lo muestre
+# una vez por entorno, la administradora desde su notebook: el esquema, de `operador`
 python -m pipeline_competencia02.acceso entorno ensayo_agus
-DMEYF_TABLERO_ENTORNOS="produccion ensayo_general ensayo ensayo_agus" bash scripts/tablero_desplegar.sh   # opcional
 
-# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema
+# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema (que además le dan al
+# tablero la lectura del entorno: aparece solo en el enlace, sin otro paso)
 python entrenamiento/legado/02_convertir_parquet.py
 python -m pipeline_competencia02.registro migrar --entorno ensayo_agus
 
