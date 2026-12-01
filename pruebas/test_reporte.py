@@ -220,6 +220,18 @@ class TestE06FueraDelCircuito(unittest.TestCase):
         self.assertEqual([d["columna"] for d in r["detectadas"]], ["x"])
 
 
+class TestPSI(unittest.TestCase):
+    """8.1 de tablero-unico: resumen del PSI de un mes para el bloque de deriva."""
+
+    def test_mayor_su_variable_y_las_que_pasan_el_umbral(self):
+        r = H.psi_mes({"psi": {"a": 0.05, "b": 0.31, "c": 0.26}, "psi_referencia": [201903, 201904]})
+        self.assertEqual(r, {"max": 0.31, "variable": "b", "sobre_umbral": ["b", "c"], "referencia": [201903, 201904]})
+
+    def test_mes_anterior_a_la_etapa_sin_psi(self):
+        self.assertIsNone(H.psi_mes({"rotas": []}))
+        self.assertIsNone(H.psi_mes(None))
+
+
 class TestCurva(unittest.TestCase):
     def test_puntos_incluyen_corte_y_maximo(self):
         g = np.cumsum(np.where(np.arange(5000) < 300, 1_072_500, -27_500)).astype(np.int64)

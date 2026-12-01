@@ -13,7 +13,9 @@ La importancia de las variables (h_importancia) no depende del mes sino del cat�
 la carpeta la primera vez que un mes publicado trae una huella de catálogo que la base todavía no tiene, y no se
 vuelve a calcular mientras el catálogo no cambie. Solo se calcula si el catálogo de la carpeta es el de esa huella (una
 carpeta a la que se le cambió el catálogo ya no tiene los modelos de los meses anteriores), y `reconstruir` no la vacía:
-la huella determina los modelos, así que esas filas no dependen de cómo se definan las métricas.
+la huella determina los modelos, así que esas filas no dependen de cómo se definan las métricas. El cálculo queda
+además en la carpeta, `diagnosticos/importancia_<huella de 12>.json` (`importancia_del_catalogo`), que la etapa
+`agregados_y_reporte` escribe con o sin base: de ahí la lee el reporte guardado, y de ahí la toma la base.
 
 Las agregaciones por cliente se calculan con los archivos publicados (decisiones del mes y presencia en la historia);
 a la base van solo las filas resultantes, nunca datos de clientes.
@@ -103,6 +105,33 @@ def importancia(raiz: Path, top: int = TOP_IMPORTANCIA) -> dict[str, list[dict]]
     return out
 
 
+def importancia_del_catalogo(raiz: Path, huella: str | None, nombre: str | None) -> list[dict] | None:
+    """Las filas de importancia del catálogo `huella` (las mismas columnas que h_importancia), guardadas en
+    diagnosticos/importancia_<huella de 12>.json. Si el archivo no está, se calculan con los modelos de la carpeta y se
+    guardan, solo si el catálogo de la carpeta es el de esa huella; si no, None (la carpeta ya no tiene esos modelos)."""
+    if not huella:
+        return None
+    archivo = raiz / "diagnosticos" / f"importancia_{huella[:12]}.json"
+    if archivo.exists():
+        return json.loads(archivo.read_text(encoding="utf-8"))
+    if sha256(raiz / "modelos" / "estrategias.json") != huella:
+        return None
+    filas = [{"catalogo_sha256": huella, "catalogo": nombre, "estrategia": estrategia, **fila}
+             for estrategia, fs in importancia(raiz).items() for fila in fs]
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    tmp = archivo.with_name(archivo.name + ".tmp")
+    tmp.write_text(json.dumps(filas, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(archivo)
+    return filas
+
+
+def catalogo_del_mes(raiz: Path, mes: int) -> tuple[str | None, str | None]:
+    """(huella, nombre) del catálogo con el que se puntuó `mes`, del reporte.json del mes."""
+    rep = json.loads((raiz / "diagnosticos" / str(mes) / "reporte.json").read_text(encoding="utf-8"))
+    cat = rep.get("catalogo") or {}
+    return cat.get("sha256"), cat.get("nombre")
+
+
 def filas_maduras(raiz: Path, mes: int) -> dict | None:
     """Lo que madura de `mes` cuando están t+1 y t+2 en la historia; None si todavía no."""
     disp = R.disponibilidad(raiz / "historia", mes)
@@ -170,13 +199,11 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
             cur.execute("SELECT 1 FROM h_importancia WHERE catalogo_sha256 = %s LIMIT 1", (huella,))
             if cur.fetchone() is not None:
                 pass                                  # una vez por catálogo
-            elif sha256(raiz / "modelos" / "estrategias.json") != huella:
+            elif (filas := importancia_del_catalogo(raiz, huella, nombre)) is None:
                 resumen["importancia_omitida"] = "la carpeta ya no tiene los modelos de ese catálogo"
             else:
-                for estrategia, filas in importancia(raiz).items():
-                    for fila in filas:
-                        _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"),
-                                {"catalogo_sha256": huella, "catalogo": nombre, "estrategia": estrategia, **fila})
+                for fila in filas:
+                    _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"), fila)
                 resumen["importancia"] = nombre or huella[:12]
         cur.execute("DELETE FROM h_incidente WHERE mes = %s", (mes,))
         for fila in f["h_incidente"]:

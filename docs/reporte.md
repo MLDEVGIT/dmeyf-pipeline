@@ -8,6 +8,8 @@ El tablero en vivo y el reporte guardado son **la misma página** (`pipeline_com
 - **R, el reporte por mes:** lo arma `reporte_html.datos()` con los archivos de la carpeta de ejecución
   (`registro/meses/`, `diagnosticos/<mes>/reporte.json`, `registro/retrospectiva/`), así que existe con o sin base.
   Las métricas con clase salen de `retrospectiva.py`.
+  También trae la importancia de las variables de cada catálogo (`diagnosticos/importancia_<huella>.json`) y el PSI
+  de cada mes (`reporte.json`, etapa `calidad`).
 - **E, lo que pasa en vivo:** corridas, etapas, eventos, avisos, respaldos, mediciones eventuales e importancia de las
   variables. Sale solo del registro en la base, con la lista cerrada de campos del modo público.
 
@@ -92,9 +94,17 @@ salvo `h_importancia`: las cifras por mes salen del reporte (R). Qué hacer con 
 | `ganancia_maxima`, `envios_ganancia_maxima` | el mejor corte posible con la clase ya conocida (referencia ex post, no usable para decidir) | con la clase |
 | `tasa_baja2` | BAJA+2 del mes / clientes | con la clase |
 
+**PSI 2019** (Indicadores de deriva, vista Modelo y datos). La etapa `calidad` calcula el PSI de cada variable contra
+201903–201906 (`calidad.psi`, `docs/calidad.md`) y lo deja en `control_calidad` y en `reporte.json`
+(`calidad.psi`); el reporte muestra por mes el mayor, su variable y cuántas pasan 0,25 (`reporte_html.psi_mes`,
+`UMBRAL_PSI`: la convención usual para un corrimiento grande). Los meses procesados antes no lo tienen: «no disponible».
+
 **Variables más importantes** (`h_importancia`, vista Modelo y datos). La importancia no cambia mes a mes sino con el
-catálogo, así que se guarda una vez por huella (`dim_mes.catalogo_sha256`): `agregados_y_reporte` la calcula con los
-modelos de la carpeta (`agregados.importancia`) solo cuando la base no tiene filas de esa huella, y la vista muestra un
+catálogo, así que se calcula una vez por huella (`dim_mes.catalogo_sha256`): `agregados_y_reporte` la calcula con los
+modelos de la carpeta (`agregados.importancia`) la primera vez que publica un mes de esa huella, con o sin base, y la
+deja en `diagnosticos/importancia_<huella de 12>.json` (`agregados.importancia_del_catalogo`). De ese archivo la toma
+la base cuando no tiene filas de esa huella, y el reporte guardado, que así la muestra sin conexión. La vista usa las
+del registro si las tiene y si no las del reporte (`produccion`, anterior a la migración 0005), y muestra un
 bloque por catálogo, el más reciente primero, con los meses en que se usó (los del reporte cuya huella, `catalogo_sha12`,
 coincide en los primeros 12 caracteres; `logica.importanciaPorCatalogo`). La medida es el gain de LightGBM (cuánto
 bajó la pérdida en los cortes que usan la variable; en el multiclase suma los árboles de las tres clases), no la
@@ -104,7 +114,7 @@ distinta cantidad de semillas. En negrita, las que no estaban entre las 20 del c
 estrategia. Son nombres de variables, ningún dato de cliente: el tablero público las muestra con los mismos campos.
 Solo se calcula si el catálogo que tiene la carpeta es el de la huella del mes, y `reconstruir` no vacía esta tabla
 (la huella determina los modelos): si a una carpeta se le cambió el catálogo, los meses anteriores conservan las filas
-de su catálogo en lugar de recibir las del nuevo. Los meses publicados antes de la migración 0004 no tienen huella en
+de su catálogo (o las recuperan de su archivo) en lugar de recibir las del nuevo. Los meses publicados antes de la migración 0004 no tienen huella en
 su `reporte.json` y quedan sin variables.
 
 **Permisos del tablero.** El rol `tablero` lee todos los esquemas (`pg_read_all_data`, `docs/nube.md` § Recursos y
@@ -121,7 +131,7 @@ acceso): no hay un paso aparte al crear un entorno ni al desplegar una migració
 | Franja de estado: último mes publicado | `publicacion` |
 | Respaldos y último respaldo | `etapa` (`respaldo`, `respaldo_datos`) |
 | Mediciones eventuales | `medicion_eventual` |
-| Variables más importantes | `h_importancia` (un entorno anterior a 0005 no la tiene: la vista lo dice) |
+| Variables más importantes | `h_importancia`; si el entorno no la tiene (anterior a 0005), las del reporte |
 
 El tablero público devuelve una lista cerrada de campos: no muestra quién corrió, la máquina, las trazas ni los textos
 de error o de eventos que no tienen una forma conocida (pueden nombrar un cliente).

@@ -395,7 +395,7 @@
     var um = D.limites.umbral_deriva_pp;
     var defs = "<ul><li><b>Δ nulos</b>: mayor cambio absoluto, en puntos porcentuales, de la tasa de faltantes de una variable contra el mes procesado anterior; &gt; " + um + " pp activa la alerta cambio_tasa_nulos.</li>" +
       "<li><b>Δ ceros</b>: lo mismo con el % de ceros entre observados, sólo para variables con al menos " + L.n0(D.limites.min_observados_deriva) + " observados en los dos meses (desde que se registran los ceros).</li><li><b>Mediana</b>: cociente de la mediana del score contra el mes anterior (1 = sin cambio).</li>" +
-      "<li><b>Columnas en 0 inesperadas</b>: regla cero_anomalo (E06).</li><li><b>PSI contra 2019</b>: no implementado, no disponible.</li></ul>";
+      "<li><b>Columnas en 0 inesperadas</b>: regla cero_anomalo (E06).</li><li><b>PSI 2019</b>: índice de estabilidad de cada variable contra 201903–201906 (los meses de entrenamiento del catálogo), en 10 intervalos por cuantiles más uno de faltantes; el mayor del mes, su variable y cuántas pasan " + L.nd(D.limites.umbral_psi, 2) + ". «no disponible»: mes procesado antes de que la etapa calidad lo guardara.</li></ul>";
     o.push('<div class="panel"><div class="t"><h2>Indicadores de deriva</h2>' + ayuda(defs) + "</div>" + tabla(["Mes", "contra", "Δ nulos máx (pp)", "vars Δ nulos &gt; " + um + " pp", "Δ ceros máx (pp)", "vars Δ ceros &gt; " + um + " pp", "mediana binario", "mediana multiclase", "en 0 inesperadas", "PSI 2019"], meses.map(function (m) {
       var d = m.deriva || {};
       return [td(L.mesTxt(m.mes)), d.contra ? td(L.mesTxt(d.contra)) : tdp("—"),
@@ -405,7 +405,8 @@
               d.ceros ? td(String(d.ceros.sobre_umbral.length), true) : tdp(d.contra ? "no disponible" : "—"),
               d.mediana_score && d.mediana_score[REC] ? td(L.nd(d.mediana_score[REC], 2) + "×", true) : tdp("—"),
               d.mediana_score && d.mediana_score[ALT] ? td(L.nd(d.mediana_score[ALT], 2) + "×", true) : tdp("—"),
-              m.deteccion ? td(String(m.deteccion.detectadas.length), true) : tdp("no evaluada"), tdp("no disponible")];
+              m.deteccion ? td(String(m.deteccion.detectadas.length), true) : tdp("no evaluada"),
+              m.psi && m.psi.variable ? td(L.nd(m.psi.max, 2) + ' <span class="sub">' + esc(m.psi.variable) + " · " + m.psi.sobre_umbral.length + " &gt; " + L.nd(D.limites.umbral_psi, 2) + "</span>", true) : tdp("no disponible")];
     })) + '<details class="mas"><summary>Definiciones</summary>' + defs + "</details></div></div>");
     o.push('<!--en vivo--><div class="grid g2">' + bloqueCatalogo(meses) + bloqueImportancia() + "</div>");
     return o.join("");
@@ -473,10 +474,12 @@
   }
   function bloqueImportancia() {
     var t = "Variables más importantes";
-    if (!E) return soloEnVivo(t);
-    if (E.importancia === null) return panel(t, "", vacio("Este entorno es anterior a la migración 0005: no guarda la importancia de las variables."));
-    if (!E.importancia.length) return panel(t, "", vacio("Todavía ninguna: se calculan al publicar el primer mes de cada catálogo."));
-    return L.importanciaPorCatalogo(E.importancia, D ? D.meses : []).map(function (b) {
+    // del registro (E) si las tiene; si no (reporte guardado, o un entorno anterior a la migración 0005), del reporte
+    var filas = E && E.importancia && E.importancia.length ? E.importancia : D && D.importancia && D.importancia.length ? D.importancia : null;
+    if (!filas) return panel(t, "", vacio(D && D.importancia === undefined && !(E && E.importancia)
+      ? "Este entorno no guarda la importancia de las variables (su código es anterior)."
+      : "Todavía ninguna: se calculan al publicar el primer mes de cada catálogo."));
+    return L.importanciaPorCatalogo(filas, D ? D.meses : []).map(function (b) {
       return panel(t + " · catálogo " + esc(b.catalogo || ""), "Gain de LightGBM promediado entre las semillas del ensamble, como % del total. En negrita, las que no estaban entre las del catálogo anterior para la misma estrategia.",
         '<div class="sub"><code>' + esc(b.sha12) + "</code> · " + (b.meses.length ? "meses " + L.mesTxt(b.meses[0]) + "–" + L.mesTxt(b.meses[b.meses.length - 1]) : "sin meses en el reporte") + "</div>" +
         b.estrategias.map(function (e) {

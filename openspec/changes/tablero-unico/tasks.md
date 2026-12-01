@@ -1,8 +1,8 @@
 # Tasks
 
-Fase 1 (grupos 1–7): antes de la clase, con corte el 7-dic (design, decisión 11). Si el 7-dic no está verificada, se
-mergea después del 10. Del 8 al 10 no se mergea nada que toque `pipeline_competencia02/tablero/`. Fase 2 (grupo 8):
-después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general` desde esta rama.
+Fase 1 (grupos 1–7) y fase 2 (grupo 8, PSI e importancia en el reporte guardado). Las dos se hicieron el 1-dic:
+la fase 2 no esperó a la clase (decisión 11, actualizada). Nunca se migra ni se corre `produccion` ni
+`ensayo_general` desde esta rama.
 
 ## 1. Comprobaciones previas
 
@@ -142,14 +142,19 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   reciente), porque abrir el más reciente mostraba un entorno de pruebas sin reporte publicado. Verificar:
   `pruebas/test_reporte_tablero.py` (`entornoInicial`)
 
-## 8. Fase 2 (después del 10-dic)
+## 8. Fase 2
 
-- [ ] 8.1 La etapa `calidad` deja el PSI de cada variable en `reporte.json`, y el bloque de deriva lo muestra (la
+- [x] 8.1 La etapa `calidad` deja el PSI de cada variable en `reporte.json`, y el bloque de deriva lo muestra (la
   columna «PSI 2019» deja de decir «no disponible» en las ejecuciones nuevas). Verificar: prueba sobre la muestra
   con el mismo PSI que `h_calidad` para un mes
-- [ ] 8.2 Las variables más importantes pasan al reporte (`diagnosticos/importancia_<huella>.json` al calcularlas en
+- [x] 8.2 Las variables más importantes pasan al reporte (`diagnosticos/importancia_<huella>.json` al calcularlas en
   `agregados_y_reporte`, y en `R`), así la copia sin base las muestra. Verificar: el reporte de una ejecución sin base
   muestra el bloque con los mismos valores que `h_importancia`
+- Hecho el 1-dic: `etapas/calidad.py` deja `calidad.psi` en `reporte.json` y el reporte lo resume por mes
+  (`reporte_html.psi_mes`: el mayor, su variable y cuántas pasan 0,25); `agregados.importancia_del_catalogo` guarda
+  `diagnosticos/importancia_<huella>.json`, que la etapa escribe con o sin base, la base toma de ahí y el reporte
+  incluye. Verificado en `pruebas/test_importancia.py` (mismo PSI que `h_calidad` para 202002, mismas filas que
+  `h_importancia`, y `reconstruir` recupera la importancia de un catálogo viejo desde su archivo) y `TestPSI`
 
 ## Workflow follow-up
 

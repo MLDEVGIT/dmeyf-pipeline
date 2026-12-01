@@ -39,7 +39,10 @@ def correr(ctx) -> dict:
         pol.registrar("mes_degradado", rotas_mes, {"limite": u["limite_degradado"]})
     rep["calidad"] = {"politica_version": u["version_politica"], "tratamiento": u["tratamiento"],
                       "rotas": rotas_mes, "cambio_de_regimen": regimen, "degradado": degradado,
-                      "meses_con_rotas_en_la_historia": {str(m): vs for m, vs in rotas.items() if m < mes}}
+                      "meses_con_rotas_en_la_historia": {str(m): vs for m, vs in rotas.items() if m < mes},
+                      # PSI contra 201903–201906 de cada variable (el mismo valor que va a control_calidad)
+                      "psi": {v: x for v, x in psi.items() if x is not None},
+                      "psi_referencia": list(calidad.MESES_REFERENCIA_PSI)}
     # proporciones de la historia (agregados por mes, sin clientes) para el mapa variable × mes del tablero
     rep["calidad_historia"] = {str(m): {v: [p["ceros"], p["nulos"]] for v, p in pm.items()}
                                for m, pm in props.items() if m < mes}
