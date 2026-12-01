@@ -112,11 +112,11 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   vuelta atrás (`update-traffic --to-revisions=<anterior>=100`) en `docs/OPERACION.md`. Verificar: con
   `workflow_dispatch`, una revisión que falla la prueba de humo (provocada en una rama de prueba con un `/api/entornos`
   que devuelve 500, desplegada a mano con `--no-traffic`) no recibe tráfico
-- [ ] 7.2 Desplegar a mano una candidata desde la rama y mirarla contra `produccion`, `ensayo_general` y `ensayo`
+- [x] 7.2 Desplegar a mano una candidata desde la rama y mirarla contra `produccion`, `ensayo_general` y `ensayo`
   (solo lectura). Verificar: los seis meses de `produccion` con 632,0 M de ganancia realizada acumulada, iguales al
   `index.html` del bucket; Corridas muestra sus corridas; ninguna fila nueva en `produccion` ni en `ensayo_general`
   (conteo antes y después)
-- [ ] 7.3 Agustina, en Cloud SQL y una vez: `python -m pipeline_competencia02.acceso roles` (da `pg_read_all_data` al
+- [x] 7.3 Agustina, en Cloud SQL y una vez: `python -m pipeline_competencia02.acceso roles` (da `pg_read_all_data` al
   rol `tablero`; idempotente, no toca ningún esquema). Verificar: la candidata lista todos los esquemas con registro,
   también los `pruebas_<usuario>`, y ningún conteo de `produccion` ni `ensayo_general` cambia. (El 30-nov se corrió
   `registro migrar` en `ensayo`, `humo` y `planb` con el mecanismo anterior: `aplicadas()` no cambió; en `humo` el rol
