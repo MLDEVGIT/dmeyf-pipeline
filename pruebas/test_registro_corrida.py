@@ -56,6 +56,29 @@ class TestRegistroCorrida(unittest.TestCase):
         self.admin.rollback()
         return filas(self.admin, sql.replace("{e}", self.esquema), *args)
 
+    def test_control_calidad_de_una_vez(self):
+        """agregados-por-lote, 3.1: las mismas idas y vueltas con 10 que con 152 variables, las filas como se pasaron, y
+        todas o ninguna."""
+        from pruebas.test_agregados_lote import contar_idas_y_vueltas
+
+        def filas_de(prefijo, n):
+            return [(self.reg.id, 202001, f"{prefijo}{i:03d}", i / 1000, None if i % 7 == 0 else i / 2000,
+                     None if i == 0 else i / 100, "rota" if i % 50 == 1 else "sana") for i in range(n)]
+        cuentas = []
+        for prefijo, n in (("a", 10), ("b", 152)):
+            with contar_idas_y_vueltas() as cuenta:
+                self.reg.control_calidad(filas_de(prefijo, n))
+            cuentas.append(cuenta["idas_y_vueltas"])
+        self.assertEqual(cuentas[0], cuentas[1])
+        self.assertLessEqual(cuentas[0], 3)
+        guardadas = self.leer("SELECT corrida_id, mes, variable, prop_ceros, prop_faltantes, psi, decision "
+                              "FROM {e}.control_calidad ORDER BY variable")
+        self.assertEqual([tuple(f) for f in guardadas], filas_de("a", 10) + filas_de("b", 152))
+        # una fila que choca con la clave (corrida_id, variable): no queda ninguna de las de esa llamada
+        with self.assertRaises(Exception):
+            self.reg.control_calidad(filas_de("c", 5) + filas_de("a", 1))
+        self.assertEqual(self.leer("SELECT count(*) FROM {e}.control_calidad WHERE variable LIKE 'c%%'"), [[0]])
+
     def test_corrida_exitosa(self):
         def a(ctx):
             log.info("procesando a")

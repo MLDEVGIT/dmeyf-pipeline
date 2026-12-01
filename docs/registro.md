@@ -55,6 +55,37 @@ Si el proceso muere después de mover los archivos, el reintento encuentra `publ
 sha256 y, si coinciden, completa el mes sin recalcular; si no, los aparta en `diagnosticos/<mes>.cuarentena-*` y
 recalcula.
 
+## Idas y vueltas
+
+Desde lejos de la base, una corrida tarda por la **cantidad de sentencias**, no por la cantidad de datos.
+
+- **Una sentencia con parámetros son 3 idas y vueltas** en `pg8000`: va por el protocolo extendido (PARSE + SYNC,
+  DESCRIBE + SYNC, BIND + EXECUTE + SYNC; `execute_unnamed` en `pg8000/core.py`), y espera la respuesta de cada paso.
+  Una sin parámetros va por el protocolo simple: 1. El `BEGIN` implícito es 1 y el `COMMIT` son 3.
+- **`executemany` no ahorra nada**: en `pg8000/dbapi.py` es un `for` que llama a `execute` por fila.
+- Una ida y vuelta es ≈ 1 ms desde una VM de la región de la base y ≈ 170 ms desde la Mac, en Argentina. Por eso lo
+  que en la VM tarda segundos, desde la Mac tarda minutos: 1.000 filas de a una son 3.000 idas y vueltas, ≈ 8,5 min.
+
+Por eso lo que crece con las variables, los meses o los envíos se escribe con **una sentencia por tabla**,
+`INSERT … VALUES (…), (…), …` (`registro.insertar_lote`, con `ON CONFLICT` cuando hay clave): el control de calidad
+del mes (152 filas: antes 456 idas y vueltas, ≈ 78 s desde la Mac antes de publicar; ahora 3) y las tablas de lectura
+(`docs/reporte.md`, «Cómo escribe la etapa»). La tanda es la mayor que entra en 65.535 parámetros, el máximo del
+protocolo, así que en todos los meses de la competencia cada tabla es una sola sentencia. Las pruebas cuentan las idas
+y vueltas (`pruebas/test_agregados_lote.py`, que envuelve `pg8000.core._flush`), y
+`scripts/medir_idas_y_vueltas.py` las cuenta sobre una carpeta real contra el Postgres local.
+
+Quedan fila por fila, porque no crecen con los datos (costo estimado desde la Mac, por mes):
+
+| escritura | cuántas | idas y vueltas | desde la Mac |
+| --- | --- | --- | --- |
+| etapas (`al_empezar` y `al_terminar`) | ≈ 15 etapas × 2 sentencias | ≈ 90 | ≈ 15 s, repartidos en todo el mes |
+| eventos (las líneas de log) | ≈ 46 | ≈ 140 | ≈ 23 s, desde otro hilo (`cola_de_eventos`): no frenan la corrida |
+| latido | 1 cada 10 s | 3 cada 10 s | en su propio hilo |
+| alta y maduración de `h_estrategia_mes` | 1 por estrategia (2) | ≈ 12 | ≈ 2 s |
+
+`respaldo` (≈ 38 s desde la Mac) es otra cosa: un `COPY` de exportación por tabla, que depende más del volumen que de
+las sentencias.
+
 ## Comandos
 
 ```bash

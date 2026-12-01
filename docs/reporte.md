@@ -74,6 +74,46 @@ salvo `h_importancia`: las cifras por mes salen del reporte (R). Qué hacer con 
 | `h_incidente` | regla × mes | cantidad de incidentes de la política y su nivel | al puntuar |
 | `h_importancia` | catálogo × estrategia × puesto | las 20 variables más importantes: gain de LightGBM promediado entre las semillas del ensamble y su proporción del total | al puntuar el primer mes de cada catálogo |
 
+## Cómo escribe la etapa (una sentencia por tabla)
+
+`agregados.actualizar` escribe todo el mes en una transacción, y **cada tabla en una sola sentencia**:
+`INSERT … VALUES (…), (…), … ON CONFLICT (clave) DO UPDATE` (o `DO NOTHING`), armada por
+`registro.insertar_lote`. El porqué es la latencia: cada sentencia con parámetros son 3 idas y vueltas con la base
+(`docs/registro.md`, «Idas y vueltas»). Desde una VM de la región de la base son ≈ 1 ms cada una. Desde la Mac, en
+Argentina, son ≈ 170 ms, y escribir 2.000 filas de a una tardaba ≈ 17 minutos. Con una sentencia por tabla, la etapa
+hace ≈ 35–55 idas y vueltas por mes, sin importar cuántas filas haya.
+
+- **Van por lote**: `dim_mes`, `dim_estrategia`, `h_coincidencia`, `h_incidente` (después de borrar las del mes),
+  `h_importancia`, `h_curva_ganancia` y la historia de `h_calidad`. Las claves y las reglas de conflicto son las de
+  antes. El contenido de las tablas no cambió: lo comparan `pruebas/test_agregados_lote.py` (por lote contra una fila
+  por sentencia, con un mes que madura) y el volcado de `vivo_agus` antes y después (abajo).
+- **Quedan por estrategia** (una sentencia por estrategia, hoy 2): el alta de `h_estrategia_mes`, que no pisa lo
+  realizado y pone `actualizado = now()`, y el `UPDATE` de lo que madura en M−2. La regla: va por lote lo que crece con
+  variables, meses o envíos; lo que crece solo con la cantidad de estrategias puede ir fila por fila.
+- **Ya eran una sentencia**: con la corrida, `h_calidad` del mes, `dim_variable`, `h_etapa_corrida` y `dim_etapa` se
+  copian con `INSERT … SELECT` desde `control_calidad` y `etapa`.
+- **La historia de `h_calidad` se manda todos los meses.** El `reporte.json` de cada mes trae, en `calidad_historia`,
+  las proporciones de todos los meses anteriores (2019 y los ya publicados), y la etapa las manda completas con
+  `DO NOTHING`: solo cuentan los meses que la tabla todavía no tiene, y lo que ya estaba (el valor de
+  `control_calidad`, con PSI) no se pisa. No se carga una sola vez en `preparar_ejecucion` porque `reconstruir` vacía
+  `h_calidad` y rehace mes a mes con `actualizar`: sin la historia en `actualizar`, la reconstrucción perdería 2019. Y
+  con el lote, mandar 2.000 filas cuesta lo mismo que mandar 150.
+
+Antes y después, contados con `scripts/medir_idas_y_vueltas.py` sobre `vivo_agus` en el Postgres local (sin el bloque
+de la corrida, 15 idas y vueltas fijas; ningún mes madura en esa carpeta) y con la prueba sintética (con corrida y
+con M−2 madurando). El estimado es idas y vueltas × 170 ms; en Cloud SQL desde la Mac se midieron 966 s y 1.010 s
+antes del cambio.
+
+| caso | sentencias antes | idas y vueltas antes | estimado antes | sentencias después | idas y vueltas después | estimado después |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vivo_agus` 202001 (con importancia) | 1.875 | 5.629 | 957 s | 10 | 34 | 6 s |
+| `vivo_agus` 202002 | 1.989 | 5.971 | 1.015 s | 9 | 31 | 5 s |
+| sintético 202003, 2 meses de historia | — | 2.362 | 402 s | — | 55 | 9 s |
+| sintético 202003, 12 meses de historia | — | 6.922 | 1.177 s | — | 55 | 9 s |
+
+El volcado de las tablas de `vivo_agus` después de 202001 y 202002 (sin la columna `actualizado`) es igual, archivo
+por archivo, con el código de antes y con el de ahora.
+
 ## Métricas de `h_estrategia_mes`
 
 | Métrica | Qué mide | Disponible |
