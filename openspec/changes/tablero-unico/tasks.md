@@ -34,7 +34,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 3. Permisos y entornos sin pasos a mano
 
-- [ ] 3.1 Al final de `registro.migrar`, con el rol dueño y en la misma transacción: si existe el rol `tablero` y el
+- [x] 3.1 Al final de `registro.migrar`, con el rol dueño y en la misma transacción: si existe el rol `tablero` y el
   dueño del esquema es `operador`, `GRANT USAGE` sobre el esquema y `GRANT SELECT` sobre las `TABLAS_TABLERO` que el
   esquema tiene, también cuando no faltaba ninguna migración. Reducir `TABLAS_TABLERO` a `corrida`, `etapa`,
   `evento`, `publicacion`, `medicion_eventual` y `h_importancia`. Verificar con el Postgres local

@@ -24,13 +24,10 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .registro import conectar, validar_esquema
+from .registro import TABLAS_TABLERO, conectar, validar_esquema
 
 ROLES = ("operador", "lector", "tablero")
-# lo único que lee el tablero: el registro (lo filtra con una lista cerrada de campos) y las tablas de lectura
-TABLAS_TABLERO = ("corrida", "etapa", "evento", "publicacion", "medicion_eventual", "dim_mes", "dim_estrategia", "dim_variable", "dim_etapa",
-                  "h_estrategia_mes", "h_curva_ganancia", "h_calidad", "h_etapa_corrida", "h_coincidencia",
-                  "h_incidente", "h_importancia")
+
 
 
 def _q(nombre: str) -> str:
