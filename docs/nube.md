@@ -106,6 +106,32 @@ En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.h
 
 Se crea una vez, como administradora: `bash scripts/tablero_ci_crear.sh` (idempotente).
 
+## Caché del bucket público del reporte
+
+Comprobado el 30-nov-2026 con un objeto de prueba (`gs://dmeyf-reporte-…/prueba_cache/index.html`, ya borrado), para
+la decisión 3 de `tablero-unico`:
+
+| Lectura (después de reemplazar el objeto: generación 1796091263374802 → 1796091271308950) | `cache-control` | Generación servida |
+| --- | --- | --- |
+| Dirección pública `storage.googleapis.com/<bucket>/<objeto>`, anónima | `public, max-age=3600` (`age: 7`) | la vieja |
+| API JSON `…/o/<objeto>?alt=media`, anónima | `public, max-age=3600, must-revalidate` | la vieja |
+| API JSON `?alt=media` **con** `Authorization: Bearer` | `public, max-age=3600, must-revalidate` (`age: 6`) | la vieja |
+| API JSON `?fields=generation` (metadatos), anónima o con credenciales | `private, max-age=0, must-revalidate` | la nueva |
+| API JSON `?alt=media&generation=<n>`, anónima o con credenciales | `public, max-age=3600, must-revalidate` | la pedida (la nueva) |
+
+Conclusiones:
+
+- **Las credenciales no saltean la caché.** Lo que la saltea es pedir la generación exacta, que se toma de los
+  metadatos (nunca se cachean). El tablero lee así, sin credenciales: el bucket ya es público, y la cuenta
+  `dmeyf-tablero` no necesita ningún permiso sobre él.
+- **`Cache-Control: no-store` al subir** hace que la dirección pública muestre el reemplazo enseguida (probado con
+  `prueba_cache2`: subidas 1 y 2 con `--cache-control=no-store`; la lectura anónima devolvió la 2 al instante). Pero
+  un objeto que ya quedó en la caché con `max-age=3600` se sigue sirviendo viejo hasta que vence, aunque se lo resuba
+  con `no-store` (probado: dos resubidas en 30 s, siempre la versión 1). La primera subida con `no-store` puede tardar
+  hasta una hora en verse; desde ahí, ninguna.
+- `produccion` y `ensayo_general` los sube la `v3`, sin `no-store`: su dirección pública puede ir hasta una hora
+  atrás. El tablero no, porque pide la generación.
+
 ## Alerta de presupuesto y cierre antes del vencimiento
 
 **Alerta (creada el 28-nov-2026):** presupuesto «dmeyf-pipeline credito» de US$ 256 sobre el proyecto, con avisos por

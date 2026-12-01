@@ -6,7 +6,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 1. Comprobaciones previas
 
-- [ ] 1.1 Comprobar que una lectura **con credenciales** de `gs://dmeyf-reporte-…/produccion/index.html` (API JSON,
+- [x] 1.1 Comprobar que una lectura **con credenciales** de `gs://dmeyf-reporte-…/produccion/index.html` (API JSON,
   `alt=media`, `Authorization: Bearer $(gcloud auth print-access-token)`) devuelve la generación nueva enseguida
   después de reemplazar un objeto de prueba (`gs://dmeyf-reporte-…/prueba_cache/index.html`, que después se borra),
   mientras la lectura anónima sigue sirviendo la vieja. Verificar: anotado en `docs/nube.md` con los encabezados y
@@ -81,8 +81,8 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 5. El servidor lee el reporte publicado
 
-- [ ] 5.1 `/api/reporte?entorno=<esquema>`: baja `<esquema>/index.html` de `--reportes` (bucket con la API JSON y
-  credenciales según 1.1, o una carpeta local), extrae el JSON de `<script id="datos">`, lo guarda en memoria por
+- [ ] 5.1 `/api/reporte?entorno=<esquema>`: baja `<esquema>/index.html` de `--reportes` (bucket con la API JSON por
+  generación según 1.1, o una carpeta local), extrae el JSON de `<script id="datos">`, lo guarda en memoria por
   generación y lo devuelve. `/api/estado` informa la generación. Si no hay objeto o no se puede leer: 200 con
   `{"disponible": false, "motivo": …}` y Corridas y Avisos siguen andando. Verificar: `pruebas/test_tablero.py` con
   `--reportes <carpeta temporal>`: devuelve los meses del archivo, no lo vuelve a leer si no cambió, y con el archivo
@@ -90,8 +90,8 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 - [ ] 5.2 Prueba del modo público: recorrer `/`, `/api/entornos`, `/api/estado` y `/api/reporte` para una corrida que
   falló por un cliente repetido, y comprobar que ninguna respuesta tiene `quien`, `maquina`, `latido`, `error`,
   `traza`, mails ni números de cliente. Verificar: `pruebas/test_tablero.py` (extiende la prueba de hoy)
-- [ ] 5.3 `scripts/tablero_desplegar.sh`: `storage.objectViewer` para `dmeyf-tablero` solo sobre el bucket del reporte,
-  `DMEYF_REPORTES=gs://dmeyf-reporte-…` en el servicio, y quitar la lista de entornos. Verificar: corrido una vez; `gcloud
+- [ ] 5.3 `scripts/tablero_desplegar.sh`: `DMEYF_REPORTES=gs://dmeyf-reporte-…` en el servicio y quitar la lista de
+  entornos (sin permisos sobre el bucket: es público y se lee por generación, 1.1). Verificar: corrido una vez; `gcloud
   run services describe` muestra `DMEYF_REPORTES` y no `DMEYF_TABLERO_ENTORNOS`; gasto anotado en `docs/nube.md`
 
 ## 6. Sin atraso en la copia pública

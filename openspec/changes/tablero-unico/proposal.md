@@ -54,8 +54,8 @@ La capacidad la crea `esqueleto-del-pipeline`, que se archiva antes que este cam
   usa la página compartida; `registro.migrar` da permisos al rol `tablero`; `respaldo.py` y `mensual.py` suben el
   reporte al completar; `acceso.py` reduce `TABLAS_TABLERO` y `acceso tablero` a dar el rol una vez.
 - **Nube:** `.github/workflows/tablero.yml` (caminos, revisión candidata, prueba de humo, tráfico),
-  `Dockerfile`, `scripts/tablero_desplegar.sh` (sin lista de entornos; la cuenta `dmeyf-tablero` lee el bucket del
-  reporte). Se quita la variable `DMEYF_TABLERO_ENTORNOS` del servicio.
+  `Dockerfile`, `scripts/tablero_desplegar.sh` (sin lista de entornos; `DMEYF_REPORTES` con el bucket
+  del reporte, que el servicio lee por generación, sin permisos). Se quita la variable `DMEYF_TABLERO_ENTORNOS` del servicio.
 - **No cambia:** `produccion` ni `ensayo_general` (no se migran ni se corren), las tablas de lectura `h_*` y
   `reconstruir`. Las tablas `h_*` siguen escribiéndose, aunque el tablero deje de leerlas salvo `h_importancia`; qué
   hacer con ellas queda abierto (design, Open Questions).

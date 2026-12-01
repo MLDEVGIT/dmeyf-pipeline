@@ -90,7 +90,7 @@ Seguirían siendo dos códigos y dos fuentes para las mismas cifras.
               v
   registro/reporte_seguimiento.html  ==(respaldo / mensual)==>  gs://dmeyf-reporte-.../<esquema>/index.html
   (la página + R incrustado; abre sin red)                                   |
-                                                                             | R, por la API autenticada
+                                                                             | R, por generación (API JSON)
   Cloud SQL: corrida, etapa, evento,                                         v
   publicacion, medicion_eventual,      --LISTEN-->  tablero (Cloud Run)  --SSE + /api-->  navegador:
   h_importancia                         E: en vivo                                         la misma página, R + E
@@ -107,22 +107,23 @@ Postgres local, Windows sin base), y es lo que ya mira el reporte guardado. *Alt
 así que igual haría falta otro camino para ellos; (c) que el servidor lea la carpeta del bucket de datos: ese bucket es
 privado y tiene salidas por cliente, y el servicio público no debe poder leerlo.
 
-### 3. El servidor lee el reporte publicado, con credenciales
+### 3. El servidor lee el reporte publicado, por generación
 
 `/api/reporte?entorno=<esquema>` baja `gs://dmeyf-reporte-…/<esquema>/index.html`, extrae el JSON de
 `<script id="datos">` y lo devuelve. Lo guarda en memoria por generación del objeto: si la generación no cambió, no lo
 vuelve a bajar. La página pide `/api/reporte` al abrir y cuando `/api/estado` informa una generación distinta.
 
-- **Con credenciales:** la lectura usa la API JSON con el token de la cuenta del servicio (servidor de metadatos de
-  Cloud Run; `gcloud auth print-access-token` en local), porque la lectura anónima sale con `max-age=3600`. La cuenta
-  `dmeyf-tablero` recibe `storage.objectViewer` **solo sobre el bucket del reporte**, que ya es público, así que no
-  gana nada que no fuera público. *Supuesto a comprobar primero (tarea 1.1):* que una lectura con credenciales no
-  pase por la caché.
+- **Por generación, sin credenciales:** primero los metadatos (`?fields=generation`, que nunca se cachean) y después
+  el contenido con `?alt=media&generation=<n>`, que devuelve exactamente esa generación aunque la caché tenga otra.
+  Comprobado el 30-nov (tarea 1.1, `docs/nube.md` § Caché del bucket público del reporte): una lectura con
+  credenciales **sí** pasa por la caché, así que las credenciales no resolvían nada. El bucket ya es público, y la
+  cuenta `dmeyf-tablero` no necesita ningún permiso sobre él.
 - **Nombre del objeto = esquema.** Hoy se sube como `cfg['nombre']` (la carpeta). En los cinco entornos del bucket
   coincide con el esquema; el código nuevo sube como `cfg['registro']['esquema']` para que sea una regla y no una
   coincidencia. Sin registro (Windows), sigue el nombre de la carpeta.
 - **Fuente configurable:** `--reportes gs://…` (Cloud Run, por defecto desde la configuración) o `--reportes <carpeta>`
-  con `<esquema>/index.html` adentro (pruebas y uso local sin red).
+  con `<esquema>/index.html` adentro (pruebas y uso local sin red). En la carpeta, la «generación» es la fecha de
+  modificación del archivo.
 
 *Por qué del bucket y no de la base:* `produccion` y `ensayo_general` ya tienen su `index.html`, en el mismo formato
 (Context), sin migrar nada. Y lo que el servidor devuelve como reporte es por construcción lo que ya es público, así
@@ -246,9 +247,8 @@ anterior, no el de uno roto. Tres días de margen alcanzan para mirar el tablero
 
 ## Risks / Trade-offs
 
-- [La lectura con credenciales también pasa por la caché] → La tarea 1.1 lo comprueba antes de escribir código. Si
-  pasa por la caché, el servidor pide el objeto con un parámetro `generation=<n>` tomado de los metadatos, que no son
-  cacheables. Y si eso tampoco alcanza, R se refresca con el atraso de la caché, que es lo que hoy tiene el bucket.
+- [La caché del bucket] → Comprobado (tarea 1.1): las credenciales no la saltean, la generación sí. El servidor
+  lee por generación; la dirección pública, desde la primera subida con `no-store`.
 - [El tablero en vivo queda atado al bucket del reporte] → Sin bucket (plan B local, Windows) se usa
   `--reportes <carpeta>`. Si el bucket no responde, Corridas y Avisos siguen andando y el reporte muestra «no
   disponible» con el motivo.
@@ -268,7 +268,7 @@ anterior, no el de uno roto. Tres días de margen alcanzan para mirar el tablero
 1. Rama `agustina/tablero-unico` desde `main`. Implementar la fase 1 con las pruebas.
 2. Desplegar a mano una revisión candidata desde la rama (`gcloud run deploy --no-traffic --tag candidata`) y mirarla
    contra `produccion`, `ensayo_general` y `ensayo`.
-3. `bash scripts/tablero_desplegar.sh` una vez (la cuenta lee el bucket del reporte; el rol sin lista de esquemas).
+3. `bash scripts/tablero_desplegar.sh` una vez (`DMEYF_REPORTES` en el servicio; el rol sin lista de esquemas).
 4. PR a `main` antes del 7-dic. El workflow despliega la candidata, la prueba y le pasa el tráfico.
 5. Correr `registro migrar` en `ensayo`, `humo` y `planb`, que es idempotente y ahora deja sus permisos. Nunca en
    `produccion` ni en `ensayo_general`, que ya tienen los suyos para 0004.
