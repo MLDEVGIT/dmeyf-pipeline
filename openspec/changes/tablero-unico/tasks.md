@@ -87,9 +87,11 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 - [x] 5.2 Prueba del modo público: recorrer `/`, `/api/entornos`, `/api/estado` y `/api/reporte` para una corrida que
   falló por un cliente repetido, y comprobar que ninguna respuesta tiene `quien`, `maquina`, `latido`, `error`,
   `traza`, mails ni números de cliente. Verificar: `pruebas/test_tablero.py` (extiende la prueba de hoy)
-- [ ] 5.3 `scripts/tablero_desplegar.sh`: `DMEYF_REPORTES=gs://dmeyf-reporte-…` en el servicio y quitar la lista de
+- [x] 5.3 `scripts/tablero_desplegar.sh`: `DMEYF_REPORTES=gs://dmeyf-reporte-…` en el servicio y quitar la lista de
   entornos (sin permisos sobre el bucket: es público y se lee por generación, 1.1). Verificar: corrido una vez; `gcloud
-  run services describe` muestra `DMEYF_REPORTES` y no `DMEYF_TABLERO_ENTORNOS`; gasto anotado en `docs/nube.md`
+  run services describe` muestra `DMEYF_REPORTES` y no `DMEYF_TABLERO_ENTORNOS`; gasto anotado en `docs/nube.md`.
+  Hecho el 1-dic por el workflow del merge (#22), que fija las mismas variables que el script: el servicio quedó con
+  `DMEYF_REPORTES=gs://dmeyf-reporte-proj-uba-261012163242176` y sin `DMEYF_TABLERO_ENTORNOS`
 
 ## 6. Sin atraso en la copia pública
 
@@ -111,7 +113,8 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   con 200 y JSON) y después `update-traffic --to-latest`. Documentar en `docs/nube.md` § Despliegue automático, y la
   vuelta atrás (`update-traffic --to-revisions=<anterior>=100`) en `docs/OPERACION.md`. Verificar: con
   `workflow_dispatch`, una revisión que falla la prueba de humo (provocada en una rama de prueba con un `/api/entornos`
-  que devuelve 500, desplegada a mano con `--no-traffic`) no recibe tráfico
+  que devuelve 500, desplegada a mano con `--no-traffic`) no recibe tráfico. Al 1-dic: hecho y documentado, y el
+  camino feliz verificado en el merge (7.6); falta provocar la falla
 - [x] 7.2 Desplegar a mano una candidata desde la rama y mirarla contra `produccion`, `ensayo_general` y `ensayo`
   (solo lectura). Verificar: los seis meses de `produccion` con 632,0 M de ganancia realizada acumulada, iguales al
   `index.html` del bucket; Corridas muestra sus corridas; ninguna fila nueva en `produccion` ni en `ensayo_general`
@@ -131,8 +134,10 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   202001 con 133,6 s y 202002 con 123,6 s; el objeto se subió con `no-store`
 - [x] 7.5 README: un solo enlace (el tablero) y el reporte guardado como copia sin conexión. Verificar: el README no
   describe dos tableros
-- [ ] 7.6 PR a `main` antes del 7-dic, con las pruebas pasando. Verificar: el workflow despliega la candidata, pasa la
-  prueba de humo y mueve el tráfico; el enlace público muestra la página nueva
+- [x] 7.6 PR a `main` antes del 7-dic, con las pruebas pasando. Verificar: el workflow despliega la candidata, pasa la
+  prueba de humo y mueve el tráfico; el enlace público muestra la página nueva. Hecho el 1-dic: #22 mergeado, el
+  workflow desplegó la candidata, pasó la prueba de humo y le pasó el tráfico (revisión `dmeyf-tablero-00019-vus`,
+  100 %); `scripts/tablero_humo.sh` pasa contra el enlace público, que sirve la página en vivo
 
 ## 8. Fase 2 (después del 10-dic)
 
