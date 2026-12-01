@@ -116,6 +116,13 @@ class TestTablero(unittest.TestCase):
         finally:
             srv.shutdown()
 
+    def test_reconecta_si_la_base_se_reinicio(self):
+        # 1-dic: tras reiniciar Cloud SQL el tablero quedaba en 500: su conexión de consultas había muerto
+        with mock.patch.dict(os.environ, {"DMEYF_PG_URL": URL}):
+            self.base.con.close()                                 # la conexión murió (reinicio de la base)
+            filas = self.base.consultar("SELECT 1 AS uno")
+        self.assertEqual(filas, [{"uno": 1}])
+
     def test_conexion_de_eventos_se_cierra_sola(self):
         # una conexión huérfana (navegador que se fue detrás del proxy) no puede ocupar un lugar más que el máximo
         srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True, [self.esquema]))

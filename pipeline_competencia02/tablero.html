@@ -86,17 +86,19 @@ function marca(estado) {
 // conexión» y sigue preguntando cada 2 s; con el primer pedido que vuelve, pasa a ámbar, y a verde cuando la conexión
 // de eventos se abre de nuevo.
 async function pedir() {
-  try {
+  try {   // solo el pedido cuenta como conexión: un error al dibujar no es «sin conexión» (y se ve en la consola)
     const q = new URLSearchParams({entorno}); if (corridaSel) q.set("corrida", corridaSel);
-    const r = await fetch(`/api/estado?${q}`); if (!r.ok) throw new Error(r.status);
-    E = await r.json(); ultimoDato = new Date(); pintar();
-    marca(sondeo ? "sondeo" : fuente && fuente.readyState === EventSource.OPEN ? "vivo" : "conectando");
-    return true;
+    const r = await fetch(`/api/estado?${q}`); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    E = await r.json(); ultimoDato = new Date();
   } catch (e) {
+    console.warn("tablero: el pedido de estado falló, se reintenta cada 2 s:", e);
     iniciar_sondeo();
     marca("sin_conexion");
     return false;
   }
+  marca(sondeo ? "sondeo" : fuente && fuente.readyState === EventSource.OPEN ? "vivo" : "conectando");
+  pintar();
+  return true;
 }
 
 // ---------- empuje con respaldo por sondeo ----------

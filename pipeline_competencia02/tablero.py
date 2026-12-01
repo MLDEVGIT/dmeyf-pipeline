@@ -63,13 +63,27 @@ class Base:
         self.suscriptores: list[queue.Queue] = []
 
     def consultar(self, sql: str, args=()) -> list[dict]:
+        """Si la consulta falla (la base se reinició y la conexión murió), reconecta una vez y reintenta. Si la base
+        todavía no responde, lanza: el pedido da 500, la página sigue sondeando, y el próximo pedido vuelve a probar
+        (1-dic: tras reiniciar Cloud SQL el tablero quedaba en 500 hasta que Cloud Run reiniciaba la instancia)."""
         with self.candado:
-            cur = self.con.cursor()
-            cur.execute(sql, args)
-            cols = [d[0] for d in cur.description]
-            filas = [dict(zip(cols, f)) for f in cur.fetchall()]
-            cur.close()
-        return filas
+            for intento in (1, 2):
+                try:
+                    cur = self.con.cursor()
+                    cur.execute(sql, args)
+                    cols = [d[0] for d in cur.description]
+                    filas = [dict(zip(cols, f)) for f in cur.fetchall()]
+                    cur.close()
+                    return filas
+                except Exception:  # noqa: BLE001 — conexión muerta o base reiniciándose
+                    if intento == 2:
+                        raise
+                    try:
+                        self.con.close()
+                    except Exception:  # noqa: BLE001 — ya estaba cerrada
+                        pass
+                    self.con = conectar(intentos=1)
+                    self.con.autocommit = True
 
     def escuchar(self) -> None:
         """Hilo: LISTEN registro y reparte cada aviso a los navegadores conectados. Si la base se reinicia, se
