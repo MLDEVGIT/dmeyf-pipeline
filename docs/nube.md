@@ -124,11 +124,13 @@ no existe; las dos opciones son idempotentes. Por qué así:
 - **Solo el código y el origen del reporte:** la cuenta del servicio, el modo público y las instancias mínimas los
   fija `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la
   clase no apaga la instancia siempre encendida.
+- **Pruebas antes de desplegar:** el workflow corre primero las mismas pruebas que cada PR (`pruebas.yml`, como
+  workflow reutilizable) y despliega solo si pasan.
 - **Candidata antes del tráfico:** `main` despliega solo y el día de la clase el tutor mira este enlace; probar la
   revisión con su propia dirección cuesta un paso y evita que un merge deje el enlace roto. Vuelta atrás a mano:
   `docs/OPERACION.md` § Síntoma → causa → comando.
-- **Sin pasos a mano por entorno:** que el rol `tablero` lea un entorno nuevo o una tabla nueva lo hace
-  `registro migrar` (§ Recursos y acceso); los entornos no se listan en el servicio.
+- **Sin pasos a mano por entorno:** el rol `tablero` lee todo (§ Recursos y acceso); los entornos no se listan en el
+  servicio.
 
 Se crea una vez, como administradora: `bash scripts/tablero_ci_crear.sh` (idempotente).
 

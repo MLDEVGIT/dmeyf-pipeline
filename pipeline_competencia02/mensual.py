@@ -184,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
             comprobar_version(registro["con"], registro["esquema"])
         except VersionDistinta as e:
             # no se registra en la base (el esquema no es de esta versión): rechazo con el comando, sin tocar nada
+            registro["con"].close()
             return rechazar(env, rep, f"Mes {mes} rechazado: {e}")
         usar_esquema(registro["con"], registro["esquema"])
         distinta = comprobar_carpeta_y_base(registro["con"], env.raiz)
@@ -215,6 +216,11 @@ def main(argv: list[str] | None = None) -> int:
             rc_base = RegistroCorrida.abrir(**registro)
         except CorridaEnCurso as e:
             return rechazar(env, rep, f"Mes {mes} rechazado: {e}.", registro)
+        except Exception as e:  # noqa: BLE001
+            if es_de_la_base(e):   # la base dejó de responder al abrir la corrida: nada tocado, reintentar después
+                log.error("Base del registro inalcanzable al abrir la corrida: %r. No se tocó nada.", e)
+                return EXIT_BASE_INALCANZABLE
+            raise
     ok, motivo, est = adquirir(reg, mes, ejecucion, proc, decidir=rc_base is None)
     if not ok:
         return rechazar(env, rep, f"Mes {mes} rechazado: {motivo}.", registro)

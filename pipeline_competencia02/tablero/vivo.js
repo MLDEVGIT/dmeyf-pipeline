@@ -14,7 +14,7 @@
   "use strict";
   var T = window.Tablero, L = window.L;
   var entorno = null, corrida = null, generacion;   // generacion: undefined = todavía no se leyó el reporte
-  var fuente = null, fallas = 0, ultimo = Date.now(), sondeo = null, pendiente = null;
+  var fuente = null, fallas = 0, ultimo = Date.now(), sondeo = null, pendiente = null, reconexion = null;
   var conexion = "conectando", ultimoDato = null;
 
   function marca(estado) {
@@ -55,6 +55,7 @@
 
   // ---------- empuje con respaldo por sondeo
   function conectar() {
+    clearTimeout(reconexion);   // un reintento pendiente no cierra después una conexión sana
     if (fuente) fuente.close();
     fuente = new EventSource("/api/eventos?entorno=" + encodeURIComponent(entorno));
     fuente.onopen = function () { fallas = 0; ultimo = Date.now(); pararSondeo(); pedir(); };
@@ -68,7 +69,10 @@
       // tres fallas seguidas, o el navegador dejó la conexión cerrada para siempre (pedido bloqueado, respuesta que
       // no es de eventos): sondeo ya, y un intento nuevo de conexión cada 10 s
       if (fallas >= 3 || f.readyState === EventSource.CLOSED) iniciarSondeo();
-      if (f.readyState === EventSource.CLOSED) setTimeout(function () { if (!document.hidden && fuente === f) conectar(); }, 10000);
+      if (f.readyState === EventSource.CLOSED) {
+        clearTimeout(reconexion);
+        reconexion = setTimeout(function () { if (!document.hidden) conectar(); }, 10000);
+      }
     };
   }
   function iniciarSondeo() {
@@ -79,7 +83,9 @@
   function pararSondeo() {
     clearInterval(sondeo); sondeo = null; marca("vivo");
   }
-  setInterval(function () { if (fuente && Date.now() - ultimo > 60000) { iniciarSondeo(); conectar(); } }, 5000);
+  // un minuto sin nada (el servidor manda un mensaje cada 20 s): la conexión murió sin avisar. Con la pestaña oculta
+  // no hay conexión a propósito, así que no se vigila.
+  setInterval(function () { if (fuente && !document.hidden && Date.now() - ultimo > 60000) { iniciarSondeo(); conectar(); } }, 5000);
   // el navegador avisa cuando pierde y recupera la red: rojo enseguida, y al volver se reconecta y pide todo
   window.addEventListener("offline", function () { marca("sin_conexion"); iniciarSondeo(); });
   window.addEventListener("online", function () { if (entorno) { conectar(); pedir(); } });

@@ -28,7 +28,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # las mismas pruebas que cada PR (pruebas.yml): si fallan, no se despliega
+  pruebas:
+    uses: ./.github/workflows/pruebas.yml
+
   desplegar:
+    needs: pruebas
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

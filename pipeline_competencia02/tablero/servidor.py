@@ -42,6 +42,8 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
+from pg8000.exceptions import InterfaceError
+
 from ..registro import conectar, validar_esquema
 from . import pagina
 
@@ -89,7 +91,8 @@ class Base:
                     filas = [dict(zip(cols, f)) for f in cur.fetchall()]
                     cur.close()
                     return filas
-                except Exception:  # noqa: BLE001 — conexión muerta o base reiniciándose
+                except (InterfaceError, OSError):   # solo conexión muerta o base reiniciándose; un error de SQL
+                    # o de permisos se informa tal cual, sin reconectar en cada pedido
                     if intento == 2:
                         raise
                     try:
@@ -332,7 +335,8 @@ def servidor(base: Base, publico: bool, reportes: Reportes | None = None):
                     try:
                         aviso = cola.get(timeout=min(LATIDO_SSE_S, max(0.1, fin - time.monotonic())))
                     except queue.Empty:
-                        self.wfile.write(b": latido\n\n")
+                        # un mensaje (no un comentario): el navegador lo ve y sabe que la conexión vive
+                        self.wfile.write(b"data: latido\n\n")
                         self.wfile.flush()
                         continue
                     if aviso.get("esquema") not in (None, entorno):
