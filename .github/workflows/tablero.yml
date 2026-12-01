@@ -12,11 +12,15 @@ name: tablero
 on:
   push:
     branches: [main]
-    paths:
+    paths:                     # todo lo que entra en la imagen (pruebas/test_imagen_tablero.py lo comprueba)
       - pipeline_competencia02/tablero/**
       - pipeline_competencia02/tablero.html
+      - pipeline_competencia02/__init__.py
+      - pipeline_competencia02/registro.py
+      - pipeline_competencia02/config.py
       - Dockerfile
       - requirements-tablero.txt
+      - .github/workflows/tablero.yml
   workflow_dispatch:
 
 concurrency:

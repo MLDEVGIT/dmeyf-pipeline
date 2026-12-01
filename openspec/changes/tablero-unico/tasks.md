@@ -25,7 +25,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 - [x] 2.2 Sacar el armado del HTML de `reporte_html.py` a `tablero/pagina.py` (`html(R=None)`), sin importar
   `evaluacion` ni nada fuera de la biblioteca estándar. Verificar: `reporte_html.generar` produce el mismo archivo
   byte a byte que antes para la carpeta de muestra de `test_reporte.py`
-- [ ] 2.3 `Dockerfile`: copiar la carpeta `tablero/` entera más `__init__.py`, `config.py` y `registro.py`.
+- [x] 2.3 `Dockerfile`: copiar la carpeta `tablero/` entera más `__init__.py`, `config.py` y `registro.py`.
   `.github/workflows/tablero.yml`: disparar con `pipeline_competencia02/tablero/**`, `registro.py`, `config.py`,
   `Dockerfile`, `requirements-tablero.txt` y el propio workflow. Prueba nueva (`pruebas/test_imagen_tablero.py`): lee
   el `Dockerfile` y el workflow, recorre con `ast` los `import` de `servidor.py` y `pagina.py`, y falla si algo que

@@ -85,8 +85,9 @@ python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
 
 ## Despliegue automático del tablero
 
-En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.html`, `Dockerfile` o
-`requirements-tablero.txt`, el workflow `.github/workflows/tablero.yml` despliega una revisión nueva de
+En cada push a `main` que cambie algo de lo que entra en la imagen (la carpeta `pipeline_competencia02/tablero/`
+entera, `registro.py`, `config.py`, `Dockerfile`, `requirements-tablero.txt` o el propio workflow;
+`pruebas/test_imagen_tablero.py` comprueba que la lista cubra todo lo que importa el servidor), el workflow `.github/workflows/tablero.yml` despliega una revisión nueva de
 `dmeyf-tablero` con `gcloud run deploy --source .` (tarea 8.12). Por qué así:
 
 - **Sin claves en el repo** (es público): Workload Identity Federation. GitHub firma un token por corrida y Google lo
