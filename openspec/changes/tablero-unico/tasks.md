@@ -126,7 +126,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   aparece solo, Corridas avanza en vivo, al completar el mes el reporte del enlace y el del bucket lo muestran
   completado con su tiempo total, y no se corrió ningún comando de permisos ni se tocó la configuración del servicio.
   Después, borrar el esquema, el objeto del bucket y la VM; gasto anotado en `docs/nube.md`
-- [ ] 7.5 README: un solo enlace (el tablero) y el reporte guardado como copia sin conexión. Verificar: el README no
+- [x] 7.5 README: un solo enlace (el tablero) y el reporte guardado como copia sin conexión. Verificar: el README no
   describe dos tableros
 - [ ] 7.6 PR a `main` antes del 7-dic, con las pruebas pasando. Verificar: el workflow despliega la candidata, pasa la
   prueba de humo y mueve el tráfico; el enlace público muestra la página nueva

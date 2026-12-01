@@ -100,8 +100,19 @@ python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
 
 En cada push a `main` que cambie algo de lo que entra en la imagen (la carpeta `pipeline_competencia02/tablero/`
 entera, `registro.py`, `config.py`, `Dockerfile`, `requirements-tablero.txt` o el propio workflow;
-`pruebas/test_imagen_tablero.py` comprueba que la lista cubra todo lo que importa el servidor), el workflow `.github/workflows/tablero.yml` despliega una revisión nueva de
-`dmeyf-tablero` con `gcloud run deploy --source .` (tarea 8.12). Por qué así:
+`pruebas/test_imagen_tablero.py` comprueba que la lista cubra todo lo que importa el servidor), el workflow
+`.github/workflows/tablero.yml` despliega una revisión nueva de `dmeyf-tablero` con `gcloud run deploy --source .`
+(tarea 8.12), en tres pasos (`tablero-unico`, decisión 8):
+
+1. **Candidata sin tráfico:** `--no-traffic --tag=candidata`. La revisión nueva queda con su propia dirección
+   (`https://candidata---dmeyf-tablero-….run.app`) y el enlace público sigue en la anterior.
+2. **Prueba de humo** contra esa dirección: `bash scripts/tablero_humo.sh <dirección>` (`/`, `/api/entornos`,
+   `/api/estado` y `/api/reporte` del entorno más reciente, con 200 y JSON).
+3. **Recién entonces, el tráfico:** `gcloud run services update-traffic dmeyf-tablero --to-latest`. Si la prueba de
+   humo falla, el workflow se corta en rojo y el enlace sigue sirviendo la revisión anterior.
+
+El mismo despliegue fija `DMEYF_REPORTES` (de dónde lee el reporte publicado) y quita `DMEYF_TABLERO_ENTORNOS`, que ya
+no existe; las dos opciones son idempotentes. Por qué así:
 
 - **Sin claves en el repo** (es público): Workload Identity Federation. GitHub firma un token por corrida y Google lo
   cambia por la identidad de la cuenta `dmeyf-despliegue` solo si viene de `MLDEVGIT/dmeyf-pipeline` y de
@@ -111,9 +122,12 @@ entera, `registro.py`, `config.py`, `Dockerfile`, `requirements-tablero.txt` o e
   `serviceusage.serviceUsageConsumer` en el proyecto, y `iam.serviceAccountUser` solo sobre `dmeyf-tablero` (la cuenta
   con la que corre el servicio) y sobre la cuenta de Compute (con la que Cloud Build arma la imagen). No toca la base
   ni los buckets de datos.
-- **Solo el código:** la cuenta del servicio, los entornos, el modo público y las instancias mínimas los fija
-  `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la clase
-  no apaga la instancia siempre encendida.
+- **Solo el código y el origen del reporte:** la cuenta del servicio, el modo público y las instancias mínimas los
+  fija `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la
+  clase no apaga la instancia siempre encendida.
+- **Candidata antes del tráfico:** `main` despliega solo y el día de la clase el tutor mira este enlace; probar la
+  revisión con su propia dirección cuesta un paso y evita que un merge deje el enlace roto. Vuelta atrás a mano:
+  `docs/OPERACION.md` § Síntoma → causa → comando.
 - **Sin pasos a mano por entorno:** que el rol `tablero` lea un entorno nuevo o una tabla nueva lo hace
   `registro migrar` (§ Recursos y acceso); los entornos no se listan en el servicio.
 

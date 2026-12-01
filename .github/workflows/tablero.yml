@@ -1,5 +1,7 @@
 # Despliegue automático del tablero en vivo (tarea 8.12): en cada push a main que cambie el tablero o su imagen, una
-# revisión nueva de dmeyf-tablero en Cloud Run con el código del commit. Los PR no despliegan (solo `push` a main, y el
+# revisión nueva de dmeyf-tablero en Cloud Run con el código del commit. La revisión nueva entra sin tráfico, con su
+# propia dirección (etiqueta `candidata`); recién si pasa la prueba de humo (scripts/tablero_humo.sh) recibe el
+# tráfico. Si falla, el enlace sigue en la revisión anterior y el workflow queda en rojo (tablero-unico, decisión 8). Los PR no despliegan (solo `push` a main, y el
 # proveedor de identidades rechaza cualquier otra ref). Sin claves en el repo, que es público: Workload Identity
 # Federation (scripts/tablero_ci_crear.sh, docs/nube.md § Despliegue automático del tablero).
 #
@@ -40,9 +42,23 @@ jobs:
           workload_identity_provider: projects/411419693023/locations/global/workloadIdentityPools/github/providers/github
           service_account: dmeyf-despliegue@proj-uba-261012163242176.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Desplegar en Cloud Run
+      - name: Desplegar la candidata, sin tráfico
+        # DMEYF_REPORTES: de dónde lee el reporte publicado; DMEYF_TABLERO_ENTORNOS ya no existe (los entornos son los
+        # que el rol puede leer). Las dos opciones son idempotentes.
         run: |
           gcloud run deploy dmeyf-tablero --source . --project=proj-uba-261012163242176 \
+            --region=northamerica-northeast2 --quiet --no-traffic --tag=candidata \
+            --update-env-vars=DMEYF_REPORTES=gs://dmeyf-reporte-proj-uba-261012163242176 \
+            --remove-env-vars=DMEYF_TABLERO_ENTORNOS
+      - name: Prueba de humo contra la candidata
+        run: |
+          ELEGIR='import json, sys; print(next(t["url"] for t in json.load(sys.stdin)["status"]["traffic"] if t.get("tag") == "candidata"))'
+          URL="$(gcloud run services describe dmeyf-tablero --project=proj-uba-261012163242176 \
+            --region=northamerica-northeast2 --format=json | python3 -c "$ELEGIR")"
+          bash scripts/tablero_humo.sh "$URL"
+      - name: Pasarle el tráfico
+        run: |
+          gcloud run services update-traffic dmeyf-tablero --to-latest --project=proj-uba-261012163242176 \
             --region=northamerica-northeast2 --quiet
           gcloud run services describe dmeyf-tablero --project=proj-uba-261012163242176 \
             --region=northamerica-northeast2 --format="value(status.url,status.latestReadyRevisionName)"

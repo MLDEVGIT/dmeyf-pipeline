@@ -38,6 +38,8 @@ salida, el mensaje y el tablero son el aviso. `E` es la carpeta de ejecución y 
 | la corrida no avanza (latido al día, etapa quieta) | proceso colgado | `registro liberar --entorno X --mes M --motivo "colgada en <etapa>"` y reintentar |
 | el tablero dice «actualizando cada 2 s» | el canal de eventos se cortó | nada: la página sigue con consultas y vuelve sola al empuje |
 | el tablero no abre | Cloud Run o la base caídos | la corrida no se entera; `registro estado` muestra lo mismo |
+| el tablero se rompió después de un merge (la prueba de humo pasó, pero algo no anda) | la revisión nueva | volver a la anterior: `gcloud run revisions list --service dmeyf-tablero --region northamerica-northeast2` y `gcloud run services update-traffic dmeyf-tablero --region northamerica-northeast2 --to-revisions=<anterior>=100`; el próximo despliegue de `main` la reemplaza |
+| el tablero dice «reporte no disponible» en un entorno | no hay `<esquema>/index.html` en el bucket (sin `--reporte-publico`) o el bucket no respondió | la vista dice el motivo; Corridas y Avisos siguen en vivo |
 | aviso `mes_degradado` | más variables rotas que el límite (calidad) | nada en el momento: la corrida sigue con la misma estrategia; anotarlo para el reporte |
 
 ## Plan B: base local en la VM
@@ -49,7 +51,7 @@ docker compose up -d                                         # Postgres 17 local
 export DMEYF_PG_URL=postgresql://dmeyf:dmeyf@localhost:5433/dmeyf
 python -m pipeline_competencia02.respaldo restaurar --bucket gs://agustinarazanov_buckito2026 --nombre <carpeta> --destino E
 python -m pipeline_competencia02.mensual --ejecucion E --mes M --copiar-desde <archivo>
-python -m pipeline_competencia02.tablero --puerto 8080      # tablero local (gcloud compute ssh … -- -L 8080:localhost:8080)
+python -m pipeline_competencia02.tablero --puerto 8080 --reportes gs://dmeyf-reporte-proj-uba-261012163242176   # tablero local (gcloud compute ssh … -- -L 8080:localhost:8080)
 ```
 
 Mientras dura, el tablero público queda atrasado. Al volver Cloud SQL, la vuelta: la etapa `respaldo` de la corrida
