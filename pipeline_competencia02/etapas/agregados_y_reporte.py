@@ -1,7 +1,7 @@
 """Agregados y reporte, después de publicar (diseño, decisión 6).
 
 1. Con registro en la base: recalcula en una transacción las filas de lectura del mes M y las del mes M−2, cuya clase
-   madura con M (agregados.py). Son las que lee el tablero en vivo (tablero.py, Cloud Run).
+   madura con M (agregados.py). Son las que lee el tablero en vivo (tablero/servidor.py, Cloud Run).
 2. Siempre (con o sin base): el reporte guardado, registro/reporte_seguimiento.html (reporte_html.py), con el mes que
    se acaba de publicar. Es el único reporte guardado: la etapa `respaldo` sube esa misma página al bucket público.
    Antes se actualiza la retrospectiva de los meses completados, para que M−2 aparezca con su ganancia.

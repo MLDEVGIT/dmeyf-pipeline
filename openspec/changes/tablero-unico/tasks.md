@@ -18,7 +18,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 2. Una carpeta para el tablero
 
-- [ ] 2.1 Mover `tablero.py` a `pipeline_competencia02/tablero/servidor.py`, crear `tablero/__init__.py` y
+- [x] 2.1 Mover `tablero.py` a `pipeline_competencia02/tablero/servidor.py`, crear `tablero/__init__.py` y
   `tablero/__main__.py`, y dejar `tablero/logica.js`, `interfaz.js` y `tablero.css` donde están. Verificar:
   `python -m pipeline_competencia02.tablero --help` funciona, ya no hay un módulo y una carpeta con el mismo nombre, y
   las pruebas pasan sin cambiar lo que comprueban

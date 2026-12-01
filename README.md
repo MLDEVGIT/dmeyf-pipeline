@@ -312,7 +312,7 @@ lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pi
 
 | Ruta | Qué es |
 |---|---|
-| `pipeline_competencia02/` | La corrida mensual: `mensual.py` (admisión y lista de etapas), `etapas/` (una función por etapa), `ejecutor.py`, `registro.py` y `registro_corrida.py` (Postgres), `agregados.py` y `tablero.py` (tablero en vivo), `reporte_html.py` y `tablero/` (reporte de seguimiento guardado), `calidad.py` y `features.py` (variables rotas y su tratamiento), `tratamiento.py` (detector y tratamientos de E06, antecedente fuera del circuito), `respaldo.py`, `preparar_ejecucion.py`, `correr_meses.py`, `catalogo.py`. |
+| `pipeline_competencia02/` | La corrida mensual: `mensual.py` (admisión y lista de etapas), `etapas/` (una función por etapa), `ejecutor.py`, `registro.py` y `registro_corrida.py` (Postgres), `agregados.py`, `reporte_html.py` (los datos del reporte de seguimiento guardado) y `tablero/` (el servidor del tablero en vivo y la página), `calidad.py` y `features.py` (variables rotas y su tratamiento), `tratamiento.py` (detector y tratamientos de E06, antecedente fuera del circuito), `respaldo.py`, `preparar_ejecucion.py`, `correr_meses.py`, `catalogo.py`. |
 | `catalogo/` | Índice versionado de estrategias: modelos con sha256, corte, significado del score y los 760 predictores con su tipo. |
 | `pipeline_competencia02/config.py` | Resolución de rutas desde `config.toml` / variables de entorno. |
 | `scripts/` | `verificar_salida.py` (chequeo independiente de un `churn_<yyyymm>.csv`), `verificar_scores.py` (scores contra los modelos originales) `probar_reintentos.py` (fallas y reintentos) y `analizar_columnas_en_cero.py` (diagnóstico de 202006). |

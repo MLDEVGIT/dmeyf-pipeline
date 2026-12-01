@@ -13,7 +13,7 @@ on:
   push:
     branches: [main]
     paths:
-      - pipeline_competencia02/tablero.py
+      - pipeline_competencia02/tablero/**
       - pipeline_competencia02/tablero.html
       - Dockerfile
       - requirements-tablero.txt

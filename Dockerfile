@@ -5,7 +5,8 @@ WORKDIR /app
 COPY requirements-tablero.txt .
 RUN pip install --no-cache-dir -r requirements-tablero.txt
 COPY pipeline_competencia02/__init__.py pipeline_competencia02/config.py pipeline_competencia02/registro.py \
-     pipeline_competencia02/tablero.py pipeline_competencia02/tablero.html pipeline_competencia02/
+     pipeline_competencia02/tablero.html pipeline_competencia02/
+COPY pipeline_competencia02/tablero pipeline_competencia02/tablero
 COPY pipeline_competencia02/migraciones pipeline_competencia02/migraciones
 ENV PYTHONUNBUFFERED=1
 CMD ["python", "-m", "pipeline_competencia02.tablero"]

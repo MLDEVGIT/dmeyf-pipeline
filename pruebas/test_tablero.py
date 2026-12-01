@@ -1,4 +1,4 @@
-"""Tablero (pipeline_competencia02/tablero.py) en el Postgres local: avisos en la misma transacción, lista cerrada de
+"""Tablero (pipeline_competencia02/tablero/servidor.py) en el Postgres local: avisos en la misma transacción, lista cerrada de
 campos del tablero público y direcciones del servidor."""
 import json
 import os
@@ -9,7 +9,7 @@ from http.server import ThreadingHTTPServer
 from unittest import mock
 
 from pipeline_competencia02 import registro as R
-from pipeline_competencia02 import tablero as T
+from pipeline_competencia02.tablero import servidor as T
 from pruebas.test_registro import URL, base_local, hay_base_local
 
 PROHIBIDO = ("quien", "maquina", "traza", "error", "latido")

@@ -9,6 +9,9 @@ minuto sin nada (ni el mensaje vacío de cada 20 s), pregunta cada 2 s y lo indi
 
   python -m pipeline_competencia02.tablero [--puerto 8080] [--publico] [--entornos ensayo produccion]
 
+Todo el tablero vive en la carpeta pipeline_competencia02/tablero/ (servidor, página, logica.js, interfaz.js,
+tablero.css): la imagen de Cloud Run y el workflow que la despliega cubren la carpeta entera.
+
 El reporte guardado (sin servidor ni base) no sale de acá: es registro/reporte_seguimiento.html (reporte_html.py), que
 la etapa `agregados_y_reporte` genera y `respaldo` sube al bucket público.
 
@@ -31,9 +34,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .registro import conectar, validar_esquema
+from ..registro import conectar, validar_esquema
 
-PAGINA = Path(__file__).with_name("tablero.html")
+PAGINA = Path(__file__).parent.parent / "tablero.html"
 LATIDO_SSE_S = 20
 # eventos que el tablero público puede mostrar tal cual (no nombran clientes)
 EVENTOS_PUBLICOS = re.compile(r"^(\[\w+\] (empieza|completada en [\d.]+ s( \(\d+ filas\))?|fallida.*?:)|"
@@ -257,7 +260,8 @@ def servidor(base: Base, publico: bool, permitidos: list[str] | None):
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Tablero de solo lectura del registro de corridas.")
+    ap = argparse.ArgumentParser(prog="python -m pipeline_competencia02.tablero",
+                                 description="Tablero de solo lectura del registro de corridas.")
     ap.add_argument("--puerto", type=int, default=int(os.environ.get("PORT", "8080")))
     ap.add_argument("--publico", action="store_true", default=os.environ.get("DMEYF_TABLERO_PUBLICO") == "1")
     ap.add_argument("--entornos", nargs="*", default=re.split(r"[;\s]+", os.environ.get("DMEYF_TABLERO_ENTORNOS", "").strip())

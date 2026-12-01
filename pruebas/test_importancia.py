@@ -21,7 +21,7 @@ import numpy as np
 
 from pipeline_competencia02 import agregados as A
 from pipeline_competencia02 import registro as R
-from pipeline_competencia02 import tablero as T
+from pipeline_competencia02.tablero import servidor as T
 from pipeline_competencia02.comun import sha256
 from pruebas.test_registro import URL, base_local, hay_base_local
 

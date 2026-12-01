@@ -5,7 +5,7 @@ Es el único reporte guardado de la ejecución (con o sin registro en Postgres, 
     etapa `respaldo` sube esa misma página al bucket público del reporte (respaldo.py);
   - estado_mes.regenerar_reporte lo vuelve a generar junto con registro/reporte_acumulado.csv cuando el mes pasa a
     completado, al recuperarlo y con `mensual --solo-reporte`.
-El tablero en vivo (tablero.py, Cloud Run) es otra cosa: lee el registro de la base mientras corre un mes.
+El tablero en vivo (tablero/servidor.py, Cloud Run) es otra cosa: lee el registro de la base mientras corre un mes.
 Es derivado: sólo lee lo publicado de la ejecución, no cambia salidas, historia ni modelos. Lee también las
 ejecuciones anteriores a la integración (detector `cero_anomalo` de E06, sin etapa `calidad`) sin migrarlas.
   - entorno.json                         catálogo y nombre de la ejecución
