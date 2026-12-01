@@ -41,6 +41,7 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | 29/30-nov-2026 | VM limpia desde el repo (tarea 2.7: instala del lock con huellas, 171 pruebas OK, mismas versiones que el lock) | VM `dmeyf-vm-2` (`n2-highmem-8`), creada el 30-nov 01:19 UTC y borrada 21:07 UTC; quedó ociosa ≈ 19 h esperando una decisión (no se borró a tiempo) | ≈ 19,8 h de VM (≈ US$ 11) | se anota al día siguiente | | Agustina |
 | 30-nov-2026 | `produccion` con la versión de la clase (`v2` descartada y `v3`), restauración y ensayo general pendientes | VM `dmeyf-vm-3` (`n2-highmem-8`): 21:19–21:44 UTC (se apagó sola) y 22:59–23:15 UTC; borrada | ≈ 0,7 h de VM (≈ US$ 0,4) | se anota al día siguiente | | Agustina |
 | 30-nov-2026 | Restauración de `produccion` en una VM nueva (10.4) y ensayo general (10.5) | VM `dmeyf-vm-4` (`n2-highmem-8`): 23:20–23:48 UTC; borrada | ≈ 0,5 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
+| 30-nov/1-dic-2026 | README tal cual en una VM limpia (9.2) y migración a 0005 de ensayo, humo y planb (8.8) | VM `dmeyf-vm-5` (`n2-highmem-8`): 23:48–00:20 UTC; borrada | ≈ 0,6 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
 | 28-nov-2026 | Tablero en Cloud Run (`dmeyf-tablero`, escala a cero), bucket público del reporte | Cloud Run, Cloud Build, Artifact Registry, `gs://dmeyf-reporte-…` | por uso | se anota al día siguiente | | Agustina |
 
 ## Recursos y acceso
