@@ -6,7 +6,7 @@ Nada escribe en Cloud SQL, Cloud Run ni los buckets. Las pruebas pasan antes de 
 
 ## 1. Red de seguridad y medición del antes (con el código de hoy)
 
-- [ ] 1.1 Datos sintéticos para las pruebas del registro: tres meses publicados (con `reporte.json`, decisiones,
+- [x] 1.1 Datos sintéticos para las pruebas del registro: tres meses publicados (con `reporte.json`, decisiones,
   historia en Parquet y filas de `corrida`, `publicacion`, `control_calidad` y `etapa`), 152 variables, incidentes,
   calidad de historia con algún `None`, y el tercer mes madurando la clase del primero. Antes de armarlos, ver si sirve
   la muestra (`DMEYF_MUESTRA_CONFIG`) que usan `test_importancia.py` y `test_punta_a_punta.py`; la muestra se omite
@@ -16,12 +16,12 @@ Nada escribe en Cloud SQL, Cloud Run ni los buckets. Las pruebas pasan antes de 
   `esqueleto-del-pipeline` se verificó a mano con la muestra y no tiene prueba en `pruebas/`. Verificar: la prueba
   pasa con el código de `main`, y con el código de `main` queda guardado (fuera del repo) el volcado de los tres meses
   sintéticos, como referencia para 2.2.
-- [ ] 1.2 Prueba que cuenta idas y vueltas (`mock.patch` de `pg8000.core._flush` envolviendo la original) de
+- [x] 1.2 Prueba que cuenta idas y vueltas (`mock.patch` de `pg8000.core._flush` envolviendo la original) de
   `agregados.actualizar` sobre el mismo mes sintético con 2 y con 12 meses de historia (152 variables en los dos), con
   corrida y con M−2 madurando. Afirma lo del criterio (misma cuenta en los dos casos, ≤ 100) y se marca
   `expectedFailure` hasta el grupo 2. Verificar: con el código de `main` falla por la razón esperada, y la cuenta crece
   con la historia.
-- [ ] 1.3 `scripts/medir_idas_y_vueltas.py --carpeta <entorno> --meses … [--latencia-ms 170] [--volcado DIR]`: esquema
+- [x] 1.3 `scripts/medir_idas_y_vueltas.py --carpeta <entorno> --meses … [--latencia-ms 170] [--volcado DIR]`: esquema
   `medicion_<n>` nuevo en el Postgres local (se niega a correr sin `DMEYF_PG_URL`), `actualizar` mes a mes con
   `corrida_id = None`, una línea por mes con sentencias, idas y vueltas, tiempo local y estimado, y el volcado de las
   tablas en CSV ordenado. Borra el esquema al terminar. El encabezado dice lo que no cuenta (el bloque de la corrida y,
