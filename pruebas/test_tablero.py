@@ -123,6 +123,13 @@ class TestTablero(unittest.TestCase):
             filas = self.base.consultar("SELECT 1 AS uno")
         self.assertEqual(filas, [{"uno": 1}])
 
+    def test_error_de_sql_no_reconecta(self):
+        # un error de SQL o de permisos se informa tal cual: reconectar en cada pedido no lo arregla
+        con = self.base.con
+        with self.assertRaises(Exception):
+            self.base.consultar("SELECT * FROM tabla_que_no_existe")
+        self.assertIs(self.base.con, con)
+
     def test_conexion_de_eventos_se_cierra_sola(self):
         # una conexión huérfana (navegador que se fue detrás del proxy) no puede ocupar un lugar más que el máximo
         srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True, [self.esquema]))

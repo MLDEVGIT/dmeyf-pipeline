@@ -102,8 +102,9 @@ async function pedir() {
 }
 
 // ---------- empuje con respaldo por sondeo ----------
-let fuente = null, fallas = 0, ultimo = Date.now(), sondeo = null, pendiente = null;
+let fuente = null, fallas = 0, ultimo = Date.now(), sondeo = null, pendiente = null, reconexion = null;
 function conectar() {
+  clearTimeout(reconexion);   // un reintento pendiente no cierra después una conexión sana
   if (fuente) fuente.close();
   fuente = new EventSource(`/api/eventos?entorno=${encodeURIComponent(entorno)}`);
   fuente.onopen = () => { fallas = 0; ultimo = Date.now(); parar_sondeo(); pedir(); };
@@ -115,7 +116,9 @@ function conectar() {
     // tres fallas seguidas, o el navegador dejó la conexión cerrada para siempre (pedido bloqueado, respuesta que no
     // es de eventos): sondeo ya, y un intento nuevo de conexión cada 10 s
     if (fallas >= 3 || fuente.readyState === EventSource.CLOSED) iniciar_sondeo();
-    if (fuente.readyState === EventSource.CLOSED) setTimeout(() => { if (!document.hidden) conectar(); }, 10000);
+    if (fuente.readyState === EventSource.CLOSED) {
+      clearTimeout(reconexion); reconexion = setTimeout(() => { if (!document.hidden) conectar(); }, 10000);
+    }
   };
 }
 function iniciar_sondeo() {
@@ -126,7 +129,9 @@ function iniciar_sondeo() {
 function parar_sondeo() {
   clearInterval(sondeo); sondeo = null; marca("vivo");
 }
-setInterval(() => { if (Date.now() - ultimo > 60000) { iniciar_sondeo(); conectar(); } }, 5000);
+// un minuto sin nada (el servidor manda un mensaje cada 20 s): la conexión murió sin avisar. Con la pestaña oculta
+// no hay conexión a propósito, así que no se vigila.
+setInterval(() => { if (!document.hidden && Date.now() - ultimo > 60000) { iniciar_sondeo(); conectar(); } }, 5000);
 // el navegador avisa cuando pierde y recupera la red: rojo enseguida, y al volver se reconecta y pide todo
 window.addEventListener("offline", () => { marca("sin_conexion"); iniciar_sondeo(); });
 window.addEventListener("online", () => { conectar(); pedir(); });

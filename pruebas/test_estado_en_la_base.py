@@ -119,6 +119,11 @@ class TestEstadoEnLaBase(unittest.TestCase):
             cur.execute(f"DROP SCHEMA {self.esquema}_vacio CASCADE")
             self.admin.commit()
 
+    def test_base_que_se_corta_al_abrir_la_corrida_da_codigo_5(self):
+        with mock.patch.object(mensual.RegistroCorrida, "abrir", side_effect=ConnectionError("network error")):
+            self.assertEqual(self.correr(202002), C.EXIT_BASE_INALCANZABLE)
+        self.assertEqual(list((self.raiz / "registro" / "meses").iterdir()), [])
+
     def test_corrida_en_curso_en_la_base_se_rechaza_sin_tocar_archivos(self):
         otra = self.corrida(202002, "en_curso")               # este mismo proceso, vivo: no se marca interrumpida
         self.assertEqual(self.correr(202002), C.EXIT_DUPLICADO)
