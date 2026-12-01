@@ -158,6 +158,17 @@ class TestTablero(unittest.TestCase):
         finally:
             archivo.write_bytes(contenido)
 
+    def test_reporte_sin_datos_no_se_vuelve_a_bajar(self):
+        """Una copia del formato viejo (sin <script id="datos">): no disponible, y se recuerda por generación."""
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / self.esquema).mkdir()
+            (Path(d) / self.esquema / "index.html").write_text("<!doctype html><p>formato viejo</p>", encoding="utf-8")
+            rep = T.Reportes(d)
+            for _ in range(3):
+                r = rep.leer(self.esquema)
+            self.assertEqual(r, {"disponible": False, "motivo": "el reporte publicado no tiene datos incrustados"})
+            self.assertEqual(rep.bajadas, 1)
+
     def test_publico_en_todas_las_direcciones(self):
         raiz = self.levantar(True, T.Reportes(str(self.reportes)))
 
@@ -256,9 +267,10 @@ class TestTablero(unittest.TestCase):
             cur.execute(f"DELETE FROM {self.esquema}.etapa WHERE nombre = %s", (nombre,))
             self.admin.commit()
 
-def navegar(url: str, condicion: str) -> str:
+def navegar(url: str, condicion: str, condicion2: str | None = None) -> str:
     """El HTML de la página abierta en Chrome cuando se cumple la condición (pruebas/navegador.js)."""
-    r = subprocess.run([NODE, str(NAVEGADOR), CHROME, url, condicion], capture_output=True, text=True,
+    r = subprocess.run([NODE, str(NAVEGADOR), CHROME, url, condicion] + ([condicion2] if condicion2 else []),
+                       capture_output=True, text=True,
                        encoding="utf-8", timeout=90)
     if r.returncode:
         raise RuntimeError(f"{url}: {r.stderr}")
@@ -308,6 +320,27 @@ class TestEntornos(unittest.TestCase):
         cur.execute(f"DROP ROLE {cls.usuario}")
         cls.admin.commit()
         cls.admin.close()
+
+    @unittest.skipUnless(CHROME and NODE, "sin Chrome o sin Node")
+    def test_cambiar_de_entorno_limpia_los_meses(self):
+        """Los meses elegidos en un entorno no valen en otro: al cambiar en el selector, la URL queda con todos."""
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            raiz = f"http://127.0.0.1:{srv.server_address[1]}"
+            elegir = (f"(window.__elegido || (window.__elegido = 1, (s => {{ s.value = '{self.nuevo}'; "
+                      f"s.dispatchEvent(new Event('change', {{bubbles: true}})); }})("
+                      f"document.querySelector('[data-ctl=entorno]')), false)) && "
+                      f"location.hash.includes('entorno={self.nuevo}') && document.querySelector('#marca.vivo')")
+            html = navegar(f"{raiz}/#v=negocio&m=202002&entorno={self.viejo}",
+                           f"document.querySelector('[data-ctl=entorno] option') && location.hash.includes('m=202002')",
+                           elegir)
+            hash_ = re.search(r"^HASH (\S*)", html, re.M)
+        finally:
+            srv.shutdown()
+        self.assertIsNotNone(hash_)
+        self.assertIn("m=todos", hash_.group(1))
+        self.assertIn(f"entorno={self.nuevo}", hash_.group(1))
 
     def test_un_esquema_raro_no_tira_la_lista(self):
         cur = self.admin.cursor()

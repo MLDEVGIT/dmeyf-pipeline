@@ -42,7 +42,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
-from pg8000.exceptions import InterfaceError
+from pg8000.exceptions import DatabaseError, InterfaceError
 
 from ..registro import conectar, validar_esquema
 from . import pagina
@@ -134,7 +134,7 @@ def esquemas(base: Base) -> list[str]:
         try:
             e = validar_esquema(f["table_schema"])
             ultima[e] = base.consultar(f"SELECT max(inicio) AS t FROM {e}.corrida")[0]["t"]
-        except Exception:  # noqa: BLE001
+        except (ValueError, DatabaseError):   # la base caída sí se informa (InterfaceError, OSError)
             continue
     return sorted(ultima, key=lambda e: (ultima[e] is not None, ultima[e] or 0, e), reverse=True)
 
@@ -252,13 +252,14 @@ class Reportes:
             with self.candado:
                 guardado = self.memoria.get(esquema)
                 if guardado and guardado[0] == gen:
-                    return {"disponible": True, "generacion": gen, "datos": guardado[1]}
+                    return guardado[1]
                 m = DATOS.search(self._bajar(esquema, gen).decode("utf-8"))
-                if not m:
-                    return {"disponible": False, "motivo": "el reporte publicado no tiene datos incrustados"}
-                R = json.loads(m.group(1).replace("<\\/", "</"))
-                self.memoria[esquema] = (gen, R)
-            return {"disponible": True, "generacion": gen, "datos": R}
+                # un objeto sin datos (una copia del formato viejo) se recuerda por generación como no disponible, así
+                # no se vuelve a bajar en cada pedido; un error de red, no: se reintenta
+                r = ({"disponible": True, "generacion": gen, "datos": json.loads(m.group(1).replace("<\\/", "</"))}
+                     if m else {"disponible": False, "motivo": "el reporte publicado no tiene datos incrustados"})
+                self.memoria[esquema] = (gen, r)
+            return r
         except Exception as ex:  # noqa: BLE001 — red, bucket o archivo: se informa y sigue
             return {"disponible": False, "motivo": f"no se pudo leer el reporte publicado ({type(ex).__name__})"}
 

@@ -5,7 +5,7 @@
 
    Abre la página, espera a que la expresión JavaScript <condición 1> dé verdadero en la página e imprime «LISTO»; si
    hay <condición 2>, espera también esa (mientras tanto, quien llama puede cambiar algo, como insertar una etapa en la
-   base). Después imprime el HTML de la página y termina. Sin recargar: lo que cambia, cambia en la página abierta.
+   base). Después imprime «HASH <fragmento de la URL>», el HTML de la página y termina. Sin recargar: lo que cambia, cambia en la página abierta.
    A los 30 s sin cumplirse, sale con código 1. Usa el WebSocket de Node 22 o posterior.
    Con NAVEGADOR_CAPTURA=<archivo.png> guarda además una captura de la página (para mirarla, no para comparar). */
 "use strict";
@@ -50,6 +50,7 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     fs.writeFileSync(process.env.NAVEGADOR_CAPTURA, Buffer.from(foto, "base64"));
   }
+  console.log("HASH " + (await evaluar("location.hash")));
   console.log(await evaluar("document.documentElement.outerHTML"));
   fin(0);
 })().catch((e) => { console.error(e); fin(1); });

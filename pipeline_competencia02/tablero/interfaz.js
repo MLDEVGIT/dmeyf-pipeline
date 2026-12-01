@@ -607,7 +607,12 @@
     var c = ev.target.getAttribute("data-ctl");
     if (!c) return;
     var v = ev.target.value;
-    if (c === "entorno") { S.entorno = v; S.meses = null; S.c = null; if (VIVO) VIVO.elegirEntorno(v); }   // los meses de otro entorno no valen
+    if (c === "entorno") {   // los meses de otro entorno no valen: se limpian y quedan en la URL antes de pedir el nuevo
+      S.entorno = v; S.meses = null; S.c = null;
+      render();
+      if (VIVO) VIVO.elegirEntorno(v);
+      return;
+    }
     else if (c.indexOf("aviso.") === 0) U.aviso[c.slice(6)] = v;
     else if (c === "target") S.t = v;
     else if (c === "curva") S.c = +v;

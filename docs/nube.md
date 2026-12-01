@@ -106,7 +106,8 @@ entera, `registro.py`, `config.py`, `Dockerfile`, `requirements-tablero.txt` o e
 1. **Candidata sin tráfico:** `--no-traffic --tag=candidata`. La revisión nueva queda con su propia dirección
    (`https://candidata---dmeyf-tablero-….run.app`) y el enlace público sigue en la anterior.
 2. **Prueba de humo** contra esa dirección: `bash scripts/tablero_humo.sh <dirección>` (`/`, `/api/entornos`,
-   `/api/estado` y `/api/reporte` del entorno más reciente, con 200 y JSON).
+   `/api/estado` y `/api/reporte` del entorno más reciente, con 200 y JSON, y `/api/estado` en modo público: sin quién
+   corrió, la máquina, trazas ni errores).
 3. **Recién entonces, el tráfico:** `gcloud run services update-traffic dmeyf-tablero --to-latest`. Si la prueba de
    humo falla, el workflow se corta en rojo y el enlace sigue sirviendo la revisión anterior.
 

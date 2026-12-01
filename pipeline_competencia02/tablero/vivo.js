@@ -106,7 +106,7 @@
   marca("conectando");
   (function entornos() {   // al abrir; si falla o no hay ninguno todavía, reintenta cada 5 s
     pedirJSON("/api/entornos").then(function (lista) {
-      if (!lista.length) { marca("sin_conexion"); setTimeout(entornos, 5000); return; }
+      if (!lista.length) { T.marca("sin entornos con registro", "sondeo"); setTimeout(entornos, 5000); return; }
       entorno = lista.indexOf(pedido) >= 0 ? pedido : lista[0];
       T.entornos(lista, entorno);
       pedir(); conectar();

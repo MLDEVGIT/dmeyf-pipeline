@@ -199,9 +199,11 @@ pipeline_competencia02/tablero/
 - El workflow se dispara con `pipeline_competencia02/tablero/**`, `registro.py`, `config.py`, `Dockerfile`,
   `requirements-tablero.txt` y el propio workflow. Un archivo nuevo del tablero queda cubierto sin tocar nada.
 - **Revisión candidata:** `gcloud run deploy --no-traffic --tag candidata`, prueba de humo contra la dirección de la
-  etiqueta (`/`, `/api/entornos`, `/api/estado` y `/api/reporte` del entorno más reciente, con código 200 y JSON), y
-  recién entonces `gcloud run services update-traffic --to-latest`. Si la prueba falla, el tráfico sigue en la
+  etiqueta (`scripts/tablero_humo.sh`: `/`, `/api/entornos`, `/api/estado` y `/api/reporte` del entorno más reciente,
+  con código 200 y JSON, y `/api/estado` en modo público), y recién entonces `gcloud run services update-traffic --to-latest`. Si la prueba falla, el tráfico sigue en la
   revisión anterior y el workflow queda en rojo.
+- Antes de la candidata, el workflow corre las mismas pruebas que cada PR (`pruebas.yml`, reutilizable; vino de
+  `main`, PR #20): si fallan, no se despliega.
 - Se quita `DMEYF_TABLERO_ENTORNOS` del servicio una vez (`--remove-env-vars` en el workflow, idempotente).
 - Una prueba unitaria lee el `Dockerfile` y el workflow y comprueba que todo lo que importa el servidor está copiado y
   en los caminos que disparan el despliegue.
@@ -212,8 +214,9 @@ propia dirección antes de moverle el tráfico cuesta un paso del workflow, y ev
 ### 9. Qué ve el público
 
 - R: lo que ya está en el bucket público. No se filtra de nuevo.
-- E: la lista cerrada de hoy (sin `quien`, `maquina`, `latido`, `error`, `traza`; motivo de las fallidas en blanco;
-  solo eventos de forma conocida), más `h_importancia` (nombres de variables) y `medicion_eventual` (mes y motivo).
+- E: la lista cerrada de hoy (sin `quien`, `maquina`, `latido`, `error`, `traza`), sin el motivo de ninguna corrida
+  (el de una falla puede nombrar un cliente; el de una corrida liberada, quién y en qué máquina) y con los eventos
+  recortados a la parte que reconoce `EVENTOS_PUBLICOS` («[etapa] fallida en 1,2 s:», sin el texto del error), más `h_importancia` (nombres de variables) y `medicion_eventual` (mes y motivo).
 - La prueba del modo público recorre todas las direcciones, incluida `/api/reporte`.
 
 ### 10. Lo que el en vivo tenía y el reporte no: PSI e importancia sin base
