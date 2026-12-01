@@ -1,10 +1,12 @@
-"""8.8: variables más importantes de cada estrategia (agregados.importancia → h_importancia → vista Modelos).
+"""8.8: variables más importantes de cada estrategia (agregados.importancia → h_importancia → vista Modelo y datos).
 
 - Con dos modelos chicos entrenados acá: el gain es el promedio entre semillas, ordenado, cortado en el top y con
   proporciones sobre el total.
 - Con la muestra chica y el Postgres local: 202001 procesado con tc01 y 202002 con otro catálogo (los mismos modelos,
-  3 semillas en lugar de 5) puesto en la misma carpeta, como haría quien cambia el catálogo de un entorno; la vista Modelos del tablero muestra el cambio (dos catálogos en
-  dim_mes y dos juegos de variables) y la importancia se calcula una sola vez por catálogo.
+  3 semillas en lugar de 5) puesto en la misma carpeta, como haría quien cambia el catálogo de un entorno; la vista
+  Modelo y datos del tablero muestra el cambio (dos huellas en el reporte y dos juegos de variables en el registro,
+  asignados a sus meses por la huella con logica.importanciaPorCatalogo) y la importancia se calcula una sola vez por
+  catálogo.
 """
 import json
 import os
@@ -21,11 +23,13 @@ import numpy as np
 
 from pipeline_competencia02 import agregados as A
 from pipeline_competencia02 import registro as R
+from pipeline_competencia02 import reporte_html as H
 from pipeline_competencia02.tablero import servidor as T
 from pipeline_competencia02.comun import sha256
 from pruebas.test_registro import URL, base_local, hay_base_local
 
 RAIZ = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node")
 MUESTRA = os.environ.get("DMEYF_MUESTRA_CONFIG")
 
 
@@ -99,11 +103,22 @@ class TestCambioDeCatalogo(unittest.TestCase):
                 publico = T.estado(base, esquema, None, publico=True)
             finally:
                 base.con.close()
-            meses = {m["mes"]: m for m in local["meses"]}
-            self.assertEqual(meses[202001]["catalogo"], "tc01")
-            self.assertEqual(meses[202002]["catalogo"], "tc01_tres_semillas")
-            self.assertNotEqual(meses[202001]["catalogo_sha256"], meses[202002]["catalogo_sha256"])
+            # la huella de cada mes sale del reporte (R, la carpeta); la importancia, del registro (E)
+            sha12 = {m["mes"]: m["catalogo_sha12"] for m in H.datos(carpeta)["meses"]}
+            self.assertEqual(sorted(sha12), [202001, 202002])
+            self.assertNotEqual(sha12[202001], sha12[202002])
             imp = local["importancia"]
+            huella = {x["catalogo"]: x["catalogo_sha256"] for x in imp}
+            self.assertEqual((huella["tc01"][:12], huella["tc01_tres_semillas"][:12]), (sha12[202001], sha12[202002]))
+            meses = {202001: {"catalogo": "tc01", "catalogo_sha256": huella["tc01"]},
+                     202002: {"catalogo": "tc01_tres_semillas", "catalogo_sha256": huella["tc01_tres_semillas"]}}
+            if NODE:   # la página asigna cada catálogo a sus meses por la huella, el más reciente primero
+                js = ("const L = require(process.argv[1]); const d = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+                      "console.log(JSON.stringify(L.importanciaPorCatalogo(d.imp, d.meses).map(b => [b.catalogo, b.meses, b.estrategias.length])))")
+                r = subprocess.run([NODE, "-e", js, str(RAIZ / "pipeline_competencia02" / "tablero" / "logica.js")],
+                                   input=json.dumps({"imp": imp, "meses": [{"mes": m, "catalogo_sha12": s} for m, s in sha12.items()]}),
+                                   capture_output=True, text=True, check=True)
+                self.assertEqual(json.loads(r.stdout), [["tc01_tres_semillas", [202002], 2], ["tc01", [202001], 2]])
             por = {}
             for x in imp:
                 por.setdefault((x["catalogo_sha256"], x["estrategia"]), []).append(x)

@@ -90,5 +90,31 @@ color:var(--page);font-size:.78rem;opacity:0;transition:opacity .08s}
 .alerta{border:1px solid var(--warning);background:var(--warn-bg);border-radius:8px;padding:6px 10px;font-size:.82rem}
 .alerta summary{cursor:pointer}
 .ok{color:var(--ok-text)}.warn{color:var(--ink)}
+/* tablero en vivo: encabezado, franja de estado, Corridas y Avisos */
+.cab>.ctl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.chips-cat{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.marca{font-size:.8rem;color:var(--ink2)}
+.marca.sondeo{color:var(--ink);background:var(--warn-bg);border:1px solid var(--warning);border-radius:6px;padding:1px 6px}
+.franja{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:10px;padding:8px 12px;border:1px solid var(--ring);
+border-radius:8px;background:var(--surface);font-size:.85rem;color:var(--ink2)}
+.franja b{color:var(--ink)}.franja .mal,.franja .mal b,b.mal{color:var(--critical)}
+.barra{display:block;height:8px;margin:6px 0 2px;background:var(--wash);border:1px solid var(--ring);border-radius:4px;overflow:hidden}
+.barra.mini{display:inline-block;width:80px;margin:0;vertical-align:middle}
+.barra>span{display:block;height:100%;background:var(--accent)}.barra>span.mal{background:var(--critical)}
+.corridas{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px;margin-top:12px}
+@media (max-width:800px){.corridas{grid-template-columns:minmax(0,1fr)}}
+.lista-corridas{display:flex;flex-direction:column;gap:2px;max-height:75vh;overflow:auto}
+button.corrida{font:inherit;color:inherit;text-align:left;background:none;border:0;display:flex;gap:8px;align-items:flex-start;
+padding:6px 8px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button.corrida:hover,button.corrida.sel{background:var(--wash)}
+.icono{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;margin-top:4px;background:var(--muted)}
+.icono.completada,.icono.publicado{background:var(--good)}.icono.fallida{background:var(--critical)}
+.icono.en_curso{background:none;border:3px solid var(--warning);border-top-color:transparent;animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+details.etapa{border-top:1px solid var(--grid);padding:6px 0}
+details.etapa>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-size:.85rem}
+details.etapa>summary .der{margin-left:auto;color:var(--ink2);font-size:.78rem}
+details.etapa pre{white-space:pre-wrap;font-size:.75rem;margin:4px 0 0 20px;color:var(--ink2)}
+details.etapa pre.error{color:var(--critical)}
 @media (max-width:600px){#app{padding:12px 12px 32px}.kpi b{font-size:1.15rem}h1{font-size:1.1rem}}
 @media print{nav.tabs,.filtros{display:none}}

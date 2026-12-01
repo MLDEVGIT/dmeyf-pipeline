@@ -1,19 +1,29 @@
-/* Interfaz del tablero: pestañas, filtros compartidos, tarjetas y gráficos SVG. Depende de logica.js (window.L).
-   Todo se vuelve a dibujar desde el estado S (en el fragmento de la URL) y U (selecciones locales de cada gráfico). */
+/* Interfaz del tablero: la misma página para el tablero en vivo y el reporte guardado (tablero/pagina.py).
+   Pestañas, filtros compartidos, tarjetas y gráficos SVG. Depende de logica.js (window.L). Sin pedidos de red: en
+   vivo, el transporte (vivo.js) le pasa los datos con window.Tablero; el reporte guardado los trae incrustados.
+   Todo se vuelve a dibujar desde los datos (D: reporte por mes; E: en vivo, del registro), el estado S (en el
+   fragmento de la URL) y U (selecciones locales de cada gráfico). */
 (function () {
   "use strict";
-  var D = JSON.parse(document.getElementById("datos").textContent);
   var L = window.L, REC = L.REC, ALT = L.ALT;
   var app = document.getElementById("app");
-  var EST = {};
-  D.catalogo.estrategias.forEach(function (e) { EST[e.rol] = e; });
+  // VIVO: null en el reporte guardado; en vivo, las acciones del transporte (elegirCorrida, elegirEntorno).
+  var D = null, E = null, VIVO = null, MOTIVO = null, ENTORNOS = [], MARCA = { texto: "conectando…", clase: "" };
+  var EST = {}, TODOS = [];
   var COLOR = {}; COLOR[REC] = "s1"; COLOR[ALT] = "s2";
   var ETQ_T = { completa: "✓ completa", parcial: "◐ parcial", pendiente: "○ pendiente", no_disponible: "— no disponible" };
-  var TODOS = D.meses.map(function (m) { return m.mes; });
-  var S = L.leerEstado(location.hash, D);
+  var S = L.leerEstado(location.hash, null);
   var U0 = { metNeg: "ganancia", metScore: "0.5", escala: "log", mesDist: null, variable: null, metVar: "ceros",
-             metCli: "nuevos", metCoinc: "jaccard", ocultas: {}, metMem: memInicial() };
+             metCli: "nuevos", metCoinc: "jaccard", ocultas: {}, metMem: null, aviso: { mes: "", etapa: "", nivel: "", regla: "" } };
   var U = JSON.parse(JSON.stringify(U0));
+  function ponerReporte(R) {
+    D = R; EST = {}; TODOS = [];
+    if (!D) return;
+    D.catalogo.estrategias.forEach(function (e) { EST[e.rol] = e; });
+    TODOS = D.meses.map(function (m) { return m.mes; });
+    U0.metMem = memInicial();
+    if (U.metMem === null) U.metMem = U0.metMem;
+  }
   function memInicial() {
     var ks = ["pico_working_set_mb", "pico_commit_privado_mb", "rss_mb"];
     for (var i = 0; i < ks.length; i++) {
@@ -34,7 +44,9 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function ayuda(t) { return '<details class="ayuda"><summary aria-label="Ayuda">?</summary><div>' + t + "</div></details>"; }
+  function ayuda(t) { return '<details class="ayuda" data-k="' + esc(t.slice(0, 60)) + '"><summary aria-label="Ayuda">?</summary><div>' + t + "</div></details>"; }
+  function seg(s) { return s === null || s === undefined ? "" : s < 60 ? L.nd(s, 1) + " s" : Math.floor(s / 60) + " min " + Math.round(s % 60) + " s"; }
+  function hora(t) { return t ? new Date(t).toLocaleTimeString("es-AR") : ""; }
   function chipT(m) {
     var t = m.target.estado;
     var falta = m.target.falta && m.target.falta.length ? " (falta " + m.target.falta.map(L.mesTxt).join(", ") + ")" : "";
@@ -221,19 +233,37 @@
 
   // ---------------------------------------------------------------- piezas comunes
   function cabecera() {
-    var cat = D.catalogo;
+    var cat = D ? D.catalogo : null;
+    var enlace = document.body.getAttribute("data-tablero");
+    var sub = D ? "Ejecución <code>" + esc(D.ejecucion) + "</code> · " + (VIVO ? "reporte generado " : "copia del ") + esc(D.generado) +
+                  (!VIVO && enlace ? ' · <a href="' + esc(enlace) + '">tablero en vivo</a>' : "")
+                : MOTIVO ? "reporte no disponible" : "cargando el reporte…";
+    var lado = VIVO ? '<span class="ctl"><label class="ctl"><span class="sub">Entorno</span><select data-ctl="entorno">' +
+        ENTORNOS.map(function (e) { return "<option" + (e === S.entorno ? " selected" : "") + ">" + esc(e) + "</option>"; }).join("") +
+        '</select></label><span id="marca" class="marca ' + MARCA.clase + '">' + esc(MARCA.texto) + "</span></span>"
+      : '<span class="chip" title="El archivo trae sus datos: no se conecta a ningún servidor">copia guardada, sin conexión</span>';
+    var cab = '<header class="cab"><div><h1>Seguimiento del pipeline · competencia 02</h1><div class="sub">' + sub + "</div></div>" + lado + "</header>" + (VIVO ? franja() : "");
+    if (!cat) return cab;
     var filas = cat.estrategias.map(function (e) {
       return [td(esc(e.nombre)), td("<code>" + esc(e.id || "—") + "</code>"), td(esc(e.score)), td(e.fraccion ? L.nd(100 * e.fraccion, 3) + " %" : "—", true), td(String(e.modelos.length), true),
               td('<details class="mas"><summary>sha256</summary>' + e.modelos.map(function (x) { return "<code>" + x.semilla + "·" + x.sha12 + "</code>"; }).join(" ") + "</details>")];
     });
-    return '<header class="cab"><div><h1>Seguimiento del pipeline · competencia 02</h1><div class="sub">Ejecución <code>' + esc(D.ejecucion) + "</code> · generado " + esc(D.generado) + "</div></div>" +
-      '<span class="chip" title="Catálogo de modelos y cortes de esta ejecución">catálogo <b>' + esc(cat.nombre || "—") + "</b> · " + esc(cat.sha12 || "") + '</span><span class="chip" title="Tratamiento de variables rotas con el que se entrenaron los modelos del catálogo">variables rotas: <b>' + esc(cat.tratamiento_nombre || "ninguno") + "</b></span></header>" +
+    return cab + '<div class="chips-cat"><span class="chip" title="Catálogo de modelos y cortes de esta ejecución">catálogo <b>' + esc(cat.nombre || "—") + "</b> · " + esc(cat.sha12 || "") + '</span><span class="chip" title="Tratamiento de variables rotas con el que se entrenaron los modelos del catálogo">variables rotas: <b>' + esc(cat.tratamiento_nombre || "ninguno") + "</b></span></div>" +
       '<details class="mas"><summary>Estrategias y modelos del catálogo</summary>' + tabla(["Estrategia", "Id", "Score", "Corte", "Modelos", ""], filas) + "</details>" +
       '<div class="banda"><b>⚠ Importes de ganancia:</b> ' + L.n0(D.importes.premio) + " por BAJA+2 enviado y " + L.n0(D.importes.costo) + " por envío (" + esc(D.importes.fuente) + "). Confirmación para C02 pendiente.</div>";
   }
+  // Franja de estado del tablero en vivo: último mes publicado, corrida en curso contra 15 min y último respaldo.
+  function franja() {
+    if (!E) return "";
+    var c = L.corridaEnCurso(E.corridas), r = L.ultimoRespaldo(E.respaldos);
+    var pct = c ? Math.min(100, 100 * c.duracion_s / E.limite_s) : 0;
+    return '<div class="franja"><span>Último mes publicado: <b>' + (E.publicado ? L.mesTxt(E.publicado) : "—") + "</b></span>" +
+      "<span>Corrida en curso: " + (c ? "<b>" + L.mesTxt(c.mes) + "</b> · " + seg(c.duracion_s) + ' de 15 min <span class="barra mini"><span class="' + (c.duracion_s > E.margen_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></span>' : "<b>ninguna</b>") + "</span>" +
+      "<span" + (r && r.fallo ? ' class="mal"' : "") + ">Último respaldo: <b>" + (r ? L.mesTxt(r.mes) + " · " + (r.fallo ? "FALLÓ" : esc(r.estado)) : "—") + "</b></span></div>";
+  }
   function pestañas() {
-    var t = { negocio: "Negocio", modelo: "Modelo y datos", operacion: "Operación" };
-    return '<nav class="tabs" role="tablist">' + L.VISTAS.map(function (v) {
+    var t = { corridas: "Corridas", negocio: "Negocio", modelo: "Modelo y datos", operacion: "Operación", avisos: "Avisos" };
+    return '<nav class="tabs" role="tablist">' + L.VISTAS.filter(function (v) { return VIVO || L.VISTAS_EN_VIVO.indexOf(v) < 0; }).map(function (v) {
       return '<button role="tab" data-accion="vista" data-valor="' + v + '" aria-selected="' + (S.v === v) + '">' + t[v] + "</button>";
     }).join("") + "</nav>";
   }
@@ -308,6 +338,7 @@
                 t.clases ? td(L.n0(t.clases["BAJA+2"]), true) : tdp(t.estado === "completa" ? "no disponible" : "pendiente"),
                 t.provisional_ausentes_t1 !== undefined ? td(L.n0(t.provisional_ausentes_t1), true) : tdp("—")];
       })) : vacio("Sin meses seleccionados.")) + "</div>");
+    o.push("<!--en vivo-->" + bloqueMediciones());   // desde acá, lo que sale del registro (E)
     return o.join("");
   }
 
@@ -376,6 +407,7 @@
               d.mediana_score && d.mediana_score[ALT] ? td(L.nd(d.mediana_score[ALT], 2) + "×", true) : tdp("—"),
               m.deteccion ? td(String(m.deteccion.detectadas.length), true) : tdp("no evaluada"), tdp("no disponible")];
     })) + '<details class="mas"><summary>Definiciones</summary>' + defs + "</details></div></div>");
+    o.push('<!--en vivo--><div class="grid g2">' + bloqueCatalogo(meses) + bloqueImportancia() + "</div>");
     return o.join("");
   }
 
@@ -413,18 +445,139 @@
         [td("Política de incidentes"), td(esc(uniq(function (m) { return m.politica; })))], [td("Regla del target"), td(esc(uniq(function (m) { return m.regla_target; })))],
         [td("Python"), td(esc(sw("python")))], [td("LightGBM"), td(esc(sw("lightgbm")))], [td("DuckDB"), td(esc(sw("duckdb")))], [td("numpy / pandas"), td(esc(sw("numpy") + " / " + sw("pandas")))]]) +
       '<details class="mas"><summary>Modelos (semilla · sha256)</summary>' + D.catalogo.estrategias.map(function (e) { return '<div class="sub"><b>' + esc(e.corto) + ":</b> " + e.modelos.map(function (x) { return "<code>" + x.semilla + "·" + x.sha12 + "</code>"; }).join(" ") + "</div>"; }).join("") + "</details></div></div>");
+    o.push('<!--en vivo--><div class="grid g2">' + bloqueCorridasMes() + bloqueRespaldos() + "</div>");
     return o.join("");
   }
 
+  // ---------------------------------------------------------------- en vivo (E): bloques en las vistas de meses
+  // Sin E (el reporte guardado), cada bloque lo dice: el dato existe, pero solo en el registro.
+  function panel(titulo, ayudaTxt, cuerpo) {
+    return '<div class="panel"><div class="t"><h2>' + titulo + "</h2>" + (ayudaTxt ? ayuda(ayudaTxt) : "") + "</div>" + cuerpo + "</div>";
+  }
+  function soloEnVivo(titulo) {
+    return panel(titulo, "", vacio("Solo en el tablero en vivo: sale del registro de corridas, no de la carpeta de ejecución."));
+  }
+  function bloqueMediciones() {
+    if (!E) return '<div style="margin-top:12px">' + soloEnVivo("Mediciones eventuales") + "</div>";
+    return '<div style="margin-top:12px">' + panel("Mediciones eventuales", "Meses reservados (202007 en adelante), medidos solo con un motivo declarado de antemano y contados; no se elige ni se ajusta nada con ellos.",
+      E.mediciones.length ? tabla(["Mes", "Motivo", "Hora"], E.mediciones.map(function (m) { return [td(L.mesTxt(m.mes)), td(esc(m.motivo)), td(hora(m.hora))]; }))
+                          : vacio("Ninguna en este entorno.")) + "</div>";
+  }
+  function bloqueCatalogo(meses) {
+    var c = L.cambiosDeCatalogo(meses);
+    return panel("Catálogo de cada mes", "Huella (sha256, 12 caracteres) del catálogo con el que se puntuó cada mes. En negrita, el mes en que cambia.",
+      c.length ? tabla(["Mes", "Huella del catálogo", ""], c.map(function (x) {
+        var b = x.cambio ? function (s) { return "<b>" + s + "</b>"; } : function (s) { return s; };
+        return [td(b(L.mesTxt(x.mes))), td(b("<code>" + esc(x.sha12 || "—") + "</code>")), td(x.cambio ? "<b>cambio de catálogo</b>" : "")];
+      })) : vacio("Sin meses seleccionados."));
+  }
+  function bloqueImportancia() {
+    var t = "Variables más importantes";
+    if (!E) return soloEnVivo(t);
+    if (E.importancia === null) return panel(t, "", vacio("Este entorno es anterior a la migración 0005: no guarda la importancia de las variables."));
+    if (!E.importancia.length) return panel(t, "", vacio("Todavía ninguna: se calculan al publicar el primer mes de cada catálogo."));
+    return L.importanciaPorCatalogo(E.importancia, D ? D.meses : []).map(function (b) {
+      return panel(t + " · catálogo " + esc(b.catalogo || ""), "Gain de LightGBM promediado entre las semillas del ensamble, como % del total. En negrita, las que no estaban entre las del catálogo anterior para la misma estrategia.",
+        '<div class="sub"><code>' + esc(b.sha12) + "</code> · " + (b.meses.length ? "meses " + L.mesTxt(b.meses[0]) + "–" + L.mesTxt(b.meses[b.meses.length - 1]) : "sin meses en el reporte") + "</div>" +
+        b.estrategias.map(function (e) {
+          return tabla(["#", esc(e.estrategia) + ' <span class="sub">(' + e.semillas + " semillas)</span>", "%"], e.filas.map(function (x) {
+            var v = esc(x.variable) + (x.nueva ? ' <span class="sub">nueva</span>' : "");
+            return [td(String(x.puesto), true), td(x.nueva ? "<b>" + v + "</b>" : v), td(L.nd(100 * x.proporcion, 1), true)];
+          }));
+        }).join(""));
+    }).join("");
+  }
+  function bloqueCorridasMes() {
+    var t = "Corridas mensuales: estado y commit";
+    if (!E) return soloEnVivo(t);
+    var cs = E.corridas.filter(function (c) { return c.tipo === "mensual"; });
+    var priv = cs.length && cs[0].quien !== undefined;   // quién y máquina: solo el tablero local
+    return panel(t, "Cada intento de cada mes, del registro. Commit: la versión del código con la que corrió (+cambios: con cambios sin commitear).",
+      cs.length ? tabla(["Mes", "Estado", "Duración", "Commit"].concat(priv ? ["Quién", "Máquina"] : []), cs.map(function (c) {
+        return [td(c.mes ? L.mesTxt(c.mes) : "—"), td(esc(c.estado)), td(seg(c.duracion_s), true), td("<code>" + esc((c.commit_git || "").slice(0, 8)) + "</code>" + (c.cambios_sin_commit ? " +cambios" : ""))]
+          .concat(priv ? [td(esc(c.quien)), td(esc(c.maquina))] : []);
+      })) : vacio("Sin corridas mensuales."));
+  }
+  function bloqueRespaldos() {
+    var t = "Respaldos";
+    if (!E) return soloEnVivo(t);
+    return panel(t, "respaldo_datos sube la salida, la historia y el diagnóstico apenas se publica el mes; respaldo, la carpeta y la exportación del registro al final.",
+      E.respaldos.length ? tabla(["Mes", "Etapa", "Estado", "Duración"], E.respaldos.map(function (r) {
+        return [td(L.mesTxt(r.mes)), td(esc(r.nombre)), td(r.estado === "fallida" ? '<b class="mal">FALLÓ</b>' : esc(r.estado)), td(seg(r.duracion_s), true)];
+      })) : vacio("Ningún respaldo registrado."));
+  }
+
+  // ---------------------------------------------------------------- Corridas y Avisos (solo en vivo)
+  function vistaCorridas() {
+    if (!E) return vacio("Cargando las corridas…");
+    var lista = E.corridas.map(function (c) {
+      return '<button class="corrida' + (c.id === E.corrida ? " sel" : "") + '" data-accion="corrida" data-valor="' + c.id + '"><span class="icono ' + esc(c.estado) + '"></span><span><b>' + (c.mes ? L.mesTxt(c.mes) : esc(c.tipo)) + '</b> <span class="sub">#' + c.id + " · " + esc(c.estado) + " · " + seg(c.duracion_s) + "</span><br>" +
+        '<span class="sub">' + esc(c.quien || "") + " " + esc((c.commit_git || "").slice(0, 8)) + (c.cambios_sin_commit ? " +cambios" : "") + "</span>" +
+        (c.motivo ? '<br><span class="sub">' + esc(c.motivo) + "</span>" : "") + "</span></button>";
+    }).join("");
+    var c = E.corridas.filter(function (x) { return x.id === E.corrida; })[0];
+    var detalle = vacio("Elegí una corrida.");
+    if (c) {
+      var pct = Math.min(100, 100 * c.duracion_s / E.limite_s), n = L.intentosDelMes(E.corridas, c);
+      var etapas = E.etapas.map(function (x) {
+        var ev = E.eventos.filter(function (v) { return v.etapa === x.nombre && v.mensaje; });
+        return '<details class="etapa" data-k="etapa:' + esc(x.nombre) + '"><summary><span class="icono ' + esc(x.estado) + '"></span> ' + esc(x.nombre) +
+          '<span class="der">' + (x.filas !== null && x.filas !== undefined ? L.n0(x.filas) + " filas · " : "") + seg(x.duracion_s) + "</span></summary>" +
+          ev.map(function (v) { return "<pre>" + hora(v.hora) + " " + (v.nivel !== "info" ? v.nivel.toUpperCase() + " " : "") + esc(v.mensaje) + "</pre>"; }).join("") +
+          (x.error ? '<pre class="error">' + esc(x.error) + "\n" + esc(x.traza || "") + "</pre>" : "") + "</details>";
+      }).join("");
+      detalle = "<div><b>" + (c.mes ? L.mesTxt(c.mes) : esc(c.tipo)) + " · corrida #" + c.id + '</b> <span class="sub">' + esc(c.estado) + " · intento " + (n > 1 ? "de " + n : "único") + "</span></div>" +
+        '<div class="barra" title="' + seg(c.duracion_s) + ' de 15 min"><span class="' + (c.duracion_s > E.margen_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></div>' +
+        '<div class="sub">' + seg(c.duracion_s) + " de 15 min (margen interno 7 min 30 s)</div>" + (etapas || vacio("Sin etapas todavía."));
+    }
+    return '<div class="corridas"><div class="panel lista-corridas">' + (lista || vacio("Sin corridas en este entorno.")) + '</div><div class="panel">' + detalle + "</div></div>";
+  }
+  function vistaAvisos() {
+    if (!E) return vacio("Cargando los avisos…");
+    var f = U.aviso, claves = ["mes", "etapa", "nivel", "regla"];
+    var opciones = function (k) {
+      var s = {}; E.avisos.forEach(function (v) { if (v[k] !== null && v[k] !== undefined) s[v[k]] = 1; });
+      return Object.keys(s).sort();
+    };
+    var filtrosA = claves.map(function (k) {
+      return '<label class="ctl"><span class="sub">' + k + '</span><select data-ctl="aviso.' + k + '"><option value="">todos</option>' +
+        opciones(k).map(function (o) { return "<option" + (o === f[k] ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select></label>";
+    }).join(" ");
+    var vistos = E.avisos.filter(function (v) { return claves.every(function (k) { return !f[k] || String(v[k]) === f[k]; }); });
+    var g = L.avisosPorReglaYMes(E.avisos);
+    return '<div class="grid">' + panel("Por regla y mes", "Cantidad de avisos y errores del registro por regla de la política de incidentes y mes.",
+        g.meses.length ? tabla(["Regla"].concat(g.meses.map(L.mesTxt)), Object.keys(g.reglas).sort().map(function (r) {
+          return [td(esc(r))].concat(g.meses.map(function (m) { return td(g.reglas[r][m] ? String(g.reglas[r][m]) : "", true); }));
+        })) : vacio("Ningún aviso ni error.")) +
+      panel("Avisos y errores", "", '<div class="ctl">' + filtrosA + "</div>" + tabla(["Mes", "Etapa", "Nivel", "Regla", "Mensaje", "Hora"], vistos.map(function (v) {
+        return [td(v.mes ? L.mesTxt(v.mes) : ""), td(esc(v.etapa || "")), td(esc(v.nivel)), td(esc(v.regla || "")),
+                td(v.mensaje === null ? '<span class="p">(texto solo en el tablero local)</span>' : esc(v.mensaje)), td(hora(v.hora))];
+      }))) + "</div>";
+  }
+
   // ---------------------------------------------------------------- render y eventos
+  // Los <details> abiertos siguen abiertos al volver a dibujar (en vivo se dibuja con cada cambio del registro).
+  function claveDetails(d) {
+    var s = d.querySelector("summary");
+    return S.v + "|" + (d.getAttribute("data-k") || (s ? s.textContent : ""));
+  }
   function render() {
-    var meses = L.seleccionar(D, S), roles = rolesDeVista();
-    var cuerpo;
-    if (!D.meses.length) cuerpo = vacio("Todavía no hay meses completados en esta ejecución.");
-    else if (!meses.length) cuerpo = vacio('Ningún mes cumple los filtros. <button class="boton" data-accion="reset">↺ Restablecer filtros</button>');
-    else cuerpo = S.v === "negocio" ? vistaNegocio(meses, roles) : S.v === "modelo" ? vistaModelo(meses, roles) : vistaOperacion(meses);
+    var cuerpo, meses = [], deMeses = L.VISTAS_EN_VIVO.indexOf(S.v) < 0;
+    if (S.v === "corridas") cuerpo = vistaCorridas();
+    else if (S.v === "avisos") cuerpo = vistaAvisos();
+    else if (!D) cuerpo = vacio(MOTIVO ? "El reporte de este entorno no está disponible: " + esc(MOTIVO) + ". Las corridas y los avisos se siguen viendo en vivo." : "Cargando el reporte…");
+    else {
+      meses = L.seleccionar(D, S);
+      var roles = rolesDeVista();
+      if (!D.meses.length) cuerpo = vacio("Todavía no hay meses completados en esta ejecución.");
+      else if (!meses.length) cuerpo = vacio('Ningún mes cumple los filtros. <button class="boton" data-accion="reset">↺ Restablecer filtros</button>');
+      else cuerpo = S.v === "negocio" ? vistaNegocio(meses, roles) : S.v === "modelo" ? vistaModelo(meses, roles) : vistaOperacion(meses);
+    }
+    var abiertos = {};
+    Array.prototype.forEach.call(app.querySelectorAll("details"), function (d) { if (d.open) abiertos[claveDetails(d)] = 1; });
     var y = window.scrollY;
-    app.innerHTML = cabecera() + pestañas() + filtros(meses) + '<main role="tabpanel">' + cuerpo + "</main>";
+    app.innerHTML = cabecera() + pestañas() + (deMeses && D ? filtros(meses) : "") + '<main role="tabpanel">' + cuerpo + "</main>";
+    Array.prototype.forEach.call(app.querySelectorAll("details"), function (d) { if (abiertos[claveDetails(d)]) d.open = true; });
     window.scrollTo(0, y);
     var h = L.escribirEstado(S);
     if (location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) { /* file:// en algunos navegadores */ } }
@@ -442,10 +595,11 @@
     } else if (a === "todos") S.meses = null;
     else if (a === "ninguno") S.meses = [];
     else if (a === "estrategia") S.e = v;
-    else if (a === "reset") { var vista = S.v; S = L.estadoInicial(D); S.v = vista; U = JSON.parse(JSON.stringify(U0)); }
+    else if (a === "reset") { var vista = S.v, ent = S.entorno; S = L.estadoInicial(D); S.v = vista; S.entorno = ent; U = JSON.parse(JSON.stringify(U0)); }
     else if (a === "escala") U.escala = U.escala === "log" ? "lineal" : "log";
     else if (a === "etapa") U.ocultas[v] = !U.ocultas[v];
     else if (a === "variable") U.variable = v;
+    else if (a === "corrida") { if (VIVO) VIVO.elegirCorrida(+v); return; }
     else return;
     render();
   });
@@ -453,13 +607,21 @@
     var c = ev.target.getAttribute("data-ctl");
     if (!c) return;
     var v = ev.target.value;
-    if (c === "target") S.t = v;
+    if (c === "entorno") { S.entorno = v; if (VIVO) VIVO.elegirEntorno(v); }
+    else if (c.indexOf("aviso.") === 0) U.aviso[c.slice(6)] = v;
+    else if (c === "target") S.t = v;
     else if (c === "curva") S.c = +v;
     else if (c === "mesDist") U.mesDist = +v;
     else U[c] = v;
     render();
   });
-  window.addEventListener("hashchange", function () { S = L.leerEstado(location.hash, D); render(); });
+  window.addEventListener("hashchange", function () {
+    var antes = S.entorno;
+    S = L.leerEstado(location.hash, D);
+    if (VIVO && S.entorno && S.entorno !== antes && ENTORNOS.indexOf(S.entorno) >= 0) VIVO.elegirEntorno(S.entorno);
+    else if (!S.entorno) S.entorno = antes;
+    render();
+  });
   // ayuda contextual de los gráficos
   var tip = document.createElement("div");
   tip.id = "tip"; tip.setAttribute("role", "tooltip");
@@ -473,5 +635,32 @@
     tip.style.left = Math.max(8, x) + "px"; tip.style.top = (ev.clientY + 14) + "px";
   });
   app.addEventListener("mouseleave", function () { tip.className = ""; });
-  render();
+
+  // ---------------------------------------------------------------- arranque
+  // iniciar(R, vivo): R es el reporte (o null hasta que llegue); vivo, null en el reporte guardado o las acciones
+  // del transporte en el tablero en vivo. Lo demás lo llama vivo.js cuando llegan datos.
+  window.Tablero = {
+    iniciar: function (R, vivo) {
+      VIVO = vivo || null;
+      ponerReporte(R);
+      S = L.leerEstado(location.hash, D);
+      if (!VIVO && L.VISTAS_EN_VIVO.indexOf(S.v) >= 0) S.v = "negocio";   // la copia guardada no tiene esas pestañas
+      render();
+    },
+    reporte: function (R, motivo) {
+      var ent = S.entorno;
+      ponerReporte(R); MOTIVO = R ? null : motivo || null;
+      S = L.leerEstado(location.hash, D); S.entorno = ent;
+      render();
+    },
+    estado: function (x) { E = x; render(); },
+    entornos: function (lista, elegido) { ENTORNOS = lista; S.entorno = elegido; render(); },
+    marca: function (texto, clase) {
+      MARCA = { texto: texto, clase: clase || "" };
+      var m = document.getElementById("marca");
+      if (m) { m.textContent = texto; m.className = "marca " + MARCA.clase; }
+    }
+  };
+  var incrustado = document.getElementById("datos");   // el reporte guardado trae sus datos; en vivo, no
+  if (incrustado) window.Tablero.iniciar(JSON.parse(incrustado.textContent), null);
 })();

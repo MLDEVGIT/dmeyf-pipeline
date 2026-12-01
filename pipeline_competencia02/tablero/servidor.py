@@ -1,26 +1,28 @@
-"""Tablero de solo lectura (diseño, decisión 11): corridas con la forma de GitHub Actions, estrategias, datos, modelos y
-operación, leídos del registro y de las tablas de lectura. Biblioteca estándar; la página es HTML y JavaScript sin
-paso de compilación (tablero.html).
+"""Servidor del tablero en vivo (design de tablero-unico): la misma página que el reporte guardado (pagina.py), con
+dos fuentes, una por clase de dato.
+
+  R (reporte por mes)  /api/reporte  el reporte ya publicado en el bucket (<esquema>/index.html), que armó
+                                     reporte_html.datos() con los archivos de la carpeta de ejecución;
+  E (en vivo)          /api/estado   el registro de la base: corridas, etapas, eventos, avisos, respaldos, mediciones
+                                     eventuales e importancia de las variables.
 
 Los cambios se empujan: la base emite NOTIFY en la misma transacción que escribe corrida, etapa o evento (migración
-0003); un hilo del servidor escucha el canal `registro` y avisa a cada navegador por Server-Sent Events. Al abrir o
-al reconectar, la página pide el estado completo (/api/estado); si los eventos fallan tres veces seguidas o pasa un
-minuto sin nada (ni el mensaje vacío de cada 20 s), pregunta cada 2 s y lo indica, y vuelve al empuje al reconectar.
+0003); un hilo del servidor escucha el canal `registro` y avisa a cada navegador por Server-Sent Events (/api/eventos).
+La página pide /api/estado al abrir, al reconectar y con cada aviso, y /api/reporte solo cuando /api/estado informa
+otra generación del objeto del bucket (vivo.js).
 
-  python -m pipeline_competencia02.tablero [--puerto 8080] [--publico]
+  python -m pipeline_competencia02.tablero [--puerto 8080] [--publico] [--reportes gs://<bucket> | <carpeta>]
 
 Muestra los entornos que su usuario de base puede leer: los compartidos a los que `registro migrar` le dio permiso
 al rol `tablero` (sin lista que mantener), con el de la corrida más reciente primero.
 
-Todo el tablero vive en la carpeta pipeline_competencia02/tablero/ (servidor, página, logica.js, interfaz.js,
-tablero.css): la imagen de Cloud Run y el workflow que la despliega cubren la carpeta entera.
-
-El reporte guardado (sin servidor ni base) no sale de acá: es registro/reporte_seguimiento.html (reporte_html.py), que
-la etapa `agregados_y_reporte` genera y `respaldo` sube al bucket público.
+El reporte se lee por generación (docs/nube.md § Caché del bucket público del reporte): primero los metadatos del
+objeto, que no se cachean, y después el contenido de esa generación exacta. Sin credenciales: el bucket ya es
+público. Con --reportes <carpeta>, la carpeta tiene <esquema>/index.html (pruebas y uso local sin red).
 
 Con --publico (Cloud Run) cada dirección devuelve una lista cerrada de campos: sin quién corrió, la máquina, trazas ni
-textos de error (pueden nombrar un cliente), y de los eventos solo los de forma conocida. Si el tablero se cae, la
-corrida no se entera: solo lee.
+textos de error (pueden nombrar un cliente), y de los eventos solo los de forma conocida. El reporte no se vuelve a
+filtrar: es por construcción lo que ya es público. Si el tablero se cae, la corrida no se entera: solo lee.
 """
 from __future__ import annotations
 
@@ -35,12 +37,16 @@ from datetime import date, datetime
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, quote, urlparse
+from urllib.request import urlopen
 
 from ..registro import conectar, validar_esquema
+from . import pagina
 
-PAGINA = Path(__file__).parent.parent / "tablero.html"
 LATIDO_SSE_S = 20
+API_GCS = "https://storage.googleapis.com/storage/v1/b"
+DATOS = re.compile(r'<script id="datos" type="application/json">(.*?)</script>', re.S)
 # eventos que el tablero público puede mostrar tal cual (no nombran clientes)
 EVENTOS_PUBLICOS = re.compile(r"^(\[\w+\] (empieza|completada en [\d.]+ s( \(\d+ filas\))?|fallida.*?:)|"
                               r"inferencia: bloque \d+, \d+ clientes|\[calidad\] .*)")
@@ -106,6 +112,7 @@ def esquemas(base: Base) -> list[str]:
 
 
 def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict:
+    """E: lo que pasa en vivo, del registro. Las cifras por mes no salen de acá sino del reporte (R)."""
     e = validar_esquema(esquema)
     corridas = base.consultar(
         f"SELECT id, tipo, mes, estado, inicio, fin, latido, codigo_salida, commit_git, cambios_sin_commit, "
@@ -119,7 +126,7 @@ def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict
                              f"ORDER BY id", (sel,)) if sel else []
     avisos = base.consultar(f"SELECT v.id, c.mes, v.etapa, v.hora, v.nivel, v.regla, v.mensaje FROM {e}.evento v "
                             f"JOIN {e}.corrida c ON c.id = v.corrida_id WHERE v.nivel IN ('aviso', 'error') "
-                            f"ORDER BY v.id DESC LIMIT 300")
+                            f"ORDER BY v.id DESC LIMIT 1000")
     out = {"entorno": e, "ahora": datetime.now().astimezone(), "corrida": sel, "limite_s": 900, "margen_s": 450}
     out["corridas"] = [{k: c[k] for k in ("id", "tipo", "mes", "estado", "inicio", "fin", "duracion_s",
                                           "codigo_salida", "commit_git", "cambios_sin_commit", "motivo")}
@@ -134,8 +141,19 @@ def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict
                      for x in etapas]
     out["eventos"] = [_evento(v, publico) for v in eventos if not publico or EVENTOS_PUBLICOS.match(v["mensaje"])]
     out["avisos"] = [_evento(v, publico) | {"mes": v["mes"]} for v in avisos]
-    out["resumen"] = _resumen(base, e, out["corridas"])   # la lista ya filtrada: el público no ve más de lo debido
-    out.update(_lectura(base, e))
+    out["publicado"] = base.consultar(f"SELECT max(mes) AS mes FROM {e}.publicacion "
+                                      f"WHERE estado = 'publicado'")[0]["mes"]
+    out["respaldos"] = base.consultar(f"SELECT c.mes, e.nombre, e.estado, e.fin, "
+                                      f"extract(epoch FROM e.fin - e.inicio) AS duracion_s FROM {e}.etapa e "
+                                      f"JOIN {e}.corrida c ON c.id = e.corrida_id WHERE e.nombre IN "
+                                      f"('respaldo', 'respaldo_datos') ORDER BY e.id DESC LIMIT 24")
+    out["mediciones"] = base.consultar(f"SELECT mes, motivo, hora FROM {e}.medicion_eventual ORDER BY id")
+    # nombres de variables, ningún cliente; campos con nombre (la lista cerrada también vale para el público).
+    # Un entorno anterior a la migración 0005 (produccion con la versión de la clase) no tiene la tabla: null
+    out["importancia"] = base.consultar(
+        f"SELECT catalogo_sha256, catalogo, estrategia, puesto, variable, ganancia_lgbm, proporcion, semillas "
+        f"FROM {e}.h_importancia "
+        f"ORDER BY catalogo_sha256, estrategia, puesto") if _hay(base, e, "h_importancia") else None
     return out
 
 
@@ -145,59 +163,83 @@ def _evento(v: dict, publico: bool) -> dict:
             "mensaje": texto}
 
 
-def _resumen(base: Base, e: str, corridas: list[dict]) -> dict:
-    mensuales = [c for c in corridas if c["tipo"] == "mensual"]
-    ultimo = base.consultar(f"SELECT max(mes) AS mes FROM {e}.publicacion WHERE estado = 'publicado'")[0]["mes"]
-    ganancia = base.consultar(f"SELECT sum(ganancia) AS g FROM {e}.h_estrategia_mes m JOIN {e}.dim_estrategia d "
-                              f"USING (estrategia) WHERE d.rol = 'recomendacion_provisional' "
-                              f"AND m.estado_clase = 'realizado'")[0]["g"] if _hay(base, e, "h_estrategia_mes") else None
-    return {"ultimo_mes_publicado": ultimo, "corrida_en_curso": next((c["id"] for c in mensuales
-                                                                       if c["estado"] == "en_curso"), None),
-            "ultima": mensuales[0] if mensuales else None, "ganancia_realizada_acumulada": ganancia,
-            "avisos_y_errores": base.consultar(f"SELECT count(*) AS n FROM {e}.evento WHERE nivel IN ('aviso', 'error')")[0]["n"],
-            "ultimo_respaldo": (base.consultar(
-                f"SELECT c.mes, e.nombre, e.estado, e.fin FROM {e}.etapa e JOIN {e}.corrida c ON c.id = e.corrida_id "
-                f"WHERE e.nombre IN ('respaldo', 'respaldo_datos') ORDER BY e.id DESC LIMIT 1") or [None])[0]}
-
-
 def _hay(base: Base, e: str, tabla: str) -> bool:
     return bool(base.consultar("SELECT 1 FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
                                (e, tabla)))
 
 
-def _lectura(base: Base, e: str) -> dict:
-    """Tablas de lectura (vacías si el esquema todavía no tiene la migración 0002)."""
-    if not _hay(base, e, "h_estrategia_mes"):
-        return {"estrategias": [], "curvas": [], "calidad": [], "modelos": [], "operacion": [], "incidentes": [],
-                "meses": [], "coincidencia": [], "mediciones": [], "respaldos": [], "importancia": []}
-    return {
-        "meses": base.consultar(f"SELECT * FROM {e}.dim_mes ORDER BY mes"),
-        "mediciones": base.consultar(f"SELECT mes, motivo, hora FROM {e}.medicion_eventual ORDER BY id"),
-        "respaldos": base.consultar(f"SELECT c.mes, e.nombre, e.estado, e.fin, "
-                                    f"extract(epoch FROM e.fin - e.inicio) AS duracion_s FROM {e}.etapa e "
-                                    f"JOIN {e}.corrida c ON c.id = e.corrida_id WHERE e.nombre IN "
-                                    f"('respaldo', 'respaldo_datos') ORDER BY e.id DESC LIMIT 24"),
-        "modelos": base.consultar(f"SELECT * FROM {e}.dim_estrategia ORDER BY rol DESC"),
-        "estrategias": base.consultar(f"SELECT m.*, d.rol FROM {e}.h_estrategia_mes m JOIN {e}.dim_estrategia d "
-                                      f"USING (estrategia) ORDER BY mes, rol DESC"),
-        "curvas": base.consultar(f"SELECT mes, estrategia, envios, ganancia FROM {e}.h_curva_ganancia "
-                                 f"ORDER BY mes, estrategia, envios"),
-        "coincidencia": base.consultar(f"SELECT * FROM {e}.h_coincidencia ORDER BY mes"),
-        "calidad": base.consultar(f"SELECT mes, variable, prop_ceros, prop_faltantes, psi, decision FROM {e}.h_calidad "
-                                  f"WHERE variable IN (SELECT variable FROM {e}.h_calidad WHERE decision <> 'sana' "
-                                  f"OR psi > 0.25) ORDER BY mes, variable"),
-        "operacion": base.consultar(f"SELECT mes, etapa, duracion_s, filas, pico_memoria_mb FROM {e}.h_etapa_corrida "
-                                    f"JOIN {e}.dim_etapa USING (etapa) ORDER BY mes, orden"),
-        "incidentes": base.consultar(f"SELECT mes, regla, nivel, cantidad FROM {e}.h_incidente ORDER BY mes, regla"),
-        # campos con nombre (la lista cerrada también vale para el público): nombres de variables, ningún cliente
-        "importancia": base.consultar(f"SELECT catalogo_sha256, catalogo, estrategia, puesto, variable, ganancia_lgbm, "
-                                      f"proporcion, semillas FROM {e}.h_importancia "
-                                      f"ORDER BY catalogo_sha256, estrategia, puesto") if _hay(base, e, "h_importancia")
-                      else [],
-    }
+class Reportes:
+    """R de cada entorno: el JSON de <script id="datos"> del <esquema>/index.html publicado, guardado en memoria por
+    generación (si la generación no cambió, no se vuelve a bajar). `origen`: gs://<bucket> o una carpeta local."""
+
+    def __init__(self, origen: str | None):
+        self.origen = origen
+        self.memoria: dict[str, tuple[str, dict]] = {}
+        self.bajadas = 0   # cuántas veces se leyó un contenido (las pruebas comprueban que no se repite)
+        self.candado = threading.Lock()
+
+    def _objeto(self, esquema: str) -> str:
+        return f"{validar_esquema(esquema)}/index.html"
+
+    def generacion(self, esquema: str) -> str | None:
+        """La generación del objeto, o None si no existe. En el bucket, de los metadatos (no se cachean); en una
+        carpeta, la fecha de modificación del archivo."""
+        if not self.origen:
+            return None
+        if self.origen.startswith("gs://"):
+            bucket = self.origen[5:].strip("/")
+            try:
+                with urlopen(f"{API_GCS}/{bucket}/o/{quote(self._objeto(esquema), safe='')}?fields=generation",
+                             timeout=10) as r:
+                    return json.loads(r.read())["generation"]
+            except HTTPError as ex:
+                if ex.code == 404:
+                    return None
+                raise
+        p = Path(self.origen) / self._objeto(esquema)
+        return str(p.stat().st_mtime_ns) if p.exists() else None
+
+    def _bajar(self, esquema: str, gen: str) -> bytes:
+        self.bajadas += 1
+        if self.origen.startswith("gs://"):
+            bucket = self.origen[5:].strip("/")
+            with urlopen(f"{API_GCS}/{bucket}/o/{quote(self._objeto(esquema), safe='')}?alt=media&generation={gen}",
+                         timeout=30) as r:
+                return r.read()
+        return (Path(self.origen) / self._objeto(esquema)).read_bytes()
+
+    def leer(self, esquema: str) -> dict:
+        """{"disponible": true, "generacion": …, "datos": R} o {"disponible": false, "motivo": …}. Nunca lanza: si
+        el reporte no se puede leer, las corridas y los avisos siguen andando."""
+        try:
+            gen = self.generacion(esquema)
+            if gen is None:
+                motivo = ("el tablero no tiene de dónde leer reportes (--reportes)" if not self.origen else
+                          f"sin reporte publicado para {esquema} (preparar_ejecucion --reporte-publico gs://…)")
+                return {"disponible": False, "motivo": motivo}
+            with self.candado:
+                guardado = self.memoria.get(esquema)
+                if guardado and guardado[0] == gen:
+                    return {"disponible": True, "generacion": gen, "datos": guardado[1]}
+                m = DATOS.search(self._bajar(esquema, gen).decode("utf-8"))
+                if not m:
+                    return {"disponible": False, "motivo": "el reporte publicado no tiene datos incrustados"}
+                R = json.loads(m.group(1).replace("<\\/", "</"))
+                self.memoria[esquema] = (gen, R)
+            return {"disponible": True, "generacion": gen, "datos": R}
+        except Exception as ex:  # noqa: BLE001 — red, bucket o archivo: se informa y sigue
+            return {"disponible": False, "motivo": f"no se pudo leer el reporte publicado ({type(ex).__name__})"}
+
+    def generacion_o_nada(self, esquema: str) -> str | None:
+        try:
+            return self.generacion(esquema)
+        except Exception:  # noqa: BLE001
+            return None
 
 
-def servidor(base: Base, publico: bool):
+def servidor(base: Base, publico: bool, reportes: Reportes | None = None):
+    reportes = reportes or Reportes(None)
+
     class Manejador(BaseHTTPRequestHandler):
         def log_message(self, *a):   # sin ruido en la consola
             pass
@@ -215,7 +257,7 @@ def servidor(base: Base, publico: bool):
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             try:
                 if u.path in ("/", "/index.html"):
-                    self.responder(200, PAGINA.read_bytes(), "text/html; charset=utf-8")
+                    self.responder(200, pagina.html().encode("utf-8"), "text/html; charset=utf-8")
                 elif u.path == "/api/entornos":
                     self.responder(200, json.dumps(esquemas(base)).encode(), "application/json")
                 elif u.path == "/api/estado":
@@ -224,7 +266,14 @@ def servidor(base: Base, publico: bool):
                     if e not in visibles:
                         return self.responder(404, b'{"error": "entorno desconocido"}', "application/json")
                     c = int(q["corrida"]) if q.get("corrida", "").isdigit() else None
-                    cuerpo = json.dumps(estado(base, e, c, publico), default=_json, ensure_ascii=False)
+                    E = estado(base, e, c, publico) | {"reporte_generacion": reportes.generacion_o_nada(e)}
+                    cuerpo = json.dumps(E, default=_json, ensure_ascii=False)
+                    self.responder(200, cuerpo.encode("utf-8"), "application/json; charset=utf-8")
+                elif u.path == "/api/reporte":
+                    e = q.get("entorno", "")
+                    if e not in esquemas(base):
+                        return self.responder(404, b'{"error": "entorno desconocido"}', "application/json")
+                    cuerpo = json.dumps(reportes.leer(e), ensure_ascii=False, separators=(",", ":"))
                     self.responder(200, cuerpo.encode("utf-8"), "application/json; charset=utf-8")
                 elif u.path == "/api/eventos":
                     self.eventos(q.get("entorno"))
@@ -272,10 +321,13 @@ def main(argv=None) -> int:
                                  description="Tablero de solo lectura del registro de corridas.")
     ap.add_argument("--puerto", type=int, default=int(os.environ.get("PORT", "8080")))
     ap.add_argument("--publico", action="store_true", default=os.environ.get("DMEYF_TABLERO_PUBLICO") == "1")
+    ap.add_argument("--reportes", default=os.environ.get("DMEYF_REPORTES"),
+                    help="de dónde leer el reporte publicado de cada entorno: gs://<bucket> o una carpeta con "
+                         "<esquema>/index.html (por defecto, DMEYF_REPORTES)")
     a = ap.parse_args(argv)
     base = Base()
     threading.Thread(target=base.escuchar, name="escucha", daemon=True).start()
-    srv = ThreadingHTTPServer(("0.0.0.0", a.puerto), servidor(base, a.publico))
+    srv = ThreadingHTTPServer(("0.0.0.0", a.puerto), servidor(base, a.publico, Reportes(a.reportes)))
     print(f"tablero en http://localhost:{a.puerto} ({'público' if a.publico else 'local'})", flush=True)
     srv.serve_forever()
     return 0

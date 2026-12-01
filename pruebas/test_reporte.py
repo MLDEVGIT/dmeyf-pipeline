@@ -96,6 +96,14 @@ class TestReporteHTML(unittest.TestCase):
         self.assertNotIn("@import", self.html)
         self.assertNotIn("fetch(", self.html)
 
+    def test_copia_sin_conexiones(self):
+        """La misma página que el tablero en vivo, sin vivo.js: no abre eventos ni pide nada a /api/, y ofrece el
+        enlace al tablero en vivo (un enlace, no un recurso que se cargue)."""
+        self.assertNotIn("EventSource", self.html)
+        self.assertNotIn("/api/", self.html)
+        self.assertIn('data-tablero="https://', self.html)
+        self.assertIn("copia del ", self.html)
+
     def test_datos_incrustados_son_los_generados(self):
         js = re.search(r'<script id="datos" type="application/json">(.*?)</script>', self.html, re.S).group(1)
         self.assertEqual(json.loads(js.replace("<\\/", "</"))["meses"], json.loads(json.dumps(self.d["meses"])))

@@ -1,17 +1,26 @@
 """Tablero (pipeline_competencia02/tablero/servidor.py) en el Postgres local: avisos en la misma transacción, lista cerrada de
-campos del tablero público y direcciones del servidor."""
+campos del tablero público en todas las direcciones, el reporte publicado leído por generación, entornos por permiso y
+(con Chrome) las mismas cifras en la página en vivo que en el reporte guardado."""
 import json
 import os
+import re
+import subprocess
+import tempfile
 import threading
 import unittest
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from unittest import mock
 
 from pipeline_competencia02 import acceso as A
 from pipeline_competencia02 import registro as R
 from pipeline_competencia02.tablero import servidor as T
+from pipeline_competencia02 import reporte_html as H
 from pruebas.test_registro import URL, base_local, hay_base_local
+from pruebas.test_reporte_tablero import CHROME, NODE, ejecucion
+
+NAVEGADOR = Path(__file__).with_name("navegador.js")
 
 PROHIBIDO = ("quien", "maquina", "traza", "error", "latido")
 
@@ -38,14 +47,29 @@ class TestTablero(unittest.TestCase):
         cls.admin.commit()
         with mock.patch.dict(os.environ, {"DMEYF_PG_URL": URL}):
             cls.base = T.Base()
+        # el reporte publicado del entorno, como lo deja `respaldo` en el bucket: <esquema>/index.html
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.carpeta = Path(cls.tmp.name) / "ejecucion"
+        ejecucion(cls.carpeta)
+        cls.guardado = H.generar(cls.carpeta)
+        cls.reportes = Path(cls.tmp.name) / "bucket"
+        (cls.reportes / cls.esquema).mkdir(parents=True)
+        (cls.reportes / cls.esquema / "index.html").write_bytes(cls.guardado.read_bytes())
 
     @classmethod
     def tearDownClass(cls):
         cls.base.con.close()
+        cls.tmp.cleanup()
         cur = cls.admin.cursor()
         cur.execute(f"DROP SCHEMA {cls.esquema} CASCADE")
         cls.admin.commit()
         cls.admin.close()
+
+    def levantar(self, publico: bool, reportes: T.Reportes):
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, publico, reportes))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_address[1]}"
 
     def test_aviso_solo_si_la_transaccion_se_confirma(self):
         oyente = base_local()
@@ -94,13 +118,54 @@ class TestTablero(unittest.TestCase):
         self.assertEqual(set(imp[0]), {"catalogo_sha256", "catalogo", "estrategia", "puesto", "variable",
                                        "ganancia_lgbm", "proporcion", "semillas"})
 
-    def test_resumen_marca_un_respaldo_fallido(self):
+    def test_respaldos_con_el_ultimo_fallido_primero(self):
         cur = self.admin.cursor()
         cur.execute(f"INSERT INTO {self.esquema}.etapa (corrida_id, orden, nombre, estado, error) VALUES "
                     f"(%s, 13, 'respaldo', 'fallida', 'bucket inalcanzable')", (self.corrida,))
         self.admin.commit()
-        r = T.estado(self.base, self.esquema, None, publico=True)["resumen"]["ultimo_respaldo"]
+        r = T.estado(self.base, self.esquema, None, publico=True)["respaldos"][0]   # logica.ultimoRespaldo lo marca
         self.assertEqual((r["mes"], r["nombre"], r["estado"]), (202003, "respaldo", "fallida"))
+
+    def test_reporte_desde_la_carpeta_por_generacion(self):
+        rep = T.Reportes(str(self.reportes))
+        raiz = self.levantar(True, rep)
+        r = json.loads(urllib.request.urlopen(f"{raiz}/api/reporte?entorno={self.esquema}").read())
+        self.assertTrue(r["disponible"])
+        self.assertEqual([m["mes"] for m in r["datos"]["meses"]], [202001, 202002, 202003])
+        self.assertEqual(r["datos"], json.loads(json.dumps(H.datos(self.carpeta) | {"generado": r["datos"]["generado"]})))
+        e = json.loads(urllib.request.urlopen(f"{raiz}/api/estado?entorno={self.esquema}").read())
+        self.assertEqual(e["reporte_generacion"], r["generacion"])
+        urllib.request.urlopen(f"{raiz}/api/reporte?entorno={self.esquema}").read()
+        self.assertEqual(rep.bajadas, 1)   # misma generación: no se vuelve a leer
+        archivo = self.reportes / self.esquema / "index.html"
+        contenido = archivo.read_bytes()
+        archivo.unlink()
+        try:
+            r = json.loads(urllib.request.urlopen(f"{raiz}/api/reporte?entorno={self.esquema}").read())
+            self.assertEqual(r["disponible"], False)
+            self.assertIn("sin reporte publicado", r["motivo"])
+            e = json.loads(urllib.request.urlopen(f"{raiz}/api/estado?entorno={self.esquema}").read())
+            self.assertIsNone(e["reporte_generacion"])
+            self.assertEqual(e["corrida"], self.corrida)   # las corridas siguen andando
+        finally:
+            archivo.write_bytes(contenido)
+
+    def test_publico_en_todas_las_direcciones(self):
+        raiz = self.levantar(True, T.Reportes(str(self.reportes)))
+
+        def claves(o):
+            if isinstance(o, dict):
+                return set(o) | {k for v in o.values() for k in claves(v)}
+            if isinstance(o, list):
+                return {k for v in o for k in claves(v)}
+            return set()
+        for d in ("/", "/api/entornos", f"/api/estado?entorno={self.esquema}",
+                  f"/api/estado?entorno={self.esquema}&corrida={self.corrida}", f"/api/reporte?entorno={self.esquema}"):
+            texto = urllib.request.urlopen(raiz + d).read().decode("utf-8")
+            for prohibido in ("29183", "agustina", "dmeyf-vm-1", "@gmail"):
+                self.assertNotIn(prohibido, texto, d)
+            if d != "/":
+                self.assertEqual(claves(json.loads(texto)) & set(PROHIBIDO), set(), d)
 
     def test_direcciones(self):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
@@ -116,6 +181,57 @@ class TestTablero(unittest.TestCase):
         finally:
             srv.shutdown()
 
+
+    @unittest.skipUnless(CHROME and NODE, "sin Chrome o sin Node")
+    def test_mismas_cifras_en_vivo_y_en_el_guardado(self):
+        """Cada vista de meses, dibujada por la página en vivo (servidor + base + reporte publicado) y por el archivo
+        guardado de la misma carpeta: lo que sale del reporte es idéntico; cambia solo lo que viene del registro."""
+        raiz = self.levantar(True, T.Reportes(str(self.reportes)))
+        for v in ("negocio", "modelo", "operacion"):
+            # en vivo, cuando llegaron el reporte (filtros) y el estado del registro (franja)
+            vivo = cuerpo_de_meses(navegar(f"{raiz}/#v={v}&entorno={self.esquema}", "document.querySelector('.filtros') && document.querySelector('.franja')"))
+            guardado = cuerpo_de_meses(navegar(self.guardado.resolve().as_uri() + f"#v={v}", "document.querySelector('.filtros')"))
+            self.assertGreater(len(guardado), 1000, v)
+            self.assertEqual(vivo, guardado, v)
+
+    @unittest.skipUnless(CHROME and NODE, "sin Chrome o sin Node")
+    def test_corridas_avanza_sin_recargar(self):
+        """Una etapa que la corrida escribe en la base aparece en la pestaña Corridas abierta (NOTIFY → eventos →
+        /api/estado), sin recargar la página."""
+        with mock.patch.dict(os.environ, {"DMEYF_PG_URL": URL}):   # el hilo que escucha la base
+            threading.Thread(target=self.base.escuchar, daemon=True).start()
+        raiz = self.levantar(True, T.Reportes(str(self.reportes)))
+        nombre = f"etapa_nueva_{os.getpid()}"
+        p = subprocess.Popen([NODE, str(NAVEGADOR), CHROME, f"{raiz}/#v=corridas&entorno={self.esquema}",
+                              "document.querySelector('.corridas details.etapa') && document.getElementById('marca').textContent === 'en vivo'",
+                              f"document.body.innerText.includes('{nombre}')"],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        try:
+            self.assertEqual(p.stdout.readline().strip(), "LISTO")
+            cur = self.admin.cursor()
+            cur.execute(f"INSERT INTO {self.esquema}.etapa (corrida_id, orden, nombre, estado) VALUES "
+                        f"(%s, 50, %s, 'en_curso')", (self.corrida, nombre))
+            self.admin.commit()
+            self.assertEqual(p.wait(timeout=60), 0, p.stderr.read())
+        finally:
+            p.kill()
+            cur = self.admin.cursor()
+            cur.execute(f"DELETE FROM {self.esquema}.etapa WHERE nombre = %s", (nombre,))
+            self.admin.commit()
+
+def navegar(url: str, condicion: str) -> str:
+    """El HTML de la página abierta en Chrome cuando se cumple la condición (pruebas/navegador.js)."""
+    r = subprocess.run([NODE, str(NAVEGADOR), CHROME, url, condicion], capture_output=True, text=True,
+                       encoding="utf-8", timeout=90)
+    if r.returncode:
+        raise RuntimeError(f"{url}: {r.stderr}")
+    return r.stdout
+
+
+def cuerpo_de_meses(texto: str) -> str:
+    """Los filtros y la vista, hasta donde empiezan los bloques del registro (<!--en vivo-->)."""
+    m = re.search(r'<div class="filtros">.*?(?=<!--en vivo-->)', texto, re.S)
+    return m.group(0) if m else ""
 
 
 @unittest.skipIf(not hay_base_local(), "sin Postgres local (docker compose up -d)")

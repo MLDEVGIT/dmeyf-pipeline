@@ -52,27 +52,27 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 4. Una sola página
 
-- [ ] 4.1 `interfaz.js`: arrancar desde `iniciar(R, vivo)` en vez de leer `#datos` al cargar; con `vivo`, pedir
+- [x] 4.1 `interfaz.js`: arrancar desde `iniciar(R, vivo)` en vez de leer `#datos` al cargar; con `vivo`, pedir
   `/api/estado` y `/api/reporte?entorno=…`, abrir los eventos (`EventSource`, sondeo cada 2 s con la marca al tercer
   error o al minuto sin nada, conexión cerrada con la pestaña oculta), y volver a pedir el reporte solo cuando
   `/api/estado` trae otra generación. Selector de entorno en el encabezado y `entorno` en el fragmento de la URL.
   Verificar: con el servidor local y la base local, la página en vivo dibuja Negocio, Modelo y datos y Operación con
   las mismas cifras que el archivo guardado de la misma carpeta
-- [ ] 4.2 Portar las pestañas **Corridas** (lista, etapas desplegables que se mantienen abiertas, eventos, barra de
+- [x] 4.2 Portar las pestañas **Corridas** (lista, etapas desplegables que se mantienen abiertas, eventos, barra de
   15 min con el margen, intentos) y **Avisos** (filtros por mes, etapa, nivel y regla; cantidad por regla y mes) de
   `tablero.html`, y la franja de estado del encabezado (último mes publicado, corrida en curso contra 15 min, último
   respaldo, marcado en rojo si falló). Las funciones puras van a `logica.js`. Verificar: `pruebas/test_reporte_tablero.py`
   (Node) prueba la cantidad por regla y mes, el estado del último respaldo y los intentos de un mes; a mano, una
   corrida de humo en otra terminal avanza en Corridas sin recargar
-- [ ] 4.3 Bloques del en vivo en las pestañas de Martín: variables más importantes por catálogo (asignadas a los meses
+- [x] 4.3 Bloques del en vivo en las pestañas de Martín: variables más importantes por catálogo (asignadas a los meses
   por los primeros 12 caracteres de la huella, en negrita las nuevas contra el catálogo anterior) y el cambio de
   catálogo marcado, en Modelo y datos; commit y estado de cada corrida y respaldos, en Operación; mediciones
   eventuales, en Negocio. Sin E, cada bloque dice «solo en el tablero en vivo». Verificar: `test_reporte_tablero.py`
   prueba la asignación por huella y la marca «nueva»; `test_importancia.py` sigue pasando contra la página nueva
-- [ ] 4.4 Modo guardado: con `R` incrustado, la página no abre conexiones, oculta Corridas y Avisos y dice «copia del
+- [x] 4.4 Modo guardado: con `R` incrustado, la página no abre conexiones, oculta Corridas y Avisos y dice «copia del
   <fecha>» con el enlace al tablero en vivo. Verificar: `pruebas/test_reporte.py` comprueba que el archivo no tiene
   `EventSource` activo ni pedidos a `/api/`, y que abre con `file://` (prueba existente de autocontención)
-- [ ] 4.5 Borrar `tablero.html`, `_lectura` y `_resumen` de `servidor.py` y el `window.DATOS` sin uso. Verificar:
+- [x] 4.5 Borrar `tablero.html`, `_lectura` y `_resumen` de `servidor.py` y el `window.DATOS` sin uso. Verificar:
   `grep -rn "tablero.html\|_lectura\|window.DATOS"` no encuentra nada fuera de la historia de OpenSpec; las pruebas
   pasan
 - [ ] 4.6 Actualizar `docs/reporte.md` (una página, dos fuentes: qué sale de la carpeta y qué del registro, cuáles
@@ -81,13 +81,13 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 5. El servidor lee el reporte publicado
 
-- [ ] 5.1 `/api/reporte?entorno=<esquema>`: baja `<esquema>/index.html` de `--reportes` (bucket con la API JSON por
+- [x] 5.1 `/api/reporte?entorno=<esquema>`: baja `<esquema>/index.html` de `--reportes` (bucket con la API JSON por
   generación según 1.1, o una carpeta local), extrae el JSON de `<script id="datos">`, lo guarda en memoria por
   generación y lo devuelve. `/api/estado` informa la generación. Si no hay objeto o no se puede leer: 200 con
   `{"disponible": false, "motivo": …}` y Corridas y Avisos siguen andando. Verificar: `pruebas/test_tablero.py` con
   `--reportes <carpeta temporal>`: devuelve los meses del archivo, no lo vuelve a leer si no cambió, y con el archivo
   borrado responde `disponible: false` sin afectar `/api/estado`
-- [ ] 5.2 Prueba del modo público: recorrer `/`, `/api/entornos`, `/api/estado` y `/api/reporte` para una corrida que
+- [x] 5.2 Prueba del modo público: recorrer `/`, `/api/entornos`, `/api/estado` y `/api/reporte` para una corrida que
   falló por un cliente repetido, y comprobar que ninguna respuesta tiene `quien`, `maquina`, `latido`, `error`,
   `traza`, mails ni números de cliente. Verificar: `pruebas/test_tablero.py` (extiende la prueba de hoy)
 - [ ] 5.3 `scripts/tablero_desplegar.sh`: `DMEYF_REPORTES=gs://dmeyf-reporte-…` en el servicio y quitar la lista de
