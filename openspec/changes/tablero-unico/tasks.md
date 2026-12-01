@@ -22,7 +22,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   `tablero/__main__.py`, y dejar `tablero/logica.js`, `interfaz.js` y `tablero.css` donde están. Verificar:
   `python -m pipeline_competencia02.tablero --help` funciona, ya no hay un módulo y una carpeta con el mismo nombre, y
   las pruebas pasan sin cambiar lo que comprueban
-- [ ] 2.2 Sacar el armado del HTML de `reporte_html.py` a `tablero/pagina.py` (`html(R=None)`), sin importar
+- [x] 2.2 Sacar el armado del HTML de `reporte_html.py` a `tablero/pagina.py` (`html(R=None)`), sin importar
   `evaluacion` ni nada fuera de la biblioteca estándar. Verificar: `reporte_html.generar` produce el mismo archivo
   byte a byte que antes para la carpeta de muestra de `test_reporte.py`
 - [ ] 2.3 `Dockerfile`: copiar la carpeta `tablero/` entera más `__init__.py`, `config.py` y `registro.py`.

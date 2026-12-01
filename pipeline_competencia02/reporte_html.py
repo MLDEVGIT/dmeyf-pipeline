@@ -14,9 +14,9 @@ ejecuciones anteriores a la integración (detector `cero_anomalo` de E06, sin et
   - diagnosticos/<mes>/reporte.json      tiempos, memoria, clientes, columnas, scores, envíos, alertas, versiones
   - registro/retrospectiva/<mes>.json    etiquetas por presencia, ganancia y curva (retrospectiva.py)
 
-Este módulo arma un JSON con esos datos (`datos`) y lo incrusta en el HTML junto con tablero/tablero.css,
-tablero/logica.js (selección, agregación y formato; probado con Node) y tablero/interfaz.js (pestañas, filtros y
-gráficos SVG). Sin recursos externos: abre sin conexión. El estado de los filtros va en el fragmento de la URL
+Este módulo arma un JSON con esos datos (`datos`) y tablero/pagina.py lo incrusta en la página, la misma del tablero
+en vivo, junto con tablero/tablero.css, tablero/logica.js (selección, agregación y formato; probado con Node) y
+tablero/interfaz.js (pestañas, filtros y gráficos SVG). Sin recursos externos: abre sin conexión. El estado de los filtros va en el fragmento de la URL
 (#v=negocio&m=202001,202002&e=ambas&t=todos&c=202004), así una vista se puede compartir o verificar.
 
 Uso: python -m pipeline_competencia02.reporte_html --ejecucion <carpeta> [--abrir]
@@ -33,8 +33,10 @@ from pathlib import Path
 
 from evaluacion.ganancia import COSTO_ENVIO, PREMIO_BRUTO
 
+from .tablero import pagina
+
 ARCHIVO = "reporte_seguimiento.html"
-TABLERO = Path(__file__).with_name("tablero")
+TABLERO = Path(__file__).with_name("tablero")   # la página (tablero/pagina.py) y su JavaScript
 LIMITE_S, MARGEN_S = 900, 450
 UMBRAL_DERIVA_PP = 20.0  # el mismo umbral que la regla cambio_tasa_nulos (politica_incidentes.json)
 MIN_OBSERVADOS_DERIVA = 1000  # Δ ceros sólo con variables observadas en al menos estos clientes en los dos meses
@@ -254,29 +256,10 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
         "variables": variables, "meses": meses}
 
 
-def html(d: dict) -> str:
-    css = (TABLERO / "tablero.css").read_text(encoding="utf-8")
-    logica = (TABLERO / "logica.js").read_text(encoding="utf-8")
-    interfaz = (TABLERO / "interfaz.js").read_text(encoding="utf-8")
-    payload = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    meses_attr = ",".join(str(x["mes"]) for x in d["meses"])
-    return f'''<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tablero de seguimiento</title>
-<style>{css}</style></head>
-<body data-meses="{meses_attr}">
-<div id="app"><noscript>Este tablero necesita JavaScript habilitado en el navegador (no usa conexión a internet).</noscript></div>
-<script id="datos" type="application/json">{payload}</script>
-<script>{logica}</script>
-<script>{interfaz}</script>
-</body></html>
-'''
-
-
 def generar(raiz: Path, incluir: int | None = None) -> Path:
     raiz = Path(raiz)
     destino = raiz / "registro" / ARCHIVO
-    texto = html(datos(raiz, incluir))
+    texto = pagina.html(datos(raiz, incluir))
     tmp = destino.with_name(destino.name + f".tmp-{os.getpid()}")
     tmp.write_text(texto, encoding="utf-8", newline="\n")
     os.replace(tmp, destino)
