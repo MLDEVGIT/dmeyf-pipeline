@@ -2,6 +2,7 @@
 
 Un integrante escribe en su pruebas_<usuario>, lee el entorno compartido y no puede escribir en él; la cuenta de la
 VM (operador) migra y escribe el entorno compartido, y sus tablas quedan legibles para lector. Todo, dos veces.
+El rol `tablero` lee todo (pg_read_all_data): cada esquema con registro, también los pruebas_<usuario>, sin otro paso.
 """
 import os
 import unittest
@@ -12,7 +13,7 @@ from pipeline_competencia02 import registro as R
 from pruebas.test_registro import URL, base_local, hay_base_local
 
 COMPARTIDO = "tacc_produccion"
-INTEGRANTE, VM, CLAVE = "t_integrante", "t_vm", "t_clave"
+INTEGRANTE, VM, TABLERO, CLAVE = "t_integrante", "t_vm", "t_tablero", "t_clave"
 
 
 def conectar_como(usuario: str):
@@ -41,7 +42,7 @@ class TestAcceso(unittest.TestCase):
         cls.admin = base_local()
         cls._limpiar()
         cur = cls.admin.cursor()
-        for u in (INTEGRANTE, VM):
+        for u in (INTEGRANTE, VM, TABLERO):
             cur.execute(f"CREATE ROLE {u} LOGIN PASSWORD '{CLAVE}'")
         cls.admin.commit()
         for _ in range(2):  # idempotente
@@ -49,10 +50,14 @@ class TestAcceso(unittest.TestCase):
             A.preparar_entorno(cls.admin, COMPARTIDO)
             cls.esquema = A.dar_acceso_integrante(cls.admin, INTEGRANTE, "tacc")
             A.dar_acceso_vm(cls.admin, VM)
+            A.dar_acceso_tablero(cls.admin, TABLERO)
         vm = conectar_como(VM)
         for _ in range(2):
             R.migrar(vm, COMPARTIDO)
         vm.close()
+        integrante = conectar_como(INTEGRANTE)
+        R.migrar(integrante, "pruebas_tacc")
+        integrante.close()
 
     @classmethod
     def tearDownClass(cls):
@@ -64,7 +69,7 @@ class TestAcceso(unittest.TestCase):
         cur = cls.admin.cursor()
         for e in (COMPARTIDO, "pruebas_tacc"):
             cur.execute(f"DROP SCHEMA IF EXISTS {e} CASCADE")
-        for u in (INTEGRANTE, VM):
+        for u in (INTEGRANTE, VM, TABLERO):
             cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (u,))
             if cur.fetchone():
                 cur.execute(f"DROP OWNED BY {u}")
@@ -97,6 +102,21 @@ class TestAcceso(unittest.TestCase):
             self.assertTrue(sin_permiso(con, f"INSERT INTO {COMPARTIDO}.corrida DEFAULT VALUES"))
             self.assertTrue(sin_permiso(con, f"CREATE TABLE {COMPARTIDO}.x (a int)"))
             self.assertTrue(sin_permiso(con, "SET ROLE operador"))
+        finally:
+            con.close()
+
+    def test_tablero_lee_todos_los_esquemas_y_no_escribe(self):
+        con = conectar_como(TABLERO)
+        try:
+            cur = con.cursor()
+            for e in (COMPARTIDO, "pruebas_tacc"):   # sin ningún permiso dado por esquema
+                cur.execute(f"SELECT count(*) FROM {e}.corrida")
+                self.assertEqual(cur.fetchone()[0], 0)
+            cur.execute("SELECT table_schema FROM information_schema.tables WHERE table_name = 'corrida' "
+                        "AND table_schema IN (%s, 'pruebas_tacc') ORDER BY 1", (COMPARTIDO,))
+            self.assertEqual([r[0] for r in cur.fetchall()], ["pruebas_tacc", COMPARTIDO])
+            con.rollback()
+            self.assertTrue(sin_permiso(con, f"INSERT INTO {COMPARTIDO}.corrida DEFAULT VALUES"))
         finally:
             con.close()
 

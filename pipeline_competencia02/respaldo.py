@@ -4,7 +4,9 @@ esquema, el bucket alcanza para reconstruir todo, aunque se borren la VM y la ba
   - respaldo_datos (etapa, apenas se publica): la salida, la historia y el diagnóstico del mes al bucket;
   - respaldo (etapa, al final): COPY de cada tabla del esquema a CSV en la carpeta (exportaciones/ultima/), y la
     carpeta entera sincronizada con gs://<bucket>/entornos/<nombre>/; el reporte guardado
-    (registro/reporte_seguimiento.html), además, al bucket público como <entorno>/index.html;
+    (registro/reporte_seguimiento.html), además, al bucket público como <esquema>/index.html (subir_reporte);
+  - al completar el mes, `mensual` vuelve a subir el reporte (subir_reporte), ya con el mes completado y su tiempo
+    total, antes de cerrar la corrida: la copia pública no queda un paso atrás;
   - restaurar (comando): baja la carpeta, carga la exportación en un esquema (Cloud SQL o el Postgres local, plan B)
     y comprueba que carpeta y base coincidan en meses y sha256.
 
@@ -30,8 +32,8 @@ from .registro_corrida import comprobar_carpeta_y_base
 EXCLUIR = r"(^|/)(tmp|input|exportaciones/antes_de_.*)(/|$)"   # lo que no hace falta para reconstruir
 
 
-def gs(*args: str) -> None:
-    subprocess.run([gcloud(), "storage", *args], check=True, capture_output=True, text=True)
+def gs(*args: str, tiempo_max_s: float | None = None) -> None:
+    subprocess.run([gcloud(), "storage", *args], check=True, capture_output=True, text=True, timeout=tiempo_max_s)
 
 
 def destino(cfg: dict) -> str:
@@ -56,11 +58,24 @@ def respaldar_todo(raiz: Path, cfg: dict) -> dict:
         con.close()
     d = destino(cfg)
     gs("rsync", "--recursive", "--delete-unmatched-destination-objects", f"--exclude={EXCLUIR}", str(raiz), d)
-    publico = cfg["respaldo"].get("reporte_publico")
-    reporte = raiz / "registro" / ARCHIVO_REPORTE   # el reporte guardado (reporte_html.py), el mismo que se abre local
-    if publico and reporte.exists():
-        gs("cp", str(reporte), f"{publico.rstrip('/')}/{cfg['nombre']}/index.html")
+    subir_reporte(raiz, cfg)
     return {"destino": d, "segundos": round(time.perf_counter() - t, 1)}
+
+
+def subir_reporte(raiz: Path, cfg: dict) -> str | None:
+    """El reporte guardado (registro/reporte_seguimiento.html, el mismo que se abre local) al bucket público como
+    <esquema>/index.html, que es lo que lee el tablero en vivo (sin registro, el nombre de la carpeta). Con
+    Cache-Control: no-store, así quien lo abre ve la versión nueva y no una guardada en una caché intermedia
+    (docs/nube.md § Caché del bucket público del reporte). Devuelve el destino, o None si no hay copia pública."""
+    publico = (cfg.get("respaldo") or {}).get("reporte_publico")
+    reporte = raiz / "registro" / ARCHIVO_REPORTE
+    if not publico or not reporte.exists():
+        return None
+    nombre = (cfg.get("registro") or {}).get("esquema") or cfg["nombre"]
+    destino = f"{publico.rstrip('/')}/{nombre}/index.html"
+    # con tiempo máximo: si gcloud se cuelga al completar el mes, la corrida no puede quedar sin cerrar
+    gs("cp", "--cache-control=no-store", str(reporte), destino, tiempo_max_s=120)
+    return destino
 
 
 def cargar_exportacion(con, esquema: str, carpeta: Path, reemplazar: bool = False) -> list[str]:

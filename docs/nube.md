@@ -42,6 +42,7 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | 30-nov-2026 | `produccion` con la versión de la clase (`v2` descartada y `v3`), restauración y ensayo general pendientes | VM `dmeyf-vm-3` (`n2-highmem-8`): 21:19–21:44 UTC (se apagó sola) y 22:59–23:15 UTC; borrada | ≈ 0,7 h de VM (≈ US$ 0,4) | se anota al día siguiente | | Agustina |
 | 30-nov-2026 | Restauración de `produccion` en una VM nueva (10.4) y ensayo general (10.5) | VM `dmeyf-vm-4` (`n2-highmem-8`): 23:20–23:48 UTC; borrada | ≈ 0,5 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
 | 30-nov/1-dic-2026 | README tal cual en una VM limpia (9.2) y migración a 0005 de ensayo, humo y planb (8.8) | VM `dmeyf-vm-5` (`n2-highmem-8`): 23:48–00:20 UTC; borrada | ≈ 0,6 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
+| 1-dic-2026 | `tablero-unico` 7.4: entorno nuevo `tablero_unico`, 202001 y 202002 seguidos en vivo por la candidata; dos candidatas de Cloud Run sin tráfico (7.2) | VM `dmeyf-vm-6` (`n2-highmem-8`): 03:52–04:08 UTC; borrada; esquema y objetos del bucket borrados | ≈ 0,3 h de VM (≈ US$ 0,2) y dos armados de Cloud Build | se anota al día siguiente | | Agustina |
 | 28-nov-2026 | Tablero en Cloud Run (`dmeyf-tablero`, escala a cero), bucket público del reporte | Cloud Run, Cloud Build, Artifact Registry, `gs://dmeyf-reporte-…` | por uso | se anota al día siguiente | | Agustina |
 
 ## Recursos y acceso
@@ -62,10 +63,22 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 | --- | --- | --- |
 | `operador` | la cuenta `dmeyf-vm` | escribir los entornos compartidos (`produccion`, `ensayo`, `medicion_<n>`): son esquemas suyos |
 | `lector` | cada integrante | leer los entornos compartidos; escribe solo en su `pruebas_<usuario>` |
-| `tablero` | la cuenta del tablero (Cloud Run) | leer solo las tablas que muestra el tablero (se le dan con las tablas de lectura) |
+| `tablero` | la cuenta del tablero (Cloud Run) | leer todo (`pg_read_all_data`); no escribe |
 
 `produccion` se escribe solo desde una VM. `registro.py` escribe con el rol dueño del esquema (`SET ROLE operador`),
 así las tablas quedan de `operador` y `lector` las lee, incluidas las de migraciones futuras.
+
+**El tablero lee todo.** El rol `tablero` es miembro de `pg_read_all_data`, el rol predefinido de Postgres que lee
+todas las tablas de todos los esquemas, también las que se creen después (`acceso roles` y `acceso tablero`; `acceso.dar_lectura_al_tablero`). Así el tablero
+muestra cada esquema con registro (los compartidos y los `pruebas_<usuario>`) sin dar permisos por esquema ni por
+tabla: no hay ningún paso al crear un entorno ni al agregar una tabla. La cuenta del tablero se hace miembro del rol
+una sola vez (`acceso tablero <usuario>`, desde `scripts/tablero_desplegar.sh`). Solo lee: no puede escribir nada.
+
+*Lo que se resigna* (decidido con Agustina el 1-dic): la base ya no le impide al tablero leer `control_calidad` y
+`envios`, que tienen números de cliente. Que el público no los vea lo asegura el servidor: consulta tablas y columnas
+fijas, y el modo público devuelve una lista cerrada de campos (`pruebas/test_tablero.py`,
+`test_publico_en_todas_las_direcciones`). Se prefirió por simplicidad sobre la alternativa de dar permisos tabla por
+tabla al migrar.
 
 **Dar acceso a un integrante** (la administradora, una vez por persona):
 
@@ -85,9 +98,22 @@ python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
 
 ## Despliegue automático del tablero
 
-En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.html`, `Dockerfile` o
-`requirements-tablero.txt`, el workflow `.github/workflows/tablero.yml` despliega una revisión nueva de
-`dmeyf-tablero` con `gcloud run deploy --source .` (tarea 8.12). Por qué así:
+En cada push a `main` que cambie algo de lo que entra en la imagen (la carpeta `pipeline_competencia02/tablero/`
+entera, `registro.py`, `config.py`, `Dockerfile`, `requirements-tablero.txt` o el propio workflow;
+`pruebas/test_imagen_tablero.py` comprueba que la lista cubra todo lo que importa el servidor), el workflow
+`.github/workflows/tablero.yml` despliega una revisión nueva de `dmeyf-tablero` con `gcloud run deploy --source .`
+(tarea 8.12), en tres pasos (`tablero-unico`, decisión 8):
+
+1. **Candidata sin tráfico:** `--no-traffic --tag=candidata`. La revisión nueva queda con su propia dirección
+   (`https://candidata---dmeyf-tablero-….run.app`) y el enlace público sigue en la anterior.
+2. **Prueba de humo** contra esa dirección: `bash scripts/tablero_humo.sh <dirección>` (`/`, `/api/entornos`,
+   `/api/estado` y `/api/reporte` del entorno más reciente, con 200 y JSON, y `/api/estado` en modo público: sin quién
+   corrió, la máquina, trazas ni errores).
+3. **Recién entonces, el tráfico:** `gcloud run services update-traffic dmeyf-tablero --to-latest`. Si la prueba de
+   humo falla, el workflow se corta en rojo y el enlace sigue sirviendo la revisión anterior.
+
+El mismo despliegue fija `DMEYF_REPORTES` (de dónde lee el reporte publicado) y quita `DMEYF_TABLERO_ENTORNOS`, que ya
+no existe; las dos opciones son idempotentes. Por qué así:
 
 - **Sin claves en el repo** (es público): Workload Identity Federation. GitHub firma un token por corrida y Google lo
   cambia por la identidad de la cuenta `dmeyf-despliegue` solo si viene de `MLDEVGIT/dmeyf-pipeline` y de
@@ -97,17 +123,44 @@ En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.h
   `serviceusage.serviceUsageConsumer` en el proyecto, y `iam.serviceAccountUser` solo sobre `dmeyf-tablero` (la cuenta
   con la que corre el servicio) y sobre la cuenta de Compute (con la que Cloud Build arma la imagen). No toca la base
   ni los buckets de datos.
-- **Solo el código:** la cuenta del servicio, los entornos, el modo público y las instancias mínimas los fija
-  `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la clase
-  no apaga la instancia siempre encendida.
+- **Solo el código y el origen del reporte:** la cuenta del servicio, el modo público y las instancias mínimas los
+  fija `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la
+  clase no apaga la instancia siempre encendida.
 - **Pruebas antes de desplegar:** el workflow corre primero las mismas pruebas que cada PR (`pruebas.yml`, como
-  workflow reutilizable) y despliega solo si pasan; después de desplegar, lleva el tráfico a la revisión nueva
-  (`update-traffic --to-latest`), por si alguien lo dejó fijo en una revisión al etiquetar una candidata.
-- **Fuera del workflow:** `acceso tablero` (que el rol `tablero` lea una tabla nueva o un entorno nuevo) necesita la
-  cuenta de administración de la base y cambia solo al crear un entorno o una tabla de lectura: se corre a mano con
-  `scripts/tablero_desplegar.sh`.
+  workflow reutilizable) y despliega solo si pasan.
+- **Candidata antes del tráfico:** `main` despliega solo y el día de la clase el tutor mira este enlace; probar la
+  revisión con su propia dirección cuesta un paso y evita que un merge deje el enlace roto. Vuelta atrás a mano:
+  `docs/OPERACION.md` § Síntoma → causa → comando.
+- **Sin pasos a mano por entorno:** el rol `tablero` lee todo (§ Recursos y acceso); los entornos no se listan en el
+  servicio.
 
 Se crea una vez, como administradora: `bash scripts/tablero_ci_crear.sh` (idempotente).
+
+## Caché del bucket público del reporte
+
+Comprobado el 30-nov-2026 con un objeto de prueba (`gs://dmeyf-reporte-…/prueba_cache/index.html`, ya borrado), para
+la decisión 3 de `tablero-unico`:
+
+| Lectura (después de reemplazar el objeto: generación 1796091263374802 → 1796091271308950) | `cache-control` | Generación servida |
+| --- | --- | --- |
+| Dirección pública `storage.googleapis.com/<bucket>/<objeto>`, anónima | `public, max-age=3600` (`age: 7`) | la vieja |
+| API JSON `…/o/<objeto>?alt=media`, anónima | `public, max-age=3600, must-revalidate` | la vieja |
+| API JSON `?alt=media` **con** `Authorization: Bearer` | `public, max-age=3600, must-revalidate` (`age: 6`) | la vieja |
+| API JSON `?fields=generation` (metadatos), anónima o con credenciales | `private, max-age=0, must-revalidate` | la nueva |
+| API JSON `?alt=media&generation=<n>`, anónima o con credenciales | `public, max-age=3600, must-revalidate` | la pedida (la nueva) |
+
+Conclusiones:
+
+- **Las credenciales no saltean la caché.** Lo que la saltea es pedir la generación exacta, que se toma de los
+  metadatos (nunca se cachean). El tablero lee así, sin credenciales: el bucket ya es público, y la cuenta
+  `dmeyf-tablero` no necesita ningún permiso sobre él.
+- **`Cache-Control: no-store` al subir** hace que la dirección pública muestre el reemplazo enseguida (probado con
+  `prueba_cache2`: subidas 1 y 2 con `--cache-control=no-store`; la lectura anónima devolvió la 2 al instante). Pero
+  un objeto que ya quedó en la caché con `max-age=3600` se sigue sirviendo viejo hasta que vence, aunque se lo resuba
+  con `no-store` (probado: dos resubidas en 30 s, siempre la versión 1). La primera subida con `no-store` puede tardar
+  hasta una hora en verse; desde ahí, ninguna.
+- `produccion` y `ensayo_general` los sube la `v3`, sin `no-store`: su dirección pública puede ir hasta una hora
+  atrás. El tablero no, porque pide la generación.
 
 ## Alerta de presupuesto y cierre antes del vencimiento
 

@@ -4,7 +4,9 @@ Tres roles sin login, a los que se suman los usuarios:
   - operador: escribe el registro de los entornos compartidos (produccion, ensayo, medicion_<n>). Lo tiene la cuenta
     de servicio de las VMs: produccion se escribe solo desde una VM.
   - lector:   lee los entornos compartidos. Lo tiene cada integrante.
-  - tablero:  lee solo las tablas que muestra el tablero (se le dan cuando existan las tablas de lectura).
+  - tablero:  lee todo (pg_read_all_data: todas las tablas de todos los esquemas, también las futuras), así el tablero
+              muestra cada esquema con registro sin dar permisos por esquema ni por tabla. Que el público no vea datos
+              por cliente lo asegura el servidor del tablero (consultas fijas y lista cerrada de campos), no la base.
 Además, cada integrante tiene su esquema pruebas_<usuario>, donde escribe con su propio usuario.
 
 Un entorno compartido es un esquema cuyo dueño es `operador`. Quien escribe en él lo hace con ese rol
@@ -15,7 +17,7 @@ le dan SELECT a `lector` sobre todas, incluso las de migraciones futuras.
   python -m pipeline_competencia02.acceso entorno produccion
   python -m pipeline_competencia02.acceso integrante <email> --usuario <nombre>     # lector + pruebas_<nombre>
   python -m pipeline_competencia02.acceso vm <usuario de base de la cuenta de servicio>
-  python -m pipeline_competencia02.acceso tablero <usuario de base del tablero> --esquemas produccion ensayo
+  python -m pipeline_competencia02.acceso tablero <usuario de base del tablero>      # una vez
 
 Todo es idempotente: correrlo dos veces no cambia nada.
 """
@@ -27,10 +29,7 @@ import sys
 from .registro import conectar, validar_esquema
 
 ROLES = ("operador", "lector", "tablero")
-# lo único que lee el tablero: el registro (lo filtra con una lista cerrada de campos) y las tablas de lectura
-TABLAS_TABLERO = ("corrida", "etapa", "evento", "publicacion", "medicion_eventual", "dim_mes", "dim_estrategia", "dim_variable", "dim_etapa",
-                  "h_estrategia_mes", "h_curva_ganancia", "h_calidad", "h_etapa_corrida", "h_coincidencia",
-                  "h_incidente", "h_importancia")
+
 
 
 def _q(nombre: str) -> str:
@@ -82,20 +81,19 @@ def dar_acceso_integrante(con, usuario_db: str, nombre: str) -> str:
     return esquema
 
 
-def dar_acceso_tablero(con, usuario_db: str, esquemas: list[str]) -> None:
-    """El rol `tablero` lee solo TABLAS_TABLERO de los esquemas que muestra (y nada de control_calidad por cliente,
-    envios ni medicion_eventual); la cuenta del tablero (Cloud Run) es miembro de ese rol."""
+def dar_lectura_al_tablero(con) -> None:
+    """El rol `tablero` lee todo (pg_read_all_data). Aparte de preparar_roles: si la base no deja darlo (otorgar un rol
+    predefinido pide ADMIN OPTION sobre él), fallan solo `roles` y `tablero`, no `entorno`, `integrante` ni `vm`."""
     cur = con.cursor()
-    for e in esquemas:
-        e = validar_esquema(e)
-        cur.execute(f"GRANT USAGE ON SCHEMA {e} TO tablero")
-        # solo las tablas que el esquema ya tiene: un esquema en una migración anterior (produccion con la versión
-        # de la clase) no tiene las nuevas, y el tablero las muestra vacías; al migrarlo, se vuelve a correr esto
-        cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = %s", (e,))
-        hay = {r[0] for r in cur.fetchall()}
-        tablas = [t for t in TABLAS_TABLERO if t in hay]
-        if tablas:
-            cur.execute(f"GRANT SELECT ON {', '.join(f'{e}.{t}' for t in tablas)} TO tablero")
+    cur.execute("GRANT pg_read_all_data TO tablero")
+    con.commit()
+    cur.close()
+
+
+def dar_acceso_tablero(con, usuario_db: str) -> None:
+    """La cuenta del tablero (Cloud Run) pasa a ser miembro del rol `tablero`, que lee todo. Una vez."""
+    dar_lectura_al_tablero(con)
+    cur = con.cursor()
     cur.execute(f"GRANT tablero TO {_q(usuario_db)}")
     con.commit()
     cur.close()
@@ -121,7 +119,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("usuario_db")
     p = sub.add_parser("tablero")
     p.add_argument("usuario_db")
-    p.add_argument("--esquemas", nargs="+", required=True)
     a = ap.parse_args(argv)
     con = conectar()
     try:
@@ -133,12 +130,13 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "integrante":
             print(f"{a.usuario_db}: lector y {dar_acceso_integrante(con, a.usuario_db, a.usuario)}")
         elif a.cmd == "tablero":
-            dar_acceso_tablero(con, a.usuario_db, a.esquemas)
-            print(f"{a.usuario_db}: tablero sobre {a.esquemas}")
+            dar_acceso_tablero(con, a.usuario_db)
+            print(f"{a.usuario_db}: tablero (lee todos los esquemas)")
         elif a.cmd == "vm":
             dar_acceso_vm(con, a.usuario_db)
             print(f"{a.usuario_db}: operador")
         else:
+            dar_lectura_al_tablero(con)
             print("roles: " + ", ".join(ROLES))
     finally:
         con.close()
