@@ -103,6 +103,22 @@ class TestEstadoEnLaBase(unittest.TestCase):
         self.assertNotEqual(codigo, C.EXIT_DUPLICADO)
         self.assertEqual(self.ultima(202002)[0], "fallida")
 
+    def test_esquema_sin_migraciones_se_rechaza_con_codigo_4(self):
+        cur = self.admin.cursor()
+        cur.execute(f"CREATE SCHEMA {self.esquema}_vacio")
+        self.admin.commit()
+        try:
+            cfg = json.loads((self.raiz / "entorno.json").read_text())
+            cfg["registro"]["esquema"] = f"{self.esquema}_vacio"
+            (self.raiz / "entorno.json").write_text(json.dumps(cfg))
+            with self.assertLogs("pipeline_competencia02.mensual", "ERROR") as logs:
+                self.assertEqual(self.correr(202002), C.EXIT_DUPLICADO)   # antes: traza sin capturar, código 1
+            self.assertIn("registro migrar", "\n".join(logs.output))
+            self.assertEqual(list((self.raiz / "registro" / "meses").iterdir()), [])
+        finally:
+            cur.execute(f"DROP SCHEMA {self.esquema}_vacio CASCADE")
+            self.admin.commit()
+
     def test_corrida_en_curso_en_la_base_se_rechaza_sin_tocar_archivos(self):
         otra = self.corrida(202002, "en_curso")               # este mismo proceso, vivo: no se marca interrumpida
         self.assertEqual(self.correr(202002), C.EXIT_DUPLICADO)

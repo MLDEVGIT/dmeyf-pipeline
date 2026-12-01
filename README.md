@@ -209,29 +209,39 @@ Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scr
 
 ## 5. Procesar meses
 
+En la VM se trabaja en **entornos compartidos**: un esquema del registro de la cuenta de la VM (`operador`), que la
+administradora crea una vez desde su notebook. La VM no puede crear esquemas (decisión 12 del diseño); los
+`pruebas_<usuario>` son de cada integrante y se usan desde su notebook (Windows, abajo).
+
 ```bash
-# una vez por VM (≈ 5 min): la historia de 2019 en parquet, desde el crudo que bajó la VM
+# una vez por entorno, la administradora desde su notebook: el esquema, de `operador`, y que el tablero lo muestre
+python -m pipeline_competencia02.acceso entorno ensayo_agus
+DMEYF_TABLERO_ENTORNOS="produccion ensayo_general ensayo ensayo_agus" bash scripts/tablero_desplegar.sh   # opcional
+
+# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema
 python entrenamiento/legado/02_convertir_parquet.py
+python -m pipeline_competencia02.registro migrar --entorno ensayo_agus
 
 # carpeta de ejecución (fuera del tiempo mensual): catálogo verificado, historia 201901..hasta, esquema del registro y respaldo
 python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_agus --hasta 201912 \
     --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json \
-    --registro pruebas_agus --respaldo gs://agustinarazanov_buckito2026 \
+    --registro ensayo_agus --respaldo gs://agustinarazanov_buckito2026 \
     --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
-python -m pipeline_competencia02.registro migrar --entorno pruebas_agus      # una vez por esquema
 
-# un mes: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv
-python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --copiar-desde <ruta>/202001.csv
+# un mes: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv (los archivos de cada mes, con preparar_insumos)
+python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006     # -> /srv/datos/pipeline_competencia02/insumos/
+python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus \
+    --mes 202001 --copiar-desde /srv/datos/pipeline_competencia02/insumos/competencia_02_202001_crudo.csv
 
-# ensayo de varios meses (un proceso por mes; archivos con preparar_insumos)
-python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
-python -m pipeline_competencia02.correr_meses --nueva ensayo_agus --desde 202001 --hasta 202006 --reintento-en 202003 \
-    --catalogo <estrategias_cf01.json> --registro pruebas_agus
+python -m pipeline_competencia02.registro estado --entorno ensayo_agus       # cada mes, sin el tablero
+python -m pipeline_competencia02.reporte_html --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus  # reporte guardado
+python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus --solo-reporte  # rehace CSV y HTML
+python -m pipeline_competencia02.tablero      # tablero local en http://localhost:8080 (desde la notebook: ssh -L 8080:localhost:8080)
 
-python -m pipeline_competencia02.registro estado --entorno pruebas_agus      # cada mes, sin el tablero
-python -m pipeline_competencia02.tablero                                     # tablero local en http://localhost:8080
-python -m pipeline_competencia02.reporte_html --ejecucion <carpeta> --abrir   # tablero de seguimiento de la carpeta
-python -m pipeline_competencia02.mensual --ejecucion <carpeta> --solo-reporte # rehace el CSV acumulado y el HTML
+# ensayo de varios meses en una carpeta nueva (un proceso por mes): otro entorno, porque cada carpeta va con su esquema
+# (antes, como arriba: `acceso entorno secuencia_agus` la administradora y `registro migrar --entorno secuencia_agus` en la VM)
+python -m pipeline_competencia02.correr_meses --nueva secuencia_agus --desde 202001 --hasta 202006 --reintento-en 202003 \
+    --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json --registro secuencia_agus
 ```
 
 En Windows, los mismos comandos con `.\.venv\Scripts\python.exe` y el acento grave (`` ` ``) para seguir la línea:

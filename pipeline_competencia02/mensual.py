@@ -55,7 +55,7 @@ from .estado_mes import (ULTIMO_HTML, adquirir, anotar_intento, cerrar, escribir
                          reconciliar, regenerar_reporte)
 from .etapas import (agregados_y_reporte, calidad, escritura, estrategias, features, inferencia, perfil,
                      publicacion, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
-from .registro import BaseInalcanzable, comprobar_version, conectar, usar_esquema
+from .registro import BaseInalcanzable, VersionDistinta, comprobar_version, conectar, usar_esquema
 from .registro_corrida import (CorridaEnCurso, CorridaReemplazada, RegistroCorrida, cola_de_eventos,
                                meses_completados, meses_con_intentos,
                                comprobar_carpeta_y_base, huella, version_congelada, versiones)
@@ -164,7 +164,11 @@ def main(argv: list[str] | None = None) -> int:
         except BaseInalcanzable as e:
             log.error("Base del registro inalcanzable: %s. No se tocó nada; reintentar cuando responda.", e)
             return EXIT_BASE_INALCANZABLE
-        comprobar_version(registro["con"], registro["esquema"])
+        try:
+            comprobar_version(registro["con"], registro["esquema"])
+        except VersionDistinta as e:
+            # no se registra en la base (el esquema no es de esta versión): rechazo con el comando, sin tocar nada
+            return rechazar(env, rep, f"Mes {mes} rechazado: {e}")
         usar_esquema(registro["con"], registro["esquema"])
         distinta = comprobar_carpeta_y_base(registro["con"], env.raiz)
         registro["con"].commit()

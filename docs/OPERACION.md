@@ -20,7 +20,9 @@ salida, el mensaje y el tablero son el aviso. `E` es la carpeta de ejecución y 
 | --- | --- | --- |
 | 4 · «es parte de la historia inicial» | se pidió un mes que la carpeta ya tiene como historia | pedir el mes siguiente al último de `historia/` |
 | 4 · «meses previos procesados sin estado completado» | un mes anterior quedó publicado pero sin completar (murió después de publicar, o falló una etapa posterior) | reintentar ese mes: `python -m pipeline_competencia02.mensual --ejecucion E --mes <ese mes>`; se recupera sin recalcular |
-| 4 · «completado por la ejecución …» | el mes ya está procesado | nada: cada archivo se procesa una sola vez |
+| 4 · «completado por la ejecución …» o «completado por la corrida … (según la base)» | el mes ya está procesado | nada: cada archivo se procesa una sola vez |
+| 4 · «el esquema X tiene las migraciones …; el código espera …» | el esquema no tiene las migraciones de este código (nuevo, o el código es más nuevo que el esquema) | en la VM: `python -m pipeline_competencia02.registro migrar --entorno X`; **nunca en `produccion` con la versión de la clase** (ver el traspaso de `tasks.md`) |
+| `migrar` · «permission denied for database dmeyf» | la cuenta de la VM no crea esquemas: el entorno no existe | la administradora, desde su notebook: `python -m pipeline_competencia02.acceso entorno X`; después `migrar` en la VM |
 | 4 · «ya tiene una corrida en curso con señales recientes» | otra corrida del mismo mes está viva (otra terminal u otra VM) | esperar; si está colgada: `python -m pipeline_competencia02.registro estado --entorno X` y, con motivo, `… registro liberar --entorno X --mes M --motivo "…"`; después reintentar |
 | 4 · «no son del mismo entorno» | la carpeta y el esquema no corresponden (otra carpeta, otra base, o falta restaurar una) | revisar `entorno.json`; si es una VM nueva, restaurar (abajo) |
 | 4 · «no coinciden con el sha256 registrado» | un archivo publicado de la carpeta se alteró | restaurar la carpeta desde el bucket (abajo) |
