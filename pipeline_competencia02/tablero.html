@@ -67,10 +67,18 @@ const seg = (s) => s == null ? "" : s < 60 ? `${s.toFixed(1)} s` : `${Math.floor
 const plata = (g) => g == null ? "pendiente" : `$ ${(g / 1e6).toLocaleString("es-AR", {maximumFractionDigits: 1})} M`;
 const hora = (t) => t ? new Date(t).toLocaleTimeString("es-AR") : "";
 
+// Pide el estado completo. No lanza: si falla (red, 429 de Cloud Run, base reiniciándose), pasa a sondear cada 2 s
+// con la marca visible, y vuelve al empuje cuando la conexión de eventos se abre de nuevo.
 async function pedir() {
-  const q = new URLSearchParams({entorno}); if (corridaSel) q.set("corrida", corridaSel);
-  const r = await fetch(`/api/estado?${q}`); if (!r.ok) throw new Error(r.status);
-  E = await r.json(); pintar();
+  try {
+    const q = new URLSearchParams({entorno}); if (corridaSel) q.set("corrida", corridaSel);
+    const r = await fetch(`/api/estado?${q}`); if (!r.ok) throw new Error(r.status);
+    E = await r.json(); pintar();
+    return true;
+  } catch (e) {
+    iniciar_sondeo();
+    return false;
+  }
 }
 
 // ---------- empuje con respaldo por sondeo ----------
@@ -87,7 +95,7 @@ function conectar() {
 function iniciar_sondeo() {
   if (sondeo) return;
   $("#marca").textContent = "actualizando cada 2 s"; $("#marca").className = "sondeo";
-  sondeo = setInterval(() => pedir().catch(() => {}), 2000);
+  sondeo = setInterval(pedir, 2000);
 }
 function parar_sondeo() {
   clearInterval(sondeo); sondeo = null; $("#marca").textContent = "en vivo"; $("#marca").className = "";

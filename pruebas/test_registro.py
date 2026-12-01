@@ -98,6 +98,17 @@ class TestConexion(unittest.TestCase):
                 R.conectar(intentos=3)
             self.assertEqual(c.call_count, 3)
 
+    def test_cloud_sql_con_tiempo_maximo(self):
+        # 1-dic: con la red cortada a mitad de una consulta, la corrida quedó colgada 38 min; el socket del conector
+        # tiene que llevar tiempo máximo para que la consulta falle y la corrida termine con código 5
+        con = mock.Mock()
+        conector = mock.Mock()
+        conector.connect.return_value = con
+        with mock.patch.dict(os.environ, {"DMEYF_PG_USUARIO": "x@y.iam", "DMEYF_PG_TIEMPO_MAX_S": "7"}), \
+                mock.patch.object(R, "_conector", conector):
+            self.assertIs(R._conectar_cloud_sql(), con)
+        con._usock.settimeout.assert_called_once_with(7.0)
+
     def test_nombre_de_esquema(self):
         for malo in ("Produccion", "pruebas-agus", "1x", "x; drop table corrida", ""):
             with self.assertRaises(ValueError):
