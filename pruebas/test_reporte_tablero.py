@@ -173,7 +173,11 @@ console.log(JSON.stringify({
   enCurso: L.corridaEnCurso(corridas).id,
   catalogo: L.cambiosDeCatalogo(meses).map(x => [x.mes, x.cambio]),
   importancia: L.importanciaPorCatalogo(filas, meses).map(b => ({cat: b.catalogo, meses: b.meses,
-    est: b.estrategias.map(e => [e.estrategia, e.filas.map(f => f.variable + (f.nueva ? "*" : ""))])}))
+    est: b.estrategias.map(e => [e.estrategia, e.filas.map(f => f.variable + (f.nueva ? "*" : ""))])})),
+  inicial: [L.entornoInicial(["pruebas_x", "produccion", "ensayo"], undefined),
+            L.entornoInicial(["pruebas_x", "produccion", "ensayo"], "ensayo"),
+            L.entornoInicial(["pruebas_x", "produccion"], "borrado"),
+            L.entornoInicial(["pruebas_x", "ensayo"], undefined)]
 }));
 """
 
@@ -208,6 +212,10 @@ class TestLogicaEnVivo(unittest.TestCase):
 
     def test_cambio_de_catalogo(self):
         self.assertEqual(self.o["catalogo"], [[202001, False], [202002, False], [202003, True], [202004, False]])
+
+    def test_entorno_inicial_produccion_salvo_el_de_la_url(self):
+        # sin entorno en la URL o con uno que ya no existe: produccion; sin produccion: el de la corrida más reciente
+        self.assertEqual(self.o["inicial"], ["produccion", "ensayo", "produccion", "pruebas_x"])
 
     def test_importancia_asignada_por_huella_y_marca_nueva(self):
         self.assertEqual(self.o["importancia"], [

@@ -168,8 +168,10 @@ errores en cualquier esquema.
 ### 6. Entornos: los que el rol puede leer
 
 `/api/entornos` devuelve los esquemas con tabla `corrida` visible para el rol (con `pg_read_all_data`, todos), como
-hoy, y deja de filtrar por `--entornos`/`DMEYF_TABLERO_ENTORNOS`. El entorno que se abre por defecto es el de la corrida más reciente (el día de la
-clase, `produccion` en cuanto arranca el mes). Para sacar un entorno del tablero se borra el esquema; no hay lista que
+hoy, y deja de filtrar por `--entornos`/`DMEYF_TABLERO_ENTORNOS`. El entorno que se abre por defecto es `produccion`, salvo que la URL
+pida otro (`#…&entorno=x`); si `produccion` no existe, el de la corrida más reciente. (Al principio era siempre el de
+la corrida más reciente; el 1-dic eso abría `pruebas_agustina`, sin reporte publicado, y Negocio, Modelo y datos y
+Operación se veían vacías.) Para sacar un entorno del tablero se borra el esquema; no hay lista que
 mantener.
 
 ### 7. Sin atraso: el reporte se sube otra vez al completar, antes de cerrar la corrida
@@ -234,8 +236,9 @@ con la `v3`, y lo único que cambia para el tutor es la página del enlace. Se m
 verificada contra `produccion` y `ensayo_general` (la revisión candidata con su dirección propia, solo lectura). Si
 no, se mergea después del 10. Del 8 al 10 no se mergea nada que toque `pipeline_competencia02/tablero/`.
 
-**Fase 2, después de la clase:** PSI e importancia en R (decisión 10), y decidir qué pasa con las tablas `h_*` (Open
-Questions).
+**Fase 2:** PSI e importancia en R (decisión 10), y decidir qué pasa con las tablas `h_*` (Open Questions). Se
+pensó para después de la clase; el 1-dic se decidió no esperar y se hizo junto con el cierre de la fase 1 (las
+ejecuciones de la clase corren con la `v3`, que no tiene este código).
 
 *Por qué este corte:* la fase 1 es lo que ve el tutor y lo que saca los pasos a mano. La revisión candidata y el
 tráfico que no se mueve sin prueba de humo hacen que el riesgo del día sea el de un enlace que sigue en la revisión

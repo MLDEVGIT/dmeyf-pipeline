@@ -2,7 +2,10 @@
 
 1. Con registro en la base: recalcula en una transacción las filas de lectura del mes M y las del mes M−2, cuya clase
    madura con M (agregados.py). Son las que lee el tablero en vivo (tablero/servidor.py, Cloud Run).
-2. Siempre (con o sin base): el reporte guardado, registro/reporte_seguimiento.html (reporte_html.py), con el mes que
+2. Siempre (con o sin base): la importancia de las variables del catálogo del mes, una vez por catálogo
+   (diagnosticos/importancia_<huella>.json, agregados.importancia_del_catalogo), para que el reporte guardado la
+   muestre sin base. Si falla, queda el error y se sigue.
+3. Siempre (con o sin base): el reporte guardado, registro/reporte_seguimiento.html (reporte_html.py), con el mes que
    se acaba de publicar. Es el único reporte guardado: la etapa `respaldo` sube esa misma página al bucket público.
    Antes se actualiza la retrospectiva de los meses completados, para que M−2 aparezca con su ganancia.
    Si el HTML falla, la etapa no falla (la salida ya está publicada): queda el error en el resultado y en el log.
@@ -32,6 +35,10 @@ def correr(ctx) -> dict:
             completados = sorted(meses_completados_base(con))   # con registro, la base decide (tarea 5.8)
         finally:
             con.close()
+    try:
+        agregados.importancia_del_catalogo(env.raiz, *agregados.catalogo_del_mes(env.raiz, ctx.mes))
+    except Exception as e:  # noqa: BLE001 — sin importancia el reporte se genera igual (el bloque lo dice)
+        r["importancia_error"] = repr(e)
     try:
         R.actualizar(env.raiz, completados if completados is not None else meses_completados(env))
     except Exception as e:  # noqa: BLE001 — la retrospectiva se reintenta al regenerar el reporte acumulado

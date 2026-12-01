@@ -224,6 +224,13 @@
       return { mes: m.mes, sha12: m.catalogo_sha12 || null, cambio: !!(antes && m.catalogo_sha12 && antes !== m.catalogo_sha12) };
     });
   }
+  // Entorno que abre la página: el de la URL si está en la lista; si no, `produccion` (el que mira el equipo y el que
+  // tiene el reporte completo); si no existe, el de la corrida más reciente (el primero de la lista).
+  var ENTORNO_POR_DEFECTO = "produccion";
+  function entornoInicial(lista, pedido) {
+    if (lista.indexOf(pedido) >= 0) return pedido;
+    return lista.indexOf(ENTORNO_POR_DEFECTO) >= 0 ? ENTORNO_POR_DEFECTO : lista[0];
+  }
   // Variables más importantes (E.importancia, una fila por catálogo × estrategia × puesto) agrupadas por catálogo, el
   // más reciente primero. Cada catálogo se asigna a los meses del reporte por los primeros 12 caracteres de la huella;
   // una variable que no estaba entre las del catálogo anterior para la misma estrategia es «nueva» (si la estrategia no
@@ -257,7 +264,8 @@
             serieSimple: serieSimple, pctNulos: pctNulos, pctCeros: pctCeros, alertasPorVariable: alertasPorVariable,
             MET_MEMORIA: MET_MEMORIA, resumenOperacion: resumenOperacion, VISTAS_EN_VIVO: VISTAS_EN_VIVO,
             avisosPorReglaYMes: avisosPorReglaYMes, ultimoRespaldo: ultimoRespaldo, intentosDelMes: intentosDelMes,
-            corridaEnCurso: corridaEnCurso, cambiosDeCatalogo: cambiosDeCatalogo, importanciaPorCatalogo: importanciaPorCatalogo };
+            corridaEnCurso: corridaEnCurso, cambiosDeCatalogo: cambiosDeCatalogo, importanciaPorCatalogo: importanciaPorCatalogo,
+            entornoInicial: entornoInicial };
   if (typeof module !== "undefined" && module.exports) module.exports = L;
   else raiz.L = L;
 })(typeof window !== "undefined" ? window : this);

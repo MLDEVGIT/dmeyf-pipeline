@@ -39,6 +39,7 @@ ARCHIVO = "reporte_seguimiento.html"
 TABLERO = Path(__file__).with_name("tablero")   # la página (tablero/pagina.py) y su JavaScript
 LIMITE_S, MARGEN_S = 900, 450
 UMBRAL_DERIVA_PP = 20.0  # el mismo umbral que la regla cambio_tasa_nulos (politica_incidentes.json)
+UMBRAL_PSI = 0.25  # PSI de una variable contra 201903–201906 por encima del cual se cuenta como corrida (convención)
 MIN_OBSERVADOS_DERIVA = 1000  # Δ ceros sólo con variables observadas en al menos estos clientes en los dos meses
 REC, ALT = "recomendacion_provisional", "alternativa"
 ESTRATEGIAS = {
@@ -124,6 +125,27 @@ def estado_target(rep: dict, retro: dict | None) -> dict:
     return out
 
 
+def psi_mes(cal: dict | None) -> dict | None:
+    """Resumen del PSI del mes (etapa `calidad`): el mayor, su variable y las que pasan UMBRAL_PSI. None en los meses
+    procesados antes de que la etapa lo dejara en reporte.json."""
+    psi = (cal or {}).get("psi")
+    if psi is None:
+        return None
+    v_max = max(psi, key=psi.get, default=None)
+    return {"max": round(psi[v_max], 4) if v_max else None, "variable": v_max,
+            "sobre_umbral": sorted(v for v, x in psi.items() if x > UMBRAL_PSI),
+            "referencia": cal.get("psi_referencia")}
+
+
+def importancia_guardada(raiz: Path) -> list[dict]:
+    """Las filas de diagnosticos/importancia_*.json (agregados.importancia_del_catalogo), una por catálogo ×
+    estrategia × puesto, las mismas que h_importancia."""
+    filas = []
+    for p in sorted((raiz / "diagnosticos").glob("importancia_*.json")):
+        filas += leer(p) or []
+    return sorted(filas, key=lambda x: (x["catalogo_sha256"], x["estrategia"], x["puesto"]))
+
+
 def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
     m = int(est["mes"])
     rep = leer(raiz / "diagnosticos" / str(m) / "reporte.json")
@@ -163,6 +185,7 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
         "deteccion": None if det is None else {"candidatas": det.get("candidatas"),
                                                "detectadas": [{"columna": d["columna"], "E": d.get("esperados_no_cero"),
                                                                "ref": d.get("mes_referencia")} for d in det.get("detectadas", [])]},
+        "psi": psi_mes(cal),
         "estr": {}}
     for rol, e in estr.items():
         d = e.get("distribucion") or {}
@@ -182,7 +205,7 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
 
 
 def deriva(meses: list[dict]) -> None:
-    """Indicadores contra el mes procesado anterior (no contra 2019: el PSI contra 2019 no está implementado)."""
+    """Indicadores contra el mes procesado anterior (el PSI contra 201903–201906 va aparte: psi_mes)."""
     prev = None
     for x in meses:
         d = {"contra": prev["mes"] if prev else None}
@@ -251,7 +274,8 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
         "importes": {"premio": PREMIO_BRUTO, "costo": COSTO_ENVIO, "fuente": "competencia 01",
                      "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"},
         "limites": {"limite_s": LIMITE_S, "margen_s": MARGEN_S, "umbral_deriva_pp": UMBRAL_DERIVA_PP,
-                    "min_observados_deriva": MIN_OBSERVADOS_DERIVA},
+                    "min_observados_deriva": MIN_OBSERVADOS_DERIVA, "umbral_psi": UMBRAL_PSI},
+        "importancia": importancia_guardada(raiz),
         "etapas": [{"clave": k, "nombre": n} for k, n, _ in ETAPAS],
         "variables": variables, "meses": meses}
 

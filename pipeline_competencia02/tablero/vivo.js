@@ -1,8 +1,8 @@
 /* Transporte del tablero en vivo: lo único de la página que pide algo a la red. Solo lo incluye la página en vivo
    (pagina.html() sin datos); el reporte guardado no lo trae, así que no puede conectarse a nada.
 
-   - /api/entornos al abrir (reintenta cada 5 s si falla); el entorno sale del fragmento de la URL (#…&entorno=x) o es
-     el de la corrida más reciente.
+   - /api/entornos al abrir (reintenta cada 5 s si falla); el entorno sale del fragmento de la URL (#…&entorno=x); si no,
+     es `produccion` y, si no existe, el de la corrida más reciente (L.entornoInicial).
    - /api/estado (E, del registro) al abrir, al reconectar y con cada aviso de la base (Server-Sent Events).
    - /api/reporte (R, el reporte publicado) al abrir y cuando /api/estado informa otra generación del objeto.
    Insignia de la conexión, siempre a la vista con la hora del último dato: en vivo (verde), actualizando cada 2 s
@@ -107,7 +107,7 @@
   (function entornos() {   // al abrir; si falla o no hay ninguno todavía, reintenta cada 5 s
     pedirJSON("/api/entornos").then(function (lista) {
       if (!lista.length) { T.marca("sin entornos con registro", "sondeo"); setTimeout(entornos, 5000); return; }
-      entorno = lista.indexOf(pedido) >= 0 ? pedido : lista[0];
+      entorno = L.entornoInicial(lista, pedido);
       T.entornos(lista, entorno);
       pedir(); conectar();
     }, function (err) {

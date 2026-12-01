@@ -7,6 +7,9 @@
   Modelo y datos del tablero muestra el cambio (dos huellas en el reporte y dos juegos de variables en el registro,
   asignados a sus meses por la huella con logica.importanciaPorCatalogo) y la importancia se calcula una sola vez por
   catálogo.
+- Fase 2 de tablero-unico (8.1 y 8.2), con la misma corrida: el reporte guardado (R, sin base) trae las mismas filas
+  de importancia que h_importancia (de diagnosticos/importancia_<huella>.json), y el PSI de cada variable que la
+  etapa `calidad` deja en reporte.json es el mismo que h_calidad para el mes.
 """
 import json
 import os
@@ -136,6 +139,22 @@ class TestCambioDeCatalogo(unittest.TestCase):
             cinco = [x["ganancia_lgbm"] for x in imp if x["catalogo_sha256"] == meses[202001]["catalogo_sha256"]]
             tres = [x["ganancia_lgbm"] for x in imp if x["catalogo_sha256"] == meses[202002]["catalogo_sha256"]]
             self.assertNotEqual(cinco, tres)
+            # 8.2: el reporte guardado trae las mismas filas, sin base (un archivo por catálogo en diagnosticos/)
+            self.assertEqual(sorted(p.name for p in (carpeta / "diagnosticos").glob("importancia_*.json")),
+                             sorted(f"importancia_{h[:12]}.json" for h in huella.values()))
+            clave = lambda x: (x["catalogo_sha256"], x["estrategia"], x["puesto"])
+            self.assertEqual(sorted(H.datos(carpeta)["importancia"], key=clave), sorted(imp, key=clave))
+            # 8.1: el PSI de reporte.json es el de h_calidad, variable por variable, y el resumen del reporte su máximo
+            cur = admin.cursor()
+            cur.execute(f"SELECT variable, psi FROM {esquema}.h_calidad WHERE mes = 202002 AND psi IS NOT NULL")
+            en_base = dict(cur.fetchall())
+            admin.commit()   # sin transacción abierta: reconstruir, más abajo, vacía las tablas
+            rep = json.loads((carpeta / "diagnosticos" / "202002" / "reporte.json").read_text(encoding="utf-8"))
+            self.assertGreater(len(en_base), 10)
+            self.assertEqual(rep["calidad"]["psi"], en_base)
+            resumen = {m["mes"]: m["psi"] for m in H.datos(carpeta)["meses"]}[202002]
+            self.assertEqual((resumen["variable"], resumen["max"]),
+                             (max(en_base, key=en_base.get), round(max(en_base.values()), 4)))
             # el tablero público ve lo mismo, con la lista cerrada de campos
             self.assertEqual(publico["importancia"], imp)
             self.assertEqual(set(imp[0]), {"catalogo_sha256", "catalogo", "estrategia", "puesto", "variable",
@@ -168,9 +187,15 @@ class TestCambioDeCatalogo(unittest.TestCase):
                 return sorted(tuple(f) for f in cur.fetchall())
             reconstruir()
             self.assertEqual(filas(), antes)
-            # y si faltan las de tc01, no se recalculan con los modelos que la carpeta tiene ahora: se omiten
+            # si faltan las de tc01, vuelven del archivo de la carpeta (diagnosticos/importancia_<huella>.json)
             cur.execute(f"DELETE FROM {esquema}.h_importancia WHERE catalogo = 'tc01'")
             admin.commit()
+            self.assertEqual(reconstruir(), [False, False])
+            self.assertEqual(filas(), antes)
+            # y sin el archivo no se recalculan con los modelos que la carpeta tiene ahora: se omiten
+            cur.execute(f"DELETE FROM {esquema}.h_importancia WHERE catalogo = 'tc01'")
+            admin.commit()
+            (carpeta / "diagnosticos" / f"importancia_{huella['tc01'][:12]}.json").unlink()
             self.assertEqual(reconstruir(), [True, False])
             self.assertEqual(filas(), [f for f in antes if f[0] == meses[202002]["catalogo_sha256"]])
         finally:

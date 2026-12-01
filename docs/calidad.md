@@ -28,8 +28,9 @@ ninguna de las 33 que fueron casi todas cero todo el año. Entre 30 y 50 puntos 
 Además, para cada variable se guarda el **PSI** contra 201903–201906 (los meses de entrenamiento), en 10 intervalos por
 cuantiles de la referencia con los faltantes aparte. El PSI se muestra, no decide nada.
 
-Todo queda en `control_calidad` (una fila por variable y mes: proporciones, PSI y decisión) y en el tablero (pestaña
-Datos).
+Todo queda en `control_calidad` (una fila por variable y mes: proporciones, PSI y decisión) y en el tablero (vista
+Modelo y datos). El PSI también queda en `reporte.json` (`calidad.psi`), así el reporte guardado muestra el mayor de
+cada mes sin base (`docs/reporte.md`).
 
 ## Qué tratamiento se aplica y por qué
 
