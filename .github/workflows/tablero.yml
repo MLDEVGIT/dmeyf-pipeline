@@ -13,10 +13,16 @@ on:
   push:
     branches: [main]
     paths:
+      # todo lo que copia el Dockerfile
+      - pipeline_competencia02/__init__.py
+      - pipeline_competencia02/config.py
+      - pipeline_competencia02/registro.py
       - pipeline_competencia02/tablero.py
       - pipeline_competencia02/tablero.html
+      - pipeline_competencia02/migraciones/**
       - Dockerfile
       - requirements-tablero.txt
+      - .github/workflows/tablero.yml
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +46,10 @@ jobs:
       - name: Desplegar en Cloud Run
         run: |
           gcloud run deploy dmeyf-tablero --source . --project=proj-uba-261012163242176 \
+            --region=northamerica-northeast2 --quiet
+          # el tráfico a la revisión nueva: si alguien fijó el tráfico en una revisión (por ejemplo al etiquetar una
+          # candidata), el despliegue crea la revisión con 0 % y el tablero público no cambia (1-dic)
+          gcloud run services update-traffic dmeyf-tablero --to-latest --project=proj-uba-261012163242176 \
             --region=northamerica-northeast2 --quiet
           gcloud run services describe dmeyf-tablero --project=proj-uba-261012163242176 \
             --region=northamerica-northeast2 --format="value(status.url,status.latestReadyRevisionName)"

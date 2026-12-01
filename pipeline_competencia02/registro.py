@@ -83,9 +83,10 @@ def _conectar_cloud_sql():
     con = _conector.connect(INSTANCIA, "pg8000", user=_usuario_google(), db=BASE, enable_iam_auth=True)
     # pg8000 no le pone tiempo máximo a un socket que recibe hecho (el del conector): sin esto, si la red se corta a
     # mitad de una consulta, la corrida espera para siempre (1-dic: 38 min colgada en agregados_y_reporte). Con el
-    # tiempo máximo, la consulta falla, la corrida termina con código 5 y el reintento reconcilia.
+    # tiempo máximo, la consulta falla, la corrida termina con código 5 y el reintento reconcilia. 300 s: holgado para una
+    # espera de candado o un COPY grande, y lejos de los 15 min del mes.
     if getattr(con, "_usock", None) is not None:
-        con._usock.settimeout(float(os.environ.get("DMEYF_PG_TIEMPO_MAX_S", "120")))
+        con._usock.settimeout(float(os.environ.get("DMEYF_PG_TIEMPO_MAX_S", "300")))
     return con
 
 
