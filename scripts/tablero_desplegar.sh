@@ -10,7 +10,8 @@
 # Cloud Run arma la imagen desde el repo (`--source .`, Procfile); el servicio corre con la cuenta dmeyf-tablero, que
 # solo puede conectarse a la base, y su usuario de base tiene el rol `tablero` (lee solo lo que muestra). Una
 # instancia como máximo (cada una ocupa una conexión que escucha), pedidos de hasta una hora (la conexión de eventos),
-# acceso público y modo --publico (lista cerrada de campos).
+# acceso público y modo --publico (lista cerrada de campos). DMEYF_REPORTES: el bucket del reporte publicado, que el
+# servicio lee por generación y sin permisos (es público; docs/nube.md § Caché del bucket público del reporte).
 set -euo pipefail
 PROYECTO="${DMEYF_PROYECTO:-proj-uba-261012163242176}"
 REGION="${DMEYF_REGION:-northamerica-northeast2}"
@@ -45,5 +46,5 @@ gc sql users list --instance="$INSTANCIA" --format="value(name)" | grep -qx "$US
 echo "== Cloud Run"
 gc run deploy dmeyf-tablero --source . --region="$REGION" --service-account="$CUENTA" \
   --allow-unauthenticated --max-instances=1 --min-instances="$MIN" --timeout=3600 --cpu=1 --memory=512Mi \
-  --set-env-vars="DMEYF_TABLERO_PUBLICO=1,DMEYF_PG_USUARIO=${USUARIO}"
+  --set-env-vars="DMEYF_TABLERO_PUBLICO=1,DMEYF_PG_USUARIO=${USUARIO},DMEYF_REPORTES=gs://dmeyf-reporte-${PROYECTO}"
 gc run services describe dmeyf-tablero --region="$REGION" --format="value(status.url)"
