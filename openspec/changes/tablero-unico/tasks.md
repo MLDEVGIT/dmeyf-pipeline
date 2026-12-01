@@ -108,13 +108,17 @@ la fase 2 no esperó a la clase (decisión 11, actualizada). Nunca se migra ni s
 
 ## 7. Despliegue y verificación de la fase 1
 
-- [ ] 7.1 Workflow: `gcloud run deploy --no-traffic --tag candidata --remove-env-vars DMEYF_TABLERO_ENTORNOS`, prueba
+- [x] 7.1 Workflow: `gcloud run deploy --no-traffic --tag candidata --remove-env-vars DMEYF_TABLERO_ENTORNOS`, prueba
   de humo contra la dirección de la etiqueta (`/`, `/api/entornos`, `/api/estado` y `/api/reporte` del primer entorno,
   con 200 y JSON) y después `update-traffic --to-latest`. Documentar en `docs/nube.md` § Despliegue automático, y la
   vuelta atrás (`update-traffic --to-revisions=<anterior>=100`) en `docs/OPERACION.md`. Verificar: con
   `workflow_dispatch`, una revisión que falla la prueba de humo (provocada en una rama de prueba con un `/api/entornos`
-  que devuelve 500, desplegada a mano con `--no-traffic`) no recibe tráfico. Al 1-dic: hecho y documentado, y el
-  camino feliz verificado en el merge (7.6); falta provocar la falla
+  que devuelve 500, desplegada a mano con `--no-traffic`) no recibe tráfico. Hecho el 1-dic. El camino feliz, en
+  el merge (7.6). La falla, con los mismos pasos a mano (el workflow solo despliega desde `main`): una revisión con
+  `/api/entornos` en 500 desplegada con `--no-traffic --tag=candidata`; `scripts/tablero_humo.sh` contra su dirección
+  salió con 1 (en el workflow, el paso del tráfico no corre), el tráfico siguió 100 % en `00021-xil` y el enlace
+  público respondió. Después, la etiqueta volvió a la que sirve y la rota se borró (antes, una revisión sin tráfico
+  con la misma imagen, porque Cloud Run no deja borrar la última creada; `docs/OPERACION.md`)
 - [x] 7.2 Desplegar a mano una candidata desde la rama y mirarla contra `produccion`, `ensayo_general` y `ensayo`
   (solo lectura). Verificar: los seis meses de `produccion` con 632,0 M de ganancia realizada acumulada, iguales al
   `index.html` del bucket; Corridas muestra sus corridas; ninguna fila nueva en `produccion` ni en `ensayo_general`
