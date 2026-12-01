@@ -12,7 +12,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   mientras la lectura anónima sigue sirviendo la vieja. Verificar: anotado en `docs/nube.md` con los encabezados y
   las generaciones observadas. Si la lectura con credenciales también pasa por la caché, cambiar la decisión 3 por
   pedir `generation=<n>` antes de seguir
-- [ ] 1.2 Portar a esta rama el sondeo cuando falla `pedir()` que otra sesión está escribiendo en `tablero.html`
+- [x] 1.2 Portar a esta rama el sondeo cuando falla `pedir()` que otra sesión está escribiendo en `tablero.html`
   (8.4/8.9 de `esqueleto-del-pipeline`) en cuanto llegue a `main`, o anotar su comportamiento esperado para el
   grupo 4. Verificar: el comportamiento figura en `docs/reporte.md` § En vivo
 

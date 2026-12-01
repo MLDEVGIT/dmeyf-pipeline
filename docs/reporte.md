@@ -87,3 +87,14 @@ por tabla, y sin ese paso el tablero de Cloud Run no ve `h_importancia` y muestr
 
 El tablero público devuelve una lista cerrada de campos: no muestra quién corrió, la máquina, las trazas ni los textos
 de error o de eventos que no tienen una forma conocida (pueden nombrar un cliente).
+
+**Cómo se actualiza.** Los cambios se empujan: la base emite `NOTIFY` en la misma transacción que escribe `corrida`,
+`etapa` o `evento`, el servidor escucha y avisa a cada navegador por Server-Sent Events, y la página pide el estado
+completo (`/api/estado`). Respaldo por sondeo, con la marca «actualizando cada 2 s» visible:
+
+- si los eventos fallan tres veces seguidas, o pasa un minuto sin nada (ni el mensaje vacío de cada 20 s);
+- si **falla el pedido del estado** (red, un 429 de Cloud Run, la base reiniciándose): el pedido no lanza ni deja la
+  página congelada en el último estado, pasa a sondear cada 2 s (8.4/8.9 de `esqueleto-del-pipeline`).
+
+Cuando la conexión de eventos se abre de nuevo, deja de sondear y vuelve a «en vivo». Con la pestaña oculta, la
+conexión se cierra; al volver, se reabre.
