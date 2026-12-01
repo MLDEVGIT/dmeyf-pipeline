@@ -6,7 +6,7 @@
    Abre la página, espera a que la expresión JavaScript <condición 1> dé verdadero en la página e imprime «LISTO»; si
    hay <condición 2>, espera también esa (mientras tanto, quien llama puede cambiar algo, como insertar una etapa en la
    base). Después imprime «HASH <fragmento de la URL>», el HTML de la página y termina. Sin recargar: lo que cambia, cambia en la página abierta.
-   A los 30 s sin cumplirse, sale con código 1. Usa el WebSocket de Node 22 o posterior.
+   A los 30 s sin cumplirse (NAVEGADOR_TIEMPO_S), sale con código 1. Usa el WebSocket de Node 22 o posterior.
    Con NAVEGADOR_CAPTURA=<archivo.png> guarda además una captura de la página (para mirarla, no para comparar). */
 "use strict";
 const { spawn } = require("child_process");
@@ -19,7 +19,7 @@ const perfil = fs.mkdtempSync(path.join(os.tmpdir(), "navegador-"));
 const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", "--window-size=1280,4000",
                             `--user-data-dir=${perfil}`, "about:blank"], { stdio: "ignore" });
 const fin = (codigo) => { proc.kill(); try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (e) { /* */ } process.exit(codigo); };
-setTimeout(() => { console.error("se cumplió el tiempo"); fin(1); }, 30000);
+setTimeout(() => { console.error("se cumplió el tiempo"); fin(1); }, 1000 * Number(process.env.NAVEGADOR_TIEMPO_S || 30));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {

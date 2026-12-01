@@ -42,6 +42,7 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | 30-nov-2026 | `produccion` con la versión de la clase (`v2` descartada y `v3`), restauración y ensayo general pendientes | VM `dmeyf-vm-3` (`n2-highmem-8`): 21:19–21:44 UTC (se apagó sola) y 22:59–23:15 UTC; borrada | ≈ 0,7 h de VM (≈ US$ 0,4) | se anota al día siguiente | | Agustina |
 | 30-nov-2026 | Restauración de `produccion` en una VM nueva (10.4) y ensayo general (10.5) | VM `dmeyf-vm-4` (`n2-highmem-8`): 23:20–23:48 UTC; borrada | ≈ 0,5 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
 | 30-nov/1-dic-2026 | README tal cual en una VM limpia (9.2) y migración a 0005 de ensayo, humo y planb (8.8) | VM `dmeyf-vm-5` (`n2-highmem-8`): 23:48–00:20 UTC; borrada | ≈ 0,6 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
+| 1-dic-2026 | `tablero-unico` 7.4: entorno nuevo `tablero_unico`, 202001 y 202002 seguidos en vivo por la candidata; dos candidatas de Cloud Run sin tráfico (7.2) | VM `dmeyf-vm-6` (`n2-highmem-8`): 03:52–04:08 UTC; borrada; esquema y objetos del bucket borrados | ≈ 0,3 h de VM (≈ US$ 0,2) y dos armados de Cloud Build | se anota al día siguiente | | Agustina |
 | 28-nov-2026 | Tablero en Cloud Run (`dmeyf-tablero`, escala a cero), bucket público del reporte | Cloud Run, Cloud Build, Artifact Registry, `gs://dmeyf-reporte-…` | por uso | se anota al día siguiente | | Agustina |
 
 ## Recursos y acceso

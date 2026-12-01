@@ -121,11 +121,14 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   también los `pruebas_<usuario>`, y ningún conteo de `produccion` ni `ensayo_general` cambia. (El 30-nov se corrió
   `registro migrar` en `ensayo`, `humo` y `planb` con el mecanismo anterior: `aplicadas()` no cambió; en `humo` el rol
   quedó solo con la lista cerrada, que `pg_read_all_data` vuelve a cubrir entera)
-- [ ] 7.4 Ensayo de punta a punta: crear un entorno compartido nuevo (`acceso entorno tablero_unico` + `registro
+- [x] 7.4 Ensayo de punta a punta: crear un entorno compartido nuevo (`acceso entorno tablero_unico` + `registro
   migrar`), procesar 202001 con `--reporte-publico` en una VM y seguirlo por el enlace público. Verificar: el entorno
   aparece solo, Corridas avanza en vivo, al completar el mes el reporte del enlace y el del bucket lo muestran
   completado con su tiempo total, y no se corrió ningún comando de permisos ni se tocó la configuración del servicio.
-  Después, borrar el esquema, el objeto del bucket y la VM; gasto anotado en `docs/nube.md`
+  Después, borrar el esquema, el objeto del bucket y la VM; gasto anotado en `docs/nube.md`. Hecho el 1-dic con la
+  candidata (el enlace público sigue en la revisión de `main` hasta el merge): `tablero_unico` apareció solo; 202002
+  apareció completado en Corridas con la página abierta desde antes, sin recargar; el bucket y el tablero dieron
+  202001 con 133,6 s y 202002 con 123,6 s; el objeto se subió con `no-store`
 - [x] 7.5 README: un solo enlace (el tablero) y el reporte guardado como copia sin conexión. Verificar: el README no
   describe dos tableros
 - [ ] 7.6 PR a `main` antes del 7-dic, con las pruebas pasando. Verificar: el workflow despliega la candidata, pasa la
