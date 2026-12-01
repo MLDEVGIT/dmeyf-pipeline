@@ -34,7 +34,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 3. Permisos y entornos sin pasos a mano
 
-- [x] 3.1 El rol `tablero` lee todo: `acceso.preparar_roles` le da `pg_read_all_data` (decisión 5, cambiada el 1-dic;
+- [x] 3.1 El rol `tablero` lee todo: `acceso roles` y `acceso tablero` le dan `pg_read_all_data` (decisión 5, cambiada el 1-dic;
   antes `registro.migrar` daba `SELECT` sobre una lista cerrada, que se borró con `TABLAS_TABLERO`). Verificar con el
   Postgres local (`pruebas/test_acceso.py`): un usuario del rol, sin ningún permiso por esquema, lee el entorno
   compartido y el `pruebas_<usuario>` de un integrante, y no puede escribir

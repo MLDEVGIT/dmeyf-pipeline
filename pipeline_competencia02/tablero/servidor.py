@@ -48,7 +48,14 @@ from . import pagina
 LATIDO_SSE_S = 20
 API_GCS = "https://storage.googleapis.com/storage/v1/b"
 DATOS = re.compile(r'<script id="datos" type="application/json">(.*?)</script>', re.S)
-# eventos que el tablero público puede mostrar tal cual (no nombran clientes)
+# Duración máxima de una conexión de eventos. Detrás del proxy de Cloud Run el servidor no se entera de que un navegador
+# se fue (cortó la red, cerró la tapa): la conexión huérfana ocupa un lugar de la instancia hasta que vence. Con una
+# instancia y conexiones de hasta una hora, unas cuantas reconexiones llenaban los lugares y todos recibían 429 (30-nov
+# y 1-dic). Cerrándolas a los 5 min, el navegador reconecta solo (pide el estado completo) y una huérfana libera su
+# lugar en minutos.
+DURACION_MAX_SSE_S = float(os.environ.get("DMEYF_TABLERO_SSE_MAX_S", "300"))
+# eventos que el tablero público puede mostrar, hasta donde llega el patrón: «[etapa] fallida en 1.2 s:» sí, el texto
+# del error que sigue (puede nombrar un cliente) no
 EVENTOS_PUBLICOS = re.compile(r"^(\[\w+\] (empieza|completada en [\d.]+ s( \(\d+ filas\))?|fallida.*?:)|"
                               r"inferencia: bloque \d+, \d+ clientes|\[calidad\] .*)")
 
@@ -70,13 +77,27 @@ class Base:
         self.suscriptores: list[queue.Queue] = []
 
     def consultar(self, sql: str, args=()) -> list[dict]:
+        """Si la consulta falla (la base se reinició y la conexión murió), reconecta una vez y reintenta. Si la base
+        todavía no responde, lanza: el pedido da 500, la página sigue sondeando, y el próximo pedido vuelve a probar
+        (1-dic: tras reiniciar Cloud SQL el tablero quedaba en 500 hasta que Cloud Run reiniciaba la instancia)."""
         with self.candado:
-            cur = self.con.cursor()
-            cur.execute(sql, args)
-            cols = [d[0] for d in cur.description]
-            filas = [dict(zip(cols, f)) for f in cur.fetchall()]
-            cur.close()
-        return filas
+            for intento in (1, 2):
+                try:
+                    cur = self.con.cursor()
+                    cur.execute(sql, args)
+                    cols = [d[0] for d in cur.description]
+                    filas = [dict(zip(cols, f)) for f in cur.fetchall()]
+                    cur.close()
+                    return filas
+                except Exception:  # noqa: BLE001 — conexión muerta o base reiniciándose
+                    if intento == 2:
+                        raise
+                    try:
+                        self.con.close()
+                    except Exception:  # noqa: BLE001 — ya estaba cerrada
+                        pass
+                    self.con = conectar(intentos=1)
+                    self.con.autocommit = True
 
     def escuchar(self) -> None:
         """Hilo: LISTEN registro y reparte cada aviso a los navegadores conectados. Si la base se reinicia, se
@@ -106,9 +127,12 @@ def esquemas(base: Base) -> list[str]:
     las que tiene algún permiso), el de la corrida más reciente primero."""
     filas = base.consultar("SELECT table_schema FROM information_schema.tables WHERE table_name = 'corrida'")
     ultima = {}
-    for f in filas:
-        e = validar_esquema(f["table_schema"])
-        ultima[e] = base.consultar(f"SELECT max(inicio) AS t FROM {e}.corrida")[0]["t"]
+    for f in filas:   # un esquema raro (nombre inválido, otra tabla `corrida`) se saltea: no tira la lista entera
+        try:
+            e = validar_esquema(f["table_schema"])
+            ultima[e] = base.consultar(f"SELECT max(inicio) AS t FROM {e}.corrida")[0]["t"]
+        except Exception:  # noqa: BLE001
+            continue
     return sorted(ultima, key=lambda e: (ultima[e] is not None, ultima[e] or 0, e), reverse=True)
 
 
@@ -133,14 +157,14 @@ def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict
                                           "codigo_salida", "commit_git", "cambios_sin_commit", "motivo")}
                        | ({} if publico else {"quien": c["quien"], "maquina": c["maquina"], "latido": c["latido"]})
                        for c in corridas]
-    if publico:   # el motivo de un rechazo puede citar un archivo; el de una falla, un cliente
-        for c in out["corridas"]:
-            c["motivo"] = None if c["estado"] == "fallida" else c["motivo"]
+    if publico:   # el motivo de una falla puede nombrar un cliente; el de un rechazo, un archivo; el de una corrida
+        for c in out["corridas"]:   # liberada, quién la liberó y la máquina: en público, ninguno
+            c["motivo"] = None
     out["etapas"] = [{k: x[k] for k in ("orden", "nombre", "estado", "inicio", "fin", "filas", "duracion_s",
                                         "pico_memoria_mb")} | ({} if publico else {"error": x["error"],
                                                                                    "traza": x["traza"]})
                      for x in etapas]
-    out["eventos"] = [_evento(v, publico) for v in eventos if not publico or EVENTOS_PUBLICOS.match(v["mensaje"])]
+    out["eventos"] = [_evento(v, publico) for v in eventos if not publico or EVENTOS_PUBLICOS.match(v["mensaje"] or "")]
     out["avisos"] = [_evento(v, publico) | {"mes": v["mes"]} for v in avisos]
     out["publicado"] = base.consultar(f"SELECT max(mes) AS mes FROM {e}.publicacion "
                                       f"WHERE estado = 'publicado'")[0]["mes"]
@@ -159,7 +183,11 @@ def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict
 
 
 def _evento(v: dict, publico: bool) -> dict:
-    texto = v["mensaje"] if not publico or EVENTOS_PUBLICOS.match(v["mensaje"]) else None
+    if not publico:
+        texto = v["mensaje"]
+    else:   # solo la parte que reconoce el patrón
+        m = EVENTOS_PUBLICOS.match(v["mensaje"] or "")
+        texto = m.group(0) if m else None
     return {"id": v["id"], "etapa": v["etapa"], "hora": v["hora"], "nivel": v["nivel"], "regla": v["regla"],
             "mensaje": texto}
 
@@ -287,7 +315,8 @@ def servidor(base: Base, publico: bool, reportes: Reportes | None = None):
                 self.responder(500, json.dumps(cuerpo).encode(), "application/json")
 
         def eventos(self, entorno: str | None) -> None:
-            """Server-Sent Events: un mensaje por aviso de la base del entorno, y uno vacío cada 20 s."""
+            """Server-Sent Events: un mensaje por aviso de la base del entorno, uno vacío cada 20 s, y se cierra a los
+            DURACION_MAX_SSE_S (el navegador reconecta en 2 s y pide el estado completo)."""
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
@@ -295,10 +324,13 @@ def servidor(base: Base, publico: bool, reportes: Reportes | None = None):
             cola: queue.Queue = queue.Queue()
             base.suscriptores.append(cola)
             n = int(self.headers.get("Last-Event-ID") or 0)
+            fin = time.monotonic() + DURACION_MAX_SSE_S
             try:
-                while True:
+                self.wfile.write(b"retry: 2000\n\n")
+                self.wfile.flush()
+                while time.monotonic() < fin:
                     try:
-                        aviso = cola.get(timeout=LATIDO_SSE_S)
+                        aviso = cola.get(timeout=min(LATIDO_SSE_S, max(0.1, fin - time.monotonic())))
                     except queue.Empty:
                         self.wfile.write(b": latido\n\n")
                         self.wfile.flush()

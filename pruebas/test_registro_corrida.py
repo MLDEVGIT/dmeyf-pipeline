@@ -8,6 +8,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from pipeline_competencia02 import registro as R
@@ -176,6 +177,27 @@ class TestRegistroCorrida(unittest.TestCase):
         despues = self.leer("SELECT latido FROM {e}.corrida WHERE id = %s", reg.id)[0][0]
         reg.detener_latido()
         self.assertGreater((despues - antes).total_seconds(), 0.5)
+        reg.con.close()
+
+    def test_latido_sobrevive_a_un_corte_de_red(self):
+        # 1-dic: una sola falla de red mataba el hilo del latido; ahora la anota y sigue latiendo
+        reg = RegistroCorrida.abrir(base_local(), self.esquema, tipo="mensual", mes=202010)
+        real, fallas = reg.con.cursor, [1]
+
+        def cursor():
+            if fallas:
+                fallas.pop()
+                raise ConnectionError("network error")
+            return real()
+        with mock.patch.object(reg.con, "cursor", side_effect=cursor), \
+                self.assertLogs("pipeline_competencia02.registro_corrida", "WARNING"):
+            antes = self.leer("SELECT latido FROM {e}.corrida WHERE id = %s", reg.id)[0][0]
+            reg.iniciar_latido(intervalo_s=0.2)
+            time.sleep(1.0)
+            self.assertTrue(reg._hilo.is_alive())
+            despues = self.leer("SELECT latido FROM {e}.corrida WHERE id = %s", reg.id)[0][0]
+            reg.detener_latido()
+        self.assertGreater((despues - antes).total_seconds(), 0.3)
         reg.con.close()
 
     def test_otra_maquina_sin_latido_queda_interrumpida(self):

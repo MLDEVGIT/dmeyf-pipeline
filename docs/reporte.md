@@ -125,13 +125,19 @@ acceso): no hay un paso aparte al crear un entorno ni al desplegar una migració
 El tablero público devuelve una lista cerrada de campos: no muestra quién corrió, la máquina, las trazas ni los textos
 de error o de eventos que no tienen una forma conocida (pueden nombrar un cliente).
 
-**Cómo se actualiza.** Los cambios se empujan: la base emite `NOTIFY` en la misma transacción que escribe `corrida`,
-`etapa` o `evento`, el servidor escucha y avisa a cada navegador por Server-Sent Events, y la página pide el estado
-completo (`/api/estado`). Respaldo por sondeo, con la marca «actualizando cada 2 s» visible:
+**Cómo se actualiza** (`tablero/vivo.js`, `tablero/servidor.py`). Los cambios se empujan: la base emite `NOTIFY` en la
+misma transacción que escribe `corrida`, `etapa` o `evento`, el servidor escucha y avisa a cada navegador por
+Server-Sent Events, y la página pide el estado completo (`/api/estado`). Una insignia en el encabezado dice el estado
+de la conexión con la hora del último dato: **en vivo** (círculo verde), **actualizando cada 2 s** (ámbar: sondeo) o
+**sin conexión** (rojo: falló el último pedido). Pasa a sondeo:
 
-- si los eventos fallan tres veces seguidas, o pasa un minuto sin nada (ni el mensaje vacío de cada 20 s);
-- si **falla el pedido del estado** (red, un 429 de Cloud Run, la base reiniciándose): el pedido no lanza ni deja la
-  página congelada en el último estado, pasa a sondear cada 2 s (8.4/8.9 de `esqueleto-del-pipeline`).
+- si los eventos fallan tres veces seguidas, o el navegador deja cerrada la conexión de eventos (reintenta abrirla
+  cada 10 s), o pasa un minuto sin nada (ni el mensaje vacío de cada 20 s);
+- si falla el pedido del estado (red, un 429 de Cloud Run, la base reiniciándose): marca «sin conexión» y sigue
+  preguntando cada 2 s; un error al dibujar no cuenta como «sin conexión» y queda en la consola;
+- si el navegador avisa que perdió la red; al volver, reconecta y pide todo.
 
-Cuando la conexión de eventos se abre de nuevo, deja de sondear y vuelve a «en vivo». Con la pestaña oculta, la
-conexión se cierra; al volver, se reabre.
+Cuando la conexión de eventos se abre de nuevo, vuelve a «en vivo». Con la pestaña oculta, la conexión se cierra; al
+volver, se reabre. El servidor cierra cada conexión de eventos a los 5 min (el navegador reconecta solo): detrás del
+proxy de Cloud Run una conexión huérfana ocupaba un lugar hasta una hora, y con una instancia se llegaba a los 429. Si
+la base se reinicia, la conexión de consultas del servidor se rehace sola en el próximo pedido.

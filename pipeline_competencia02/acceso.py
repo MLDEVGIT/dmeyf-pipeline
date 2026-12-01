@@ -50,7 +50,6 @@ def preparar_roles(con) -> None:
     # En Postgres 16+, quien crea un rol no puede asumirlo: la administradora necesita ser miembro de operador para
     # crear esquemas a su nombre.
     cur.execute("GRANT operador TO CURRENT_USER WITH SET TRUE")
-    cur.execute("GRANT pg_read_all_data TO tablero")
     con.commit()
     cur.close()
 
@@ -82,8 +81,18 @@ def dar_acceso_integrante(con, usuario_db: str, nombre: str) -> str:
     return esquema
 
 
+def dar_lectura_al_tablero(con) -> None:
+    """El rol `tablero` lee todo (pg_read_all_data). Aparte de preparar_roles: si la base no deja darlo (otorgar un rol
+    predefinido pide ADMIN OPTION sobre él), fallan solo `roles` y `tablero`, no `entorno`, `integrante` ni `vm`."""
+    cur = con.cursor()
+    cur.execute("GRANT pg_read_all_data TO tablero")
+    con.commit()
+    cur.close()
+
+
 def dar_acceso_tablero(con, usuario_db: str) -> None:
-    """La cuenta del tablero (Cloud Run) pasa a ser miembro del rol `tablero`, que lee todo (preparar_roles). Una vez."""
+    """La cuenta del tablero (Cloud Run) pasa a ser miembro del rol `tablero`, que lee todo. Una vez."""
+    dar_lectura_al_tablero(con)
     cur = con.cursor()
     cur.execute(f"GRANT tablero TO {_q(usuario_db)}")
     con.commit()
@@ -127,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
             dar_acceso_vm(con, a.usuario_db)
             print(f"{a.usuario_db}: operador")
         else:
+            dar_lectura_al_tablero(con)
             print("roles: " + ", ".join(ROLES))
     finally:
         con.close()

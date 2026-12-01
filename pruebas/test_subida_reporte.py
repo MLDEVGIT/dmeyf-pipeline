@@ -35,7 +35,7 @@ def anotar(d):
     with open(ANOTAR, "a", encoding="utf-8") as f:
         f.write(json.dumps(d) + "\n")
 
-def gs(*args):
+def gs(*args, **opciones):
     if args[0] == "cp" and str(args[-1]).endswith("/index.html"):
         origen = Path(args[-2])
         meses = re.search(r'data-meses="([^"]*)"', origen.read_text(encoding="utf-8")).group(1)

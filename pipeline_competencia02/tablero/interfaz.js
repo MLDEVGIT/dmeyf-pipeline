@@ -50,7 +50,7 @@
   function chipT(m) {
     var t = m.target.estado;
     var falta = m.target.falta && m.target.falta.length ? " (falta " + m.target.falta.map(L.mesTxt).join(", ") + ")" : "";
-    return '<span class="chip ' + t + '" title="' + esc((ETQ_T[t] || t) + falta) + '">' + L.mesTxt(m.mes) + " " + (ETQ_T[t] || t).split(" ")[0] + "</span>";
+    return '<span class="chip ' + esc(t) + '" title="' + esc((ETQ_T[t] || t) + falta) + '">' + L.mesTxt(m.mes) + " " + (ETQ_T[t] || t).split(" ")[0] + "</span>";
   }
   function fmtv(v, dec, unidad) { return v === null || v === undefined ? "—" : L.nd(v, dec) + (unidad || ""); }
   function pendTxt(p) { return p.estado === "parcial" ? "parcial" : p.estado === "pendiente" ? "pendiente" : "no disponible"; }
@@ -246,7 +246,7 @@
     if (!cat) return cab;
     var filas = cat.estrategias.map(function (e) {
       return [td(esc(e.nombre)), td("<code>" + esc(e.id || "—") + "</code>"), td(esc(e.score)), td(e.fraccion ? L.nd(100 * e.fraccion, 3) + " %" : "—", true), td(String(e.modelos.length), true),
-              td('<details class="mas"><summary>sha256</summary>' + e.modelos.map(function (x) { return "<code>" + x.semilla + "·" + x.sha12 + "</code>"; }).join(" ") + "</details>")];
+              td('<details class="mas"><summary>sha256</summary>' + e.modelos.map(function (x) { return "<code>" + esc(x.semilla) + "·" + esc(x.sha12) + "</code>"; }).join(" ") + "</details>")];
     });
     return cab + '<div class="chips-cat"><span class="chip" title="Catálogo de modelos y cortes de esta ejecución">catálogo <b>' + esc(cat.nombre || "—") + "</b> · " + esc(cat.sha12 || "") + '</span><span class="chip" title="Tratamiento de variables rotas con el que se entrenaron los modelos del catálogo">variables rotas: <b>' + esc(cat.tratamiento_nombre || "ninguno") + "</b></span></div>" +
       '<details class="mas"><summary>Estrategias y modelos del catálogo</summary>' + tabla(["Estrategia", "Id", "Score", "Corte", "Modelos", ""], filas) + "</details>" +
@@ -300,7 +300,7 @@
     function card(titulo, ayudaTxt, fn) {
       return '<div class="card"><div class="t"><span>' + titulo + "</span>" + ayuda(ayudaTxt) + '</div><div class="kpi">' + roles.map(function (r) {
         var x = fn(ag[r]);
-        return '<div><b class="' + (x.p ? "p" : "") + '">' + x.v + '</b><small><i style="background:var(--' + COLOR[r] + ')"></i>' + EST[r].corto + (x.s ? " · " + x.s : "") + "</small></div>";
+        return '<div><b class="' + (x.p ? "p" : "") + '">' + x.v + '</b><small><i style="background:var(--' + COLOR[r] + ')"></i>' + esc(EST[r].corto) + (x.s ? " · " + x.s : "") + "</small></div>";
       }).join("") + "</div></div>";
     }
     var nC = function (a) { return a.completos.length; };
@@ -322,7 +322,7 @@
     });
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Evolución mensual</h2><div class="ctl">' + sel("metNeg", L.MET_NEGOCIO, U.metNeg, "Métrica") + ayuda(ayEv) + "</div></div>" +
       lineas({ titulo: def.nombre, x: meses.map(function (m) { return m.mes; }), series: series, dec: def.dec, unidad: def.unidad, decEje: def.dec > 2 ? 2 : def.dec === 2 ? 1 : 0 }) +
-      '<details class="mas"><summary>Tabla y diferencia binario − multiclase</summary>' + tabla(["Mes"].concat(roles.map(function (r) { return EST[r].corto; })).concat(roles.length === 2 ? ["binario − multiclase"] : []), filas) + "</details></div>");
+      '<details class="mas"><summary>Tabla y diferencia binario − multiclase</summary>' + tabla(["Mes"].concat(roles.map(function (r) { return esc(EST[r].corto); })).concat(roles.length === 2 ? ["binario − multiclase"] : []), filas) + "</details></div>");
     // curva
     var comp = meses.filter(L.conTarget);
     var mc = comp.filter(function (m) { return m.mes === S.c; })[0] || comp[comp.length - 1];
@@ -362,7 +362,7 @@
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Scores</h2><div class="ctl">' + sel("metScore", L.MET_SCORE, U.metScore, "Estadístico") +
       '<button class="toggle" data-accion="escala" aria-pressed="' + logOk + '">log</button>' +
       ayuda("Binario: " + esc(EST[REC].objetivo) + ". Multiclase: " + esc(EST[ALT].objetivo) + ". Estiman eventos distintos: comparar la evolución de cada uno, no sus niveles.") + "</div></div>" +
-      '<div class="leyenda">' + roles.map(function (r) { return '<span class="chip"><i style="background:var(--' + COLOR[r] + ');width:8px;height:8px;border-radius:2px;display:inline-block"></i>' + EST[r].corto + " = " + esc(EST[r].score) + "</span>"; }).join(" ") + "</div>" +
+      '<div class="leyenda">' + roles.map(function (r) { return '<span class="chip"><i style="background:var(--' + COLOR[r] + ');width:8px;height:8px;border-radius:2px;display:inline-block"></i>' + esc(EST[r].corto) + " = " + esc(EST[r].score) + "</span>"; }).join(" ") + "</div>" +
       lineas({ titulo: dS.nombre, x: x, log: logOk, series: roles.map(function (r) { return { nombre: EST[r].corto, corto: EST[r].corto, color: COLOR[r], pts: L.serieScore(meses, r, U.metScore) }; }), dec: dS.entero ? 0 : 4, decEje: dS.entero ? 0 : 3, fmtEje: logOk ? function (v) { return L.nd(v, Math.max(0, -Math.round(Math.log10(v)))); } : null }) + "</div>");
     var md = meses.filter(function (m) { return m.mes === U.mesDist; })[0] || meses[meses.length - 1];
     o.push('<div class="panel"><div class="t"><h2>Distribución del mes</h2><div class="ctl">' + (meses.length ? '<label class="ctl"><span class="sub">Mes</span><select data-ctl="mesDist">' + meses.map(function (m) { return '<option value="' + m.mes + '"' + (m === md ? " selected" : "") + ">" + L.mesTxt(m.mes) + "</option>"; }).join("") + "</select></label>" : "") + ayuda("Cuantiles del score en escala logarítmica.") + "</div></div>" + (md ? perfil(md, roles) : vacio("Sin meses seleccionados.")) + "</div></div>");
@@ -376,7 +376,7 @@
     var calor = conAl.length ? '<div style="max-height:320px;overflow:auto">' + tabla(["Variable"].concat(x.map(L.mesTxt)), conAl.map(function (vr) {
       return [td('<button class="boton" data-accion="variable" data-valor="' + esc(vr) + '">' + esc(vr) + "</button>")].concat(x.map(function (mm) {
         var rr = apv[vr][mm];
-        return rr ? '<td class="c on" title="' + esc(rr.join(", ")) + '">' + rr.map(function (q) { return ab[q] || q; }).join(" ") + "</td>" : '<td class="c"></td>';
+        return rr ? '<td class="c on" title="' + esc(rr.join(", ")) + '">' + rr.map(function (q) { return esc(ab[q] || q); }).join(" ") + "</td>" : '<td class="c"></td>';
       }));
     })) + '</div><div class="nota">R = variable rota (tratada según el catálogo) · D = mes degradado · CR = cambio de régimen · CA = columna en 0 inesperada (E06, ejecuciones anteriores) · 0 = todos los observados en 0 · N = 100 % nula · K = constante · Δn = cambio de tasa de nulos</div>' : '<div class="nota">Ninguna variable con alertas en la selección.</div>';
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Ceros y faltantes por variable</h2><div class="ctl"><label class="ctl"><span class="sub">Variable</span><select data-ctl="variable">' +
@@ -424,7 +424,7 @@
       '<div class="card"><div class="t"><span>Tiempo máximo por mes</span>' + ayuda("Reloj del proceso mensual: desde la copia de la entrada hasta la salida y el reporte. El arranque del intérprete se mide aparte, en el ensayo secuencial.") + '</div><div class="kpi"><div><b>' + (r.tmax === null ? "—" : L.n0(r.tmax) + " s") + "</b><small>" + est + "</small></div></div></div>" +
       '<div class="card"><div class="t">Meses sobre ' + lim.margen_s + " / " + lim.limite_s + ' s</div><div class="kpi"><div><b>' + r.sobreMargen.length + " / " + r.sobreLimite.length + "</b><small>margen interno / límite</small></div></div></div>" +
       '<div class="card"><div class="t">Intentos</div><div class="kpi"><div><b>' + r.intentos + "</b><small>" + r.recuperados.length + " recuperados · " + r.rechazos + " rechazados o fallidos</small></div></div></div></div>");
-    var chipsE = D.etapas.map(function (e, i) { return '<button class="toggle" data-accion="etapa" data-valor="' + e.clave + '" aria-pressed="' + !U.ocultas[e.clave] + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s' + (i + 1) + ')"></i> ' + esc(e.nombre) + "</button>"; }).join(" ");
+    var chipsE = D.etapas.map(function (e, i) { return '<button class="toggle" data-accion="etapa" data-valor="' + esc(e.clave) + '" aria-pressed="' + !U.ocultas[e.clave] + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s' + (i + 1) + ')"></i> ' + esc(e.nombre) + "</button>"; }).join(" ");
     o.push('<div class="panel" style="margin-top:12px"><div class="t"><h2>Tiempo por mes y por etapa</h2>' + ayuda("Barras: etapas seleccionadas. Línea roja: límite de la consigna (900 s). Línea punteada: margen interno (450 s), para absorber una máquina más lenta.") + "</div>" +
       '<div class="ctl">' + chipsE + "</div>" + leyenda([{ nombre: "límite de la consigna " + lim.limite_s + " s", cls: "linea-lim" }, { nombre: "margen interno " + lim.margen_s + " s", cls: "linea-mar" }]) +
       barrasTiempo(meses) + (meses.some(function (m) { return m.total_s === null || m.total_s === undefined; }) ? '<div class="nota">↻ mes recuperado: suma de las etapas del intento que publicó; su tiempo total no se registró.</div>' : "") +
@@ -444,7 +444,7 @@
       tabla(["Componente", "Versión"], [[td("Catálogo"), td(esc((D.catalogo.nombre || "—") + " · " + uniq(function (m) { return m.catalogo_sha12; })))],
         [td("Política de incidentes"), td(esc(uniq(function (m) { return m.politica; })))], [td("Regla del target"), td(esc(uniq(function (m) { return m.regla_target; })))],
         [td("Python"), td(esc(sw("python")))], [td("LightGBM"), td(esc(sw("lightgbm")))], [td("DuckDB"), td(esc(sw("duckdb")))], [td("numpy / pandas"), td(esc(sw("numpy") + " / " + sw("pandas")))]]) +
-      '<details class="mas"><summary>Modelos (semilla · sha256)</summary>' + D.catalogo.estrategias.map(function (e) { return '<div class="sub"><b>' + esc(e.corto) + ":</b> " + e.modelos.map(function (x) { return "<code>" + x.semilla + "·" + x.sha12 + "</code>"; }).join(" ") + "</div>"; }).join("") + "</details></div></div>");
+      '<details class="mas"><summary>Modelos (semilla · sha256)</summary>' + D.catalogo.estrategias.map(function (e) { return '<div class="sub"><b>' + esc(e.corto) + ":</b> " + e.modelos.map(function (x) { return "<code>" + esc(x.semilla) + "·" + esc(x.sha12) + "</code>"; }).join(" ") + "</div>"; }).join("") + "</details></div></div>");
     o.push('<!--en vivo--><div class="grid g2">' + bloqueCorridasMes() + bloqueRespaldos() + "</div>");
     return o.join("");
   }
@@ -480,7 +480,7 @@
       return panel(t + " · catálogo " + esc(b.catalogo || ""), "Gain de LightGBM promediado entre las semillas del ensamble, como % del total. En negrita, las que no estaban entre las del catálogo anterior para la misma estrategia.",
         '<div class="sub"><code>' + esc(b.sha12) + "</code> · " + (b.meses.length ? "meses " + L.mesTxt(b.meses[0]) + "–" + L.mesTxt(b.meses[b.meses.length - 1]) : "sin meses en el reporte") + "</div>" +
         b.estrategias.map(function (e) {
-          return tabla(["#", esc(e.estrategia) + ' <span class="sub">(' + e.semillas + " semillas)</span>", "%"], e.filas.map(function (x) {
+          return tabla(["#", esc(e.estrategia) + ' <span class="sub">(' + esc(e.semillas) + " semillas)</span>", "%"], e.filas.map(function (x) {
             var v = esc(x.variable) + (x.nueva ? ' <span class="sub">nueva</span>' : "");
             return [td(String(x.puesto), true), td(x.nueva ? "<b>" + v + "</b>" : v), td(L.nd(100 * x.proporcion, 1), true)];
           }));
@@ -523,7 +523,7 @@
         var ev = E.eventos.filter(function (v) { return v.etapa === x.nombre && v.mensaje; });
         return '<details class="etapa" data-k="etapa:' + esc(x.nombre) + '"><summary><span class="icono ' + esc(x.estado) + '"></span> ' + esc(x.nombre) +
           '<span class="der">' + (x.filas !== null && x.filas !== undefined ? L.n0(x.filas) + " filas · " : "") + seg(x.duracion_s) + "</span></summary>" +
-          ev.map(function (v) { return "<pre>" + hora(v.hora) + " " + (v.nivel !== "info" ? v.nivel.toUpperCase() + " " : "") + esc(v.mensaje) + "</pre>"; }).join("") +
+          ev.map(function (v) { return "<pre>" + hora(v.hora) + " " + (v.nivel !== "info" ? esc(v.nivel).toUpperCase() + " " : "") + esc(v.mensaje) + "</pre>"; }).join("") +
           (x.error ? '<pre class="error">' + esc(x.error) + "\n" + esc(x.traza || "") + "</pre>" : "") + "</details>";
       }).join("");
       detalle = "<div><b>" + (c.mes ? L.mesTxt(c.mes) : esc(c.tipo)) + " · corrida #" + c.id + '</b> <span class="sub">' + esc(c.estado) + " · intento " + (n > 1 ? "de " + n : "único") + "</span></div>" +
@@ -607,7 +607,7 @@
     var c = ev.target.getAttribute("data-ctl");
     if (!c) return;
     var v = ev.target.value;
-    if (c === "entorno") { S.entorno = v; if (VIVO) VIVO.elegirEntorno(v); }
+    if (c === "entorno") { S.entorno = v; S.meses = null; S.c = null; if (VIVO) VIVO.elegirEntorno(v); }   // los meses de otro entorno no valen
     else if (c.indexOf("aviso.") === 0) U.aviso[c.slice(6)] = v;
     else if (c === "target") S.t = v;
     else if (c === "curva") S.c = +v;

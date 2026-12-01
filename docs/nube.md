@@ -68,7 +68,7 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 así las tablas quedan de `operador` y `lector` las lee, incluidas las de migraciones futuras.
 
 **El tablero lee todo.** El rol `tablero` es miembro de `pg_read_all_data`, el rol predefinido de Postgres que lee
-todas las tablas de todos los esquemas, también las que se creen después (`acceso.preparar_roles`). Así el tablero
+todas las tablas de todos los esquemas, también las que se creen después (`acceso roles` y `acceso tablero`; `acceso.dar_lectura_al_tablero`). Así el tablero
 muestra cada esquema con registro (los compartidos y los `pruebas_<usuario>`) sin dar permisos por esquema ni por
 tabla: no hay ningún paso al crear un entorno ni al agregar una tabla. La cuenta del tablero se hace miembro del rol
 una sola vez (`acceso tablero <usuario>`, desde `scripts/tablero_desplegar.sh`). Solo lee: no puede escribir nada.

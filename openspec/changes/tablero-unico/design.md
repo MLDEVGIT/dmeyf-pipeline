@@ -143,7 +143,8 @@ tenga.
 
 ### 5. Permisos: el rol `tablero` lee todo (`pg_read_all_data`)
 
-`acceso.preparar_roles` le da al rol `tablero` el rol predefinido `pg_read_all_data`: lectura de todas las tablas de
+`acceso roles` y `acceso tablero` le dan al rol `tablero` el rol predefinido `pg_read_all_data` (aparte de los otros
+subcomandos: si Cloud SQL no deja otorgarlo, fallan solo esos dos): lectura de todas las tablas de
 todos los esquemas, también las futuras. No hay permisos por esquema ni por tabla, ni ningún paso al crear un entorno o
 agregar una tabla. `acceso tablero <usuario>` queda solo para hacer miembro del rol a la cuenta del servicio, una vez,
 desde `tablero_desplegar.sh`. `TABLAS_TABLERO` se borra. El rol sigue sin poder escribir.

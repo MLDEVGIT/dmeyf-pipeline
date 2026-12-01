@@ -32,8 +32,8 @@ from .registro_corrida import comprobar_carpeta_y_base
 EXCLUIR = r"(^|/)(tmp|input|exportaciones/antes_de_.*)(/|$)"   # lo que no hace falta para reconstruir
 
 
-def gs(*args: str) -> None:
-    subprocess.run([gcloud(), "storage", *args], check=True, capture_output=True, text=True)
+def gs(*args: str, tiempo_max_s: float | None = None) -> None:
+    subprocess.run([gcloud(), "storage", *args], check=True, capture_output=True, text=True, timeout=tiempo_max_s)
 
 
 def destino(cfg: dict) -> str:
@@ -73,7 +73,8 @@ def subir_reporte(raiz: Path, cfg: dict) -> str | None:
         return None
     nombre = (cfg.get("registro") or {}).get("esquema") or cfg["nombre"]
     destino = f"{publico.rstrip('/')}/{nombre}/index.html"
-    gs("cp", "--cache-control=no-store", str(reporte), destino)
+    # con tiempo máximo: si gcloud se cuelga al completar el mes, la corrida no puede quedar sin cerrar
+    gs("cp", "--cache-control=no-store", str(reporte), destino, tiempo_max_s=120)
     return destino
 
 

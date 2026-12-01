@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+import time
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -34,6 +35,10 @@ class TestTablero(unittest.TestCase):
         R.migrar(cls.admin, cls.esquema)
         cur = cls.admin.cursor()
         e = cls.esquema
+        # una corrida liberada a mano: el motivo dice quién la liberó y en qué máquina (registro_corrida.liberar)
+        cur.execute(f"INSERT INTO {e}.corrida (tipo, mes, estado, quien, maquina, pid, motivo) VALUES "
+                    f"('mensual', 202003, 'reemplazada', 'agustina@gmail.com', 'dmeyf-vm-1', 1, "
+                    f"'liberada por agustina@gmail.com: colgada en vm dmeyf-vm-1')")
         cur.execute(f"INSERT INTO {e}.corrida (tipo, mes, estado, quien, maquina, pid, motivo) VALUES "
                     f"('mensual', 202003, 'fallida', 'agustina@gmail.com', 'dmeyf-vm-1', 1, "
                     f"'ValueError(cliente 29183 repetido)') RETURNING id")
@@ -41,6 +46,8 @@ class TestTablero(unittest.TestCase):
         cur.execute(f"INSERT INTO {e}.etapa (corrida_id, orden, nombre, estado, error, traza) VALUES "
                     f"(%s, 1, 'validacion', 'fallida', 'cliente 29183 repetido', 'Traceback …')", (cls.corrida,))
         for nivel, msg in (("info", "[validacion] empieza"), ("error", "numero_de_cliente 29183 repetido"),
+                           # el formato real con el que mensual anota una etapa fallida (mensual.Oyente)
+                           ("error", "[validacion] fallida en 1.2 s: ValueError('numero_de_cliente 29183 repetido')"),
                            ("info", "inferencia: bloque 3, 49152 clientes")):
             cur.execute(f"INSERT INTO {e}.evento (corrida_id, etapa, nivel, mensaje) VALUES (%s, 'validacion', %s, %s)",
                         (cls.corrida, nivel, msg))
@@ -106,7 +113,8 @@ class TestTablero(unittest.TestCase):
         self.assertNotIn("agustina", texto)
         self.assertNotIn("dmeyf-vm-1", texto)
         self.assertEqual([v["mensaje"] for v in publico["eventos"]],
-                         ["[validacion] empieza", "inferencia: bloque 3, 49152 clientes"])
+                         ["[validacion] empieza", "[validacion] fallida en 1.2 s:", "inferencia: bloque 3, 49152 clientes"])
+        self.assertEqual({c["motivo"] for c in publico["corridas"]}, {None})
 
     def test_importancia_con_campos_nombrados(self):
         cur = self.admin.cursor()
@@ -167,6 +175,28 @@ class TestTablero(unittest.TestCase):
             if d != "/":
                 self.assertEqual(claves(json.loads(texto)) & set(PROHIBIDO), set(), d)
 
+    def test_reconecta_si_la_base_se_reinicio(self):
+        # 1-dic: tras reiniciar Cloud SQL el tablero quedaba en 500: su conexión de consultas había muerto
+        with mock.patch.dict(os.environ, {"DMEYF_PG_URL": URL}):
+            self.base.con.close()                                 # la conexión murió (reinicio de la base)
+            filas = self.base.consultar("SELECT 1 AS uno")
+        self.assertEqual(filas, [{"uno": 1}])
+
+    def test_conexion_de_eventos_se_cierra_sola(self):
+        # una conexión huérfana (navegador que se fue detrás del proxy) no puede ocupar un lugar más que el máximo
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with mock.patch.object(T, "DURACION_MAX_SSE_S", 0.5):
+                t = time.monotonic()
+                r = urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/eventos?entorno="
+                                           f"{self.esquema}", timeout=10)
+                cuerpo = r.read()                           # termina cuando el servidor cierra
+                self.assertLess(time.monotonic() - t, 5)
+                self.assertIn(b"retry: 2000", cuerpo)
+        finally:
+            srv.shutdown()
+
     def test_direcciones(self):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -203,7 +233,7 @@ class TestTablero(unittest.TestCase):
         raiz = self.levantar(True, T.Reportes(str(self.reportes)))
         nombre = f"etapa_nueva_{os.getpid()}"
         p = subprocess.Popen([NODE, str(NAVEGADOR), CHROME, f"{raiz}/#v=corridas&entorno={self.esquema}",
-                              "document.querySelector('.corridas details.etapa') && document.getElementById('marca').textContent === 'en vivo'",
+                              "document.querySelector('.corridas details.etapa') && document.querySelector('#marca.vivo')",
                               f"document.body.innerText.includes('{nombre}')"],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
         try:
@@ -271,6 +301,28 @@ class TestEntornos(unittest.TestCase):
         cur.execute(f"DROP ROLE {cls.usuario}")
         cls.admin.commit()
         cls.admin.close()
+
+    def test_un_esquema_raro_no_tira_la_lista(self):
+        cur = self.admin.cursor()
+        cur.execute('CREATE SCHEMA "Raro"')
+        cur.execute('CREATE TABLE "Raro".corrida (x int)')   # nombre inválido y una `corrida` que no es la nuestra
+        cur.execute(f"CREATE SCHEMA rara{os.getpid()}")
+        cur.execute(f"CREATE TABLE rara{os.getpid()}.corrida (x int)")   # nombre válido, sin la columna inicio
+        self.admin.commit()
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                lista = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/entornos").read())
+            finally:
+                srv.shutdown()
+            self.assertIn(self.nuevo, lista)
+            self.assertNotIn("Raro", lista)
+            self.assertNotIn(f"rara{os.getpid()}", lista)
+        finally:
+            cur.execute('DROP SCHEMA "Raro" CASCADE')
+            cur.execute(f"DROP SCHEMA rara{os.getpid()} CASCADE")
+            self.admin.commit()
 
     def test_todos_los_entornos_el_mas_reciente_primero(self):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
