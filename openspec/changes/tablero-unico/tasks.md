@@ -138,6 +138,9 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   prueba de humo y mueve el tráfico; el enlace público muestra la página nueva. Hecho el 1-dic: #22 mergeado, el
   workflow desplegó la candidata, pasó la prueba de humo y le pasó el tráfico (revisión `dmeyf-tablero-00019-vus`,
   100 %); `scripts/tablero_humo.sh` pasa contra el enlace público, que sirve la página en vivo
+- [x] 7.7 La página abre en `produccion` salvo que la URL pida otro entorno (si no existe, en el de la corrida más
+  reciente), porque abrir el más reciente mostraba un entorno de pruebas sin reporte publicado. Verificar:
+  `pruebas/test_reporte_tablero.py` (`entornoInicial`)
 
 ## 8. Fase 2 (después del 10-dic)
 

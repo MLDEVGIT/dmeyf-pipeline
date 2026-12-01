@@ -47,7 +47,8 @@ mes siguiente. La pestaña Corridas lo muestra completado y con su duración en 
 | **Avisos:** cantidad por regla y mes; lista filtrable por mes, etapa, nivel y regla | E | no (pestaña oculta) |
 
 Filtros de meses, estrategia y estado del target, la pestaña y el entorno van en el fragmento de la URL
-(`#v=negocio&m=202001,202002&e=binario&t=completa&entorno=produccion`), así una vista se puede compartir.
+(`#v=negocio&m=202001,202002&e=binario&t=completa&entorno=produccion`), así una vista se puede compartir. Sin
+entorno en la URL, la página abre en `produccion` (si no existe, en el de la corrida más reciente).
 
 **Cuándo está disponible.** «Al puntuar» = en cuanto se publica el mes. «Con la clase» = dos meses después: la clase
 de M se reconstruye por la presencia de cada cliente en M+1 y M+2 (`retrospectiva.py`, regla versión 2), así que se
