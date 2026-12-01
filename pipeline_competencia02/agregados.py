@@ -5,7 +5,9 @@ Al publicar el mes M cambian dos meses:
   - M−2: su clase madura con M (la presencia de cada cliente en M−1 y M, retrospectiva.py), así que se completan la
     ganancia realizada, el AUC, los aciertos, la captura, el lift, el mejor corte posible y la curva de ganancia.
 `actualizar` recalcula las filas de esos dos meses en una sola transacción, con INSERT … ON CONFLICT DO UPDATE sobre
-claves naturales: repetirla no cambia nada, y una corrida que falla antes de publicar no llega a llamarla.
+claves naturales: repetirla no cambia nada, y una corrida que falla antes de publicar no llega a llamarla. Escribe
+cada tabla en una sola sentencia (registro.insertar_lote): una sentencia son 3 idas y vueltas con la base, ≈ 0,5 s
+desde la Mac, así que la cantidad de sentencias no puede crecer con las filas (docs/reporte.md, «Cómo escribe»).
 `reconstruir` (python -m pipeline_competencia02.reconstruir) vacía las tablas y las rehace mes a mes con la misma
 función: es la herramienta para cuando cambia la definición de una métrica.
 
@@ -34,6 +36,7 @@ from evaluacion.ganancia import COSTO_ENVIO, PREMIO_BRUTO, curva
 from evaluacion.target import etiquetar
 from . import retrospectiva as R
 from .comun import anterior, sha256
+from .registro import insertar_lote
 
 PASO_CURVA = 250           # la curva de ganancia se guarda cada 250 envíos
 TOPE_CURVA = 20_000
@@ -45,13 +48,15 @@ TABLAS = ("h_curva_ganancia", "h_estrategia_mes", "h_coincidencia", "h_calidad",
           "dim_mes", "dim_estrategia", "dim_variable", "dim_etapa")
 
 
-def _upsert(cur, tabla: str, claves: tuple[str, ...], fila: dict) -> None:
-    cols = list(fila)
-    resto = [c for c in cols if c not in claves]
-    sql = (f"INSERT INTO {tabla} ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))}) "
-           f"ON CONFLICT ({', '.join(claves)}) DO " +
-           (f"UPDATE SET {', '.join(f'{c} = EXCLUDED.{c}' for c in resto)}" if resto else "NOTHING"))
-    cur.execute(sql, [fila[c] for c in cols])
+def _upsert(cur, tabla: str, claves: tuple[str, ...], filas: list[dict], pisar: bool = True) -> None:
+    """Todas las filas de una tabla (diccionarios con las mismas columnas) en una sentencia, con ON CONFLICT (claves):
+    DO UPDATE de las demás columnas, o DO NOTHING si no hay otras o si `pisar` es falso."""
+    if not filas:
+        return
+    cols = list(filas[0])
+    if any(list(f) != cols for f in filas):
+        raise ValueError(f"{tabla}: filas con columnas distintas")
+    insertar_lote(cur, tabla, cols, [tuple(f[c] for c in cols) for f in filas], claves, pisar)
 
 
 def filas_del_mes(raiz: Path, mes: int) -> dict:
@@ -178,12 +183,11 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
     try:
         f = filas_del_mes(raiz, mes)
         f["dim_mes"][0]["corrida_id"] = corrida_id
-        for fila in f["dim_mes"]:
-            _upsert(cur, "dim_mes", ("mes",), fila)
-        for fila in f["dim_estrategia"]:
-            _upsert(cur, "dim_estrategia", ("estrategia",), fila)
+        _upsert(cur, "dim_mes", ("mes",), f["dim_mes"])
+        _upsert(cur, "dim_estrategia", ("estrategia",), f["dim_estrategia"])
         for fila in f["h_estrategia_mes"]:
-            # lo que se sabe al puntuar no pisa lo realizado (si se repite la etapa después de madurar)
+            # lo que se sabe al puntuar no pisa lo realizado (si se repite la etapa después de madurar). Una sentencia
+            # por estrategia (son 2): lo que crece solo con las estrategias puede ir fila por fila (docs/reporte.md)
             cur.execute("INSERT INTO h_estrategia_mes (mes, estrategia, envios, fraccion, probabilidad_minima, p50, "
                         "p99, media, saturados, estado_clase) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                         "ON CONFLICT (mes, estrategia) DO UPDATE SET envios = EXCLUDED.envios, "
@@ -192,8 +196,7 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
                         "saturados = EXCLUDED.saturados, actualizado = now()",
                         [fila[c] for c in ("mes", "estrategia", "envios", "fraccion", "probabilidad_minima", "p50",
                                            "p99", "media", "saturados", "estado_clase")])
-        for fila in f["h_coincidencia"]:
-            _upsert(cur, "h_coincidencia", ("mes", "par"), fila)
+        _upsert(cur, "h_coincidencia", ("mes", "par"), f["h_coincidencia"])
         huella, nombre = f["dim_mes"][0]["catalogo_sha256"], f["dim_mes"][0]["catalogo"]
         if huella:   # reportes anteriores a la migración 0004 no traen huella: sin importancia
             cur.execute("SELECT 1 FROM h_importancia WHERE catalogo_sha256 = %s LIMIT 1", (huella,))
@@ -202,12 +205,10 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
             elif (filas := importancia_del_catalogo(raiz, huella, nombre)) is None:
                 resumen["importancia_omitida"] = "la carpeta ya no tiene los modelos de ese catálogo"
             else:
-                for fila in filas:
-                    _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"), fila)
+                _upsert(cur, "h_importancia", ("catalogo_sha256", "estrategia", "puesto"), filas)
                 resumen["importancia"] = nombre or huella[:12]
         cur.execute("DELETE FROM h_incidente WHERE mes = %s", (mes,))
-        for fila in f["h_incidente"]:
-            _upsert(cur, "h_incidente", ("mes", "regla"), fila)
+        _upsert(cur, "h_incidente", ("mes", "regla"), f["h_incidente"])
         if corrida_id is not None:
             cur.execute("DELETE FROM h_calidad WHERE mes = %s", (mes,))
             cur.execute("INSERT INTO h_calidad (mes, variable, prop_ceros, prop_faltantes, psi, decision) "
@@ -224,26 +225,27 @@ def actualizar(con, raiz: Path, mes: int, corrida_id: int | None) -> dict:
                         "pico_memoria_mb = EXCLUDED.pico_memoria_mb", (corrida_id, list(ETAPAS_POSTERIORES)))
             cur.execute("INSERT INTO dim_etapa (etapa, orden) SELECT nombre, orden FROM etapa WHERE corrida_id = %s "
                         "ON CONFLICT (etapa) DO UPDATE SET orden = EXCLUDED.orden", (corrida_id,))
-        # los meses de historia que todavía no están en el mapa de calidad (la primera corrida carga 2019)
+        # la historia de calidad que trae el reporte (todos los meses anteriores: 2019 y los ya publicados) se manda
+        # completa todos los meses, sin psi, y DO NOTHING conserva lo que ya estaba: solo cuentan los meses que la
+        # tabla todavía no tiene (2019 la primera vez). Es una sentencia, tenga 150 filas o 2.000 (docs/reporte.md)
         rep_mes = json.loads((raiz / "diagnosticos" / str(mes) / "reporte.json").read_text(encoding="utf-8"))
         rotas_hist = {int(m): set(v) for m, v in rep_mes.get("calidad", {}).get("meses_con_rotas_en_la_historia",
                                                                                  {}).items()}
-        for m, pm in rep_mes.get("calidad_historia", {}).items():
-            for var, (ceros, nulos) in pm.items():
-                cur.execute("INSERT INTO h_calidad (mes, variable, prop_ceros, prop_faltantes, psi, decision) VALUES "
-                            "(%s, %s, %s, %s, NULL, %s) ON CONFLICT (mes, variable) DO NOTHING",
-                            (int(m), var, ceros, nulos, "rota" if var in rotas_hist.get(int(m), ()) else "sana"))
+        _upsert(cur, "h_calidad", ("mes", "variable"),
+                [{"mes": int(m), "variable": var, "prop_ceros": ceros, "prop_faltantes": nulos,
+                  "decision": "rota" if var in rotas_hist.get(int(m), ()) else "sana"}
+                 for m, pm in rep_mes.get("calidad_historia", {}).items() for var, (ceros, nulos) in pm.items()],
+                pisar=False)
         madura = anterior(anterior(mes))
         if (raiz / "diagnosticos" / str(madura) / "reporte.json").exists():
             m = filas_maduras(raiz, madura)
             if m:
-                for fila in m["h_estrategia_mes"]:
+                for fila in m["h_estrategia_mes"]:   # una por estrategia, como el alta
                     cols = [c for c in fila if c not in ("mes", "estrategia")]
                     cur.execute(f"UPDATE h_estrategia_mes SET {', '.join(f'{c} = %s' for c in cols)}, "
                                 f"actualizado = now() WHERE mes = %s AND estrategia = %s",
                                 [fila[c] for c in cols] + [fila["mes"], fila["estrategia"]])
-                for fila in m["h_curva_ganancia"]:
-                    _upsert(cur, "h_curva_ganancia", ("mes", "estrategia", "envios"), fila)
+                _upsert(cur, "h_curva_ganancia", ("mes", "estrategia", "envios"), m["h_curva_ganancia"])
                 resumen["madurado"] = madura
         con.commit()
     except Exception:

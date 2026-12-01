@@ -125,6 +125,56 @@ def usar_esquema(con, esquema: str) -> None:
 
 
 # --------------------------------------------------------------------------
+# Escritura de muchas filas (docs/registro.md, «Idas y vueltas»)
+# Cada sentencia con parámetros son 3 idas y vueltas con la base (pg8000: PARSE, DESCRIBE y BIND/EXECUTE, cada una con
+# su SYNC), y executemany es un for de execute. Desde la Mac, a ≈ 170 ms por ida y vuelta, escribir 2.000 filas de a una
+# tarda ≈ 17 minutos; en una sola sentencia, menos de un segundo.
+MAX_PARAMETROS = 65_535   # parámetros por sentencia: el protocolo de Postgres los cuenta con 16 bits sin signo
+
+
+def sql_lote(tabla: str, columnas: list[str], n: int, claves: tuple[str, ...] = (), pisar: bool = True) -> str:
+    """INSERT de `n` filas en una sentencia. Sin `claves`, INSERT simple; con `claves`, ON CONFLICT (claves) DO UPDATE
+    de las columnas fuera de la clave, o DO NOTHING si no hay ninguna fuera de la clave o si `pisar` es falso."""
+    grupo = "(" + ", ".join(["%s"] * len(columnas)) + ")"
+    sql = f"INSERT INTO {tabla} ({', '.join(columnas)}) VALUES {', '.join([grupo] * n)}"
+    if claves:
+        resto = [c for c in columnas if c not in claves]
+        sql += f" ON CONFLICT ({', '.join(claves)}) DO " + (
+            f"UPDATE SET {', '.join(f'{c} = EXCLUDED.{c}' for c in resto)}" if resto and pisar else "NOTHING")
+    return sql
+
+
+def insertar_lote(cur, tabla: str, columnas: list[str], filas: list[tuple], claves: tuple[str, ...] = (),
+                  pisar: bool = True, tanda: int | None = None) -> int:
+    """Inserta `filas` (tuplas en el orden de `columnas`) con una sentencia por tanda. La tanda por omisión es la mayor
+    que entra en MAX_PARAMETROS, así que en la práctica es una sentencia por tabla; `tanda=1` es una sentencia por fila
+    (la escritura de antes, que las pruebas usan de referencia). Devuelve la cantidad de sentencias.
+
+    - Lista vacía: no ejecuta nada (un VALUES sin filas es un error de sintaxis).
+    - Clave repetida en la lista (en toda, no tanda por tanda): error antes de mandar nada. En una sentencia, DO UPDATE
+      no puede tocar dos veces la misma fila, y partida en tandas ganaría la última sin avisar.
+    """
+    filas = [tuple(f) for f in filas]
+    if not filas:
+        return 0
+    if claves:
+        posiciones = [columnas.index(c) for c in claves]
+        vistas = set()
+        for f in filas:
+            clave = tuple(f[i] for i in posiciones)
+            if clave in vistas:
+                raise ValueError(f"{tabla}: clave repetida en el lote: {dict(zip(claves, clave))}")
+            vistas.add(clave)
+    tanda = tanda or MAX_PARAMETROS // len(columnas)
+    sentencias = 0
+    for i in range(0, len(filas), tanda):
+        parte = filas[i:i + tanda]
+        cur.execute(sql_lote(tabla, columnas, len(parte), claves, pisar), [x for f in parte for x in f])
+        sentencias += 1
+    return sentencias
+
+
+# --------------------------------------------------------------------------
 # Migraciones
 def migraciones() -> list[tuple[str, str]]:
     """(nombre, sql) de cada archivo NNNN_*.sql, en orden."""

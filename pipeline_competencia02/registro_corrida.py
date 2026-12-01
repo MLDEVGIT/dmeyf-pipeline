@@ -26,7 +26,7 @@ from pathlib import Path
 
 import psutil
 
-from .registro import comprobar_version, usar_esquema
+from .registro import comprobar_version, insertar_lote, usar_esquema
 
 RAIZ = Path(__file__).resolve().parents[1]
 LATIDO_S = float(os.environ.get("DMEYF_LATIDO_S", "10"))              # cada cuánto escribe el latido
@@ -267,11 +267,13 @@ class RegistroCorrida(logging.Handler):
         return dict(zip(("corrida_id", "estado", "salida", "historia", "decisiones"), fila))
 
     def control_calidad(self, filas: list[tuple]) -> None:
-        """Una fila por variable del mes: (corrida_id, mes, variable, prop_ceros, prop_faltantes, psi, decision)."""
+        """Una fila por variable del mes: (corrida_id, mes, variable, prop_ceros, prop_faltantes, psi, decision).
+        Todas en una sentencia (registro.insertar_lote, sin ON CONFLICT: la tabla solo agrega): la misma cantidad de
+        idas y vueltas con 10 que con 152 variables, y todas las filas o ninguna (la conexión está en autocommit)."""
         with self.candado:
             cur = self.con.cursor()
-            cur.executemany("INSERT INTO control_calidad (corrida_id, mes, variable, prop_ceros, prop_faltantes, psi, "
-                            "decision) VALUES (%s, %s, %s, %s, %s, %s, %s)", filas)
+            insertar_lote(cur, "control_calidad", ["corrida_id", "mes", "variable", "prop_ceros", "prop_faltantes",
+                                                   "psi", "decision"], filas)
             cur.close()
 
     # ------------------------------------------------------------------ eventos
