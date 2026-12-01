@@ -119,7 +119,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   (solo lectura). Verificar: los seis meses de `produccion` con 632,0 M de ganancia realizada acumulada, iguales al
   `index.html` del bucket; Corridas muestra sus corridas; ninguna fila nueva en `produccion` ni en `ensayo_general`
   (conteo antes y después)
-- [ ] 7.3 Correr `registro migrar` en `ensayo`, `humo` y `planb` (nunca en `produccion` ni `ensayo_general`).
+- [x] 7.3 Correr `registro migrar` en `ensayo`, `humo` y `planb` (nunca en `produccion` ni `ensayo_general`).
   Verificar: el rol `tablero` lee sus tablas sin haber corrido `acceso tablero`, y `aplicadas()` no cambió
 - [ ] 7.4 Ensayo de punta a punta: crear un entorno compartido nuevo (`acceso entorno tablero_unico` + `registro
   migrar`), procesar 202001 con `--reporte-publico` en una VM y seguirlo por el enlace público. Verificar: el entorno
