@@ -8,6 +8,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:       # el despliegue del tablero (tablero.yml) las corre antes de desplegar
 
 jobs:
   pruebas:
