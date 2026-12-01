@@ -89,7 +89,13 @@ def dar_acceso_tablero(con, usuario_db: str, esquemas: list[str]) -> None:
     for e in esquemas:
         e = validar_esquema(e)
         cur.execute(f"GRANT USAGE ON SCHEMA {e} TO tablero")
-        cur.execute(f"GRANT SELECT ON {', '.join(f'{e}.{t}' for t in TABLAS_TABLERO)} TO tablero")
+        # solo las tablas que el esquema ya tiene: un esquema en una migración anterior (produccion con la versión
+        # de la clase) no tiene las nuevas, y el tablero las muestra vacías; al migrarlo, se vuelve a correr esto
+        cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = %s", (e,))
+        hay = {r[0] for r in cur.fetchall()}
+        tablas = [t for t in TABLAS_TABLERO if t in hay]
+        if tablas:
+            cur.execute(f"GRANT SELECT ON {', '.join(f'{e}.{t}' for t in tablas)} TO tablero")
     cur.execute(f"GRANT tablero TO {_q(usuario_db)}")
     con.commit()
     cur.close()

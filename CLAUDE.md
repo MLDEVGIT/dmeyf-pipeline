@@ -22,7 +22,9 @@ Git: remoto `origin` = `MLDEVGIT/dmeyf-pipeline` en GitHub, **público**.
 
 ## Reglas de trabajo
 
-- **Cada cambio de OpenSpec en su rama** (con el nombre del cambio) y un **PR a `main`** al cerrarlo. La rama se
+- **Cada cambio de OpenSpec en su rama**, con el prefijo de quien la trabaja y el nombre del cambio
+  (`agustina/<cambio>`, como las `martin/…`; desde el 30-nov; `esqueleto-del-pipeline` es anterior y conserva su
+  nombre), y un **PR a `main`** al cerrarlo. La rama se
   pushea recién cuando hace falta en GitHub (una VM que la clona, las pruebas de GitHub Actions, otro integrante);
   desde ahí, cada commit se pushea. Nunca commits ni push directos a `main`. Las pruebas tienen que pasar antes de
   cada commit.

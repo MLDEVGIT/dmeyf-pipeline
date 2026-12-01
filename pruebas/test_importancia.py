@@ -8,6 +8,7 @@
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -135,7 +136,30 @@ class TestCambioDeCatalogo(unittest.TestCase):
             cur = admin.cursor()
             cur.execute(f"SELECT count(*) FROM {esquema}.h_importancia")
             self.assertEqual(cur.fetchone()[0], 4 * A.TOP_IMPORTANCIA)
+            # reconstruir no le pone a tc01 los modelos del catálogo que la carpeta tiene ahora: sus filas quedan
+            antes = sorted((x["catalogo_sha256"], x["estrategia"], x["puesto"], x["variable"], x["ganancia_lgbm"])
+                           for x in imp)
+            def reconstruir():
+                con = base_local()
+                try:
+                    R.usar_esquema(con, esquema)
+                    return [h.get("importancia_omitida") is not None for h in A.reconstruir(con, carpeta)]
+                finally:
+                    con.close()
+
+            def filas():
+                cur.execute(f"SELECT catalogo_sha256, estrategia, puesto, variable, ganancia_lgbm FROM "
+                            f"{esquema}.h_importancia ORDER BY 1, 2, 3")
+                return sorted(tuple(f) for f in cur.fetchall())
+            reconstruir()
+            self.assertEqual(filas(), antes)
+            # y si faltan las de tc01, no se recalculan con los modelos que la carpeta tiene ahora: se omiten
+            cur.execute(f"DELETE FROM {esquema}.h_importancia WHERE catalogo = 'tc01'")
+            admin.commit()
+            self.assertEqual(reconstruir(), [True, False])
+            self.assertEqual(filas(), [f for f in antes if f[0] == meses[202002]["catalogo_sha256"]])
         finally:
+            shutil.rmtree(carpeta, ignore_errors=True)
             admin.rollback()
             cur = admin.cursor()
             cur.execute(f"DROP SCHEMA IF EXISTS {esquema} CASCADE")

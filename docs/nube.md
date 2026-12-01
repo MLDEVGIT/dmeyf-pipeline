@@ -8,7 +8,7 @@ Proyecto `proj-uba-261012163242176`, región `northamerica-northeast2` (Toronto)
 
 | | |
 | --- | --- |
-| Saldo | **US$ 256** al 23-nov-2026 (crédito del período de prueba, cuenta de Agustina) |
+| Saldo | **US$ 239** al 30-nov-2026 (US$ 256 al 23-nov: US$ 17 gastados en la primera semana, base, tablero y VMs; crédito del período de prueba, cuenta de Agustina) |
 | Vencimiento | **10-ene-2027**. Con él se van la base, el tablero y los enlaces: antes de esa fecha se bajan el bucket de datos, la última exportación de la base y el reporte (tarea 2.9) |
 | Regla | El gasto de cómputo dentro del crédito no se consulta; se anota en la tabla de abajo |
 
@@ -39,6 +39,9 @@ Una fila por tanda: qué se corrió, cuánto duró y el gasto que muestra la fac
 | 28-nov-2026 | Base del registro: API de Cloud SQL habilitada e instancia `dmeyf-registro` creada (tarea 2.2) | Cloud SQL POSTGRES_17, `db-f1-micro`, 10 GB SSD, `northamerica-northeast2-c`; base `dmeyf` | siempre encendida desde el 28-nov | se anota al día siguiente | | Agustina |
 | 28/29-nov-2026 | Fábrica de tc01, ce02, ce02_b20m10 y cf01; experimento C02; tiempos; secuencias; plan B; ensayo con cf01 | VM `dmeyf-vm-1` (`n2-highmem-8`, 100 GB SSD), creada a las 16:00 y borrada a las 00:20 | ≈ 8,3 h de VM (≈ US$ 4,6) | se anota al día siguiente | | Agustina |
 | 29/30-nov-2026 | VM limpia desde el repo (tarea 2.7: instala del lock con huellas, 171 pruebas OK, mismas versiones que el lock) | VM `dmeyf-vm-2` (`n2-highmem-8`), creada el 30-nov 01:19 UTC y borrada 21:07 UTC; quedó ociosa ≈ 19 h esperando una decisión (no se borró a tiempo) | ≈ 19,8 h de VM (≈ US$ 11) | se anota al día siguiente | | Agustina |
+| 30-nov-2026 | `produccion` con la versión de la clase (`v2` descartada y `v3`), restauración y ensayo general pendientes | VM `dmeyf-vm-3` (`n2-highmem-8`): 21:19–21:44 UTC (se apagó sola) y 22:59–23:15 UTC; borrada | ≈ 0,7 h de VM (≈ US$ 0,4) | se anota al día siguiente | | Agustina |
+| 30-nov-2026 | Restauración de `produccion` en una VM nueva (10.4) y ensayo general (10.5) | VM `dmeyf-vm-4` (`n2-highmem-8`): 23:20–23:48 UTC; borrada | ≈ 0,5 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
+| 30-nov/1-dic-2026 | README tal cual en una VM limpia (9.2) y migración a 0005 de ensayo, humo y planb (8.8) | VM `dmeyf-vm-5` (`n2-highmem-8`): 23:48–00:20 UTC; borrada | ≈ 0,6 h de VM (≈ US$ 0,3) | se anota al día siguiente | | Agustina |
 | 28-nov-2026 | Tablero en Cloud Run (`dmeyf-tablero`, escala a cero), bucket público del reporte | Cloud Run, Cloud Build, Artifact Registry, `gs://dmeyf-reporte-…` | por uso | se anota al día siguiente | | Agustina |
 
 ## Recursos y acceso
@@ -51,6 +54,7 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 | `dmeyf-vm@…` | cuenta de servicio de las VMs: bucket de datos, conexión a la base y logs; nada más (no crea ni borra recursos) | `scripts/nube_crear.sh` |
 | VMs `n2-highmem-8` | se crean, se usan y se borran; corren con `dmeyf-vm` | `bash scripts/vm.sh crear <nombre>` |
 | `gs://agustinarazanov_buckito2026/` | catálogos (`catalogo/<nombre>/`), historia, salidas y exportaciones | ya existía |
+| `dmeyf-despliegue@…` y el pool `github` | despliegue del tablero desde GitHub Actions, solo desde `main` (§ Despliegue automático del tablero) | `bash scripts/tablero_ci_crear.sh` |
 
 **Base: tres roles y un esquema por entorno** (`pipeline_competencia02/acceso.py`, decisión 12 del diseño):
 
@@ -78,6 +82,29 @@ Preparar los entornos compartidos y la cuenta de las VMs (hecho el 28-nov):
 python -m pipeline_competencia02.acceso entorno produccion ensayo
 python -m pipeline_competencia02.acceso vm dmeyf-vm@proj-uba-261012163242176.iam
 ```
+
+## Despliegue automático del tablero
+
+En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.html`, `Dockerfile` o
+`requirements-tablero.txt`, el workflow `.github/workflows/tablero.yml` despliega una revisión nueva de
+`dmeyf-tablero` con `gcloud run deploy --source .` (tarea 8.12). Por qué así:
+
+- **Sin claves en el repo** (es público): Workload Identity Federation. GitHub firma un token por corrida y Google lo
+  cambia por la identidad de la cuenta `dmeyf-despliegue` solo si viene de `MLDEVGIT/dmeyf-pipeline` y de
+  `refs/heads/main` (condición del proveedor `github` del pool `github`). Un PR o un fork no obtiene credenciales,
+  aunque alguien cambie el workflow.
+- **Permisos mínimos:** `dmeyf-despliegue` tiene `run.sourceDeveloper` (subir el código, armar la imagen, desplegar) y
+  `serviceusage.serviceUsageConsumer` en el proyecto, y `iam.serviceAccountUser` solo sobre `dmeyf-tablero` (la cuenta
+  con la que corre el servicio) y sobre la cuenta de Compute (con la que Cloud Build arma la imagen). No toca la base
+  ni los buckets de datos.
+- **Solo el código:** la cuenta del servicio, los entornos, el modo público y las instancias mínimas los fija
+  `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la clase
+  no apaga la instancia siempre encendida.
+- **Fuera del workflow:** `acceso tablero` (que el rol `tablero` lea una tabla nueva o un entorno nuevo) necesita la
+  cuenta de administración de la base y cambia solo al crear un entorno o una tabla de lectura: se corre a mano con
+  `scripts/tablero_desplegar.sh`.
+
+Se crea una vez, como administradora: `bash scripts/tablero_ci_crear.sh` (idempotente).
 
 ## Alerta de presupuesto y cierre antes del vencimiento
 

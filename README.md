@@ -34,6 +34,106 @@ cualquiera de los tres, solo, desde su cuenta de Google.
     la historia guarda el dato crudo. La justificación estadística del umbral de 4 de 5 semillas de C02 está
     corregida en el § 23 (la regla y los resultados no cambian).
 
+## Cómo funciona
+
+```mermaid
+flowchart TB
+    crudo[("📦 dataset del curso<br/>201901–202108")]
+
+    subgraph UNA["🏭 Una vez, fuera del tiempo mensual"]
+        direction LR
+        fab["⚙️ fábrica<br/><i>entrenamiento.fabrica</i><br/>solo con 2019"] --> cat[("🧠 catálogo cf01<br/>20 + 20 modelos con sha256<br/>gs://…/catalogo/cf01")]
+        cat --> prep["📁 preparar_ejecucion<br/>historia 2019 · catálogo verificado<br/>entorno.json · esquema del registro"]
+    end
+    crudo --> fab
+
+    entrada(["📄 input/AAAAMM.csv<br/>el mes crudo, sin clase"])
+    prep -. "carpeta lista" .-> entrada
+    entrada --> adm{"🚦 admisión<br/>¿ya completado?<br/>¿un mes previo sin completar?<br/>¿otra corrida en curso?"}
+    adm -- "no pasa · código 4" --> rech["⛔ rechazada<br/>no toca nada"]
+
+    subgraph MES["⏱️ Cada mes: límite 15 min · 110–138 s en la VM"]
+        direction TB
+        subgraph E1["1 · Entrada"]
+            direction LR
+            recepcion["📥 recepción"] --> validacion["✅ validación<br/>columnas · clientes repetidos"] --> perfil["📊 perfil"] --> calidad["🩺 calidad<br/>variables rotas"]
+        end
+        subgraph E2["2 · Variables"]
+            direction LR
+            features["🧮 features<br/>lags y deltas · rota → último valor"] --> verif["🔍 verificar_features<br/>mismas que el catálogo"]
+        end
+        subgraph E3["3 · Modelos"]
+            direction LR
+            inferencia["🤖 inferencia<br/>40 modelos"] --> estrategias["🎯 estrategias<br/>binario 2,40 % · multiclase 2,575 %"]
+        end
+        subgraph E4["4 · Salida"]
+            direction LR
+            escritura["✍️ escritura"] --> publicacion["🚀 publicación<br/>en dos pasos: todo o nada"]
+        end
+        subgraph E5["5 · Después de publicar"]
+            direction LR
+            rdatos["💾 respaldo_datos"] --> agreg["📈 agregados_y_reporte"] --> resp["☁️ respaldo"]
+        end
+        calidad --> features
+        verif --> inferencia
+        estrategias --> escritura
+        publicacion --> rdatos
+    end
+    adm -- "pasa" --> recepcion
+
+    salida[("🏁 output/churn_AAAAMM.csv<br/>numero_de_cliente · probabilidad · enviar")]
+    publicacion ==> salida
+    reint["🔁 reintento de un mes ya publicado:<br/>retoma acá sin volver a puntuar"] -.-> rdatos
+
+    base[("🐘 Cloud SQL · registro<br/>corrida · etapa · evento · publicación")]
+    tablero["🖥️ tablero en vivo<br/>Cloud Run · público"]
+    bucket[("🪣 bucket de datos<br/>historia · salidas · exportación")]
+    reporte["📰 reporte guardado<br/>index.html por entorno · sin servidor"]
+
+    MES -. "cada etapa: estado, duración, filas, eventos" .-> base
+    base == "LISTEN/NOTIFY → eventos en vivo" ==> tablero
+    rdatos -.-> bucket
+    resp -.-> bucket
+    resp -.-> reporte
+
+    classDef una fill:#ede9fe,stroke:#7c3aed,color:#1f2937
+    classDef ent fill:#dbeafe,stroke:#2563eb,color:#1f2937
+    classDef var fill:#e0e7ff,stroke:#4f46e5,color:#1f2937
+    classDef mod fill:#ffedd5,stroke:#ea580c,color:#1f2937
+    classDef sal fill:#dcfce7,stroke:#16a34a,color:#1f2937
+    classDef post fill:#f1f5f9,stroke:#64748b,color:#1f2937
+    classDef infra fill:#fef9c3,stroke:#ca8a04,color:#1f2937
+    classDef alto fill:#fee2e2,stroke:#dc2626,color:#1f2937
+    classDef fin fill:#bbf7d0,stroke:#15803d,color:#14532d,stroke-width:3px
+    class fab,cat,prep,crudo una
+    class recepcion,validacion,perfil,calidad ent
+    class features,verif var
+    class inferencia,estrategias mod
+    class escritura,publicacion sal
+    class rdatos,agreg,resp,reint post
+    class base,tablero,bucket,reporte infra
+    class adm,entrada infra
+    class rech alto
+    class salida fin
+```
+
+El estado de un mes (con registro, lo decide la base; sin base, `registro/meses/`):
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> rechazado : no pasa la admisión · código 4
+    [*] --> en_curso : admitido
+    en_curso --> publicado : publicación
+    publicado --> completado : respaldo, agregados y reporte · código 0
+    en_curso --> fallido : falla antes de publicar · código 2
+    publicado --> fallido : falla o muere después de publicar
+    fallido --> en_curso : reintento · recalcula, o recupera lo publicado sin volver a puntuar
+    completado --> [*]
+```
+
+Detalle de cada etapa (qué lee, qué escribe, si se puede repetir): [docs/LECTURA.md](docs/LECTURA.md).
+
 ## 1. Acceso (una vez por persona)
 
 La administradora del proyecto corre `bash scripts/acceso.sh <email> <usuario>` (VMs, IAP, bucket, Cloud SQL y el
@@ -89,7 +189,7 @@ Los datos **no** se versionan: el crudo del curso se baja de
 
 ```bash
 bash scripts/vm.sh crear dmeyf-vm-1        # n2-highmem-8; instala Python, dependencias, el crudo y Postgres local; corre las pruebas
-bash scripts/vm.sh entrar dmeyf-vm-1       # ssh por IAP; el repo está en /srv/dmeyf-pipeline
+bash scripts/vm.sh entrar dmeyf-vm-1       # ssh por IAP; entra en /srv/dmeyf-pipeline con el .venv activado
 bash scripts/vm.sh borrar dmeyf-vm-1       # al terminar (las VMs se crean y se borran; el estado vive en la base y el bucket)
 ```
 
@@ -109,29 +209,39 @@ Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scr
 
 ## 5. Procesar meses
 
+En la VM se trabaja en **entornos compartidos**: un esquema del registro de la cuenta de la VM (`operador`), que la
+administradora crea una vez desde su notebook. La VM no puede crear esquemas (decisión 12 del diseño); los
+`pruebas_<usuario>` son de cada integrante y se usan desde su notebook (Windows, abajo).
+
 ```bash
-# una vez por VM (≈ 5 min): la historia de 2019 en parquet, desde el crudo que bajó la VM
+# una vez por entorno, la administradora desde su notebook: el esquema, de `operador`, y que el tablero lo muestre
+python -m pipeline_competencia02.acceso entorno ensayo_agus
+DMEYF_TABLERO_ENTORNOS="produccion ensayo_general ensayo ensayo_agus" bash scripts/tablero_desplegar.sh   # opcional
+
+# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema
 python entrenamiento/legado/02_convertir_parquet.py
+python -m pipeline_competencia02.registro migrar --entorno ensayo_agus
 
 # carpeta de ejecución (fuera del tiempo mensual): catálogo verificado, historia 201901..hasta, esquema del registro y respaldo
 python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_agus --hasta 201912 \
     --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json \
-    --registro pruebas_agus --respaldo gs://agustinarazanov_buckito2026 \
+    --registro ensayo_agus --respaldo gs://agustinarazanov_buckito2026 \
     --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
-python -m pipeline_competencia02.registro migrar --entorno pruebas_agus      # una vez por esquema
 
-# un mes: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv
-python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --copiar-desde <ruta>/202001.csv
+# un mes: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv (los archivos de cada mes, con preparar_insumos)
+python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006     # -> /srv/datos/pipeline_competencia02/insumos/
+python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus \
+    --mes 202001 --copiar-desde /srv/datos/pipeline_competencia02/insumos/competencia_02_202001_crudo.csv
 
-# ensayo de varios meses (un proceso por mes; archivos con preparar_insumos)
-python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
-python -m pipeline_competencia02.correr_meses --nueva ensayo_agus --desde 202001 --hasta 202006 --reintento-en 202003 \
-    --catalogo <estrategias_cf01.json> --registro pruebas_agus
+python -m pipeline_competencia02.registro estado --entorno ensayo_agus       # cada mes, sin el tablero
+python -m pipeline_competencia02.reporte_html --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus  # reporte guardado
+python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus --solo-reporte  # rehace CSV y HTML
+python -m pipeline_competencia02.tablero      # tablero local en http://localhost:8080 (desde la notebook: ssh -L 8080:localhost:8080)
 
-python -m pipeline_competencia02.registro estado --entorno pruebas_agus      # cada mes, sin el tablero
-python -m pipeline_competencia02.tablero                                     # tablero local en http://localhost:8080
-python -m pipeline_competencia02.reporte_html --ejecucion <carpeta> --abrir   # tablero de seguimiento de la carpeta
-python -m pipeline_competencia02.mensual --ejecucion <carpeta> --solo-reporte # rehace el CSV acumulado y el HTML
+# ensayo de varios meses en una carpeta nueva (un proceso por mes): otro entorno, porque cada carpeta va con su esquema
+# (antes, como arriba: `acceso entorno secuencia_agus` la administradora y `registro migrar --entorno secuencia_agus` en la VM)
+python -m pipeline_competencia02.correr_meses --nueva secuencia_agus --desde 202001 --hasta 202006 --reintento-en 202003 \
+    --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json --registro secuencia_agus
 ```
 
 En Windows, los mismos comandos con `.\.venv\Scripts\python.exe` y el acento grave (`` ` ``) para seguir la línea:
@@ -216,8 +326,8 @@ lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pi
 
 ## Forma de trabajo
 
-Plan en OpenSpec (`openspec/`, `openspec list`): cada cambio se trabaja en una rama con su nombre (por ejemplo
-`esqueleto-del-pipeline`), que se sube a GitHub recién cuando hace falta ahí (una VM, las pruebas, otro integrante)
+Plan en OpenSpec (`openspec/`, `openspec list`): cada cambio se trabaja en una rama con el nombre de
+quien la trabaja y el del cambio (por ejemplo `agustina/modelo-de-respaldo`, `martin/integracion-gcp`), que se sube a GitHub recién cuando hace falta ahí (una VM, las pruebas, otro integrante)
 y entra a `main` con un PR al cerrarlo; las pruebas tienen que
 pasar antes de cada commit y corren en cada PR. Nada de commits directos a `main`.
 

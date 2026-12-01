@@ -15,10 +15,13 @@ inicial y escribe `entorno.json`.
 1. Lee `entorno.json` (`comun.Entorno`). Si tiene `registro.esquema`, se conecta a la base (`registro.conectar`; si no
    responde, código 5), comprueba la versión del esquema (`registro.comprobar_version`) y que carpeta y base sean del
    mismo entorno (`registro_corrida.comprobar_carpeta_y_base`).
-2. **Admisión** (`estado_mes`): rechaza (código 4) un mes de la historia inicial o con un mes previo sin completar, y
-   toma el candado del mes (`adquirir`).
-3. Abre la corrida en la base (`RegistroCorrida.abrir`: marca interrumpidas las corridas muertas; si otra está viva,
-   rechaza), arranca el latido y manda los logs a `evento` por una cola (`cola_de_eventos`).
+2. **Admisión**: rechaza (código 4) un mes de la historia inicial, un mes ya completado o con un mes previo sin
+   completar (`estado_mes.previos_sin_completar`). Con registro, el estado de los meses sale de la base
+   (`registro_corrida.meses_completados` y `meses_con_intentos`); sin base, de `registro/meses/`.
+3. Con registro, abre la corrida en la base (`RegistroCorrida.abrir`: marca interrumpidas las corridas muertas; si
+   otra está viva, rechaza: la base es el candado), arranca el latido y manda los logs a `evento` por una cola
+   (`cola_de_eventos`). Después escribe el estado del mes en `registro/meses/` (`estado_mes.adquirir`, que sin base es
+   además el candado y el que rechaza un mes completado).
 4. **Reconciliación** (`estado_mes.reconciliar`): si un intento anterior murió después de publicar y los archivos
    coinciden con los sha256 registrados, el mes se recupera y solo corren las etapas posteriores a publicar.
 5. Corre las etapas con el ejecutor (`ejecutor.ejecutar`): en orden, mide cada una, corta en la primera falla y deja

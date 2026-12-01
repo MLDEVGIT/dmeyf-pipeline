@@ -405,6 +405,28 @@ def estado(con, esquema: str) -> list[dict]:
     return out
 
 
+def meses_completados(con) -> dict[int, int]:
+    """Estado del mes según la base (tarea 5.8: con registro, la base es la fuente de verdad, no registro/meses/):
+    mes -> la última corrida mensual completada de ese mes. Usa el esquema ya fijado en la conexión."""
+    cur = con.cursor()
+    cur.execute("SELECT mes, max(id) FROM corrida WHERE tipo = 'mensual' AND estado = 'completada' GROUP BY mes")
+    out = {int(m): int(c) for m, c in cur.fetchall()}
+    cur.close()
+    con.commit()
+    return out
+
+
+def meses_con_intentos(con) -> set[int]:
+    """Meses con algún intento admitido (cualquier corrida mensual que no fue rechazada en la admisión): el equivalente
+    de los registro/meses/<mes>.json, que solo se crean al tomar el candado."""
+    cur = con.cursor()
+    cur.execute("SELECT DISTINCT mes FROM corrida WHERE tipo = 'mensual' AND mes IS NOT NULL AND estado <> 'rechazada'")
+    out = {int(m) for (m,) in cur.fetchall()}
+    cur.close()
+    con.commit()
+    return out
+
+
 def liberar(con, esquema: str, mes: int, motivo: str, quien: str | None = None) -> list[int]:
     """Toma forzada: la corrida en curso del mes pasa a `reemplazada` y no podrá publicar (su `publicando` exige estar
     en curso). El latido prueba que el proceso vive, no que avanza: una corrida colgada se libera a mano, con motivo."""

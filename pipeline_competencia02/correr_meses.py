@@ -86,14 +86,75 @@ def insumo(mes: int) -> Path:
 
 
 def foto(env: Path) -> dict:
-    """sha256 de lo publicado y del registro (sin logs ni ejecuciones.jsonl, que crecen con cada intento)."""
+    """sha256 de lo publicado y del registro (sin logs ni ejecuciones.jsonl, que crecen con cada intento). Con
+    registro en la base, además las publicaciones y los meses completados según la base (tarea 5.8): un intento
+    rechazado agrega su corrida `rechazada`, pero no cambia ninguna de las dos cosas."""
     out = {}
     for patron in ("output/*", "historia/*", "diagnosticos/*/reporte.json", "diagnosticos/*/decisiones_*.csv",
                    "registro/meses/*", "registro/retrospectiva/*", "registro/reporte_acumulado.csv"):
         for p in env.glob(patron):
             if p.is_file():
                 out[p.relative_to(env).as_posix()] = sha(p)
+    esq = esquema_de(env)
+    if esq:
+        filas = consultar(esq, "SELECT mes, estado, sha256_salida, sha256_historia, sha256_decisiones FROM publicacion "
+                               "ORDER BY mes, creada")
+        out["base:publicacion"] = hashlib.sha256(repr(filas).encode()).hexdigest()
+        out["base:completados"] = repr(completados(env))
     return out
+
+
+def esquema_de(env: Path) -> str | None:
+    """Esquema del registro de la carpeta (entorno.json), o None si corre sin base."""
+    return (leer_json(env / "entorno.json").get("registro") or {}).get("esquema")
+
+
+def consultar(esquema: str, sql: str, params: tuple = ()) -> list[tuple]:
+    from .registro import conectar, usar_esquema
+    con = conectar()
+    try:
+        usar_esquema(con, esquema)
+        cur = con.cursor()
+        cur.execute(sql, params)
+        filas = [tuple(f) for f in cur.fetchall()]
+        con.commit()
+        return filas
+    finally:
+        con.close()
+
+
+ESTADO_DEL_INTENTO = {"en_curso": "en_curso", "completada": "completado", "fallida": "fallido",
+                      "interrumpida": "fallido", "reemplazada": "fallido"}
+
+
+def estado_mes(env: Path, mes: int) -> dict:
+    """Estado del mes con la forma de registro/meses/<mes>.json. Con registro, el estado, si se recuperó y los
+    intentos salen de la base (las corridas mensuales del mes que no fueron rechazadas en la admisión); del archivo
+    queda solo lo informativo (tiempo total desde la entrada)."""
+    archivo = leer_json(env / "registro" / "meses" / f"{mes}.json")
+    esq = esquema_de(env)
+    if not esq:
+        return archivo
+    filas = consultar(esq, "SELECT id, estado, motivo FROM corrida WHERE tipo = 'mensual' AND mes = %s "
+                           "AND estado <> 'rechazada' ORDER BY id", (mes,))
+    intentos = [ESTADO_DEL_INTENTO.get(e, e) for _, e, _ in filas]
+    completas = [(i, m) for i, e, m in filas if e == "completada"]
+    estado = "completado" if completas else (intentos[-1] if intentos else None)
+    return {"mes": mes, "estado": estado, "intentos": [{"estado": e} for e in intentos],
+            "recuperado": bool(completas) and (completas[-1][1] or "").startswith("recuperado"),
+            "corrida": completas[-1][0] if completas else (filas[-1][0] if filas else None),
+            "total_desde_entrada_s": archivo.get("total_desde_entrada_s")}
+
+
+def ultimo_motivo(env: Path, mes: int) -> str | None:
+    """Motivo del último intento del mes: de la base con registro; sin base, de ejecuciones.jsonl."""
+    esq = esquema_de(env)
+    if esq:
+        filas = consultar(esq, "SELECT motivo FROM corrida WHERE tipo = 'mensual' AND mes = %s ORDER BY id DESC "
+                               "LIMIT 1", (mes,))
+        return filas[0][0] if filas else None
+    ultimo = (env / "registro" / "ejecuciones.jsonl").read_text(encoding="utf-8").strip().split("\n")[-1]
+    return json.loads(ultimo).get("motivo")
 
 
 def diferencias(a: dict, b: dict) -> list[str]:
@@ -156,6 +217,11 @@ def acumulado(env: Path) -> list[dict]:
 
 
 def completados(env: Path) -> list[int]:
+    """Meses completados: de la base si la carpeta tiene registro (tarea 5.8); si no, de registro/meses/."""
+    esq = esquema_de(env)
+    if esq:
+        return sorted(int(m) for (m,) in consultar(esq, "SELECT DISTINCT mes FROM corrida WHERE tipo = 'mensual' "
+                                                        "AND estado = 'completada'"))
     return sorted(int(p.stem) for p in (env / "registro" / "meses").glob("*.json")
                   if leer_json(p).get("estado") == "completado")
 
@@ -181,7 +247,7 @@ def clientes_parquet(con, p: Path) -> np.ndarray:
 def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
     diag = env / "diagnosticos" / str(mes)
     rep = leer_json(diag / "reporte.json")
-    est = leer_json(env / "registro" / "meses" / f"{mes}.json")
+    est = estado_mes(env, mes)
     cat = leer_json(env / "modelos" / "estrategias.json")
     entrada = pd.read_csv(env / "input" / f"{mes}.csv", usecols=["numero_de_cliente"], dtype=str)
     # algunos ids vienen en notación científica; Decimal los convierte sin pasar por float
@@ -285,12 +351,14 @@ def provocar_reintento(env: Path, mes: int, origen: Path, proximo: tuple[int, Pa
     """Pasos a–d del docstring. Devuelve (intentos que cuentan para el tiempo del mes, detalle de la prueba)."""
     filas_antes = [int(f["mes"]) for f in acumulado(env)]
     a = lanzar(env, mes, origen, falla="tras_publicacion")
-    est = leer_json(env / "registro" / "meses" / f"{mes}.json")
+    est = estado_mes(env, mes)
     publicado = {k: (env / p).exists() for k, p in (("salida", f"output/churn_{mes}.csv"),
                                                     ("historia", f"historia/foto_mes={mes}.parquet"),
                                                     ("diagnostico", f"diagnosticos/{mes}/reporte.json"))}
     paso_a = {**a, "esperado": 3, "publicado": publicado, "estado": est.get("estado"),
-              "candado_huerfano": (env / "registro" / "meses" / f"{mes}.lock").exists(),
+              # sin base, el candado es el archivo .lock; con base, la corrida que quedó en curso
+              "candado_huerfano": (est.get("estado") == "en_curso" if esquema_de(env)
+                                   else (env / "registro" / "meses" / f"{mes}.lock").exists()),
               "reporte_sin_el_mes": [int(f["mes"]) for f in acumulado(env)] == filas_antes}
     paso_a["ok"] = (a["codigo"] == 3 and all(publicado.values()) and paso_a["estado"] == "en_curso"
                     and paso_a["candado_huerfano"] and paso_a["reporte_sin_el_mes"])
@@ -299,9 +367,8 @@ def provocar_reintento(env: Path, mes: int, origen: Path, proximo: tuple[int, Pa
     antes = foto(env)
     b = lanzar(env, proximo[0], proximo[1])
     cambios = diferencias(antes, foto(env))
-    ultimo = (env / "registro" / "ejecuciones.jsonl").read_text(encoding="utf-8").strip().split("\n")[-1]
     detalle["b_mes_siguiente_rechazado"] = {**b, "mes": proximo[0], "esperado": 4, "cambios": cambios,
-                                            "motivo": json.loads(ultimo).get("motivo"),
+                                            "motivo": ultimo_motivo(env, proximo[0]),
                                             "ok": b["codigo"] == 4 and not cambios}
     # El intento rechazado ya había copiado input/<proximo>.csv (la recepción es lo primero). Se quita para que,
     # en la secuencia, ese mes vuelva a medirse desde la copia.
@@ -311,7 +378,7 @@ def provocar_reintento(env: Path, mes: int, origen: Path, proximo: tuple[int, Pa
     mtime = features.stat().st_mtime_ns
     antes = foto(env)
     c = lanzar(env, mes, origen)
-    est = leer_json(env / "registro" / "meses" / f"{mes}.json")
+    est = estado_mes(env, mes)
     despues = foto(env)
     publicados_iguales = all(antes.get(k) == despues.get(k) for k in antes
                              if k.startswith(("output/", "historia/", f"diagnosticos/{mes}/")))

@@ -67,7 +67,7 @@ case "$ACCION" in
   entrar)
     [ $# -ge 1 ] || uso
     NOMBRE="$1"; shift
-    if [ $# -gt 0 ]; then ssh_vm "$NOMBRE" "cd /srv/dmeyf-pipeline && $*"
+    if [ $# -gt 0 ]; then ssh_vm "$NOMBRE" "cd /srv/dmeyf-pipeline && . .venv/bin/activate && $*"
     else gc compute ssh "$NOMBRE" --zone="$ZONA" --tunnel-through-iap; fi
     ;;
   borrar)
