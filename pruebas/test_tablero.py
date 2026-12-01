@@ -237,7 +237,7 @@ def cuerpo_de_meses(texto: str) -> str:
 @unittest.skipIf(not hay_base_local(), "sin Postgres local (docker compose up -d)")
 class TestEntornos(unittest.TestCase):
     """Sin lista configurada: el tablero muestra todos los esquemas con registro (compartidos y pruebas_<usuario>),
-    porque `migrar` le da el permiso al rol en cada uno."""
+    porque el rol lee todo (pg_read_all_data)."""
 
     @classmethod
     def setUpClass(cls):
@@ -248,7 +248,7 @@ class TestEntornos(unittest.TestCase):
         A.preparar_roles(cls.admin)
         for e in (cls.viejo, cls.nuevo):
             A.preparar_entorno(cls.admin, e)   # dueño operador: un entorno compartido
-            R.migrar(cls.admin, e)             # migrar le da la lectura al rol tablero
+            R.migrar(cls.admin, e)
         R.migrar(cls.admin, cls.propio)        # el de un integrante: también se muestra
         cur = cls.admin.cursor()
         for e, inicio in ((cls.viejo, "2026-11-01"), (cls.nuevo, "2026-11-30"), (cls.propio, "2026-12-01")):

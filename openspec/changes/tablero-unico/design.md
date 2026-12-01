@@ -23,8 +23,8 @@ Motivo en `proposal.md`. Estado al 30-nov (`main` = `d7ca919`):
   lea sin cuidado puede recibir una versión de hasta una hora atrás.
 - **El rol `tablero` y los permisos:** `information_schema.tables` ya devuelve solo las tablas sobre las que el rol
   tiene algún permiso, así que `tablero.esquemas()` ya descubre los entornos por permiso; la lista
-  `DMEYF_TABLERO_ENTORNOS` es redundante. `registro.migrar` aplica las migraciones con `SET LOCAL ROLE` al dueño del
-  esquema (`operador` en los entornos compartidos), que puede dar permisos sobre sus tablas.
+  `DMEYF_TABLERO_ENTORNOS` es redundante. Hoy el rol tiene `SELECT` tabla por tabla, dado a mano con
+  `acceso tablero --esquemas` en cada entorno nuevo y en cada tabla nueva.
 - **Restricción dura:** `produccion` y `ensayo_general` quedan en 0001–0004 y se corren solo con `clase-cf01-v3`. No se
   migran ni se escriben desde este cambio.
 
@@ -141,35 +141,35 @@ ese momento mostraría la corrida misma a medio terminar. Los intentos y rechazo
 *Alternativa descartada:* incrustar también E cuando hay base. Agrega un caso al armador sin aportar nada que R no
 tenga.
 
-### 5. Permisos: `registro migrar` se los da al rol `tablero`
+### 5. Permisos: el rol `tablero` lee todo (`pg_read_all_data`)
 
-Al final de `migrar`, en la misma transacción y con el rol dueño: si el rol `tablero` existe, `GRANT SELECT` sobre las
-tablas de `TABLAS_TABLERO` que son de quien corre (en un entorno compartido, `operador`), y `GRANT USAGE ON SCHEMA` si
-también es dueño del esquema. En un `pruebas_<usuario>`, el esquema es de la administradora y las tablas del
-integrante: el `USAGE` lo da `acceso integrante` al crearlo. Se ejecuta también cuando no faltaba ninguna migración, así que volver a correr `migrar` repara los
-permisos. `acceso tablero <usuario>` queda solo para hacer miembro del rol a la cuenta del servicio, una vez, desde
-`tablero_desplegar.sh`.
+`acceso.preparar_roles` le da al rol `tablero` el rol predefinido `pg_read_all_data`: lectura de todas las tablas de
+todos los esquemas, también las futuras. No hay permisos por esquema ni por tabla, ni ningún paso al crear un entorno o
+agregar una tabla. `acceso tablero <usuario>` queda solo para hacer miembro del rol a la cuenta del servicio, una vez,
+desde `tablero_desplegar.sh`. `TABLAS_TABLERO` se borra. El rol sigue sin poder escribir.
 
-`TABLAS_TABLERO` se reduce a lo que E lee: `corrida`, `etapa`, `evento`, `publicacion`, `medicion_eventual`,
-`h_importancia`.
+*Qué se resigna* (decidido con Agustina el 1-dic): la base ya no le impide al tablero leer `control_calidad` y
+`envios`, que tienen números de cliente. Que el público no los vea lo aseguran el servidor (consultas a tablas y
+columnas fijas) y el modo público (lista cerrada de campos), probados en `test_publico_en_todas_las_direcciones`. Se
+pierde una segunda barrera: si una consulta nueva del servidor leyera una de esas tablas, la base no la frenaría.
 
-*Por qué en `migrar`:* es el único comando que ya corre en todo esquema nuevo y en toda migración, y lo corre quien
-puede dar el permiso. *Alternativas descartadas:* (a) `ALTER DEFAULT PRIVILEGES … TO tablero`: daría lectura también
-de `control_calidad` y `envios`, que tienen datos por cliente, y de cualquier tabla futura; falla abierto. La lista
-cerrada falla cerrado: una tabla nueva no se ve hasta que se la agrega a la lista a propósito. (b) `GRANT` dentro de
-los archivos de migración: 0001–0005 ya están aplicadas (y no se pueden cambiar sin romper `comprobar_version`) y en
-el Postgres de las pruebas el rol puede no existir. (c) Un trabajo periódico que dé permisos: otra pieza que operar.
+*Por qué igual:* el servicio es de solo lectura, sobre el dataset del curso, con consultas fijas y probadas, y así no
+queda ninguna pieza de permisos para operar ni para explicar. *Alternativas descartadas:* (a) que `registro migrar`
+diera `SELECT` sobre una lista cerrada de tablas (lo primero que se implementó): falla cerrado, pero necesita que la
+administradora le dé el `USAGE` de cada `pruebas_<usuario>` al crearlo (el esquema es suyo y las tablas del integrante)
+y es código que mantener; (b) `ALTER DEFAULT PRIVILEGES … TO tablero` por esquema: los mismos permisos amplios que
+`pg_read_all_data`, pero esquema por esquema; (c) seguir con `acceso tablero --esquemas` a mano.
 
-**Todos los esquemas se muestran**, también los `pruebas_<usuario>` (decidido con Agustina el 1-dic: el tablero sirve
+**Todos los esquemas se muestran**, también los `pruebas_<usuario>` (decidido con Agustina el 1-dic): el tablero sirve
 para seguir las pruebas de cada integrante, y el modo público ya filtra quién corrió, la máquina, las trazas y los
-errores en cualquier esquema). Lo que no se muestra no es un esquema sino una tabla: las que tienen datos por cliente.
+errores en cualquier esquema.
 
 ### 6. Entornos: los que el rol puede leer
 
-`/api/entornos` devuelve los esquemas con tabla `corrida` visible para el rol, como hoy, y deja de filtrar por
-`--entornos`/`DMEYF_TABLERO_ENTORNOS`. El entorno que se abre por defecto es el de la corrida más reciente (el día de la
-clase, `produccion` en cuanto arranca el mes). Para sacar un entorno del tablero se borra el esquema o se le quita el
-permiso; no hay lista que mantener.
+`/api/entornos` devuelve los esquemas con tabla `corrida` visible para el rol (con `pg_read_all_data`, todos), como
+hoy, y deja de filtrar por `--entornos`/`DMEYF_TABLERO_ENTORNOS`. El entorno que se abre por defecto es el de la corrida más reciente (el día de la
+clase, `produccion` en cuanto arranca el mes). Para sacar un entorno del tablero se borra el esquema; no hay lista que
+mantener.
 
 ### 7. Sin atraso: el reporte se sube otra vez al completar, antes de cerrar la corrida
 
@@ -270,13 +270,13 @@ anterior, no el de uno roto. Tres días de margen alcanzan para mirar el tablero
 1. Rama `agustina/tablero-unico` desde `main`. Implementar la fase 1 con las pruebas.
 2. Desplegar a mano una revisión candidata desde la rama (`gcloud run deploy --no-traffic --tag candidata`) y mirarla
    contra `produccion`, `ensayo_general` y `ensayo`.
-3. `bash scripts/tablero_desplegar.sh` una vez (`DMEYF_REPORTES` en el servicio; el rol sin lista de esquemas).
+3. `python -m pipeline_competencia02.acceso roles` una vez en Cloud SQL, como administradora (`GRANT pg_read_all_data
+   TO tablero`), y `bash scripts/tablero_desplegar.sh` (`DMEYF_REPORTES` en el servicio; el rol sin lista de esquemas).
 4. PR a `main` antes del 7-dic. El workflow despliega la candidata, la prueba y le pasa el tráfico.
-5. Correr `registro migrar` en `ensayo`, `humo` y `planb`, que es idempotente y ahora deja sus permisos. Nunca en
-   `produccion` ni en `ensayo_general`, que ya tienen los suyos para 0004.
+5. Nada por entorno: `produccion` y `ensayo_general` (0004) se ven sin migrarlos ni tocarlos.
 
-**Vuelta atrás:** `gcloud run services update-traffic dmeyf-tablero --to-revisions=<revisión anterior>=100`. Los
-permisos que dio `migrar` no estorban al tablero viejo, y `DMEYF_TABLERO_ENTORNOS` se vuelve a poner con
+**Vuelta atrás:** `gcloud run services update-traffic dmeyf-tablero --to-revisions=<revisión anterior>=100`.
+`pg_read_all_data` no estorba al tablero viejo (que lee un subconjunto), y `DMEYF_TABLERO_ENTORNOS` se vuelve a poner con
 `--update-env-vars` si hiciera falta.
 
 ## Open Questions

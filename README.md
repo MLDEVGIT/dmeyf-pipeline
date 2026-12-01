@@ -219,8 +219,8 @@ administradora crea una vez desde su notebook. La VM no puede crear esquemas (de
 # una vez por entorno, la administradora desde su notebook: el esquema, de `operador`
 python -m pipeline_competencia02.acceso entorno ensayo_agus
 
-# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema (que además le dan al
-# tablero la lectura del entorno: aparece solo en el enlace, sin otro paso)
+# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema (el entorno aparece solo
+# en el tablero: lee todos los esquemas)
 python entrenamiento/legado/02_convertir_parquet.py
 python -m pipeline_competencia02.registro migrar --entorno ensayo_agus
 

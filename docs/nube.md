@@ -62,25 +62,22 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 | --- | --- | --- |
 | `operador` | la cuenta `dmeyf-vm` | escribir los entornos compartidos (`produccion`, `ensayo`, `medicion_<n>`): son esquemas suyos |
 | `lector` | cada integrante | leer los entornos compartidos; escribe solo en su `pruebas_<usuario>` |
-| `tablero` | la cuenta del tablero (Cloud Run) | leer solo `registro.TABLAS_TABLERO` (`corrida`, `etapa`, `evento`, `publicacion`, `medicion_eventual`, `h_importancia`) de cada entorno compartido |
+| `tablero` | la cuenta del tablero (Cloud Run) | leer todo (`pg_read_all_data`); no escribe |
 
 `produccion` se escribe solo desde una VM. `registro.py` escribe con el rol dueño del esquema (`SET ROLE operador`),
 así las tablas quedan de `operador` y `lector` las lee, incluidas las de migraciones futuras.
 
-**El permiso del tablero lo da `registro migrar`.** Al final de cada `migrar` (también si no faltaba ninguna
-migración), con el rol dueño y en la misma transacción: si existe el rol `tablero`, `GRANT SELECT` sobre las tablas de la lista
-que son de quien migra (en un entorno compartido, `operador`) y `GRANT USAGE` sobre el esquema si también es suyo. Como
-`migrar` ya se corre en todo esquema nuevo y en toda migración, el tablero muestra el esquema sin otro paso, y volver a
-correrlo repara los permisos. **El tablero muestra todos los esquemas con registro**, también los `pruebas_<usuario>`:
-ese esquema es de la administradora, así que su `USAGE` lo da `acceso integrante` al crearlo, y las tablas las abre el
-`migrar` del integrante. La cuenta del tablero se hace miembro del rol una sola vez (`acceso tablero <usuario>`, desde
-`scripts/tablero_desplegar.sh`).
+**El tablero lee todo.** El rol `tablero` es miembro de `pg_read_all_data`, el rol predefinido de Postgres que lee
+todas las tablas de todos los esquemas, también las que se creen después (`acceso.preparar_roles`). Así el tablero
+muestra cada esquema con registro (los compartidos y los `pruebas_<usuario>`) sin dar permisos por esquema ni por
+tabla: no hay ningún paso al crear un entorno ni al agregar una tabla. La cuenta del tablero se hace miembro del rol
+una sola vez (`acceso tablero <usuario>`, desde `scripts/tablero_desplegar.sh`). Solo lee: no puede escribir nada.
 
-*Por qué no con privilegios por defecto* (`ALTER DEFAULT PRIVILEGES … GRANT SELECT ON TABLES TO tablero`, como
-`lector`): le darían también `control_calidad` y `envios`, que tienen datos por cliente, y cualquier tabla futura;
-fallan abiertos. La lista cerrada falla cerrado: una tabla nueva no se ve en el tablero hasta que se la agrega a
-`TABLAS_TABLERO` a propósito. `produccion` y `ensayo_general` (0004, la `v3`) no se migran: conservan los permisos que
-les dieron a mano antes de este cambio, que alcanzan.
+*Lo que se resigna* (decidido con Agustina el 1-dic): la base ya no le impide al tablero leer `control_calidad` y
+`envios`, que tienen números de cliente. Que el público no los vea lo asegura el servidor: consulta tablas y columnas
+fijas, y el modo público devuelve una lista cerrada de campos (`pruebas/test_tablero.py`,
+`test_publico_en_todas_las_direcciones`). Se prefirió por simplicidad sobre la alternativa de dar permisos tabla por
+tabla al migrar.
 
 **Dar acceso a un integrante** (la administradora, una vez por persona):
 

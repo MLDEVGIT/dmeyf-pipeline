@@ -13,8 +13,9 @@ otra generación del objeto del bucket (vivo.js).
 
   python -m pipeline_competencia02.tablero [--puerto 8080] [--publico] [--reportes gs://<bucket> | <carpeta>]
 
-Muestra los entornos que su usuario de base puede leer: los compartidos a los que `registro migrar` le dio permiso
-al rol `tablero` (sin lista que mantener), con el de la corrida más reciente primero.
+Muestra todos los esquemas con registro (el rol `tablero` lee todo: pg_read_all_data; sin lista que mantener), con el
+de la corrida más reciente primero. Que el público no vea datos por cliente lo aseguran las consultas fijas de acá y
+la lista cerrada de campos, no la base.
 
 El reporte se lee por generación (docs/nube.md § Caché del bucket público del reporte): primero los metadatos del
 objeto, que no se cachean, y después el contenido de esa generación exacta. Sin credenciales: el bucket ya es

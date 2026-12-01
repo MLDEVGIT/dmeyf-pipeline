@@ -2,8 +2,7 @@
 
 Un integrante escribe en su pruebas_<usuario>, lee el entorno compartido y no puede escribir en él; la cuenta de la
 VM (operador) migra y escribe el entorno compartido, y sus tablas quedan legibles para lector. Todo, dos veces.
-Al migrar cualquier esquema (compartido o pruebas_<usuario>), el rol `tablero` queda con lectura de su lista cerrada
-de tablas, sin otro paso: el tablero muestra todos.
+El rol `tablero` lee todo (pg_read_all_data): cada esquema con registro, también los pruebas_<usuario>, sin otro paso.
 """
 import os
 import unittest
@@ -36,16 +35,6 @@ def sin_permiso(con, sql: str) -> bool:
     return False
 
 
-def permisos_del_tablero(admin) -> set[tuple[str, str]]:
-    cur = admin.cursor()
-    cur.execute("SELECT privilege_type, table_name FROM information_schema.role_table_grants "
-                "WHERE grantee = 'tablero' AND table_schema = %s", (COMPARTIDO,))
-    out = {tuple(x) for x in cur.fetchall()}
-    cur.close()
-    admin.commit()
-    return out
-
-
 @unittest.skipIf(not hay_base_local(), "sin Postgres local (docker compose up -d)")
 class TestAcceso(unittest.TestCase):
     @classmethod
@@ -61,13 +50,10 @@ class TestAcceso(unittest.TestCase):
             A.preparar_entorno(cls.admin, COMPARTIDO)
             cls.esquema = A.dar_acceso_integrante(cls.admin, INTEGRANTE, "tacc")
             A.dar_acceso_vm(cls.admin, VM)
-        cur.execute(f"GRANT tablero TO {TABLERO}")   # lo que hace `acceso tablero`, una vez
-        cls.admin.commit()
+            A.dar_acceso_tablero(cls.admin, TABLERO)
         vm = conectar_como(VM)
-        R.migrar(vm, COMPARTIDO)
-        cls.permisos_1 = permisos_del_tablero(cls.admin)
-        cls.aplicadas_1 = R.aplicadas(vm, COMPARTIDO)
-        R.migrar(vm, COMPARTIDO)   # nada que aplicar: solo repasa los permisos
+        for _ in range(2):
+            R.migrar(vm, COMPARTIDO)
         vm.close()
         integrante = conectar_como(INTEGRANTE)
         R.migrar(integrante, "pruebas_tacc")
@@ -119,41 +105,20 @@ class TestAcceso(unittest.TestCase):
         finally:
             con.close()
 
-    def test_migrar_da_lectura_al_tablero_solo_de_su_lista(self):
+    def test_tablero_lee_todos_los_esquemas_y_no_escribe(self):
         con = conectar_como(TABLERO)
         try:
             cur = con.cursor()
-            for t in R.TABLAS_TABLERO:
-                cur.execute(f"SELECT count(*) FROM {COMPARTIDO}.{t}")
-                cur.fetchone()
-            con.rollback()
-            for t in ("control_calidad", "envios", "h_estrategia_mes", "migracion_aplicada"):
-                self.assertTrue(sin_permiso(con, f"SELECT 1 FROM {COMPARTIDO}.{t}"), t)
-            self.assertTrue(sin_permiso(con, "SELECT 1 FROM pruebas_tacc.envios"))   # tampoco en el de un integrante
-            cur = con.cursor()   # y el tablero descubre los entornos por permiso: los dos, también el del integrante
+            for e in (COMPARTIDO, "pruebas_tacc"):   # sin ningún permiso dado por esquema
+                cur.execute(f"SELECT count(*) FROM {e}.corrida")
+                self.assertEqual(cur.fetchone()[0], 0)
             cur.execute("SELECT table_schema FROM information_schema.tables WHERE table_name = 'corrida' "
                         "AND table_schema IN (%s, 'pruebas_tacc') ORDER BY 1", (COMPARTIDO,))
             self.assertEqual([r[0] for r in cur.fetchall()], ["pruebas_tacc", COMPARTIDO])
+            con.rollback()
+            self.assertTrue(sin_permiso(con, f"INSERT INTO {COMPARTIDO}.corrida DEFAULT VALUES"))
         finally:
             con.close()
-
-    def test_migrar_dos_veces_no_cambia_nada(self):
-        vm = conectar_como(VM)
-        try:
-            self.assertEqual(R.aplicadas(vm, COMPARTIDO), self.aplicadas_1)
-        finally:
-            vm.close()
-        self.assertEqual(permisos_del_tablero(self.admin), self.permisos_1)
-        self.assertEqual({t for _, t in self.permisos_1}, set(R.TABLAS_TABLERO))
-
-    def test_sin_el_rol_no_falla(self):
-        vm = conectar_como(VM)
-        try:
-            cur = vm.cursor()
-            self.assertEqual(R.dar_lectura_tablero(cur, COMPARTIDO, rol="t_rol_que_no_existe"), [])
-            vm.rollback()
-        finally:
-            vm.close()
 
     def test_vm_no_lee_esquemas_de_integrantes(self):
         con = conectar_como(VM)

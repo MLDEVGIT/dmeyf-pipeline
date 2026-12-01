@@ -106,9 +106,8 @@ Solo se calcula si el catálogo que tiene la carpeta es el de la huella del mes,
 de su catálogo en lugar de recibir las del nuevo. Los meses publicados antes de la migración 0004 no tienen huella en
 su `reporte.json` y quedan sin variables.
 
-**Permisos del tablero.** Los da `python -m pipeline_competencia02.registro migrar --entorno <esquema>`, en la misma
-transacción que las migraciones (`docs/nube.md` § Recursos y acceso): no hay un paso aparte al crear un entorno ni al
-desplegar una migración que agrega una tabla que el tablero lee.
+**Permisos del tablero.** El rol `tablero` lee todos los esquemas (`pg_read_all_data`, `docs/nube.md` § Recursos y
+acceso): no hay un paso aparte al crear un entorno ni al desplegar una migración que agrega una tabla.
 
 ## Del registro (en vivo)
 

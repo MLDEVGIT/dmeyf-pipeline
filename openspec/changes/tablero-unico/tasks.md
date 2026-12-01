@@ -34,20 +34,17 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 
 ## 3. Permisos y entornos sin pasos a mano
 
-- [x] 3.1 Al final de `registro.migrar`, con el rol dueño y en la misma transacción: si existe el rol `tablero` y el
-  dueño del esquema es `operador`, `GRANT USAGE` sobre el esquema y `GRANT SELECT` sobre las `TABLAS_TABLERO` que el
-  esquema tiene, también cuando no faltaba ninguna migración. Reducir `TABLAS_TABLERO` a `corrida`, `etapa`,
-  `evento`, `publicacion`, `medicion_eventual` y `h_importancia`. Verificar con el Postgres local
-  (`pruebas/test_acceso.py`): un esquema de `operador` recién migrado queda legible por `tablero` en esas tablas y
-  no en `control_calidad`, `envios` ni `h_estrategia_mes`; un esquema `pruebas_<usuario>` migrado por su integrante también queda legible (todos se muestran, 1-dic); sin el
-  rol `tablero`, `migrar` no falla; correr `migrar` dos veces no cambia nada
+- [x] 3.1 El rol `tablero` lee todo: `acceso.preparar_roles` le da `pg_read_all_data` (decisión 5, cambiada el 1-dic;
+  antes `registro.migrar` daba `SELECT` sobre una lista cerrada, que se borró con `TABLAS_TABLERO`). Verificar con el
+  Postgres local (`pruebas/test_acceso.py`): un usuario del rol, sin ningún permiso por esquema, lee el entorno
+  compartido y el `pruebas_<usuario>` de un integrante, y no puede escribir
 - [x] 3.2 `acceso tablero <usuario>` solo hace miembro del rol a la cuenta (sin `--esquemas`). `tablero.py --entornos`
   y `DMEYF_TABLERO_ENTORNOS` se retiran. `/api/entornos` devuelve los esquemas con `corrida` visible para el rol,
   con el de la corrida más reciente primero. Verificar: `pruebas/test_tablero.py` crea dos esquemas de `operador` y
   uno `pruebas_…`, y `/api/entornos` (conectado con un usuario del rol `tablero`) lista los tres, con el
   de la corrida más reciente primero
 - [x] 3.3 Documentar en `docs/nube.md` (roles) y `docs/reporte.md` (quitar § «Al desplegar la migración 0005») que el
-  permiso del tablero lo da `migrar`, y por qué no los privilegios por defecto. Verificar: ningún documento ni script
+  rol del tablero lee todo, qué se resigna y por qué. Verificar: ningún documento ni script
   nombra `acceso tablero … --esquemas` ni `DMEYF_TABLERO_ENTORNOS` (`grep -rn`)
 
 ## 4. Una sola página
@@ -119,8 +116,11 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   (solo lectura). Verificar: los seis meses de `produccion` con 632,0 M de ganancia realizada acumulada, iguales al
   `index.html` del bucket; Corridas muestra sus corridas; ninguna fila nueva en `produccion` ni en `ensayo_general`
   (conteo antes y después)
-- [x] 7.3 Correr `registro migrar` en `ensayo`, `humo` y `planb` (nunca en `produccion` ni `ensayo_general`).
-  Verificar: el rol `tablero` lee sus tablas sin haber corrido `acceso tablero`, y `aplicadas()` no cambió
+- [ ] 7.3 Agustina, en Cloud SQL y una vez: `python -m pipeline_competencia02.acceso roles` (da `pg_read_all_data` al
+  rol `tablero`; idempotente, no toca ningún esquema). Verificar: la candidata lista todos los esquemas con registro,
+  también los `pruebas_<usuario>`, y ningún conteo de `produccion` ni `ensayo_general` cambia. (El 30-nov se corrió
+  `registro migrar` en `ensayo`, `humo` y `planb` con el mecanismo anterior: `aplicadas()` no cambió; en `humo` el rol
+  quedó solo con la lista cerrada, que `pg_read_all_data` vuelve a cubrir entera)
 - [ ] 7.4 Ensayo de punta a punta: crear un entorno compartido nuevo (`acceso entorno tablero_unico` + `registro
   migrar`), procesar 202001 con `--reporte-publico` en una VM y seguirlo por el enlace público. Verificar: el entorno
   aparece solo, Corridas avanza en vivo, al completar el mes el reporte del enlace y el del bucket lo muestran

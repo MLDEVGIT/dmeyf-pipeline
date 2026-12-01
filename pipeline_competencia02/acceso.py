@@ -4,8 +4,9 @@ Tres roles sin login, a los que se suman los usuarios:
   - operador: escribe el registro de los entornos compartidos (produccion, ensayo, medicion_<n>). Lo tiene la cuenta
     de servicio de las VMs: produccion se escribe solo desde una VM.
   - lector:   lee los entornos compartidos. Lo tiene cada integrante.
-  - tablero:  lee solo las tablas que muestra el tablero (registro.TABLAS_TABLERO); el permiso sobre cada entorno
-              compartido se lo da `registro migrar`, que se corre en cada entorno nuevo y en cada migración.
+  - tablero:  lee todo (pg_read_all_data: todas las tablas de todos los esquemas, también las futuras), así el tablero
+              muestra cada esquema con registro sin dar permisos por esquema ni por tabla. Que el público no vea datos
+              por cliente lo asegura el servidor del tablero (consultas fijas y lista cerrada de campos), no la base.
 Además, cada integrante tiene su esquema pruebas_<usuario>, donde escribe con su propio usuario.
 
 Un entorno compartido es un esquema cuyo dueño es `operador`. Quien escribe en él lo hace con ese rol
@@ -49,6 +50,7 @@ def preparar_roles(con) -> None:
     # En Postgres 16+, quien crea un rol no puede asumirlo: la administradora necesita ser miembro de operador para
     # crear esquemas a su nombre.
     cur.execute("GRANT operador TO CURRENT_USER WITH SET TRUE")
+    cur.execute("GRANT pg_read_all_data TO tablero")
     con.commit()
     cur.close()
 
@@ -69,22 +71,19 @@ def preparar_entorno(con, esquema: str) -> None:
 
 
 def dar_acceso_integrante(con, usuario_db: str, nombre: str) -> str:
-    """lector sobre los entornos compartidos y un esquema pruebas_<nombre> propio, que el tablero también muestra.
-    Devuelve el esquema."""
+    """lector sobre los entornos compartidos y un esquema pruebas_<nombre> propio. Devuelve el esquema."""
     esquema = validar_esquema(f"pruebas_{nombre}")
     cur = con.cursor()
     cur.execute(f"GRANT lector TO {_q(usuario_db)}")
     cur.execute(f"CREATE SCHEMA IF NOT EXISTS {esquema}")
     cur.execute(f"GRANT USAGE, CREATE ON SCHEMA {esquema} TO {_q(usuario_db)}")
-    cur.execute(f"GRANT USAGE ON SCHEMA {esquema} TO tablero")   # el tablero lo muestra; las tablas las abre `migrar`
     con.commit()
     cur.close()
     return esquema
 
 
 def dar_acceso_tablero(con, usuario_db: str) -> None:
-    """La cuenta del tablero (Cloud Run) pasa a ser miembro del rol `tablero`. Una vez: qué tablas lee el rol en cada
-    entorno lo decide `registro.migrar` (dar_lectura_tablero), no este comando."""
+    """La cuenta del tablero (Cloud Run) pasa a ser miembro del rol `tablero`, que lee todo (preparar_roles). Una vez."""
     cur = con.cursor()
     cur.execute(f"GRANT tablero TO {_q(usuario_db)}")
     con.commit()
@@ -123,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{a.usuario_db}: lector y {dar_acceso_integrante(con, a.usuario_db, a.usuario)}")
         elif a.cmd == "tablero":
             dar_acceso_tablero(con, a.usuario_db)
-            print(f"{a.usuario_db}: tablero (lee los entornos que `registro migrar` le abre)")
+            print(f"{a.usuario_db}: tablero (lee todos los esquemas)")
         elif a.cmd == "vm":
             dar_acceso_vm(con, a.usuario_db)
             print(f"{a.usuario_db}: operador")

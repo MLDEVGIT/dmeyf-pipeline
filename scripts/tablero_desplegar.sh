@@ -4,11 +4,11 @@
 #   bash scripts/tablero_desplegar.sh
 #   DMEYF_TABLERO_MIN=1 bash scripts/tablero_desplegar.sh   # el día de la clase: una instancia siempre encendida
 #
-# Los entornos no se listan: el tablero muestra los que su rol `tablero` puede leer, y ese permiso lo da
-# `registro migrar` en cada entorno compartido. Acá la cuenta del tablero solo pasa a ser miembro del rol, una vez.
+# Los entornos no se listan: el rol `tablero` lee todo (pg_read_all_data, acceso.preparar_roles) y el tablero muestra
+# todos los esquemas con registro. Acá la cuenta del tablero pasa a ser miembro del rol, una vez.
 #
 # Cloud Run arma la imagen desde el repo (`--source .`, Procfile); el servicio corre con la cuenta dmeyf-tablero, que
-# solo puede conectarse a la base, y su usuario de base tiene el rol `tablero` (lee solo lo que muestra). Una
+# solo puede conectarse a la base, y su usuario de base tiene el rol `tablero` (lee todo, no escribe). Una
 # instancia como máximo (cada una ocupa una conexión que escucha), pedidos de hasta una hora (la conexión de eventos),
 # acceso público y modo --publico (lista cerrada de campos). DMEYF_REPORTES: el bucket del reporte publicado, que el
 # servicio lee por generación y sin permisos (es público; docs/nube.md § Caché del bucket público del reporte).

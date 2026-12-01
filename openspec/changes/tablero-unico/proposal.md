@@ -23,10 +23,10 @@ copia pública que va un mes atrás.
   base, como hoy.
 - **El tablero en vivo lee el reporte ya publicado** en el bucket público (`<esquema>/index.html`), así
   funciona igual con `produccion` y `ensayo_general`, que quedan en la migración 0004 con `clase-cf01-v3`.
-- **Permisos sin pasos a mano:** `registro migrar`, que ya se corre en cada entorno nuevo y en cada migración, le da al
-  rol `tablero` la lectura de su lista cerrada de tablas. `acceso tablero --esquemas` deja de hacer falta.
-- **Entornos sin lista:** el tablero muestra los esquemas que su rol puede leer. **Se retira `DMEYF_TABLERO_ENTORNOS`**
-  y la opción `--entornos`.
+- **Permisos sin pasos a mano:** el rol `tablero` lee todo (`pg_read_all_data`, dado una vez por `acceso`). No hay
+  permisos por esquema ni por tabla; `acceso tablero --esquemas` deja de hacer falta.
+- **Entornos sin lista:** el tablero muestra todos los esquemas con registro, también los de pruebas de cada
+  integrante. **Se retira `DMEYF_TABLERO_ENTORNOS`** y la opción `--entornos`.
 - **Sin atraso:** al completar el mes, `mensual` vuelve a subir el reporte regenerado antes de cerrar la corrida, y las
   subidas van con `Cache-Control: no-store`.
 - **Un despliegue que no se toca:** todo el tablero vive en la carpeta `pipeline_competencia02/tablero/`. El workflow y
@@ -51,8 +51,8 @@ La capacidad la crea `esqueleto-del-pipeline`, que se archiva antes que este cam
 
 - **Código:** `pipeline_competencia02/tablero.py` y `tablero/` pasan a una carpeta-paquete `tablero/` (servidor,
   página, `logica.js`, `interfaz.js`, `tablero.css`); se borra `tablero.html`; `reporte_html.py` conserva `datos()` y
-  usa la página compartida; `registro.migrar` da permisos al rol `tablero`; `respaldo.py` y `mensual.py` suben el
-  reporte al completar; `acceso.py` reduce `TABLAS_TABLERO` y `acceso tablero` a dar el rol una vez.
+  usa la página compartida; `respaldo.py` y `mensual.py` suben el reporte al completar; `acceso.py` le da
+  `pg_read_all_data` al rol `tablero`, se borra `TABLAS_TABLERO` y `acceso tablero` queda en dar el rol una vez.
 - **Nube:** `.github/workflows/tablero.yml` (caminos, revisión candidata, prueba de humo, tráfico),
   `Dockerfile`, `scripts/tablero_desplegar.sh` (sin lista de entornos; `DMEYF_REPORTES` con el bucket
   del reporte, que el servicio lee por generación, sin permisos). Se quita la variable `DMEYF_TABLERO_ENTORNOS` del servicio.

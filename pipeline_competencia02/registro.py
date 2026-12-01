@@ -37,10 +37,6 @@ MIGRACIONES = Path(__file__).resolve().parent / "migraciones"
 NOMBRE_ESQUEMA = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 INSTANCIA = os.environ.get("DMEYF_PG_INSTANCIA", "proj-uba-261012163242176:northamerica-northeast2:dmeyf-registro")
 BASE = os.environ.get("DMEYF_PG_BASE", "dmeyf")
-# Lo único que lee el tablero público (design de tablero-unico, decisión 5): el registro en vivo, que filtra con una
-# lista cerrada de campos, y la importancia de las variables. Nada con datos por cliente (control_calidad, envios).
-# Lista cerrada a propósito: una tabla nueva no se ve en el tablero hasta que se la agrega acá.
-TABLAS_TABLERO = ("corrida", "etapa", "evento", "publicacion", "medicion_eventual", "h_importancia")
 
 
 class BaseInalcanzable(RuntimeError):
@@ -179,16 +175,17 @@ def exportar(con, esquema: str, destino: Path) -> Path:
 
 
 def migrar(con, esquema: str, exportar_en: Path | None = None) -> list[str]:
-    """Crea el esquema si falta y aplica, en una transacción, las migraciones que le faltan; en la misma transacción
-    le da al rol `tablero` la lectura de sus tablas (dar_lectura_tablero), también si no faltaba ninguna: volver a
-    correr `migrar` repara los permisos. Devuelve las migraciones aplicadas."""
+    """Crea el esquema si falta y aplica, en una transacción, las migraciones que le faltan. Devuelve las aplicadas."""
     validar_esquema(esquema)
     todas = migraciones()
     tiene = aplicadas(con, esquema)
     if tiene != [n for n, _ in todas][:len(tiene)]:
         raise VersionDistinta(f"el esquema {esquema} tiene migraciones que el código no conoce: {tiene}")
     faltan = todas[len(tiene):]
-    if faltan and tablas(con, esquema):
+    if not faltan:
+        con.commit()
+        return []
+    if tablas(con, esquema):
         exportar(con, esquema, exportar_en or RUTAS.datos / "exportaciones" / esquema /
                  f"antes_de_{faltan[0][0]}_{time.strftime('%Y%m%dT%H%M%S')}")
     cur = con.cursor()
@@ -201,13 +198,11 @@ def migrar(con, esquema: str, exportar_en: Path | None = None) -> list[str]:
         if duenio:
             cur.execute(f'SET LOCAL ROLE "{duenio}"')
         cur.execute(f"SET LOCAL search_path TO {esquema}")
-        if faltan:
-            cur.execute("CREATE TABLE IF NOT EXISTS migracion_aplicada (nombre text PRIMARY KEY, "
-                        "aplicada timestamptz NOT NULL DEFAULT now())")
+        cur.execute("CREATE TABLE IF NOT EXISTS migracion_aplicada (nombre text PRIMARY KEY, "
+                    "aplicada timestamptz NOT NULL DEFAULT now())")
         for nombre, sql in faltan:
             cur.execute(sql)
             cur.execute("INSERT INTO migracion_aplicada (nombre) VALUES (%s)", (nombre,))
-        dar_lectura_tablero(cur, esquema)
         con.commit()
     except Exception:
         con.rollback()
@@ -215,30 +210,6 @@ def migrar(con, esquema: str, exportar_en: Path | None = None) -> list[str]:
     finally:
         cur.close()
     return [n for n, _ in faltan]
-
-
-def dar_lectura_tablero(cur, esquema: str, rol: str = "tablero") -> list[str]:
-    """SELECT para el rol sobre las TABLAS_TABLERO del esquema que son de quien corre (o del rol que asume: en un
-    entorno compartido, `operador`), y USAGE sobre el esquema si también es su dueño. Vale para todo esquema con
-    registro, compartido o pruebas_<usuario>: el tablero muestra todos. En un pruebas_<usuario> el esquema es de la
-    administradora y el USAGE lo da `acceso integrante` al crearlo. Sin el rol (el Postgres de las pruebas) o sin
-    tablas propias (un integrante que solo lee un entorno compartido), nada. Devuelve las tablas.
-
-    Por qué acá y no con privilegios por defecto (ALTER DEFAULT PRIVILEGES … TO tablero): esos le darían también
-    control_calidad y envios, que tienen datos por cliente, y cualquier tabla futura; la lista cerrada falla cerrado."""
-    cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (rol,))
-    if not cur.fetchone():
-        return []
-    cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = %s AND tableowner = current_user", (esquema,))
-    propias = {r[0] for r in cur.fetchall()}
-    leer = [t for t in TABLAS_TABLERO if t in propias]
-    cur.execute("SELECT 1 FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner WHERE n.nspname = %s "
-                "AND r.rolname = current_user", (esquema,))
-    if cur.fetchone():
-        cur.execute(f'GRANT USAGE ON SCHEMA {esquema} TO "{rol}"')
-    if leer:
-        cur.execute(f"GRANT SELECT ON {', '.join(f'{esquema}.{t}' for t in leer)} TO \"{rol}\"")
-    return leer
 
 
 # --------------------------------------------------------------------------

@@ -101,8 +101,8 @@ estar disponible con o sin base del registro.
 
 ### Requirement: Entornos y permisos sin pasos a mano
 El tablero SHALL mostrar cada esquema que tiene registro (los entornos compartidos y los de pruebas de cada
-integrante), sin una lista configurada, y SHALL obtener permiso
-de lectura sobre su lista cerrada de tablas con los mismos comandos que crean y migran el entorno, sin un paso aparte.
+integrante), sin una lista configurada y sin dar permisos por esquema ni por tabla, y SHALL leer la base sin poder
+escribirla.
 
 #### Scenario: Entorno nuevo
 - **WHEN** se crea un entorno compartido y se le aplican las migraciones
@@ -113,12 +113,16 @@ de lectura sobre su lista cerrada de tablas con los mismos comandos que crean y 
 - **THEN** el tablero la lee en ese entorno sin otro paso
 
 #### Scenario: Tabla con datos por cliente
-- **WHEN** un entorno tiene tablas con datos por cliente, o una migración agrega una tabla que el tablero no lee
-- **THEN** el rol del tablero no puede leerla
+- **WHEN** un entorno tiene tablas con datos por cliente, o una migración agrega una tabla nueva
+- **THEN** el tablero público no la muestra: sus consultas son fijas y devuelve una lista cerrada de campos
 
 #### Scenario: Esquema de pruebas de un integrante
 - **WHEN** un integrante aplica las migraciones a su propio esquema de pruebas
 - **THEN** el tablero lo lista junto a los entornos compartidos, sin dar permisos a mano
+
+#### Scenario: El tablero no escribe
+- **WHEN** el tablero intenta escribir en cualquier esquema
+- **THEN** la base lo rechaza
 
 ### Requirement: Despliegue del tablero sin pasos a mano y sin enlace roto
 Un cambio del tablero mergeado a la rama principal SHALL quedar en el enlace público sin pasos a mano, y SHALL recibir
