@@ -8,7 +8,7 @@ Proyecto `proj-uba-261012163242176`, región `northamerica-northeast2` (Toronto)
 
 | | |
 | --- | --- |
-| Saldo | **US$ 256** al 23-nov-2026 (crédito del período de prueba, cuenta de Agustina) |
+| Saldo | **US$ 239** al 30-nov-2026 (US$ 256 al 23-nov: US$ 17 gastados en la primera semana, base, tablero y VMs; crédito del período de prueba, cuenta de Agustina) |
 | Vencimiento | **10-ene-2027**. Con él se van la base, el tablero y los enlaces: antes de esa fecha se bajan el bucket de datos, la última exportación de la base y el reporte (tarea 2.9) |
 | Regla | El gasto de cómputo dentro del crédito no se consulta; se anota en la tabla de abajo |
 
