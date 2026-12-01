@@ -100,6 +100,9 @@ En cada push a `main` que cambie `pipeline_competencia02/tablero.py`, `tablero.h
 - **Solo el código:** la cuenta del servicio, los entornos, el modo público y las instancias mínimas los fija
   `scripts/tablero_desplegar.sh`, y `gcloud run deploy` los conserva al no pasarlos; así un merge el día de la clase
   no apaga la instancia siempre encendida.
+- **Pruebas antes de desplegar:** el workflow corre primero las mismas pruebas que cada PR (`pruebas.yml`, como
+  workflow reutilizable) y despliega solo si pasan; después de desplegar, lleva el tráfico a la revisión nueva
+  (`update-traffic --to-latest`), por si alguien lo dejó fijo en una revisión al etiquetar una candidata.
 - **Fuera del workflow:** `acceso tablero` (que el rol `tablero` lea una tabla nueva o un entorno nuevo) necesita la
   cuenta de administración de la base y cambia solo al crear un entorno o una tabla de lectura: se corre a mano con
   `scripts/tablero_desplegar.sh`.
