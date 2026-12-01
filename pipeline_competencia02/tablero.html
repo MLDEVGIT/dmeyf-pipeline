@@ -17,13 +17,12 @@
   nav button { background:none; border:0; color:var(--tenue); padding:6px 10px; cursor:pointer; font:inherit;
                border-bottom:2px solid transparent; }
   nav button.activo { color:var(--texto); border-bottom-color:var(--acento); }
-  /* estado de la conexión: en vivo (verde), actualizando cada 2 s (ámbar), sin conexión (rojo) */
+  /* estado de la conexión: el círculo es verde (en vivo), ámbar (actualizando cada 2 s) o rojo (sin conexión) */
   #marca { margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px;
            border-radius:999px; border:1px solid var(--borde); color:var(--tenue); }
   #marca::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--omit); }
-  #marca.vivo { color:var(--ok); border-color:var(--ok); } #marca.vivo::before { background:var(--ok); }
-  #marca.sondeo { color:var(--curso); border-color:var(--curso); } #marca.sondeo::before { background:var(--curso); }
-  #marca.sin_conexion { color:var(--mal); border-color:var(--mal); font-weight:600; }
+  #marca.vivo::before { background:var(--ok); }
+  #marca.sondeo::before { background:var(--curso); }
   #marca.sin_conexion::before { background:var(--mal); }
   main { padding:16px; max-width:1300px; margin:0 auto; }
   .panel { background:var(--panel); border:1px solid var(--borde); border-radius:8px; padding:12px; margin-bottom:12px; }
