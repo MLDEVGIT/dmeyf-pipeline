@@ -56,6 +56,7 @@ from .estado_mes import (ULTIMO_HTML, adquirir, anotar_intento, cerrar, escribir
 from .etapas import (agregados_y_reporte, calidad, escritura, estrategias, features, inferencia, perfil,
                      publicacion, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
 from .registro import BaseInalcanzable, VersionDistinta, comprobar_version, conectar, usar_esquema
+from .respaldo import subir_reporte
 from .registro_corrida import (CorridaEnCurso, CorridaReemplazada, RegistroCorrida, cola_de_eventos,
                                meses_completados, meses_con_intentos,
                                comprobar_carpeta_y_base, huella, version_congelada, versiones)
@@ -105,6 +106,21 @@ class Cronometro:
         elif r.estado == "completada":
             log.info("[%s] completada en %s s%s", r.nombre, r.duracion_s,
                      f" ({r.filas} filas)" if r.filas is not None else "")
+
+
+def subir_al_completar(env: Entorno) -> dict:
+    """La copia pública del reporte con el mes ya completado y su tiempo total, antes de cerrar la corrida: el cierre
+    emite el aviso con el que el tablero vuelve a preguntar, y para entonces el objeto nuevo ya está. Fuera de
+    total_desde_entrada_s, como la regeneración final. Si falla, el mes sigue completado (la salida ya está publicada
+    y respaldada): queda anotado acá y en el log."""
+    t = time.perf_counter()
+    try:
+        destino, error = subir_reporte(env.raiz, env.cfg), None
+    except Exception as e:  # noqa: BLE001
+        destino, error = None, repr(e)
+        log.error("No se pudo subir el reporte a la copia pública: %r (el mes queda completado)", e)
+    return {"subida_reporte_s": round(time.perf_counter() - t, 2), "subida_reporte_destino": destino,
+            "subida_reporte_error": error}
 
 
 def es_de_la_base(e: BaseException) -> bool:
@@ -256,6 +272,7 @@ def main(argv: list[str] | None = None) -> int:
         est["tiempos_finales"] = {"regeneracion_final_s": round(time.perf_counter() - t, 2),
                                   "reporte_html_s": ULTIMO_HTML.get("segundos"),
                                   "reporte_html_error": ULTIMO_HTML.get("error")}
+        est["tiempos_finales"].update(subir_al_completar(env))
         escribir_atomico(reg / "meses" / f"{mes}.json", est)
         codigo = 0
     except Exception as e:  # noqa: BLE001

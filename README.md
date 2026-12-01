@@ -11,13 +11,14 @@ cualquiera de los tres, solo, desde su cuenta de Google.
   variables rotas «último valor», cortes 2,40 % y 2,575 %), que procesa un mes en 110–123 s en la VM
   (`docs/tiempos.md`, `docs/calidad.md`).
 - **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL) si la carpeta
-  nombra un esquema; sin base corre igual (registro en archivos). Un tablero en vivo (Cloud Run, lee la base) y un
-  reporte guardado: el tablero de seguimiento `registro/reporte_seguimiento.html` (pestañas Negocio, Modelo y datos,
-  Operación, con filtros; se abre sin conexión), que la etapa `agregados_y_reporte` genera y `respaldo` sube al bucket
-  público. Recorrido del código: [docs/LECTURA.md](docs/LECTURA.md). Si algo falla:
+  nombra un esquema; sin base corre igual (registro en archivos). Un solo tablero: pestañas Corridas, Negocio, Modelo y
+  datos, Operación y Avisos, con filtros. Las cifras por mes salen de la carpeta de ejecución; lo que pasa en vivo,
+  del registro ([docs/reporte.md](docs/reporte.md)). Su copia sin conexión es `registro/reporte_seguimiento.html`, la
+  misma página con los datos del mes adentro. Recorrido del código: [docs/LECTURA.md](docs/LECTURA.md). Si algo falla:
   [docs/OPERACION.md](docs/OPERACION.md).
-- **Tablero en vivo:** https://dmeyf-tablero-411419693023.northamerica-northeast2.run.app (público, solo lectura).
-- **Reporte guardado** (se abre sin servidor; uno por entorno): `https://storage.googleapis.com/dmeyf-reporte-proj-uba-261012163242176/<entorno>/index.html`.
+- **Tablero:** https://dmeyf-tablero-411419693023.northamerica-northeast2.run.app (público, solo lectura; un
+  selector por entorno). La copia sin conexión de cada entorno queda en el bucket público
+  (`…/dmeyf-reporte-proj-uba-261012163242176/<esquema>/index.html`) y en la carpeta de ejecución.
 - Consigna: [docs/CONSIGNA.md](docs/CONSIGNA.md). Plan: OpenSpec (`openspec list`). Decisiones con su fuente en `docs/`.
 - **Catálogo predeterminado: `cf01`** (`catalogo.ACTIVO`) para las carpetas de ejecución **nuevas**. Se usa tal como
   lo fabricó Agustina (modelos, cortes y tratamiento, `catalogo/estrategias_cf01.json`). Las carpetas ya preparadas
@@ -86,15 +87,16 @@ flowchart TB
     reint["🔁 reintento de un mes ya publicado:<br/>retoma acá sin volver a puntuar"] -.-> rdatos
 
     base[("🐘 Cloud SQL · registro<br/>corrida · etapa · evento · publicación")]
-    tablero["🖥️ tablero en vivo<br/>Cloud Run · público"]
+    tablero["🖥️ tablero<br/>Cloud Run · público"]
     bucket[("🪣 bucket de datos<br/>historia · salidas · exportación")]
-    reporte["📰 reporte guardado<br/>index.html por entorno · sin servidor"]
+    reporte["📰 reporte por mes<br/>index.html por entorno · también sin conexión"]
 
     MES -. "cada etapa: estado, duración, filas, eventos" .-> base
     base == "LISTEN/NOTIFY → eventos en vivo" ==> tablero
     rdatos -.-> bucket
     resp -.-> bucket
     resp -.-> reporte
+    reporte == "cifras por mes" ==> tablero
 
     classDef una fill:#ede9fe,stroke:#7c3aed,color:#1f2937
     classDef ent fill:#dbeafe,stroke:#2563eb,color:#1f2937
@@ -214,11 +216,11 @@ administradora crea una vez desde su notebook. La VM no puede crear esquemas (de
 `pruebas_<usuario>` son de cada integrante y se usan desde su notebook (Windows, abajo).
 
 ```bash
-# una vez por entorno, la administradora desde su notebook: el esquema, de `operador`, y que el tablero lo muestre
+# una vez por entorno, la administradora desde su notebook: el esquema, de `operador`
 python -m pipeline_competencia02.acceso entorno ensayo_agus
-DMEYF_TABLERO_ENTORNOS="produccion ensayo_general ensayo ensayo_agus" bash scripts/tablero_desplegar.sh   # opcional
 
-# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema
+# en la VM, una vez: la historia de 2019 en parquet (≈ 5 min) y las migraciones del esquema (el entorno aparece solo
+# en el tablero: lee todos los esquemas)
 python entrenamiento/legado/02_convertir_parquet.py
 python -m pipeline_competencia02.registro migrar --entorno ensayo_agus
 
@@ -236,7 +238,7 @@ python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_compete
 python -m pipeline_competencia02.registro estado --entorno ensayo_agus       # cada mes, sin el tablero
 python -m pipeline_competencia02.reporte_html --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus  # reporte guardado
 python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/ensayo_agus --solo-reporte  # rehace CSV y HTML
-python -m pipeline_competencia02.tablero      # tablero local en http://localhost:8080 (desde la notebook: ssh -L 8080:localhost:8080)
+python -m pipeline_competencia02.tablero --reportes gs://dmeyf-reporte-proj-uba-261012163242176   # tablero local en http://localhost:8080 (ssh -L 8080:localhost:8080)
 
 # ensayo de varios meses en una carpeta nueva (un proceso por mes): otro entorno, porque cada carpeta va con su esquema
 # (antes, como arriba: `acceso entorno secuencia_agus` la administradora y `registro migrar --entorno secuencia_agus` en la VM)
@@ -259,8 +261,9 @@ En Windows, los mismos comandos con `.\.venv\Scripts\python.exe` y el acento gra
 $env:DMEYF_HILOS = "4"                                           # opcional: hilos de la corrida (por defecto, todos)
 ```
 
-**Reporte de seguimiento** (el reporte guardado; `docs/PLAN_PRUEBAS.md` § 21–22): se genera solo al publicar cada mes
-y al completarlo, en `<ejecución>/registro/reporte_seguimiento.html`, y se abre sin conexión. A mano:
+**Copia sin conexión del tablero** (el reporte guardado; `docs/PLAN_PRUEBAS.md` § 21–22): la misma página del
+tablero con las vistas de meses, sin Corridas ni Avisos. Se genera sola al publicar cada mes y al completarlo, en
+`<ejecución>/registro/reporte_seguimiento.html`. A mano:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pipeline_competencia02.reporte_html --ejecucion ejecuciones\entornos\ensayo_martin --abrir
@@ -312,7 +315,7 @@ lo que seguía valiendo (validación, perfil, candado, publicación) vive en `pi
 
 | Ruta | Qué es |
 |---|---|
-| `pipeline_competencia02/` | La corrida mensual: `mensual.py` (admisión y lista de etapas), `etapas/` (una función por etapa), `ejecutor.py`, `registro.py` y `registro_corrida.py` (Postgres), `agregados.py` y `tablero.py` (tablero en vivo), `reporte_html.py` y `tablero/` (reporte de seguimiento guardado), `calidad.py` y `features.py` (variables rotas y su tratamiento), `tratamiento.py` (detector y tratamientos de E06, antecedente fuera del circuito), `respaldo.py`, `preparar_ejecucion.py`, `correr_meses.py`, `catalogo.py`. |
+| `pipeline_competencia02/` | La corrida mensual: `mensual.py` (admisión y lista de etapas), `etapas/` (una función por etapa), `ejecutor.py`, `registro.py` y `registro_corrida.py` (Postgres), `agregados.py`, `reporte_html.py` (los datos del reporte de seguimiento guardado) y `tablero/` (el servidor del tablero en vivo y la página), `calidad.py` y `features.py` (variables rotas y su tratamiento), `tratamiento.py` (detector y tratamientos de E06, antecedente fuera del circuito), `respaldo.py`, `preparar_ejecucion.py`, `correr_meses.py`, `catalogo.py`. |
 | `catalogo/` | Índice versionado de estrategias: modelos con sha256, corte, significado del score y los 760 predictores con su tipo. |
 | `pipeline_competencia02/config.py` | Resolución de rutas desde `config.toml` / variables de entorno. |
 | `scripts/` | `verificar_salida.py` (chequeo independiente de un `churn_<yyyymm>.csv`), `verificar_scores.py` (scores contra los modelos originales) `probar_reintentos.py` (fallas y reintentos) y `analizar_columnas_en_cero.py` (diagnóstico de 202006). |

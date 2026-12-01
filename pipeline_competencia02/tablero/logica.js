@@ -2,13 +2,16 @@
    Sin DOM: se prueba con Node (pruebas/test_reporte_tablero.py). Reglas:
    - Al agregar meses sólo se suman métricas aditivas: envíos, costo, BAJA+2 capturadas y ganancia (campañas mensuales).
    - Ganancia y BAJA+2 sólo existen en meses con target completo; los demás quedan "pendiente"/"parcial", nunca 0.
-   - AUC, precisión, cuantiles de score, coincidencia y tiempos se muestran por mes: no se suman ni se promedian. */
+   - AUC, precisión, cuantiles de score, coincidencia y tiempos se muestran por mes: no se suman ni se promedian.
+   D es el reporte (R: reporte_html.datos, por mes, de la carpeta de ejecución); E, lo que pasa en vivo (del registro,
+   solo en el tablero en vivo). */
 (function (raiz) {
   "use strict";
   var REC = "recomendacion_provisional", ALT = "alternativa";
   var ROLES = [REC, ALT];
   var CORTO = {}; CORTO[REC] = "binario"; CORTO[ALT] = "multiclase";
-  var VISTAS = ["negocio", "modelo", "operacion"];
+  var VISTAS = ["corridas", "negocio", "modelo", "operacion", "avisos"];   // corridas y avisos: solo en vivo
+  var VISTAS_EN_VIVO = ["corridas", "avisos"];
   var ESTRATEGIAS = ["ambas", "binario", "multiclase"];
   var TARGETS = ["todos", "completa", "parcial", "pendiente"];
 
@@ -25,7 +28,7 @@
   function mesTxt(m) { m = +m; return Math.floor(m / 100) + "-" + String(m % 100).padStart(2, "0"); }
 
   // ---------------------------------------------------------------- estado (fragmento de la URL)
-  function estadoInicial(D) { return { v: "negocio", meses: null, e: "ambas", t: "todos", c: null }; }
+  function estadoInicial(D) { return { v: "negocio", meses: null, e: "ambas", t: "todos", c: null, entorno: null }; }
   function leerEstado(hash, D) {
     var s = estadoInicial(D);
     var p = {};
@@ -37,15 +40,18 @@
     if (VISTAS.indexOf(p.v) >= 0) s.v = p.v;
     if (ESTRATEGIAS.indexOf(p.e) >= 0) s.e = p.e;
     if (TARGETS.indexOf(p.t) >= 0) s.t = p.t;
-    var disponibles = D.meses.map(function (m) { return m.mes; });
+    if (/^[a-z][a-z0-9_]{0,62}$/.test(p.entorno || "")) s.entorno = p.entorno;
+    // sin reporte todavía (el tablero en vivo lo pide después): los meses de la URL se conservan sin validar
+    var disponibles = D ? D.meses.map(function (m) { return m.mes; }) : null;
+    var vale = function (m) { return !disponibles || disponibles.indexOf(m) >= 0; };
     if (p.m === "ninguno") s.meses = [];
-    else if (p.m && p.m !== "todos") s.meses = p.m.split(",").map(Number).filter(function (m) { return disponibles.indexOf(m) >= 0; });
-    if (p.c && disponibles.indexOf(+p.c) >= 0) s.c = +p.c;
+    else if (p.m && p.m !== "todos") s.meses = p.m.split(",").map(Number).filter(vale);
+    if (p.c && vale(+p.c)) s.c = +p.c;
     return s;
   }
   function escribirEstado(s) {
     var m = s.meses === null ? "todos" : (s.meses.length ? s.meses.join(",") : "ninguno");
-    return "#v=" + s.v + "&m=" + m + "&e=" + s.e + "&t=" + s.t + (s.c ? "&c=" + s.c : "");
+    return "#v=" + s.v + "&m=" + m + "&e=" + s.e + "&t=" + s.t + (s.c ? "&c=" + s.c : "") + (s.entorno ? "&entorno=" + s.entorno : "");
   }
 
   // ---------------------------------------------------------------- selección
@@ -186,12 +192,72 @@
     return r;
   }
 
+  // ---------------------------------------------------------------- en vivo (E, del registro)
+  // Cantidad de avisos y errores por regla y mes (pestaña Avisos). Los que no tienen regla cuentan como «(sin regla)».
+  function avisosPorReglaYMes(avisos) {
+    var reglas = {}, meses = {};
+    (avisos || []).forEach(function (v) {
+      if (v.mes === null || v.mes === undefined) return;
+      var r = v.regla || "(sin regla)";
+      reglas[r] = reglas[r] || {};
+      reglas[r][v.mes] = (reglas[r][v.mes] || 0) + 1;
+      meses[v.mes] = 1;
+    });
+    return { meses: Object.keys(meses).map(Number).sort(), reglas: reglas };
+  }
+  // El último respaldo (la lista viene del más nuevo al más viejo), marcado si falló.
+  function ultimoRespaldo(respaldos) {
+    var r = (respaldos || [])[0];
+    return r ? { mes: r.mes, nombre: r.nombre, estado: r.estado, fallo: r.estado === "fallida" } : null;
+  }
+  // Intentos de una corrida: cuántas corridas del mismo tipo hubo para su mes.
+  function intentosDelMes(corridas, c) {
+    return c ? corridas.filter(function (x) { return x.mes === c.mes && x.tipo === c.tipo; }).length : 0;
+  }
+  function corridaEnCurso(corridas) {
+    return (corridas || []).filter(function (c) { return c.tipo === "mensual" && c.estado === "en_curso"; })[0] || null;
+  }
+  // Catálogo de cada mes del reporte, marcando dónde cambia contra el mes anterior.
+  function cambiosDeCatalogo(meses) {
+    return meses.map(function (m, i) {
+      var antes = i > 0 ? meses[i - 1].catalogo_sha12 : null;
+      return { mes: m.mes, sha12: m.catalogo_sha12 || null, cambio: !!(antes && m.catalogo_sha12 && antes !== m.catalogo_sha12) };
+    });
+  }
+  // Variables más importantes (E.importancia, una fila por catálogo × estrategia × puesto) agrupadas por catálogo, el
+  // más reciente primero. Cada catálogo se asigna a los meses del reporte por los primeros 12 caracteres de la huella;
+  // una variable que no estaba entre las del catálogo anterior para la misma estrategia es «nueva» (si la estrategia no
+  // estaba en el anterior, no se marca ninguna).
+  function importanciaPorCatalogo(filas, meses) {
+    var usos = {};
+    (meses || []).forEach(function (m) { if (m.catalogo_sha12) (usos[m.catalogo_sha12] = usos[m.catalogo_sha12] || []).push(m.mes); });
+    var ultimo = function (h) { return Math.max.apply(null, [0].concat(usos[h.slice(0, 12)] || [])); };
+    var huellas = [];
+    filas.forEach(function (x) { if (huellas.indexOf(x.catalogo_sha256) < 0) huellas.push(x.catalogo_sha256); });
+    huellas.sort(function (a, b) { return ultimo(b) - ultimo(a); });
+    return huellas.map(function (h, k) {
+      var deH = filas.filter(function (x) { return x.catalogo_sha256 === h; }), previo = huellas[k + 1];
+      var estrategias = [];
+      deH.forEach(function (x) { if (estrategias.indexOf(x.estrategia) < 0) estrategias.push(x.estrategia); });
+      return { huella: h, sha12: h.slice(0, 12), catalogo: deH[0].catalogo, meses: (usos[h.slice(0, 12)] || []).slice().sort(),
+               estrategias: estrategias.map(function (est) {
+                 var antes = filas.filter(function (x) { return x.catalogo_sha256 === previo && x.estrategia === est; }).map(function (x) { return x.variable; });
+                 var propias = deH.filter(function (x) { return x.estrategia === est; });
+                 return { estrategia: est, semillas: propias[0].semillas, filas: propias.map(function (x) {
+                   return { puesto: x.puesto, variable: x.variable, proporcion: x.proporcion, nueva: antes.length > 0 && antes.indexOf(x.variable) < 0 };
+                 }) };
+               }) };
+    });
+  }
+
   var L = { REC: REC, ALT: ALT, ROLES: ROLES, CORTO: CORTO, VISTAS: VISTAS, nd: nd, n0: n0, mill: mill, mesTxt: mesTxt,
             estadoInicial: estadoInicial, leerEstado: leerEstado, escribirEstado: escribirEstado, rolesDe: rolesDe,
             seleccionar: seleccionar, conTarget: conTarget, agregarNegocio: agregarNegocio, MET_NEGOCIO: MET_NEGOCIO,
             serie: serie, MET_SCORE: MET_SCORE, serieScore: serieScore, MET_CLIENTES: MET_CLIENTES, MET_COINC: MET_COINC,
             serieSimple: serieSimple, pctNulos: pctNulos, pctCeros: pctCeros, alertasPorVariable: alertasPorVariable,
-            MET_MEMORIA: MET_MEMORIA, resumenOperacion: resumenOperacion };
+            MET_MEMORIA: MET_MEMORIA, resumenOperacion: resumenOperacion, VISTAS_EN_VIVO: VISTAS_EN_VIVO,
+            avisosPorReglaYMes: avisosPorReglaYMes, ultimoRespaldo: ultimoRespaldo, intentosDelMes: intentosDelMes,
+            corridaEnCurso: corridaEnCurso, cambiosDeCatalogo: cambiosDeCatalogo, importanciaPorCatalogo: importanciaPorCatalogo };
   if (typeof module !== "undefined" && module.exports) module.exports = L;
   else raiz.L = L;
 })(typeof window !== "undefined" ? window : this);

@@ -1,27 +1,64 @@
 # Reporte y tablero: qué mide cada cosa
 
-El tablero en vivo (`python -m pipeline_competencia02.tablero`, en Cloud Run con `--publico`) lee el registro de
-corridas y las tablas de lectura de
-`migraciones/0002_lectura.sql`. Las tablas de lectura las escribe la etapa `agregados_y_reporte` después de publicar
-(las filas del mes M y las del mes M−2, cuya clase madura con M) y las rehace `python -m pipeline_competencia02.reconstruir`
-(`docs/registro.md`, `pipeline_competencia02/agregados.py`).
+## Una página, dos fuentes
 
-**Reporte guardado.** Es otro circuito, con otra fuente: `registro/reporte_seguimiento.html` (`reporte_html.py` y
-`tablero/`, `docs/PLAN_PRUEBAS.md` § 21–22) se arma con los archivos de la carpeta de ejecución (`registro/meses/`,
-`diagnosticos/<mes>/reporte.json`, `registro/retrospectiva/`), así que existe con o sin base. La etapa
+El tablero en vivo y el reporte guardado son **la misma página** (`pipeline_competencia02/tablero/`: `pagina.py`,
+`logica.js`, `interfaz.js`, `tablero.css`; cambio `tablero-unico`). Cada clase de dato sale de un solo lugar:
+
+- **R, el reporte por mes:** lo arma `reporte_html.datos()` con los archivos de la carpeta de ejecución
+  (`registro/meses/`, `diagnosticos/<mes>/reporte.json`, `registro/retrospectiva/`), así que existe con o sin base.
+  Las métricas con clase salen de `retrospectiva.py`.
+- **E, lo que pasa en vivo:** corridas, etapas, eventos, avisos, respaldos, mediciones eventuales e importancia de las
+  variables. Sale solo del registro en la base, con la lista cerrada de campos del modo público.
+
+**Reporte guardado** (`registro/reporte_seguimiento.html`): la página con R incrustado, sin `vivo.js`, así que no
+tiene ningún pedido de red y abre sin conexión. Dice «copia del <fecha>» y enlaza al tablero en vivo. No tiene las
+pestañas Corridas ni Avisos, y cada bloque que sale del registro dice «solo en el tablero en vivo». La etapa
 `agregados_y_reporte` lo genera al publicar (con el mes recién publicado), `mensual` lo regenera al completar el mes y
-con `--solo-reporte`, y `respaldo` lo sube al bucket público como `<entorno>/index.html`. La copia pública queda un paso
-atrás de la local: `respaldo` sube la versión de `agregados_y_reporte` (el mes publicado, sin su tiempo total) y la
-regenerada al completar se sube con el mes siguiente. Pestañas Negocio, Modelo y
-datos y Operación, con filtros de meses, estrategia y estado del target en el fragmento de la URL; muestra el
-tratamiento de variables rotas del catálogo y, en ejecuciones anteriores a la integración, el detector de E06.
-Las métricas con clase salen de `retrospectiva.py`, la misma regla que usan las tablas de lectura.
+con `--solo-reporte`.
+
+**Tablero en vivo** (`python -m pipeline_competencia02.tablero`, en Cloud Run con `--publico`): la misma página más
+`vivo.js`, que pide E a `/api/estado` y R a `/api/reporte`. El servidor lee R del reporte ya publicado en el bucket
+(`<esquema>/index.html`), por generación (`docs/nube.md` § Caché del bucket público del reporte), y lo vuelve a
+pedir solo cuando cambia la generación. Así `produccion` y `ensayo_general`, en la migración 0004 con la `v3`, se ven
+completos sin tocarlos. Si el reporte no se puede leer, Corridas y Avisos siguen andando y las vistas de meses dicen
+que no está disponible y por qué.
+
+**Copia pública sin atraso.** `respaldo.subir_reporte` sube el reporte al bucket público como `<esquema>/index.html`
+con `Cache-Control: no-store` dos veces por mes: en la etapa `respaldo` (el mes todavía publicado) y en `mensual` al
+completar, ya con el mes completado y su tiempo total, antes de cerrar la corrida. El cierre emite el aviso con el
+que el tablero vuelve a preguntar, y para entonces el objeto nuevo ya está. Si esa subida falla, el mes queda
+completado y el error queda en `tiempos_finales.subida_reporte_error`. **Excepción:** `produccion` y `ensayo_general`
+corren con la `v3`, que no tiene la segunda subida: en el bucket, el último mes queda sin su tiempo total hasta el
+mes siguiente. La pestaña Corridas lo muestra completado y con su duración en el momento, desde el registro.
+
+| Pestaña o bloque | Fuente | En el reporte guardado |
+| --- | --- | --- |
+| Encabezado: ejecución, catálogo, estrategias y modelos, importes | R | sí |
+| Franja de estado: último mes publicado, corrida en curso contra 15 min, último respaldo (en rojo si falló) | E | no |
+| **Corridas:** lista, etapas desplegables (siguen abiertas al refrescar), eventos, barra de 15 min con el margen, intentos | E | no (pestaña oculta) |
+| **Negocio:** tarjetas, evolución, curva de ganancia, disponibilidad de etiquetas | R | sí |
+| Negocio · Mediciones eventuales | E | «solo en el tablero en vivo» |
+| **Modelo y datos:** alertas, scores, distribución, ceros y faltantes, clientes, coincidencia, deriva | R | sí |
+| Modelo y datos · Catálogo de cada mes, con el cambio marcado | R | sí |
+| Modelo y datos · Variables más importantes por catálogo, asignadas a los meses por la huella; en negrita, las nuevas | E | «solo en el tablero en vivo» |
+| **Operación:** tarjetas, tiempo por etapa con 900 s y 450 s, memoria, versiones | R | sí |
+| Operación · Corridas mensuales: estado y commit; Respaldos | E | «solo en el tablero en vivo» |
+| **Avisos:** cantidad por regla y mes; lista filtrable por mes, etapa, nivel y regla | E | no (pestaña oculta) |
+
+Filtros de meses, estrategia y estado del target, la pestaña y el entorno van en el fragmento de la URL
+(`#v=negocio&m=202001,202002&e=binario&t=completa&entorno=produccion`), así una vista se puede compartir.
 
 **Cuándo está disponible.** «Al puntuar» = en cuanto se publica el mes. «Con la clase» = dos meses después: la clase
 de M se reconstruye por la presencia de cada cliente en M+1 y M+2 (`retrospectiva.py`, regla versión 2), así que se
 conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 
 ## Tablas de lectura
+
+Las escribe la etapa `agregados_y_reporte` después de publicar (las filas del mes M y las del mes M−2, cuya clase
+madura con M) y las rehace `python -m pipeline_competencia02.reconstruir` (`docs/registro.md`,
+`pipeline_competencia02/agregados.py`). Siguen siendo la forma de consultar con SQL, pero el tablero ya no las lee,
+salvo `h_importancia`: las cifras por mes salen del reporte (R). Qué hacer con ellas se decide después de la clase.
 
 | Tabla | Una fila por | Qué tiene | Disponible |
 | --- | --- | --- | --- |
@@ -54,10 +91,11 @@ conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 | `ganancia_maxima`, `envios_ganancia_maxima` | el mejor corte posible con la clase ya conocida (referencia ex post, no usable para decidir) | con la clase |
 | `tasa_baja2` | BAJA+2 del mes / clientes | con la clase |
 
-**Variables más importantes** (`h_importancia`, vista Modelos). La importancia no cambia mes a mes sino con el
+**Variables más importantes** (`h_importancia`, vista Modelo y datos). La importancia no cambia mes a mes sino con el
 catálogo, así que se guarda una vez por huella (`dim_mes.catalogo_sha256`): `agregados_y_reporte` la calcula con los
 modelos de la carpeta (`agregados.importancia`) solo cuando la base no tiene filas de esa huella, y la vista muestra un
-bloque por catálogo, el más reciente primero, con los meses en que se usó. La medida es el gain de LightGBM (cuánto
+bloque por catálogo, el más reciente primero, con los meses en que se usó (los del reporte cuya huella, `catalogo_sha12`,
+coincide en los primeros 12 caracteres; `logica.importanciaPorCatalogo`). La medida es el gain de LightGBM (cuánto
 bajó la pérdida en los cortes que usan la variable; en el multiclase suma los árboles de las tres clases), no la
 cantidad de cortes: con 300 rondas una variable puede cortar muchas veces y aportar poco. Se promedia entre las semillas
 porque el ensamble es el promedio de sus modelos, y se muestra como proporción del total para comparar catálogos con
@@ -68,13 +106,8 @@ Solo se calcula si el catálogo que tiene la carpeta es el de la huella del mes,
 de su catálogo en lugar de recibir las del nuevo. Los meses publicados antes de la migración 0004 no tienen huella en
 su `reporte.json` y quedan sin variables.
 
-**Al desplegar la migración 0005:** primero `python -m pipeline_competencia02.registro migrar --entorno <esquema>` en
-cada esquema que muestra el tablero (sin eso la corrida mensual no arranca), y después volver a correr
-`python -m pipeline_competencia02.acceso tablero <usuario> --esquemas …`: los permisos del rol `tablero` se dan tabla
-por tabla, y sin ese paso el tablero de Cloud Run no ve `h_importancia` y muestra la vista vacía, sin error.
-
-«Distancia al mejor corte» en el tablero = `ganancia_maxima − ganancia`. «Ganancia realizada acumulada» = suma de
-`ganancia` de la recomendada en los meses `realizado`.
+**Permisos del tablero.** El rol `tablero` lee todos los esquemas (`pg_read_all_data`, `docs/nube.md` § Recursos y
+acceso): no hay un paso aparte al crear un entorno ni al desplegar una migración que agrega una tabla.
 
 ## Del registro (en vivo)
 
@@ -83,7 +116,28 @@ por tabla, y sin ese paso el tablero de Cloud Run no ve `h_importancia` y muestr
 | Corridas: estado, duración contra 15 min, quién, commit, intentos de un mes | `corrida` |
 | Etapas con ícono, duración y filas | `etapa` |
 | Eventos de cada etapa (avance de la inferencia por bloque, incidentes con su regla) | `evento` |
-| Avisos y errores, filtrables por mes, etapa, nivel y regla | `evento` (nivel aviso o error) |
+| Avisos y errores, filtrables por mes, etapa, nivel y regla; cantidad por regla y mes | `evento` (nivel aviso o error) |
+| Franja de estado: último mes publicado | `publicacion` |
+| Respaldos y último respaldo | `etapa` (`respaldo`, `respaldo_datos`) |
+| Mediciones eventuales | `medicion_eventual` |
+| Variables más importantes | `h_importancia` (un entorno anterior a 0005 no la tiene: la vista lo dice) |
 
 El tablero público devuelve una lista cerrada de campos: no muestra quién corrió, la máquina, las trazas ni los textos
 de error o de eventos que no tienen una forma conocida (pueden nombrar un cliente).
+
+**Cómo se actualiza** (`tablero/vivo.js`, `tablero/servidor.py`). Los cambios se empujan: la base emite `NOTIFY` en la
+misma transacción que escribe `corrida`, `etapa` o `evento`, el servidor escucha y avisa a cada navegador por
+Server-Sent Events, y la página pide el estado completo (`/api/estado`). Una insignia en el encabezado dice el estado
+de la conexión con la hora del último dato: **en vivo** (círculo verde), **actualizando cada 2 s** (ámbar: sondeo) o
+**sin conexión** (rojo: falló el último pedido). Pasa a sondeo:
+
+- si los eventos fallan tres veces seguidas, o el navegador deja cerrada la conexión de eventos (reintenta abrirla
+  cada 10 s), o pasa un minuto sin nada (ni el mensaje vacío de cada 20 s);
+- si falla el pedido del estado (red, un 429 de Cloud Run, la base reiniciándose): marca «sin conexión» y sigue
+  preguntando cada 2 s; un error al dibujar no cuenta como «sin conexión» y queda en la consola;
+- si el navegador avisa que perdió la red; al volver, reconecta y pide todo.
+
+Cuando la conexión de eventos se abre de nuevo, vuelve a «en vivo». Con la pestaña oculta, la conexión se cierra; al
+volver, se reabre. El servidor cierra cada conexión de eventos a los 5 min (el navegador reconecta solo): detrás del
+proxy de Cloud Run una conexión huérfana ocupaba un lugar hasta una hora, y con una instancia se llegaba a los 429. Si
+la base se reinicia, la conexión de consultas del servidor se rehace sola en el próximo pedido.

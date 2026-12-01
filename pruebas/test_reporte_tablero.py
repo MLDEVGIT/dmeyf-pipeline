@@ -142,13 +142,77 @@ class TestLogica(unittest.TestCase):
     def test_estado_en_la_url(self):
         self.assertEqual(self.o["url"], "#v=modelo&m=202001,202003&e=multiclase&t=parcial&c=202001")
         self.assertEqual(self.o["urlVacia"], "#v=negocio&m=ninguno&e=ambas&t=todos")
-        self.assertEqual(self.o["invalido"], {"v": "negocio", "meses": [], "e": "ambas", "t": "todos", "c": None})
+        self.assertEqual(self.o["invalido"], {"v": "negocio", "meses": [], "e": "ambas", "t": "todos", "c": None,
+                                             "entorno": None})
 
     def test_formato_y_no_disponibles(self):
         self.assertEqual(self.o["fmt"], ["−1.234,6", "1.234.567", "644,1 M", "—", "2020-06"])
         self.assertEqual(self.o["ceros"], [None, None, 50.0])  # ceros no registrados: no disponible
         self.assertEqual(self.o["nulos"], [20.0, 20.0, 20.0])
         self.assertEqual(self.o["op"]["intentos"], 3)
+
+
+ESCENARIOS_EN_VIVO_JS = r"""
+const L = require(process.argv[2]);
+const avisos = [{mes: 202001, regla: "variable_rota"}, {mes: 202001, regla: "variable_rota"},
+                {mes: 202002, regla: "variable_rota"}, {mes: 202002, regla: null}, {mes: null, regla: "x"}];
+const corridas = [{id: 9, tipo: "mensual", mes: 202003, estado: "en_curso"}, {id: 8, tipo: "mensual", mes: 202002, estado: "completada"},
+                  {id: 7, tipo: "mensual", mes: 202002, estado: "fallida"}, {id: 6, tipo: "reconstruir", mes: 202002, estado: "completada"}];
+const h = (c) => c.repeat(64);
+const imp = (huella, cat, est, vars) => vars.map((v, i) => ({catalogo_sha256: huella, catalogo: cat, estrategia: est,
+  puesto: i + 1, variable: v, proporcion: 0.1, semillas: 5}));
+const filas = [].concat(imp(h("a"), "viejo", "binario", ["x", "y"]), imp(h("b"), "nuevo", "binario", ["x", "z"]),
+                        imp(h("b"), "nuevo", "multiclase", ["w"]));
+const meses = [{mes: 202001, catalogo_sha12: h("a").slice(0, 12)}, {mes: 202002, catalogo_sha12: h("a").slice(0, 12)},
+               {mes: 202003, catalogo_sha12: h("b").slice(0, 12)}, {mes: 202004, catalogo_sha12: null}];
+console.log(JSON.stringify({
+  porRegla: L.avisosPorReglaYMes(avisos),
+  respaldo: [L.ultimoRespaldo([{mes: 202003, nombre: "respaldo", estado: "fallida"}, {mes: 202002, estado: "completada"}]),
+             L.ultimoRespaldo([{mes: 202002, nombre: "respaldo_datos", estado: "completada"}]), L.ultimoRespaldo([])],
+  intentos: [L.intentosDelMes(corridas, corridas[1]), L.intentosDelMes(corridas, corridas[0]), L.intentosDelMes(corridas, corridas[3])],
+  enCurso: L.corridaEnCurso(corridas).id,
+  catalogo: L.cambiosDeCatalogo(meses).map(x => [x.mes, x.cambio]),
+  importancia: L.importanciaPorCatalogo(filas, meses).map(b => ({cat: b.catalogo, meses: b.meses,
+    est: b.estrategias.map(e => [e.estrategia, e.filas.map(f => f.variable + (f.nueva ? "*" : ""))])}))
+}));
+"""
+
+
+@unittest.skipUnless(NODE, "Node no está instalado")
+class TestLogicaEnVivo(unittest.TestCase):
+    """Las funciones de logica.js que usan lo que pasa en vivo (E, del registro)."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as d:
+            js = Path(d) / "en_vivo.js"
+            js.write_text(ESCENARIOS_EN_VIVO_JS, encoding="utf-8")
+            r = subprocess.run([NODE, str(js), str(LOGICA)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        if r.returncode:
+            raise RuntimeError(r.stderr)
+        cls.o = json.loads(r.stdout)
+
+    def test_cantidad_por_regla_y_mes(self):
+        self.assertEqual(self.o["porRegla"], {"meses": [202001, 202002],
+                                              "reglas": {"variable_rota": {"202001": 2, "202002": 1},
+                                                         "(sin regla)": {"202002": 1}}})
+
+    def test_estado_del_ultimo_respaldo(self):
+        self.assertEqual(self.o["respaldo"], [{"mes": 202003, "nombre": "respaldo", "estado": "fallida", "fallo": True},
+                                              {"mes": 202002, "nombre": "respaldo_datos", "estado": "completada",
+                                               "fallo": False}, None])
+
+    def test_intentos_de_un_mes(self):
+        self.assertEqual(self.o["intentos"], [2, 1, 1])   # los de otro tipo (reconstruir) no cuentan
+        self.assertEqual(self.o["enCurso"], 9)
+
+    def test_cambio_de_catalogo(self):
+        self.assertEqual(self.o["catalogo"], [[202001, False], [202002, False], [202003, True], [202004, False]])
+
+    def test_importancia_asignada_por_huella_y_marca_nueva(self):
+        self.assertEqual(self.o["importancia"], [
+            {"cat": "nuevo", "meses": [202003], "est": [["binario", ["x", "z*"]], ["multiclase", ["w"]]]},
+            {"cat": "viejo", "meses": [202001, 202002], "est": [["binario", ["x", "y"]]]}])
 
 
 @unittest.skipUnless(CHROME, "Chrome no está instalado")
@@ -177,8 +241,14 @@ class TestDibujo(unittest.TestCase):
     def test_negocio(self):
         d = self.dom("#v=negocio")
         for t in ("Ganancia acumulada", "suma de 1 campaña", "2,6 M", "Confirmación para C02 pendiente", "Sin target completo",
-                  'aria-selected="true">Negocio'):
+                  'aria-selected="true">Negocio', "copia del ", "tablero en vivo", "Solo en el tablero en vivo"):
             self.assertIn(t, d)
+
+    def test_copia_sin_pestañas_en_vivo(self):
+        d = self.dom("#v=corridas")   # la copia no tiene Corridas ni Avisos: vuelve a Negocio
+        self.assertIn('aria-selected="true">Negocio', d)
+        self.assertNotIn(">Corridas</button>", d)
+        self.assertNotIn(">Avisos</button>", d)
 
     def test_meses_sin_target(self):
         d = self.dom("#v=negocio&t=pendiente")

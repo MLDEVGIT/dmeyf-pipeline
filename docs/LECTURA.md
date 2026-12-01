@@ -73,5 +73,5 @@ corrida misma: la lista `ETAPAS` es lo único que las conecta.
 
 - `entrenamiento/fabrica.py`: los modelos del catálogo desde el crudo (`docs/fabrica.md`).
 - `pipeline_competencia02/registro.py`, `registro_corrida.py`: la base del registro (`docs/registro.md`).
-- `pipeline_competencia02/tablero.py`, `tablero.html`: el tablero.
+- `pipeline_competencia02/tablero/`: el tablero (servidor y página).
 - `pipeline_competencia02/correr_meses.py`: el ensayo de varios meses, un proceso por mes.
