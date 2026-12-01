@@ -143,9 +143,10 @@ tenga.
 
 ### 5. Permisos: `registro migrar` se los da al rol `tablero`
 
-Al final de `migrar`, en la misma transacción y con el rol dueño: si el rol `tablero` existe y el dueño del esquema es
-`operador` (un entorno compartido), `GRANT USAGE ON SCHEMA` y `GRANT SELECT` sobre las tablas de `TABLAS_TABLERO` que
-el esquema tiene. Se ejecuta también cuando no faltaba ninguna migración, así que volver a correr `migrar` repara los
+Al final de `migrar`, en la misma transacción y con el rol dueño: si el rol `tablero` existe, `GRANT SELECT` sobre las
+tablas de `TABLAS_TABLERO` que son de quien corre (en un entorno compartido, `operador`), y `GRANT USAGE ON SCHEMA` si
+también es dueño del esquema. En un `pruebas_<usuario>`, el esquema es de la administradora y las tablas del
+integrante: el `USAGE` lo da `acceso integrante` al crearlo. Se ejecuta también cuando no faltaba ninguna migración, así que volver a correr `migrar` repara los
 permisos. `acceso tablero <usuario>` queda solo para hacer miembro del rol a la cuenta del servicio, una vez, desde
 `tablero_desplegar.sh`.
 
@@ -159,8 +160,9 @@ cerrada falla cerrado: una tabla nueva no se ve hasta que se la agrega a la list
 los archivos de migración: 0001–0005 ya están aplicadas (y no se pueden cambiar sin romper `comprobar_version`) y en
 el Postgres de las pruebas el rol puede no existir. (c) Un trabajo periódico que dé permisos: otra pieza que operar.
 
-Los esquemas `pruebas_<usuario>` no son de `operador`, así que no aparecen en el tablero público: son de cada
-integrante.
+**Todos los esquemas se muestran**, también los `pruebas_<usuario>` (decidido con Agustina el 1-dic: el tablero sirve
+para seguir las pruebas de cada integrante, y el modo público ya filtra quién corrió, la máquina, las trazas y los
+errores en cualquier esquema). Lo que no se muestra no es un esquema sino una tabla: las que tienen datos por cliente.
 
 ### 6. Entornos: los que el rol puede leer
 

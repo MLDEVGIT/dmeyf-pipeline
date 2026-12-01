@@ -100,7 +100,8 @@ estar disponible con o sin base del registro.
 - **THEN** las corridas y los avisos se siguen viendo en vivo, y las vistas de meses dicen que no está disponible y por qué
 
 ### Requirement: Entornos y permisos sin pasos a mano
-El tablero SHALL mostrar cada entorno compartido que tiene registro, sin una lista configurada, y SHALL obtener permiso
+El tablero SHALL mostrar cada esquema que tiene registro (los entornos compartidos y los de pruebas de cada
+integrante), sin una lista configurada, y SHALL obtener permiso
 de lectura sobre su lista cerrada de tablas con los mismos comandos que crean y migran el entorno, sin un paso aparte.
 
 #### Scenario: Entorno nuevo
@@ -116,8 +117,8 @@ de lectura sobre su lista cerrada de tablas con los mismos comandos que crean y 
 - **THEN** el rol del tablero no puede leerla
 
 #### Scenario: Esquema de pruebas de un integrante
-- **WHEN** un integrante tiene su propio esquema de pruebas
-- **THEN** el tablero público no lo lista
+- **WHEN** un integrante aplica las migraciones a su propio esquema de pruebas
+- **THEN** el tablero lo lista junto a los entornos compartidos, sin dar permisos a mano
 
 ### Requirement: Despliegue del tablero sin pasos a mano y sin enlace roto
 Un cambio del tablero mergeado a la rama principal SHALL quedar en el enlace público sin pasos a mano, y SHALL recibir

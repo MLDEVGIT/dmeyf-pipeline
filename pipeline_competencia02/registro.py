@@ -218,21 +218,24 @@ def migrar(con, esquema: str, exportar_en: Path | None = None) -> list[str]:
 
 
 def dar_lectura_tablero(cur, esquema: str, rol: str = "tablero") -> list[str]:
-    """Si el esquema es un entorno compartido (su dueño es `operador`), el rol existe y quien corre puede actuar como
-    `operador`: USAGE sobre el esquema y SELECT sobre las TABLAS_TABLERO que el esquema tiene. Si no, nada (un
-    esquema pruebas_<usuario>, el Postgres de las pruebas sin el rol, un integrante que solo lee). Devuelve las tablas.
+    """SELECT para el rol sobre las TABLAS_TABLERO del esquema que son de quien corre (o del rol que asume: en un
+    entorno compartido, `operador`), y USAGE sobre el esquema si también es su dueño. Vale para todo esquema con
+    registro, compartido o pruebas_<usuario>: el tablero muestra todos. En un pruebas_<usuario> el esquema es de la
+    administradora y el USAGE lo da `acceso integrante` al crearlo. Sin el rol (el Postgres de las pruebas) o sin
+    tablas propias (un integrante que solo lee un entorno compartido), nada. Devuelve las tablas.
 
     Por qué acá y no con privilegios por defecto (ALTER DEFAULT PRIVILEGES … TO tablero): esos le darían también
     control_calidad y envios, que tienen datos por cliente, y cualquier tabla futura; la lista cerrada falla cerrado."""
-    cur.execute("SELECT 1 FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner WHERE n.nspname = %s "
-                "AND r.rolname = 'operador' AND pg_has_role(current_user, r.oid, 'SET') "
-                "AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = %s)", (esquema, rol))
+    cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (rol,))
     if not cur.fetchone():
         return []
-    cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = %s", (esquema,))
-    hay = {r[0] for r in cur.fetchall()}
-    leer = [t for t in TABLAS_TABLERO if t in hay]
-    cur.execute(f'GRANT USAGE ON SCHEMA {esquema} TO "{rol}"')
+    cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = %s AND tableowner = current_user", (esquema,))
+    propias = {r[0] for r in cur.fetchall()}
+    leer = [t for t in TABLAS_TABLERO if t in propias]
+    cur.execute("SELECT 1 FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner WHERE n.nspname = %s "
+                "AND r.rolname = current_user", (esquema,))
+    if cur.fetchone():
+        cur.execute(f'GRANT USAGE ON SCHEMA {esquema} TO "{rol}"')
     if leer:
         cur.execute(f"GRANT SELECT ON {', '.join(f'{esquema}.{t}' for t in leer)} TO \"{rol}\"")
     return leer

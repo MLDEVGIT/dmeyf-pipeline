@@ -39,12 +39,12 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   esquema tiene, también cuando no faltaba ninguna migración. Reducir `TABLAS_TABLERO` a `corrida`, `etapa`,
   `evento`, `publicacion`, `medicion_eventual` y `h_importancia`. Verificar con el Postgres local
   (`pruebas/test_acceso.py`): un esquema de `operador` recién migrado queda legible por `tablero` en esas tablas y
-  no en `control_calidad`, `envios` ni `h_estrategia_mes`; un esquema `pruebas_<usuario>` no queda legible; sin el
+  no en `control_calidad`, `envios` ni `h_estrategia_mes`; un esquema `pruebas_<usuario>` migrado por su integrante también queda legible (todos se muestran, 1-dic); sin el
   rol `tablero`, `migrar` no falla; correr `migrar` dos veces no cambia nada
 - [x] 3.2 `acceso tablero <usuario>` solo hace miembro del rol a la cuenta (sin `--esquemas`). `tablero.py --entornos`
   y `DMEYF_TABLERO_ENTORNOS` se retiran. `/api/entornos` devuelve los esquemas con `corrida` visible para el rol,
   con el de la corrida más reciente primero. Verificar: `pruebas/test_tablero.py` crea dos esquemas de `operador` y
-  uno `pruebas_…`, y `/api/entornos` (conectado con un usuario del rol `tablero`) lista solo los dos primeros, con el
+  uno `pruebas_…`, y `/api/entornos` (conectado con un usuario del rol `tablero`) lista los tres, con el
   de la corrida más reciente primero
 - [x] 3.3 Documentar en `docs/nube.md` (roles) y `docs/reporte.md` (quitar § «Al desplegar la migración 0005») que el
   permiso del tablero lo da `migrar`, y por qué no los privilegios por defecto. Verificar: ningún documento ni script

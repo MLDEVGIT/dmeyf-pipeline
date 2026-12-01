@@ -236,7 +236,8 @@ def cuerpo_de_meses(texto: str) -> str:
 
 @unittest.skipIf(not hay_base_local(), "sin Postgres local (docker compose up -d)")
 class TestEntornos(unittest.TestCase):
-    """Sin lista configurada: el tablero muestra los esquemas que su rol puede leer, y el permiso lo da `migrar`."""
+    """Sin lista configurada: el tablero muestra todos los esquemas con registro (compartidos y pruebas_<usuario>),
+    porque `migrar` le da el permiso al rol en cada uno."""
 
     @classmethod
     def setUpClass(cls):
@@ -248,7 +249,7 @@ class TestEntornos(unittest.TestCase):
         for e in (cls.viejo, cls.nuevo):
             A.preparar_entorno(cls.admin, e)   # dueño operador: un entorno compartido
             R.migrar(cls.admin, e)             # migrar le da la lectura al rol tablero
-        R.migrar(cls.admin, cls.propio)        # el de un integrante: sin permiso para el tablero
+        R.migrar(cls.admin, cls.propio)        # el de un integrante: también se muestra
         cur = cls.admin.cursor()
         for e, inicio in ((cls.viejo, "2026-11-01"), (cls.nuevo, "2026-11-30"), (cls.propio, "2026-12-01")):
             cur.execute(f"INSERT INTO {e}.corrida (tipo, mes, estado, inicio, quien, maquina, pid) VALUES "
@@ -271,18 +272,16 @@ class TestEntornos(unittest.TestCase):
         cls.admin.commit()
         cls.admin.close()
 
-    def test_entornos_por_permiso_el_mas_reciente_primero(self):
+    def test_todos_los_entornos_el_mas_reciente_primero(self):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
             raiz = f"http://127.0.0.1:{srv.server_address[1]}"
             lista = json.loads(urllib.request.urlopen(raiz + "/api/entornos").read())
             nuestros = [e for e in lista if e in (self.viejo, self.nuevo, self.propio)]
-            self.assertEqual(nuestros, [self.nuevo, self.viejo])
-            d = json.loads(urllib.request.urlopen(f"{raiz}/api/estado?entorno={self.nuevo}").read())
-            self.assertEqual(d["entorno"], self.nuevo)
-            with self.assertRaises(urllib.error.HTTPError):
-                urllib.request.urlopen(f"{raiz}/api/estado?entorno={self.propio}")
+            self.assertEqual(nuestros, [self.propio, self.nuevo, self.viejo])   # todos, el más reciente primero
+            d = json.loads(urllib.request.urlopen(f"{raiz}/api/estado?entorno={self.propio}").read())
+            self.assertEqual(d["entorno"], self.propio)
         finally:
             srv.shutdown()
 

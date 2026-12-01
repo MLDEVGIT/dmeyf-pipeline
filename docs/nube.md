@@ -68,11 +68,13 @@ Lo que existe en el proyecto `proj-uba-261012163242176` (región `northamerica-n
 así las tablas quedan de `operador` y `lector` las lee, incluidas las de migraciones futuras.
 
 **El permiso del tablero lo da `registro migrar`.** Al final de cada `migrar` (también si no faltaba ninguna
-migración), con el rol dueño y en la misma transacción: si el esquema es de `operador` y existe el rol `tablero`,
-`GRANT USAGE` sobre el esquema y `GRANT SELECT` sobre las tablas de la lista que el esquema tiene. Como `migrar` ya se
-corre en todo entorno nuevo y en toda migración, el tablero muestra el entorno sin otro paso, y volver a correrlo
-repara los permisos. Los `pruebas_<usuario>` no son de `operador`: el tablero público no los ve. La cuenta del tablero
-se hace miembro del rol una sola vez (`acceso tablero <usuario>`, desde `scripts/tablero_desplegar.sh`).
+migración), con el rol dueño y en la misma transacción: si existe el rol `tablero`, `GRANT SELECT` sobre las tablas de la lista
+que son de quien migra (en un entorno compartido, `operador`) y `GRANT USAGE` sobre el esquema si también es suyo. Como
+`migrar` ya se corre en todo esquema nuevo y en toda migración, el tablero muestra el esquema sin otro paso, y volver a
+correrlo repara los permisos. **El tablero muestra todos los esquemas con registro**, también los `pruebas_<usuario>`:
+ese esquema es de la administradora, así que su `USAGE` lo da `acceso integrante` al crearlo, y las tablas las abre el
+`migrar` del integrante. La cuenta del tablero se hace miembro del rol una sola vez (`acceso tablero <usuario>`, desde
+`scripts/tablero_desplegar.sh`).
 
 *Por qué no con privilegios por defecto* (`ALTER DEFAULT PRIVILEGES … GRANT SELECT ON TABLES TO tablero`, como
 `lector`): le darían también `control_calidad` y `envios`, que tienen datos por cliente, y cualquier tabla futura;

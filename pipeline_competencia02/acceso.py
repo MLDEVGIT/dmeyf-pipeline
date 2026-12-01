@@ -69,12 +69,14 @@ def preparar_entorno(con, esquema: str) -> None:
 
 
 def dar_acceso_integrante(con, usuario_db: str, nombre: str) -> str:
-    """lector sobre los entornos compartidos y un esquema pruebas_<nombre> propio. Devuelve el esquema."""
+    """lector sobre los entornos compartidos y un esquema pruebas_<nombre> propio, que el tablero también muestra.
+    Devuelve el esquema."""
     esquema = validar_esquema(f"pruebas_{nombre}")
     cur = con.cursor()
     cur.execute(f"GRANT lector TO {_q(usuario_db)}")
     cur.execute(f"CREATE SCHEMA IF NOT EXISTS {esquema}")
     cur.execute(f"GRANT USAGE, CREATE ON SCHEMA {esquema} TO {_q(usuario_db)}")
+    cur.execute(f"GRANT USAGE ON SCHEMA {esquema} TO tablero")   # el tablero lo muestra; las tablas las abre `migrar`
     con.commit()
     cur.close()
     return esquema

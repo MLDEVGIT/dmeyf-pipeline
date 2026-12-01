@@ -2,7 +2,8 @@
 
 Un integrante escribe en su pruebas_<usuario>, lee el entorno compartido y no puede escribir en él; la cuenta de la
 VM (operador) migra y escribe el entorno compartido, y sus tablas quedan legibles para lector. Todo, dos veces.
-Al migrar un entorno compartido, el rol `tablero` queda con lectura de su lista cerrada de tablas, sin otro paso.
+Al migrar cualquier esquema (compartido o pruebas_<usuario>), el rol `tablero` queda con lectura de su lista cerrada
+de tablas, sin otro paso: el tablero muestra todos.
 """
 import os
 import unittest
@@ -128,11 +129,11 @@ class TestAcceso(unittest.TestCase):
             con.rollback()
             for t in ("control_calidad", "envios", "h_estrategia_mes", "migracion_aplicada"):
                 self.assertTrue(sin_permiso(con, f"SELECT 1 FROM {COMPARTIDO}.{t}"), t)
-            self.assertTrue(sin_permiso(con, "SELECT 1 FROM pruebas_tacc.corrida"))   # el esquema de un integrante
-            cur = con.cursor()   # y el tablero descubre los entornos por permiso: solo el compartido
+            self.assertTrue(sin_permiso(con, "SELECT 1 FROM pruebas_tacc.envios"))   # tampoco en el de un integrante
+            cur = con.cursor()   # y el tablero descubre los entornos por permiso: los dos, también el del integrante
             cur.execute("SELECT table_schema FROM information_schema.tables WHERE table_name = 'corrida' "
-                        "AND table_schema IN (%s, 'pruebas_tacc')", (COMPARTIDO,))
-            self.assertEqual([r[0] for r in cur.fetchall()], [COMPARTIDO])
+                        "AND table_schema IN (%s, 'pruebas_tacc') ORDER BY 1", (COMPARTIDO,))
+            self.assertEqual([r[0] for r in cur.fetchall()], ["pruebas_tacc", COMPARTIDO])
         finally:
             con.close()
 
