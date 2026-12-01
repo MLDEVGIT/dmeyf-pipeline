@@ -199,11 +199,17 @@ class RegistroCorrida(logging.Handler):
 
         def latir():
             while not self._parar.wait(intervalo_s):
-                with self.candado:
-                    cur = self.con.cursor()
-                    cur.execute("UPDATE corrida SET latido = now() WHERE id = %s AND estado = 'en_curso'", (self.id,))
-                    sigue = cur.rowcount == 1
-                    cur.close()
+                try:
+                    with self.candado:
+                        cur = self.con.cursor()
+                        cur.execute("UPDATE corrida SET latido = now() WHERE id = %s AND estado = 'en_curso'",
+                                    (self.id,))
+                        sigue = cur.rowcount == 1
+                        cur.close()
+                except Exception as e:  # noqa: BLE001 — un corte de red no mata el hilo: se reintenta en el próximo
+                    logging.getLogger("pipeline_competencia02.registro_corrida").warning(
+                        "latido de la corrida %s: la base no respondió (%r); se reintenta", self.id, e)
+                    continue
                 if not sigue:
                     return
         self._hilo = threading.Thread(target=latir, name=f"latido-{self.id}", daemon=True)

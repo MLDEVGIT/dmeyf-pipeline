@@ -35,6 +35,12 @@ from .registro import conectar, validar_esquema
 
 PAGINA = Path(__file__).with_name("tablero.html")
 LATIDO_SSE_S = 20
+# Duración máxima de una conexión de eventos. Detrás del proxy de Cloud Run el servidor no se entera de que un navegador
+# se fue (cortó la red, cerró la tapa): la conexión huérfana ocupa un lugar de la instancia hasta que vence. Con una
+# instancia y conexiones de hasta una hora, unas cuantas reconexiones llenaban los lugares y todos recibían 429 (30-nov
+# y 1-dic). Cerrándolas a los 5 min, el navegador reconecta solo (pide el estado completo) y una huérfana libera su
+# lugar en minutos.
+DURACION_MAX_SSE_S = float(os.environ.get("DMEYF_TABLERO_SSE_MAX_S", "300"))
 # eventos que el tablero público puede mostrar tal cual (no nombran clientes)
 EVENTOS_PUBLICOS = re.compile(r"^(\[\w+\] (empieza|completada en [\d.]+ s( \(\d+ filas\))?|fallida.*?:)|"
                               r"inferencia: bloque \d+, \d+ clientes|\[calidad\] .*)")
@@ -226,7 +232,8 @@ def servidor(base: Base, publico: bool, permitidos: list[str] | None):
                 self.responder(500, json.dumps(cuerpo).encode(), "application/json")
 
         def eventos(self, entorno: str | None) -> None:
-            """Server-Sent Events: un mensaje por aviso de la base del entorno, y uno vacío cada 20 s."""
+            """Server-Sent Events: un mensaje por aviso de la base del entorno, uno vacío cada 20 s, y se cierra a los
+            DURACION_MAX_SSE_S (el navegador reconecta en 2 s y pide el estado completo)."""
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
@@ -234,10 +241,13 @@ def servidor(base: Base, publico: bool, permitidos: list[str] | None):
             cola: queue.Queue = queue.Queue()
             base.suscriptores.append(cola)
             n = int(self.headers.get("Last-Event-ID") or 0)
+            fin = time.monotonic() + DURACION_MAX_SSE_S
             try:
-                while True:
+                self.wfile.write(b"retry: 2000\n\n")
+                self.wfile.flush()
+                while time.monotonic() < fin:
                     try:
-                        aviso = cola.get(timeout=LATIDO_SSE_S)
+                        aviso = cola.get(timeout=min(LATIDO_SSE_S, max(0.1, fin - time.monotonic())))
                     except queue.Empty:
                         self.wfile.write(b": latido\n\n")
                         self.wfile.flush()

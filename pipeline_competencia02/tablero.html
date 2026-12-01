@@ -17,8 +17,13 @@
   nav button { background:none; border:0; color:var(--tenue); padding:6px 10px; cursor:pointer; font:inherit;
                border-bottom:2px solid transparent; }
   nav button.activo { color:var(--texto); border-bottom-color:var(--acento); }
-  #marca { margin-left:auto; font-size:12px; color:var(--tenue); }
-  #marca.sondeo { color:var(--curso); }
+  /* estado de la conexión: el círculo es verde (en vivo), ámbar (actualizando cada 2 s) o rojo (sin conexión) */
+  #marca { margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px;
+           border-radius:999px; border:1px solid var(--borde); color:var(--tenue); }
+  #marca::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--omit); }
+  #marca.vivo::before { background:var(--ok); }
+  #marca.sondeo::before { background:var(--curso); }
+  #marca.sin_conexion::before { background:var(--mal); }
   main { padding:16px; max-width:1300px; margin:0 auto; }
   .panel { background:var(--panel); border:1px solid var(--borde); border-radius:8px; padding:12px; margin-bottom:12px; }
   .fila { display:grid; grid-template-columns: 320px 1fr; gap:12px; }
@@ -67,10 +72,31 @@ const seg = (s) => s == null ? "" : s < 60 ? `${s.toFixed(1)} s` : `${Math.floor
 const plata = (g) => g == null ? "pendiente" : `$ ${(g / 1e6).toLocaleString("es-AR", {maximumFractionDigits: 1})} M`;
 const hora = (t) => t ? new Date(t).toLocaleTimeString("es-AR") : "";
 
+// Estado de la conexión, siempre a la vista con la hora del último dato: así se ve si la página está al día.
+let conexion = "conectando", ultimoDato = null;
+function marca(estado) {
+  conexion = estado;
+  const texto = {conectando: "conectando…", vivo: "en vivo", sondeo: "actualizando cada 2 s",
+                 sin_conexion: "sin conexión"}[estado];
+  $("#marca").className = estado;
+  $("#marca").textContent = texto + (ultimoDato ? ` · último dato ${hora(ultimoDato)}` : "");
+}
+
+// Pide el estado completo. No lanza: si falla (red cortada, 429 de Cloud Run, base reiniciándose) marca «sin
+// conexión» y sigue preguntando cada 2 s; con el primer pedido que vuelve, pasa a ámbar, y a verde cuando la conexión
+// de eventos se abre de nuevo.
 async function pedir() {
-  const q = new URLSearchParams({entorno}); if (corridaSel) q.set("corrida", corridaSel);
-  const r = await fetch(`/api/estado?${q}`); if (!r.ok) throw new Error(r.status);
-  E = await r.json(); pintar();
+  try {
+    const q = new URLSearchParams({entorno}); if (corridaSel) q.set("corrida", corridaSel);
+    const r = await fetch(`/api/estado?${q}`); if (!r.ok) throw new Error(r.status);
+    E = await r.json(); ultimoDato = new Date(); pintar();
+    marca(sondeo ? "sondeo" : fuente && fuente.readyState === EventSource.OPEN ? "vivo" : "conectando");
+    return true;
+  } catch (e) {
+    iniciar_sondeo();
+    marca("sin_conexion");
+    return false;
+  }
 }
 
 // ---------- empuje con respaldo por sondeo ----------
@@ -82,17 +108,26 @@ function conectar() {
   fuente.addEventListener("cambio", () => { ultimo = Date.now(); clearTimeout(pendiente);
                                             pendiente = setTimeout(pedir, 300); });
   fuente.onmessage = () => { ultimo = Date.now(); };
-  fuente.onerror = () => { fallas += 1; if (fallas >= 3) iniciar_sondeo(); };
+  fuente.onerror = () => {
+    fallas += 1;
+    // tres fallas seguidas, o el navegador dejó la conexión cerrada para siempre (pedido bloqueado, respuesta que no
+    // es de eventos): sondeo ya, y un intento nuevo de conexión cada 10 s
+    if (fallas >= 3 || fuente.readyState === EventSource.CLOSED) iniciar_sondeo();
+    if (fuente.readyState === EventSource.CLOSED) setTimeout(() => { if (!document.hidden) conectar(); }, 10000);
+  };
 }
 function iniciar_sondeo() {
   if (sondeo) return;
-  $("#marca").textContent = "actualizando cada 2 s"; $("#marca").className = "sondeo";
-  sondeo = setInterval(() => pedir().catch(() => {}), 2000);
+  if (conexion !== "sin_conexion") marca("sondeo");
+  sondeo = setInterval(pedir, 2000);
 }
 function parar_sondeo() {
-  clearInterval(sondeo); sondeo = null; $("#marca").textContent = "en vivo"; $("#marca").className = "";
+  clearInterval(sondeo); sondeo = null; marca("vivo");
 }
 setInterval(() => { if (Date.now() - ultimo > 60000) { iniciar_sondeo(); conectar(); } }, 5000);
+// el navegador avisa cuando pierde y recupera la red: rojo enseguida, y al volver se reconecta y pide todo
+window.addEventListener("offline", () => { marca("sin_conexion"); iniciar_sondeo(); });
+window.addEventListener("online", () => { conectar(); pedir(); });
 document.addEventListener("visibilitychange", () => {   // sin conexión abierta con la pestaña oculta
   if (document.hidden) { fuente && fuente.close(); fuente = null; } else { conectar(); }
 });

@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import unittest
+import time
 import urllib.request
 from http.server import ThreadingHTTPServer
 from unittest import mock
@@ -112,6 +113,21 @@ class TestTablero(unittest.TestCase):
             self.assertEqual(d["corrida"], self.corrida)
             with self.assertRaises(urllib.error.HTTPError):
                 urllib.request.urlopen(f"{raiz}/api/estado?entorno=produccion")   # fuera de la lista: 404
+        finally:
+            srv.shutdown()
+
+    def test_conexion_de_eventos_se_cierra_sola(self):
+        # una conexión huérfana (navegador que se fue detrás del proxy) no puede ocupar un lugar más que el máximo
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), T.servidor(self.base, True, [self.esquema]))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with mock.patch.object(T, "DURACION_MAX_SSE_S", 0.5):
+                t = time.monotonic()
+                r = urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/eventos?entorno="
+                                           f"{self.esquema}", timeout=10)
+                cuerpo = r.read()                           # termina cuando el servidor cierra
+                self.assertLess(time.monotonic() - t, 5)
+                self.assertIn(b"retry: 2000", cuerpo)
         finally:
             srv.shutdown()
 
