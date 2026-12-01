@@ -77,11 +77,14 @@ Nada escribe en Cloud SQL, Cloud Run ni los buckets. Las pruebas pasan antes de 
   SQL, con `agregados_y_reporte` en menos de 30 s según la tabla `etapa`. Anotar también la duración de `calidad`,
   como dato y no como criterio, porque depende de la máquina.
   Verificar: queda anotado si se corrió, cuándo y qué dio, o que no se corrió.
-  Propuesta hecha el 1-dic, al cerrar la implementación. **No se corrió**: la decide Agustina, porque escribe en
-  Cloud SQL. Comando sugerido (un mes nuevo de `pruebas_agustina`, desde la Mac), y después mirar en la tabla `etapa` la
-  duración de `agregados_y_reporte` (< 30 s) y la de `calidad` (dato; antes, 91,6 s en 202002):
-  `python -m pipeline_competencia02.correr_meses --ejecucion <RUTAS.entornos>/vivo_agus --desde 202003 --hasta 202003`
-  (`vivo_agus` escribe en `pruebas_agustina` según su `entorno.json`; hoy tiene publicados 202001 y 202002).
+  **Se corrió el 1-dic a las 10:18 (hora argentina)**, a pedido de Agustina y con `main` en `324f344`:
+  `python -m pipeline_competencia02.correr_meses --ejecucion <RUTAS.entornos>/vivo_agus --desde 202003 --hasta 202003`,
+  desde la Mac contra Cloud SQL (`pruebas_agustina`). La corrida 4 de 202003, que había quedado `en_curso` en `calidad`
+  desde las 23:54 del 30-nov sin proceso vivo, pasó a `interrumpida` al empezar la nueva. La corrida 5 quedó
+  `completada` con código 0, y el proceso entero tardó 1 min 57 s. Según la tabla `etapa`:
+  - `agregados_y_reporte`: **15,1 s** (en 202002, con el código de antes, 1.010,5 s). Cumple el criterio (< 30 s).
+  - `calidad`: 12,6 s (en 202002, 93,1 s). Es un dato, no un criterio.
+  - El resto, parecido a 202002: inferencia 22,4 s, features 6,1 s, validación 4,0 s, publicación 3,7 s, respaldo 1,6 s.
 
 ## Workflow follow-up
 
