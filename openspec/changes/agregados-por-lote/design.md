@@ -92,9 +92,10 @@ de `h_calidad`.
 
 Por qué esta y no las otras:
 
-- **Es la sentencia de hoy, con más filas.** Cada valor viaja como parámetro igual que ahora y `pg8000` le asigna el
-  tipo de la misma manera, así que no hay conversión nueva que pueda cambiar un número. Se explica a mano con el SQL
-  que ya está en el código.
+- **Es la sentencia de hoy, con más filas.** `pg8000` no tipa los parámetros: los manda como texto y sin tipo
+  (`oids=()` en `send_PARSE`), y Postgres convierte cada valor al tipo de la columna destino. Eso pasa igual con una
+  fila que con muchas, así que un `None` en la primera fila o filas con valores mezclados no cambian nada. No hay
+  conversión nueva que pueda cambiar un número. Se explica a mano con el SQL que ya está en el código.
 - `unnest` necesita escribir el tipo de cada columna (`%s::float8[]`, …) en cada tabla: es más SQL para explicar y más
   lugares donde equivocarse.
 - `jsonb_populate_recordset` es genérico (toma los tipos de la tabla), pero los números pasan por texto JSON, y `NaN` o
@@ -109,19 +110,28 @@ Por qué esta y no las otras:
 
 ### 2. Una sola función, en `registro.py`, para escribir de a muchas filas
 
-`insertar_lote(cur, tabla, columnas, filas, claves=(), pisar=True)` arma el SQL y lo ejecuta. La usan
-`agregados._upsert`, que pasa a recibir una lista de filas, y `RegistroCorrida.control_calidad`. Tiene tres reglas,
-cada una con su porqué:
+`insertar_lote(cur, tabla, columnas, filas, claves=(), pisar=True, tanda=None)` arma el SQL y lo ejecuta. Las
+`filas` son tuplas en el orden de `columnas`. `agregados._upsert` pasa a recibir una lista de diccionarios y los
+convierte a tuplas; `RegistroCorrida.control_calidad` ya tiene tuplas. Tiene estas reglas, cada una con su porqué:
 
+- **Conflicto.** Sin `claves` no hay `ON CONFLICT`: es un `INSERT` simple, como el de `control_calidad`, cuya tabla
+  solo agrega. Con `claves` hay `ON CONFLICT (claves)`: `DO UPDATE SET c = EXCLUDED.c` para las columnas fuera de la
+  clave, o `DO NOTHING` si no hay columnas fuera de la clave o si `pisar=False`.
 - **Lista vacía: no ejecuta nada.** Un `VALUES` sin filas es un error de sintaxis.
-- **Clave repetida dentro del lote: error antes de mandar.** Con `DO UPDATE`, Postgres rechaza tocar la misma fila dos
-  veces en una sentencia («ON CONFLICT DO UPDATE command cannot affect row a second time»). Con `DO NOTHING`, se queda
-  con la primera. Hoy, fila por fila, gana la última o la primera según el caso. Las filas de cada tabla ya salen con
-  claves únicas (vienen de diccionarios), así que la regla no cambia nada: está para que un cambio futuro no altere el
-  resultado sin avisar.
-- **Tandas de hasta 1.000 filas.** El protocolo de Postgres admite hasta 65.535 parámetros por sentencia. La tabla más
-  ancha de las que se escriben así es `h_importancia`, con 8 columnas. La historia de `h_calidad` en 202108
-  llegaría a ≈ 4.700 filas × 6 columnas = 28.200 parámetros. Partir en tandas deja margen y suma 3 idas y vueltas por cada mil filas.
+- **Clave repetida en la lista: error antes de mandar.** Se busca en **toda la lista**, no tanda por tanda. Con
+  `DO UPDATE`, Postgres rechaza tocar la misma fila dos veces en una sentencia («ON CONFLICT DO UPDATE command cannot
+  affect row a second time»). Partida en tandas, en cambio, ganaría la última sin avisar. Con `DO NOTHING`, se queda
+  con la primera. Las filas de cada tabla ya salen con claves únicas (vienen de diccionarios), así que la regla no
+  cambia nada: está para que un cambio futuro no altere el resultado sin avisar.
+- **Tanda: tantas filas como entren en 65.535 parámetros** (`65535 // len(columnas)`), el máximo del protocolo de
+  Postgres. Para `h_calidad` (6 columnas) son 10.922 filas, y la historia en 202108 tendría ≈ 4.700. Así, en todos los
+  meses de la competencia, cada tabla es **una sola sentencia** y la cuenta de idas y vueltas no depende de la historia.
+  El parámetro `tanda` permite forzar otro tamaño. Con `tanda=1`, una sentencia por fila, es la escritura de hoy: la
+  usan las pruebas como referencia (decisión 6).
+
+`control_calidad` además se vuelve atómico. La conexión del registro está en autocommit (`RegistroCorrida.abrir`), así
+que hoy, si falla una fila, las anteriores quedan grabadas. Con una sola sentencia quedan todas o ninguna, y eso es una
+mejora. La clave `(corrida_id, variable)` no cambia.
 
 ### 3. Qué queda fila por fila
 
@@ -139,7 +149,7 @@ tiene. No:
   `preparar_ejecucion`, la reconstrucción perdería 2019 y dejaría de ser igual a la incremental.
 - `preparar_ejecucion` no calcula la calidad: la calcula la etapa `calidad` de cada mes con la historia que hay en ese
   momento.
-- Con el lote, mandar 2.000 filas cuesta lo mismo que mandar 150: una sentencia (dos tandas). Filtrar los meses que ya
+- Con el lote, mandar 2.000 filas cuesta lo mismo que mandar 150: una sentencia. Filtrar los meses que ya
   están agregaría una consulta y una regla más sin cambiar el tiempo.
 
 Lo que sí se corrige es el comentario de `agregados.py` que dice que la primera corrida carga 2019. La historia se
@@ -162,21 +172,34 @@ Opción evaluada: que `agregados_y_reporte` corra aparte y no bloquee el mes sig
 
 - **Prueba automática** (`pruebas/`, con el Postgres local): cuenta las llamadas a `pg8000.core._flush` mientras corre
   `actualizar`, con un `mock.patch` que envuelve la función original. Se arma con datos sintéticos: el mismo mes, una
-  vez con 2 meses de historia y otra con 12, con un mes que madura. La cuenta tiene que ser **igual** en los dos casos
-  y no pasar de 100. Es determinista: no depende de la red ni de la carga de la máquina.
+  vez con 2 meses de historia y otra con 12, en los dos casos con 152 variables (como el dataset), con un mes que
+  madura y con corrida (filas de `corrida`, `publicacion`, `control_calidad` y `etapa`, para que corra también el bloque
+  `INSERT … SELECT`). La cuenta tiene que ser **igual** en los dos casos y no pasar de 100. Es determinista: no depende
+  de la red ni de la carga de la máquina.
+- **Mismas tablas, contra la escritura de hoy.** La reconstrucción contra la incremental no alcanza, porque las dos usan
+  el mismo código: si el lote cambiara un valor, cambiaría igual en las dos. La prueba procesa los mismos meses
+  sintéticos (con uno que madura) en dos esquemas, uno con `insertar_lote` normal y otro con `tanda=1`, que es una
+  sentencia por fila como hoy, y compara los volcados. Antes del grupo 2, la misma prueba se corre con el código de
+  `main` para dejar un volcado de referencia y confirmar que `tanda=1` reproduce lo de hoy.
 - **Script** `scripts/medir_idas_y_vueltas.py --carpeta <entorno> --meses 202001 202002 [--latencia-ms 170]`: corre
   `actualizar` contra un esquema `medicion_<n>` del Postgres local (se niega a correr sin `DMEYF_PG_URL`), imprime por
   mes las sentencias, las idas y vueltas, el tiempo local y el estimado (idas y vueltas × latencia). Además deja un
   volcado de las tablas para compararlo con el de otra versión del código. Es el «antes y después» de la tabla de
-  arriba.
+  arriba. Corre con `corrida_id = None`, así que no cuenta el bloque de la corrida (`DELETE` de `h_calidad` del mes y 4
+  `INSERT … SELECT`: 15 idas y vueltas, ≈ 2,6 s a 170 ms, que no crecen con nada). Tampoco madura ningún mes en
+  `vivo_agus` (201911 y 201912 no están publicados): la curva y el `UPDATE` de lo maduro los cubre la prueba sintética.
 - **Criterio de aceptación**:
   1. Con la prueba: `actualizar` hace ≤ 100 idas y vueltas por mes, y la misma cantidad con 2 o 12 meses de historia.
-     Con 170 ms, eso da ≤ 17 s.
-  2. Con el script sobre `vivo_agus`: el volcado de las tablas después de 202001 y 202002 es igual al del código de
-     `main` (sin la columna `actualizado`, que es la hora de escritura).
+     Con 170 ms, eso da ≤ 17 s. `control_calidad` hace la misma cantidad con 10 y con 152 variables.
+  2. Con la prueba: las tablas por lote son iguales a las de `tanda=1`, con un mes que madura. Con el script sobre
+     `vivo_agus`: el volcado después de 202001 y 202002 es igual al del código de `main`. En las dos comparaciones se
+     excluye la columna `actualizado`, que es la hora de escritura.
   3. En la realidad, una vez y la decide Agustina: un mes de `pruebas_agustina` corrido desde la Mac contra Cloud SQL,
-     con `agregados_y_reporte` en **menos de 30 s** y `calidad` ≈ 75 s más rápida que el 1-dic, según la tabla
-     `etapa`. Esa corrida escribe en Cloud SQL, así que no la lanza quien implementa: se propone.
+     con `agregados_y_reporte` en **menos de 30 s**, según la tabla `etapa`. Esos 30 s incluyen conectarse (conector de
+     Cloud SQL), `usar_esquema`, `meses_completados` y el HTML; el margen sobre los ≈ 17 s de `actualizar` todavía no
+     está medido. Para `calidad` se mira su duración, pero esa duración también depende de la máquina, así que el
+     criterio firme es la cuenta del punto 1. Esa corrida escribe en Cloud SQL, así que no la lanza quien implementa:
+     se propone.
 
 Por qué contar y no simular latencia con un proxy: la cuenta reproduce los 966/1.010 s medidos con un error menor al
 1 %, son 10 líneas y da el mismo número en cualquier máquina. Un proxy con demora sería otro programa para explicar y
@@ -184,9 +207,9 @@ daría tiempos que dependen de la máquina.
 
 ## Risks / Trade-offs
 
-- [El lote cambia algún valor sin que se note] → La prueba de reconstrucción contra incremental (tarea 1.1) y el volcado
-  antes/después sobre `vivo_agus` (tarea 1.3 y 4.2) comparan las tablas fila por fila. El ayudante pasa los valores
-  como parámetros, igual que hoy.
+- [El lote cambia algún valor sin que se note] → La prueba de lote contra `tanda=1` con un mes que madura (tareas 1.1 y
+  2.2) y el volcado antes/después sobre `vivo_agus` (tareas 1.3 y 4.2) comparan las tablas fila por fila. El ayudante
+  pasa los valores como parámetros, igual que hoy.
 - [Una sentencia grande falla y se pierde todo el mes] → Ya es así hoy: todo `actualizar` es una transacción. Si falla,
   vuelve atrás entera y el reintento de la etapa la repite (4.5).
 - [Una sentencia de 2.000 filas es menos legible en el log de Postgres] → El SQL se arma con una sola función de pocas

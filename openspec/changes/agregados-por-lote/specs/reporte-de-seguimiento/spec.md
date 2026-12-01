@@ -17,11 +17,7 @@ tablas SHALL ser el mismo que deja la escritura fila por fila.
 - **WHEN** un integrante procesa un mes desde su notebook, con ≈ 170 ms de latencia hasta la base
 - **THEN** la etapa que actualiza las tablas agregadas tarda menos de 30 s, y el mes queda completado sin esperar más
 
-#### Scenario: Mismas tablas que antes
-- **WHEN** se actualizan las tablas agregadas de dos meses seguidos con la escritura por lote y, en otro esquema, con la
-  escritura fila por fila
+#### Scenario: Mismas tablas que con una sentencia por fila
+- **WHEN** se actualizan las tablas agregadas de tres meses seguidos, uno de los cuales madura la clase de M−2, una
+  vez escribiendo cada tabla de una vez y, en otro esquema, escribiendo una fila por sentencia como antes del cambio
 - **THEN** las tablas de los dos esquemas tienen las mismas filas, salvo la hora de escritura
-
-#### Scenario: Reconstrucción después del cambio
-- **WHEN** se procesan tres meses y después se reconstruyen las tablas agregadas
-- **THEN** el contenido reconstruido es igual al que dejaron las actualizaciones incrementales
