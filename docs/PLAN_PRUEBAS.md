@@ -2224,6 +2224,22 @@ de Operación.
 **Costo de generación:**
 - 0,07–0,13 s fuera del proceso, para 6 meses y un archivo de 149 KB;
 - dentro del mes, 0,06 s más 0,05 s, con la regeneración final.
+### 22 bis. Una sola página para el tablero en vivo y el reporte guardado (cambio `tablero-unico`, 30-nov)
+
+El tablero de este § pasa a ser también el tablero en vivo (`docs/reporte.md` § Una página, dos fuentes). Se le
+agregan las pestañas **Corridas** y **Avisos** (solo en vivo), la franja de estado del encabezado y cuatro bloques
+del registro: mediciones eventuales (Negocio), catálogo de cada mes y variables más importantes (Modelo y datos),
+corridas con su commit y respaldos (Operación). En el reporte guardado, Corridas y Avisos no aparecen y los bloques
+del registro dicen «solo en el tablero en vivo». `tablero.html` se borró.
+
+| Prueba | Resultado |
+|---|---|
+| Lógica en vivo (Node, `test_reporte_tablero.TestLogicaEnVivo`): cantidad por regla y mes, último respaldo, intentos de un mes, cambio de catálogo, importancia asignada por huella con la marca «nueva» | ✓ 5 pruebas |
+| Mismas cifras (`test_tablero.test_mismas_cifras_en_vivo_y_en_el_guardado`, Chrome por DevTools con `pruebas/navegador.js`): Negocio, Modelo y datos y Operación dibujadas en vivo (servidor + Postgres local + reporte publicado) y desde el archivo guardado de la misma carpeta | ✓ idénticas hasta los bloques del registro |
+| Corridas en vivo (`test_corridas_avanza_sin_recargar`): una etapa insertada en la base aparece en la pestaña abierta | ✓ sin recargar |
+| Copia sin conexiones (`test_reporte.test_copia_sin_conexiones`, `test_reporte_tablero.test_copia_sin_pestañas_en_vivo`): sin `EventSource` ni `/api/`; sin Corridas ni Avisos | ✓ |
+| Modo público en todas las direcciones (`test_publico_en_todas_las_direcciones`) | ✓ sin quién, máquina, trazas, errores, mails ni números de cliente |
+
 ## 23. C02 — tratamiento de variables rotas (protocolo, escrito antes de correr)
 
 > **Numeración y relación con E06 (nota de la integración, 30-nov-2026).** En la rama `esqueleto-del-pipeline` este

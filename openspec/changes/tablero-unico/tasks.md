@@ -75,7 +75,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
 - [x] 4.5 Borrar `tablero.html`, `_lectura` y `_resumen` de `servidor.py` y el `window.DATOS` sin uso. Verificar:
   `grep -rn "tablero.html\|_lectura\|window.DATOS"` no encuentra nada fuera de la historia de OpenSpec; las pruebas
   pasan
-- [ ] 4.6 Actualizar `docs/reporte.md` (una página, dos fuentes: qué sale de la carpeta y qué del registro, cuáles
+- [x] 4.6 Actualizar `docs/reporte.md` (una página, dos fuentes: qué sale de la carpeta y qué del registro, cuáles
   vistas existen solo en vivo) y `docs/PLAN_PRUEBAS.md` § 22 (pestañas nuevas). Verificar: cada pestaña y cada
   bloque de la página figura en `docs/reporte.md` con su fuente
 
@@ -103,7 +103,7 @@ después de la clase. Nunca se migra ni se corre `produccion` ni `ensayo_general
   `tiempos_finales` y en el log. Verificar: prueba con `gs` simulado: al completar un mes se sube dos veces (respaldo y
   cierre), la segunda con el mes completado y su tiempo total, antes de `cerrar`; una subida que falla no cambia el
   código de salida
-- [ ] 6.2 Documentar en `docs/reporte.md` que la copia pública ya no va un paso atrás, salvo en `produccion` y
+- [x] 6.2 Documentar en `docs/reporte.md` que la copia pública ya no va un paso atrás, salvo en `produccion` y
   `ensayo_general` con la `v3`, donde Corridas muestra el mes completado en el momento. Verificar: el párrafo del
   atraso de hoy ya no está, y el caso de la `v3` sí
 
