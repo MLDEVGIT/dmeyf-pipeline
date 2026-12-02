@@ -9,6 +9,7 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
   cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Brazo de M01.
   cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
+  ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -32,7 +33,7 @@ desde el crudo, con los sha256 de esos modelos); cada modelo conserva en `sha256
 Los modelos viven en el bucket (gs://…/catalogo/<nombre>/): `bajar` los copia a RUTAS.modelos y verifica cada sha256
 contra el manifiesto versionado; un modelo que falta o no coincide se informa y el comando termina con 1.
 
-Los brazos de M01 (cf01_m50, cf01_m25) se derivan de cf01 (`derivar`): las mismas estrategias, semillas,
+Los brazos de M01 (cf01_m50, cf01_m25, cf01_m10) se derivan de cf01, y ce02_m25 de ce02 (`derivar`): las mismas estrategias, semillas,
 hiperparámetros y tratamiento, con `muestreo_continua` declarado en cada estrategia y su propia carpeta de modelos
 (la fábrica reanuda por existencia de archivo y no debe tomar un modelo de cf01 como hecho). Los sha256 quedan vacíos
 hasta que la fábrica los entrena; el corte es el de cf01 hasta que experimentos/m01_muestreo deriva el del brazo.
@@ -98,6 +99,12 @@ for _f, _sufijo in ((0.5, "cf01_m50"), (0.25, "cf01_m25"), (0.1, "cf01_m10")):
         "sufijo": _sufijo, "target_version": 2,
         "estado": (f"{'EXPLORATORIO' if _f < 0.25 else 'BRAZO'} DE M01, no activo: cf01 entrenado con todas las bajas y el {_f:.0%} de CONTINUA con peso "
                    f"{1 / _f:g} (muestreo-de-continua, PLAN_PRUEBAS.md § 25)")}
+CATALOGOS["ce02_m25"] = {   # tarea 5.4 de muestreo-de-continua: C02 (tratado contra sin tratar) con f = 0,25
+    "archivo": RAIZ / "catalogo" / "estrategias_ce02_m25.json", "deriva_de": "ce02", "fraccion": 0.25,
+    "sufijo": "ce02_m25", "target_version": 2,
+    "estado": ("CONTROL DE FIDELIDAD DE M01, no activo: ce02 (sin tratamiento de variables rotas) entrenado con todas "
+               "las bajas y el 25 % de CONTINUA con peso 4; el lado «sin tratar» de C02 con muestreo "
+               "(muestreo-de-continua, tarea 5.4)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "
                        "previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. "

@@ -69,6 +69,40 @@ class TestFidelidadPesos(unittest.TestCase):
         self.assertTrue(np.all(w[c == 0] == 2.0) and np.all(w[c == 1] == 0.5) and np.all(w[c == 2] == 1.0))
 
 
+class TestFidelidadC02(unittest.TestCase):
+    """Tarea 5.4: tratado − sin tratar en el corte de cada brazo, y fiel si el signo coincide en los dos regímenes."""
+
+    @staticmethod
+    def ev(g08, g09, semillas):
+        return {"ensamble": {"201908": {}, "201909": {}},
+                "corte": {"fraccion": 0.025, **{m: {"envios": 3000, "ganancia": g, "por_semilla": semillas}
+                                                for m, g in (("201908", g08), ("201909", g09))}},
+                "transferencia_peor_caso": 0.01}
+
+    def test_comparar_y_fiel(self):
+        from experimentos import m01_fidelidad_c02 as MC
+        c = MC.comparar(self.ev(205e6, 250e6, [10, 20, 30]), self.ev(200e6, 252e6, [5, 25, 20]))
+        self.assertEqual(c["diferencia_ensamble"], {"201908": 5e6, "201909": -2e6})
+        self.assertEqual(c["signo"], {"201908": 1, "201909": -1})
+        self.assertEqual(c["pareadas"]["201908"]["positivas"], 2)
+        otro = MC.comparar(self.ev(205e6, 251e6, [1, 1, 1]), self.ev(201e6, 250e6, [0, 0, 0]))
+        r = MC.fiel({"completo": {"binario": c, "multiclase_p1": c}, "muestreo": {"binario": c, "multiclase_p1": otro}})
+        self.assertEqual(r, {"binario": True, "multiclase_p1": False, "todas": False})
+
+    def test_brazos_y_tratamientos(self):
+        from experimentos import m01_fidelidad_c02 as MC
+        from pipeline_competencia02 import catalogo as K
+        trat = {n: MC.tratamiento(K.cargar(K.archivo(n))) for par in MC.REGIMENES.values() for n in par}
+        self.assertEqual(trat, {"cf01": "ultimo_valor", "cf01_m25": "ultimo_valor", "ce02": "ninguno",
+                                "ce02_m25": "ninguno"})
+        ce02, m25 = K.cargar(K.archivo("ce02")), K.cargar(K.archivo("ce02_m25"))
+        for e, e0 in zip(m25["estrategias"], ce02["estrategias"]):
+            self.assertEqual(e["muestreo_continua"]["fraccion"], 0.25)
+            for k in ("objetivo", "params", "rondas", "columna_score", "num_class"):
+                self.assertEqual(e[k], e0[k])
+            self.assertEqual([m["semilla"] for m in e["modelos"]], [m["semilla"] for m in e0["modelos"]])
+
+
 @unittest.skipIf(not MUESTRA, "sin muestra chica (DMEYF_MUESTRA_CONFIG)")
 class TestM01ConLaMuestraChica(unittest.TestCase):
     def test_script_completo(self):

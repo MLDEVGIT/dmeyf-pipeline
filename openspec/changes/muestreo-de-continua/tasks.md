@@ -81,9 +81,15 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
   dos notas existen y citan el § 26
   - Hecho: en `MEJORAS.md` § Orden planeado, los experimentos siguientes comparan con f = 1 (el control no fue fiel);
     en `estrategias-del-podio`, el submuestreo por semilla sale del podio como estrategia de ganancia
-- [ ] 5.3 Decidir con el equipo si el f adoptado entra a la versión de la clase (design, decisión 7). Verificar: la
+- [x] 5.3 Decidir con el equipo si el f adoptado entra a la versión de la clase (design, decisión 7). Verificar: la
   decisión y su motivo quedan en esta tarea; si entra, el catálogo nuevo, sus cortes, el tiempo y el ensayo
   202001–202006 se rehacen siguiendo `docs/OPERACION.md` § Versión de la clase
+  - **Decisión (2-dic, Agustina): se posterga.** `cf01` sigue siendo la versión de la clase; `cf01_m25` queda como
+    candidato listo (40 modelos en el bucket, sha256 y cortes en su catálogo). Motivo: lo único que gana es tiempo de
+    fabricar el catálogo (≈ 21 min contra ≈ 62 min en la VM), no ganancia ni tiempo de la corrida mensual (la
+    inferencia es la misma), y entrar obliga a rehacer cortes, tiempo y ensayo y a volver a congelar. Se vuelve a
+    considerar en el próximo congelamiento (cuando se adopte otra mejora y el catálogo se fabrique igual) o con
+    `reajuste-mensual`, si el reentrenamiento entra en los 600 s por mes
 - [ ] 5.4 (propuesta el 2-dic, después de los resultados) Control de fidelidad con una comparación de efecto claro: el
   del § 26 repite E02, que es ruido aun con el train completo (2 de 5 semillas a favor), así que su «no fiel» no decide.
   Repetir con f = 0,25 la comparación de C02 (tratamiento último valor contra sin tratar; +15,4 M en los meses
