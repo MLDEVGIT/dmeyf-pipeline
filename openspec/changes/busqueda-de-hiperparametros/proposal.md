@@ -17,6 +17,11 @@ está en `docs/MEJORAS.md` § «Orden planeado».
   las filas, o todas las bajas y la fracción f de CONTINUA adoptada). En Sampling_1 (2019, test 201910) buscar sobre el
   10 % y entrenar el final con todo no perdió y fue unas 8 veces más rápido; acá es una hipótesis a volver a medir, no
   un hecho.
+  **Nota (2-dic, `docs/PLAN_PRUEBAS.md` § 26):** M01 dejó f = 1 para comparar brazos (el control de fidelidad no fue
+  fiel) y f = 0,25 como candidato para fabricar el catálogo final. La muestra de la **búsqueda** tiene que ser uniforme
+  (la de H3 de Sampling_1), no la receta de M01: buscar sobre todas las bajas y una parte de CONTINUA perdió en
+  Sampling_1 (`H4H-0.1` −11,41 M, `H4U-0.1` −8,02 M), y buscar sobre la receta del final («siempre OP», `H4O-0.5`) no
+  ganó y fue 5 veces más lento que `H4F-0.05`.
 - Si `peso-de-baja1` y `peso-de-baja3` dejan pesos de clase, w1 y w3 pueden entrar al espacio de búsqueda (lo propone
   `peso-de-baja3`).
 - El estudio es **reanudable**: interrumpirlo y retomarlo no repite pruebas (requisito «Fábrica reanudable»).

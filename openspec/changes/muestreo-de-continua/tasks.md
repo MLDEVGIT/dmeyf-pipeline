@@ -84,6 +84,13 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
 - [ ] 5.3 Decidir con el equipo si el f adoptado entra a la versión de la clase (design, decisión 7). Verificar: la
   decisión y su motivo quedan en esta tarea; si entra, el catálogo nuevo, sus cortes, el tiempo y el ensayo
   202001–202006 se rehacen siguiendo `docs/OPERACION.md` § Versión de la clase
+- [ ] 5.4 (propuesta el 2-dic, después de los resultados) Control de fidelidad con una comparación de efecto claro: el
+  del § 26 repite E02, que es ruido aun con el train completo (2 de 5 semillas a favor), así que su «no fiel» no decide.
+  Repetir con f = 0,25 la comparación de C02 (tratamiento último valor contra sin tratar; +15,4 M en los meses
+  limpios, 5 de 5 semillas, § 24). Verificar: el signo de la diferencia del ensamble por mes y las semillas a favor en
+  los dos regímenes, en el § 26. Si es fiel, los brazos de los experimentos siguientes pueden entrenarse con f = 0,25
+  (≈ 3 veces más rápido) y se corrige la nota de `docs/MEJORAS.md` § Orden planeado; si no, queda f = 1. Costo: ≈ 20
+  modelos en una VM, ≈ 1 h
 
 ## Workflow follow-up
 

@@ -2530,3 +2530,20 @@ midió nada (los brazos de peso 0,5 eran los de peso 1; `resultados/m01_fidelida
 - `min_data_in_leaf` 200 cuenta filas: con f = 0,25 una hoja de 200 filas pesa hasta 4 veces más. La comparación es
   con los hiperparámetros de `cf01`; `busqueda-de-hiperparametros` puede volver a mirarlo con
   `min_sum_hessian_in_leaf`.
+
+**Comparación con Sampling_1 (H4, agregada el 2-dic después de los resultados).** M01 es la receta «final con bajas»
+de H4 (`../experimento-sampling/experimentos/h4/README.md`): todas las bajas y f de CONTINUA con peso 1/f. Allá, en test
+201910, con Optuna, final 201903–201908 y 8 réplicas × 20 semillas: `H4O-0.25` no pierde (−0,30 M, IC [−2,97; 2,38],
+3,65×), `H4O-0.1` tampoco (−2,25 M, IC [−4,91; 0,41], 5,29×), `H4O-0.05` pierde (−6,14 M) y f = 0,5 no pierde en `H4F`
+ni en `H4O-0.5`. Son dos mediciones independientes (otro mes, otros hiperparámetros, otro train) que coinciden en que
+f = 0,25 no pierde. Que f = 0,5 no cumpla acá se explica por el margen: el δ de M01 (≈ 0,9 % de la ganancia, el τ de
+`cf01`) es menos de la mitad del de Sampling_1 (2 %), y con ese margen su −2,75 M pasaría.
+- Sampling_1 no midió fidelidad (si una comparación entre brazos muestreados llega a la misma conclusión que con todo):
+  el control del § 26 es la única evidencia, y es débil, porque la comparación que repite (BAJA+1 a 0,5 contra 1) es
+  ruido aun con el train completo (2 de 5 semillas a favor en cada mes). «No fiel» no prueba que el muestreo
+  distorsione las comparaciones; solo que esta no se sostiene. Un control con una comparación de efecto claro queda
+  propuesto como tarea 5.4.
+- Lo que Sampling_1 dice de la búsqueda va a `busqueda-de-hiperparametros`: el ahorro grande está en achicar la
+  búsqueda con una muestra uniforme (`H3-0.1` +1,71 M; `H3-0.25` 4,38×, `H3-0.05` 10,56×) y no en buscar sobre la receta
+  con todas las bajas (`H4H-0.1` −11,41 M, `H4U-0.1` −8,02 M; «siempre OP» con `H4O-0.5`, 2,31× contra 12,50× de
+  `H4F-0.05`, sin ganar).
