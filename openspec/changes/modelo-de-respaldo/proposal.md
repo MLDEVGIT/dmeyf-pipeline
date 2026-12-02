@@ -61,6 +61,7 @@ Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al 
   (`openspec/specs/corrida-mensual/spec.md`: `probabilidad` significa lo mismo todos los meses). Opciones: (a) la
   salida pasa al respaldo, con MODIFIED de los dos requisitos y el cambio de significado de `probabilidad` declarado;
   (b) el respaldo se puntúa y se muestra en el reporte, sin reemplazar la salida; (c) otra regla.
-- **Depende de la regla de meses (F6, sin decidir):** el respaldo y el límite se evalúan solo con 2019, inyectando
-  variables rotas. Con F6, 202006 (36 variables rotas) podría servir para calibrar el límite y medir el respaldo con un
-  mes roto real.
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

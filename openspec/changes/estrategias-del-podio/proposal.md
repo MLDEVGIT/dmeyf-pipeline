@@ -76,7 +76,7 @@ Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al 
 
 ## Decisiones pendientes
 
-- **Depende de la regla de meses (F6, sin decidir):** las candidatas se miden solo con 2019, y la motivación del umbral
-  calibrado sale de 202002. Con F6, los cortes y la calibración podrían ajustarse con 202001–202006; hoy lo impide
-  «El ensayo no define nada» (`openspec/specs/ensayo-y-meses-reservados/spec.md`, escenario «Cambio de un corte»: la
-  fuente es un resultado calculado solo con 2019).
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

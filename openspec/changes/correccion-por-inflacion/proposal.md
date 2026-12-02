@@ -55,6 +55,7 @@ La capacidad está en `openspec/specs/historia-y-features/`; los deltas se escri
 
 ## Decisiones pendientes
 
-- **Depende de la regla de meses (F6, sin decidir):** las alternativas se comparan solo con 2019, aunque el
-  corrimiento que motiva el cambio es el de 2020 (hasta 202009). Con F6, el PSI y la ganancia de 202001–202006 podrían
-  usarse para elegir la alternativa, no solo para informar.
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

@@ -67,7 +67,8 @@ el cambio.
 
 ## Decisiones pendientes
 
-- **Reentrenar con meses de 2020 contra la regla de meses.** El reajuste entrena en producción con clases de 2020
+- **Reentrenar con meses de 2020 contra la regla de meses** (resuelto en lo de fondo el 2-dic; ver la última
+  viñeta). El reajuste entrena en producción con clases de 2020
   (hasta M−2). Eso choca con CLAUDE.md § «Meses» («las estrategias y los modelos se definen solo con 201901–201912»),
   con el candado de `entrenamiento/fabrica.py` (`ULTIMO_MES_PERMITIDO = 201912`; requisito «Meses permitidos para
   definir modelos» de `openspec/specs/fabrica-de-modelos/spec.md`, escenario «Intento de usar 2020») y, leído
@@ -78,10 +79,17 @@ el cambio.
   «Misma recomendada todos los meses» (qué publica la salida si el reajuste no entra en su presupuesto, cuando el
   escenario ADDED dice que la corrida termina con las demás); «Resultados reproducibles» (salida idéntica byte a byte
   en dos entornos, cuando el sha256 de un modelo reentrenado depende de la máquina: `scripts/comparar_fabrica.py`); y
-  «Límite de tiempo», escenario «Catálogo elegido con margen» (la mitad del límite), que no cuenta el reentrenamiento.
+  «Límite de tiempo», escenario «Catálogo elegido con margen» (hoy la mitad del límite; pasa a 600 s con
+  `techo-de-600-segundos`), que no cuenta el reentrenamiento.
   Opciones: dejar el reajuste solo como alternativa, o declarar esos requisitos como MODIFIED.
 - **Ventana de la receta.** En `docs/` no quedó registrado qué se concluyó en la clase del 30-nov sobre entrenar con
-  ventanas cortas o largas. F6 (`docs/CONSIGNA.md` § Contradicción) dice que etiquetar 201911 y 201912 se hace «en un
-  cambio que reentrene el catálogo», sin decir cuál.
-- **Depende de la regla de meses (F6, sin decidir):** hoy pasa a recomendada solo con evidencia de 2019, simulando la
-  llegada de los meses. Con F6 podría elegirse con el ensayo 202001–202006 y la receta podría ajustarse con 2020.
+  ventanas cortas o largas. 201911 y 201912 no se etiquetan con 2020 (decisión del 2-dic).
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.
+  Para este cambio en particular: reentrenar **dentro del pipeline** con los meses que llegan está permitido por F1
+  («Se puede reentrenar dentro del pipeline mes a mes»). La receta (hiperparámetros, ventana, muestreo, semillas) se
+  define con 2019 y la corrida solo la aplica. Lo que falta es escribirlo en la spec: el candado de la fábrica
+  (`ULTIMO_MES_PERMITIDO`, «Meses permitidos para definir modelos») es para definir el catálogo, y el reajuste
+  necesita una excepción explícita para entrenar en la corrida.

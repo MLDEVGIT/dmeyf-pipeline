@@ -77,6 +77,7 @@ Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al 
 
 ## Decisiones pendientes
 
-- **Depende de la regla de meses (F6, sin decidir):** el protocolo mide solo en 201908 y 201909 («201910 sigue
-  bloqueado; nada de 2020»). Con F6, 201910 y los meses de 2020 podrían entrar como meses de medición; eso cambiaría el
-  protocolo de `docs/MEJORAS.md` y obligaría a volver a medir la fila 0.
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

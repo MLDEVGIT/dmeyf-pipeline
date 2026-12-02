@@ -74,7 +74,7 @@ La capacidad está en `openspec/specs/fabrica-de-modelos/`; los deltas se escrib
 - **Ventana de entrenamiento.** En `docs/` no quedó registrado qué se concluyó en la clase del 30-nov sobre entrenar
   con más meses. F6 (`docs/CONSIGNA.md` § Contradicción) permite etiquetar 201911 y 201912 y dice que se hace «en un
   cambio que reentrene el catálogo», sin decir cuál. Opciones: este cambio, `reajuste-mensual` o un cambio nuevo.
-- **Depende de la regla de meses (F6, sin decidir):** hoy la búsqueda elige solo con 201908–201909, con 201910
-  reservado (`evaluacion/particiones.py`) y nada posterior a 201912 en el entrenamiento (candado de
-  `entrenamiento/fabrica.py`). Con F6 podría validar en 201910–201912 o en 2020 y entrenar con ventanas más recientes;
-  cambiarían los roles de los meses y el protocolo de `docs/MEJORAS.md`.
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.
