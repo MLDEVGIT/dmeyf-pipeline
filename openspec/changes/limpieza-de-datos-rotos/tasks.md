@@ -37,7 +37,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
 - [x] 2.4 Guardar la evidencia del salto en cada cierre procesado (spec, «Evidencia del salto en cada cierre»): media
   cruda, tratada y del mes anterior por columna de la lista, en la evidencia de calidad del mes, y mostrarla en el
   reporte. Verificar: prueba con la muestra chica en un mes de cierre; el reporte la muestra
-- [ ] 2.5 Documentar los dos tratamientos en `docs/calidad.md` (qué declara el catálogo, el orden de los tratamientos,
+- [x] 2.5 Documentar los dos tratamientos en `docs/calidad.md` (qué declara el catálogo, el orden de los tratamientos,
   la lista con su evidencia, por qué por calendario). Verificar: cada función y campo que nombra existe
 
 ## 3. Brazos en la VM y evaluación
