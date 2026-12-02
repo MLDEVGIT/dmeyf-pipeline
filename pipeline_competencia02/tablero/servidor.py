@@ -155,7 +155,8 @@ def estado(base: Base, esquema: str, corrida: int | None, publico: bool) -> dict
     avisos = base.consultar(f"SELECT v.id, c.mes, v.etapa, v.hora, v.nivel, v.regla, v.mensaje FROM {e}.evento v "
                             f"JOIN {e}.corrida c ON c.id = v.corrida_id WHERE v.nivel IN ('aviso', 'error') "
                             f"ORDER BY v.id DESC LIMIT 1000")
-    out = {"entorno": e, "ahora": datetime.now().astimezone(), "corrida": sel, "limite_s": 900, "margen_s": 450}
+    out = {"entorno": e, "ahora": datetime.now().astimezone(), "corrida": sel,
+           "limite_s": pagina.LIMITE_S, "margen_s": pagina.MARGEN_S}
     out["corridas"] = [{k: c[k] for k in ("id", "tipo", "mes", "estado", "inicio", "fin", "duracion_s",
                                           "codigo_salida", "commit_git", "cambios_sin_commit", "motivo")}
                        | ({} if publico else {"quien": c["quien"], "maquina": c["maquina"], "latido": c["latido"]})

@@ -44,7 +44,7 @@ mes siguiente. La pestaña Corridas lo muestra completado y con su duración en 
 | **Modelo y datos:** alertas, scores, distribución, ceros y faltantes, clientes, coincidencia, deriva | R | sí |
 | Modelo y datos · Catálogo de cada mes, con el cambio marcado | R | sí |
 | Modelo y datos · Variables más importantes por catálogo, asignadas a los meses por la huella; en negrita, las nuevas | E | «solo en el tablero en vivo» |
-| **Operación:** tarjetas, tiempo por etapa con 900 s y 450 s, memoria, versiones | R | sí |
+| **Operación:** tarjetas, tiempo por etapa con 900 s y 600 s, memoria, versiones | R | sí |
 | Operación · Corridas mensuales: estado y commit; Respaldos | E | «solo en el tablero en vivo» |
 | **Avisos:** cantidad por regla y mes; lista filtrable por mes, etapa, nivel y regla | E | no (pestaña oculta) |
 

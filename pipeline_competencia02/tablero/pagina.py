@@ -20,6 +20,11 @@ CARPETA = Path(__file__).parent
 # el enlace que el reporte guardado ofrece para ver lo mismo en vivo (Cloud Run, scripts/tablero_desplegar.sh)
 ENLACE_TABLERO = os.environ.get("DMEYF_TABLERO_URL",
                                 "https://dmeyf-tablero-411419693023.northamerica-northeast2.run.app")
+# lo que se dibuja como límite y margen, en el reporte guardado y en el tablero en vivo (los dos importan de acá):
+# el límite de la consigna (15 min) y el techo propio (600 s desde el 2-dic; antes, la mitad del límite). El aviso
+# de la corrida usa umbrales.margen_tiempo_s de politica_incidentes.json; una prueba (test_reporte) exige que sea
+# igual a MARGEN_S.
+LIMITE_S, MARGEN_S = 900, 600
 
 
 def html(R: dict | None = None) -> str:

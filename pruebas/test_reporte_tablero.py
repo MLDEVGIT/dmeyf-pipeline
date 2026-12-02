@@ -274,7 +274,7 @@ class TestDibujo(unittest.TestCase):
 
     def test_operacion(self):
         d = self.dom("#v=operacion")
-        for t in ("límite 900 s", "margen 450 s", "Versiones", "3.12.0", "no disponible"):
+        for t in ("límite 900 s", "margen 600 s", "margen interno (600 s)", "Versiones", "3.12.0", "no disponible"):
             self.assertIn(t, d)
 
 

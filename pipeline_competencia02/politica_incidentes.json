@@ -1,9 +1,9 @@
 {
-  "version": 6,
+  "version": 7,
   "nota": "Acciones ante incidentes de la ejecución mensual. 'rechazar' corta la ejecución sin publicar nada (estado fallido). 'advertir' registra el incidente y sigue: no cambia el score, las features ni la selección, con una excepción: si el catálogo declara un `tratamiento` (cf01: último valor), las variables que la etapa calidad marca como rotas (regla variable_rota) se tratan antes de lags y deltas, como en el entrenamiento de ese catálogo (sección calidad). Ninguna advertencia se interpreta como error ni como garantía de calidad.",
   "umbrales": {
     "cambio_tasa_nulos": 0.2,
-    "margen_tiempo_s": 450
+    "margen_tiempo_s": 600
   },
   "calidad": {
     "nota": "Detección de variables rotas contra la propia historia (calidad.py). Calibrado solo con 201901–201912: scripts/calibrar_calidad.py -> resultados/c01_calidad_2019.json.",
@@ -149,7 +149,7 @@
     "tiempo_cerca_del_limite": {
       "tipo": "informativo",
       "accion": "advertir",
-      "criterio": "la corrida llegó a publicar después del margen umbrales.margen_tiempo_s (la mitad de los 15 minutos)",
+      "criterio": "la corrida llegó a publicar después del margen umbrales.margen_tiempo_s (el techo propio de 600 s, decisión del 2-dic)",
       "nivel": "aviso"
     }
   }

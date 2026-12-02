@@ -5,14 +5,17 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import duckdb
 
 from pipeline_competencia02 import incidentes as I
 from pipeline_competencia02.etapas.perfil import perfil_mes
+from pipeline_competencia02.etapas.publicacion import avisar_si_pasa_el_techo
 
 ESPERADO = ["numero_de_cliente", "foto_mes", "a", "b", "c", "d"]
 
@@ -125,6 +128,33 @@ class PerfilMes(unittest.TestCase):
             self.assertEqual(pol.estado_calidad(), "con_alertas")
             self.assertEqual(faltantes["celdas"], 100 + 50 + 66)
 
+
+class TechoDeTiempo(unittest.TestCase):
+    """El aviso tiempo_cerca_del_limite sale de umbrales.margen_tiempo_s (600 s), pisable con DMEYF_MARGEN_TIEMPO_S."""
+
+    def avisos(self, hasta_publicar_s, margen_por_variable=None, pol=None):
+        pol = pol or I.Politica()
+        with mock.patch.dict(os.environ):   # restaura el entorno al salir
+            os.environ.pop("DMEYF_MARGEN_TIEMPO_S", None)
+            if margen_por_variable is not None:
+                os.environ["DMEYF_MARGEN_TIEMPO_S"] = margen_por_variable
+            avisar_si_pasa_el_techo(pol, hasta_publicar_s)
+        return [i for i in pol.incidentes if i["regla"] == "tiempo_cerca_del_limite"]
+
+    def test_umbral_bajo_por_la_variable(self):
+        a = self.avisos(12.5, margen_por_variable="10")
+        self.assertEqual(len(a), 1)
+        self.assertEqual((a[0]["detalle"]["hasta_publicar_s"], a[0]["detalle"]["margen_s"]), (12.5, 10.0))
+
+    def test_sin_la_variable_el_techo_es_600(self):
+        self.assertEqual(self.avisos(599.9), [])
+        self.assertEqual([x["detalle"]["margen_s"] for x in self.avisos(600.1)], [600.0])
+
+    def test_sin_umbral_en_la_politica_falla(self):
+        pol = I.Politica()
+        pol.umbrales = {k: v for k, v in pol.umbrales.items() if k != "margen_tiempo_s"}
+        with self.assertRaises(KeyError):   # sin un techo de repuesto escrito en el código
+            self.avisos(1.0, pol=pol)
 
 if __name__ == "__main__":
     unittest.main()

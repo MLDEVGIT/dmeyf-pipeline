@@ -37,7 +37,6 @@ from .tablero import pagina
 
 ARCHIVO = "reporte_seguimiento.html"
 TABLERO = Path(__file__).with_name("tablero")   # la página (tablero/pagina.py) y su JavaScript
-LIMITE_S, MARGEN_S = 900, 450
 UMBRAL_DERIVA_PP = 20.0  # el mismo umbral que la regla cambio_tasa_nulos (politica_incidentes.json)
 UMBRAL_PSI = 0.25  # PSI de una variable contra 201903–201906 por encima del cual se cuenta como corrida (convención)
 MIN_OBSERVADOS_DERIVA = 1000  # Δ ceros sólo con variables observadas en al menos estos clientes en los dos meses
@@ -273,8 +272,8 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
                                       "modelos": ultimo.get(r, {}).get("modelos", [])} for r in (REC, ALT)]},
         "importes": {"premio": PREMIO_BRUTO, "costo": COSTO_ENVIO, "fuente": "competencia 01",
                      "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"},
-        "limites": {"limite_s": LIMITE_S, "margen_s": MARGEN_S, "umbral_deriva_pp": UMBRAL_DERIVA_PP,
-                    "min_observados_deriva": MIN_OBSERVADOS_DERIVA, "umbral_psi": UMBRAL_PSI},
+        "limites": {"limite_s": pagina.LIMITE_S, "margen_s": pagina.MARGEN_S,
+                    "umbral_deriva_pp": UMBRAL_DERIVA_PP, "min_observados_deriva": MIN_OBSERVADOS_DERIVA, "umbral_psi": UMBRAL_PSI},
         "importancia": importancia_guardada(raiz),
         "etapas": [{"clave": k, "nombre": n} for k, n, _ in ETAPAS],
         "variables": variables, "meses": meses}

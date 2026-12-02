@@ -1,8 +1,10 @@
 # Tiempos de la corrida mensual
 
-El límite es de 15 minutos por mes (900 s) y el margen que se fija el diseño es la mitad, **450 s** (decisión 9). Todo
-se mide con el reloj de pared del proceso `mensual`, desde antes de lanzarlo (arranque, imports y copia de la entrada)
-hasta que termina (salida publicada y reporte regenerado).
+El límite es de 15 minutos por mes (900 s) y el techo propio es **600 s** desde el 2-dic-2026 (cambio
+`techo-de-600-segundos`: deja tiempo para lo que paga en ganancia y 300 s contra la variabilidad de la VM de la clase).
+Antes era la mitad del límite, 450 s (decisión 9 de `esqueleto-del-pipeline`); las mediciones de abajo anteriores al
+2-dic se compararon contra ese número y lo conservan. Todo se mide con el reloj de pared del proceso `mensual`, desde
+antes de lanzarlo (arranque, imports y copia de la entrada) hasta que termina (salida publicada y reporte regenerado).
 
 ## 202001 en una `n2-highmem-8`, tres catálogos, 4 y 8 hilos (tarea 3.6)
 
@@ -52,9 +54,9 @@ contra el margen es `scripts/control_de_tiempo.py`.
 ## El catálogo congelado: `cf01` (7.7)
 
 `scripts/control_de_tiempo.py --catalogo cf01` en `dmeyf-vm-1` (con la CPU libre, 8 hilos): **202001 en 110,1 s**
-(108,0 hasta publicar) y **202006 en 122,6 s** (120,5). Entra con margen (450 s). Son unos 15 s más que `ce02` por la
-etapa `calidad` (proporciones de la historia y PSI) y el tratamiento antes de lags y deltas. Es el tiempo de referencia
-del catálogo de la clase.
+(108,0 hasta publicar) y **202006 en 122,6 s** (120,5). Entra con margen (450 s, el techo de entonces; también en
+600 s). Son unos 15 s más que `ce02` por la etapa `calidad` (proporciones de la historia y PSI) y el tratamiento antes
+de lags y deltas. Es el tiempo de referencia del catálogo de la clase.
 
 ## Ensayo general de la clase (10.5, 30-nov)
 
@@ -72,7 +74,7 @@ copiados a mano en `input/` y procesados de a uno con `mensual`, seguidos desde 
 | 202006 | 140 | 138,1 | 122,3 | 136,6 |
 
 La inferencia del multiclase es la etapa más larga (58–59 s), después el binario (17 s), `calidad` (14 s) y `features`
-(13–17 s). El mes más largo usa el 31 % de los 450 s de margen. Las seis salidas tienen el mismo sha256 que las de
-`produccion` (mismo código y catálogo), y `produccion` no cambió: las mismas filas en la base y los mismos objetos en el
-bucket antes y después. La etapa `respaldo` subió el reporte (`gs://dmeyf-reporte-…/ensayo_general/index.html`) al
+(13–17 s). El mes más largo usa el 31 % de los 450 s de margen de entonces (el 23 % de los 600 s del techo vigente
+desde el 2-dic). Las seis salidas tienen el mismo sha256 que las de `produccion` (mismo código y catálogo), y
+`produccion` no cambió: las mismas filas en la base y los mismos objetos en el bucket antes y después. La etapa `respaldo` subió el reporte (`gs://dmeyf-reporte-…/ensayo_general/index.html`) al
 terminar cada mes.
