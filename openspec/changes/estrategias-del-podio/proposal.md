@@ -53,6 +53,25 @@ contra el modelo vigente de cada corrida:
   modelos **distintos** entre sí (media geométrica de un modelo solo-BAJA+2 y uno como el baseline, +1,19 M; promedio
   de percentiles de 5 modelos con distinta ventana, variables, pesos e hiperparámetros, +1,02 M).
 
+**Grupo Ensambles del lunes (Sofía González Romero, Marcos Trigueros y Mario Freites; hilo «Ensambles» del 4 al
+23-nov-2026, video del 23-nov).** Midieron la segunda etapa del primer puesto de la Primera Competencia
+(`docs/antecedentes/competencia-1/backlog.md`, punto (c)) contra un semillero común. El profesor la reconoció como «la
+estrategia que ganó en la competencia 1». Lo que buscaban responder es si ese primer puesto fue suerte o una mejora real.
+Su diseño, según el hilo:
+
+- Un segundo modelo chico, BAJA+2 contra CONTINUA, reordena solo la franja dudosa cerca del corte. La franja se fija de
+  antemano como proporción del ranking.
+- Ese segundo modelo se entrena con las predicciones fuera de muestra del modelo base y elige sus variables con
+  canaritos.
+- Lo midieron en walk-forward, con al menos 3 meses de test, reentrenando todo en cada uno, con 50 semillas pareadas y
+  ensambles de 1 a 50 modelos. Compararon semillero contra semillero con segunda etapa, al mismo corte fijo, con
+  intervalos por bootstrap.
+
+Además midieron cómo escala un semillero (1 a N semillas) y un ensamble de modelos con distintos subconjuntos de
+variables. **Los resultados no están en el hilo**, solo en el video (Drive, no revisado). Antes de elegir esta
+candidata hay que verlos. Es la versión de la segunda etapa sin el multiclase, así que no le pesa en contra lo de
+autoresearch sobre cambiar la función objetivo.
+
 **Registro de la mejora**: cada estrategia medida es una fila del registro común de mejoras (`docs/MEJORAS.md`,
 definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
 
