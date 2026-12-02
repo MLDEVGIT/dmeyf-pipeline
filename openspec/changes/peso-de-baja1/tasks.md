@@ -26,7 +26,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
   y llevar `pesos_clase` al manifiesto de la fábrica. Verificar: `python -m pipeline_competencia02.catalogo derivar
   --catalogo cf01_p03` los construye, `catalogo/estrategias_cf01.json` y los de M01 no cambian (diff vacío), y una
   prueba comprueba que el multiclase del brazo tiene los mismos archivos y sha256 que `cf01`
-- [ ] 2.3 Documentar los pesos por clase en `docs/fabrica.md` (qué declara el catálogo, por qué `subset`, cómo se
+- [x] 2.3 Documentar los pesos por clase en `docs/fabrica.md` (qué declara el catálogo, por qué `subset`, cómo se
   combinan con el muestreo, qué dice el `score`). Verificar: cada función y campo que nombra existe
 
 ## 3. Significado del puntaje en la corrida y el reporte
