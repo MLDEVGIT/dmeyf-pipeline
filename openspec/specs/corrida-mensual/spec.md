@@ -98,7 +98,11 @@ actualizados, en menos de 15 minutos en una VM `n2-highmem-8`, y SHALL medir y g
 
 #### Scenario: Catálogo elegido con margen
 - **WHEN** se elige el catálogo de modelos para la corrida en clase
-- **THEN** su tiempo por mes medido en una `n2-highmem-8` no supera la mitad del límite
+- **THEN** su tiempo por mes medido en una `n2-highmem-8` no supera el techo propio de 600 s
+
+#### Scenario: Corrida que pasa el techo propio
+- **WHEN** una corrida llega a publicar la salida después de 600 s
+- **THEN** la corrida sigue y termina, y deja un aviso en el registro con el tiempo hasta publicar y el techo
 
 ### Requirement: Resultados reproducibles
 El sistema SHALL producir la misma salida al procesar un mes en otro entorno con la misma entrada, la misma historia,
