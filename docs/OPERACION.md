@@ -82,8 +82,11 @@ Termina con «carpeta y base coinciden» (código 0) o dice qué no coincide (c�
 
 ## Versión de la clase
 
-La etiqueta `clase-cf01-v4` (1-dic, `main` después del PR #24) es la versión de la clase. `produccion` está armado con
-ella y **no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en `produccion` solo desde un commit con
+La etiqueta `clase-cf01-v5` (2-dic, `main` después del PR de `techo-de-600-segundos`) es la versión de la clase; la
+`v4` (1-dic, PR #24) se borra al etiquetarla. La `v5` solo cambia el techo propio de 450 s a 600 s (aviso, reporte y
+tablero) y no trae migraciones, así que `produccion` sigue armado con la `v4` y no se rehace: su reporte guardado
+muestra 450 s hasta el primer mes que corra desde la `v5`, mientras el tablero en vivo ya muestra 600 s. `produccion`
+**no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en `produccion` solo desde un commit con
 etiqueta y sin cambios sin commitear (`registro_corrida`, tarea 10.8).
 
 El registro exige exactamente las migraciones del código (`registro.comprobar_version`): con una migración nueva en

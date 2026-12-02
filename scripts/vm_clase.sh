@@ -2,7 +2,7 @@
 # VM de la clase (tarea 10.8; diseño, decisión 13 «Versión congelada»): se arma el día anterior desde la etiqueta de
 # la clase, se prueba sin GitHub ni PyPI y se deja apagada, no borrada. A la mañana se prende y ya tiene todo.
 #
-#   bash scripts/vm_clase.sh <nombre> [etiqueta]      p. ej.  bash scripts/vm_clase.sh dmeyf-clase clase-cf01-v4
+#   bash scripts/vm_clase.sh <nombre> [etiqueta]      p. ej.  bash scripts/vm_clase.sh dmeyf-clase clase-cf01-v5
 #
 # Corre desde la notebook de la administradora (gcloud con su cuenta). Pasos:
 #   1. la VM con scripts/vm.sh crear, clonada en la etiqueta (sin rama: HEAD es la etiqueta, como exige produccion);

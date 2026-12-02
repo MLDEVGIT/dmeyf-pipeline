@@ -37,11 +37,13 @@
 
 - [x] 4.1 `openspec validate techo-de-600-segundos --strict` y la suite completa de pruebas pasan; commit en
   `agustina/techo-de-600-segundos`.
-- [ ] 4.2 En el PR, decidir si entra a la versión de la clase (`clase-cf01-v5`, `docs/OPERACION.md` § Versión de la
+- [x] 4.2 En el PR, decidir si entra a la versión de la clase (`clase-cf01-v5`, `docs/OPERACION.md` § Versión de la
   clase) y anotar la decisión en `docs/OPERACION.md`; si no entra, dejar escrito que el reporte guardado de
   `produccion` sigue con 450 s mientras el tablero en vivo muestra 600 s.
 
 ## Workflow follow-up
 
 - Mergear el PR a `main` y comprobar que el workflow del tablero despliega y la franja en vivo dice 600 s.
+- Entra a la versión de la clase (decidido el 2-dic): etiquetar `clase-cf01-v5` en el merge y borrar `clase-cf01-v4`,
+  local y remota (`docs/OPERACION.md` § Versión de la clase).
 - Archivar el cambio (`/opsx:archive`) y limpiar worktree y rama.
