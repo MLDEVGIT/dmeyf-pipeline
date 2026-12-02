@@ -1,6 +1,6 @@
 # Consigna de la competencia 02 (comisión lunes)
 
-Actualizado el 28-nov-2026. Une la consigna del equipo (24-nov) con el resumen de `dmeyf-competencia-2`
+Actualizado el 1-dic-2026. Une la consigna del equipo (24-nov) con el resumen de `dmeyf-competencia-2`
 (`docs/consigna.md`, 27-nov). Ante la duda manda el mensaje de Zulip de F1.
 
 ## Fuentes
@@ -12,6 +12,7 @@ Actualizado el 28-nov-2026. Une la consigna del equipo (24-nov) con el resumen d
 | F3 | Aclaraciones del baseline del experimento grupal (Zulip 208135, 211210, 211718, 212043, 212249) | 28-oct a 12-nov | `dmeyf-experimento-sampling` (bitácora). Son del experimento de sampling, no de esta competencia. |
 | F4 | Libro de la Asignatura | — | Fechas del cierre de la Última Competencia. |
 | F5 | Respuestas de la cátedra transmitidas por Agustina | 27-nov-2026 | Esquema de los archivos de clase; corrida y examen el mismo día. |
+| F6 | Respuestas y decisiones transmitidas por Agustina | 1-dic-2026 | Fecha límite del repo, datos externos, dónde se corre en la clase, autor de la observación sobre meses posteriores (dicha en vivo por el profesor, no está en Zulip). |
 
 ## Qué se entrega
 
@@ -50,6 +51,7 @@ decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5)
 | --- | --- |
 | 24-nov | Presentación de experimentos en clase |
 | 30-nov | Clase de dudas |
+| 8-dic | Fecha límite del repo (F6) |
 | 9-dic 23:59 | Cierre de la Última Competencia (F4) |
 | 10-dic | Corrida en clase y examen individual: son el mismo encuentro (F5) |
 | 13-dic | Video a Michelina Porto |
@@ -107,7 +109,7 @@ Se registra aparte porque no está claro cómo se combina con R1. En clase se co
 
 | Punto | Estado |
 |---|---|
-| Autor, fecha y texto literal | **A completar** |
+| Autor, fecha y texto literal | El profesor, en vivo en clase (F6); no quedó por escrito ni en Zulip. Fecha y texto literal sin registrar |
 | ¿Exploración descriptiva (drift, distribución de variables, nulos) de 2020 en adelante? | Sin aclarar |
 | ¿Puede influir en features, imputaciones o reglas de incidentes? | Sin aclarar |
 | ¿Puede influir en la selección de modelos, hiperparámetros o cortes? | **No, por R1**, salvo aclaración explícita en contrario |
@@ -117,8 +119,8 @@ Hasta que se aclare, toda exploración posterior a 201912 queda en `docs/` como 
 
 ## Dudas abiertas con el tutor
 
-1. Fecha límite del repo (la consigna dice «a definir») y quiénes necesitan acceso. La corrida en clase es el 10-dic,
-   junto con el examen.
+1. ~~Fecha límite del repo y quiénes necesitan acceso.~~ Respondida (F6, 1-dic): el 8-dic; los accesos no hace falta
+   gestionarlos.
 2. Las láminas usan 201911 como validación y 201912 como test; la consigna dice que esos meses no tienen clase
    utilizable (§ Contradicción).
 3. Si ajustar algo mirando el ensayo 202001–202006 cuenta como definir la estrategia con datos de 2020. Incluye el caso
@@ -126,13 +128,16 @@ Hasta que se aclare, toda exploración posterior a 201912 queda en `docs/` como 
    en 202002.
 4. ~~Si los «archivos equivalentes» pueden traer columnas cambiadas.~~ Respondida (F5, 27-nov): no van a traer
    columnas de más ni de menos (R9).
-5. Dónde corre en clase: VM o notebook personal ("laptop" según F2), y si el entorno se puede preparar antes.
+5. ~~Dónde corre en clase: VM o notebook personal.~~ Decidido (F6, 1-dic): en la nube, con todo preparado de antemano
+   (la VM de la clase, `scripts/vm_clase.sh`). F1 lo recomienda: «Recomendamos usar la nube con entornos estándar».
 6. Si `probabilidad` puede ser P(BAJA+1 ∪ BAJA+2), como da el binario recomendado, o tiene que ser P(BAJA+2).
-7. Si la salida lleva a todos los clientes del mes o sólo a los enviados (el pipeline escribe a todos).
+7. ~~Si la salida lleva a todos los clientes del mes o sólo a los enviados.~~ Respondida por F1: el campo obligatorio
+   `enviar` vale 1 o 0, así que la salida lista a todos los clientes del mes (con solo los enviados valdría siempre 1).
+   El pipeline escribe a todos.
 
 ## Otros puntos sin confirmar
 
-- Datos externos (IPC): F2 los menciona en el mapa ("+ datos externos (IPC)") y pregunta qué hacer con el drift en pesos. No se sabe si son obligatorios.
+- ~~Datos externos (IPC): si son obligatorios.~~ Respondida (F6, 1-dic): no son obligatorios; se usa lo que más sirva. F2 los menciona en el mapa ("+ datos externos (IPC)") y pregunta qué hacer con el drift en pesos; el cambio `correccion-por-inflacion` los evalúa.
 - **Ganancia de C02 sin fuente propia.** Se usan los importes del material del curso para C01: premio bruto 1.100.000, costo por envío 27.500, ganancia neta por acierto 1.072.500 (`GANANCIA.md`). Si C02 cambia la escala pero no la razón 1/40, los cortes no cambian.
 - Los enlaces a los repos de alumnos de la competencia 01 (en Zulip); la matriz de 66 fichas está en
   `docs/antecedentes/competencia-1/postmortem_vercel/`.
