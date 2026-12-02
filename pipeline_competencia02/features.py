@@ -96,3 +96,36 @@ def sql_tratada(src: str, rotas: dict[int, list[str]], tratamiento: str) -> str:
                       f"ROWS BETWEEN {VENTANA_ULTIMO_VALOR} PRECEDING AND 1 PRECEDING)")
             reemplazos.append(f"CASE WHEN {rota} THEN {previo} ELSE {q(v)} END AS {q(v)}")
     return f"SELECT * REPLACE ({', '.join(reemplazos)}) FROM {src}"
+
+
+# --------------------------------------------------------------------------
+# Limpieza de datos rotos (cambio limpieza-de-datos-rotos, PLAN_PRUEBAS.md § 29): dos tratamientos más que declara el
+# catálogo (`limpieza`), aplicados sobre la salida de sql_tratada y antes de lags y deltas. La historia sigue cruda.
+MESES_CIERRE = (3, 6, 9, 12)
+
+
+def sql_limpieza(src: str, limpieza: dict | None) -> str:
+    """SELECT de `src` con la limpieza del catálogo aplicada; sin limpieza, `SELECT * FROM src`.
+
+    - cierre_trimestre [columnas]: en los meses 03, 06, 09 y 12 cada columna toma el valor del cliente en el mes
+      calendario anterior (de `src`, ya tratado si estaba roto); si el cliente no estaba en ese mes, NULL. Por
+      calendario: no mira meses posteriores.
+    - cambio_definicion {columna: mes}: la columna es NULL en los meses anteriores a `mes`.
+    """
+    lim = limpieza or {}
+    cierre = set(lim.get("cierre_trimestre") or [])
+    definicion = {c: int(m) for c, m in (lim.get("cambio_definicion") or {}).items()}
+    if not cierre and not definicion:
+        return f"SELECT * FROM {src}"
+    reemplazos = []
+    for c in sorted(cierre | set(definicion)):
+        expr = q(c)
+        if c in cierre:   # en un mes de cierre (nunca enero) el mes calendario anterior es foto_mes − 1
+            anterior = f"CASE WHEN lag(foto_mes) OVER w = foto_mes - 1 THEN lag({q(c)}) OVER w END"
+            expr = (f"CASE WHEN foto_mes % 100 IN ({', '.join(map(str, MESES_CIERRE))}) THEN {anterior} "
+                    f"ELSE {expr} END")
+        if c in definicion:
+            expr = f"CASE WHEN foto_mes < {definicion[c]} THEN NULL ELSE {expr} END"
+        reemplazos.append(f"{expr} AS {q(c)}")
+    return (f"SELECT * REPLACE ({', '.join(reemplazos)}) FROM {src} "
+            f"WINDOW w AS (PARTITION BY numero_de_cliente ORDER BY foto_mes)")

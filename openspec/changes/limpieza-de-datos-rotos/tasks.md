@@ -21,7 +21,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
 
 ## 2. Tratamientos declarados en el catálogo
 
-- [ ] 2.1 Agregar `features.sql_limpieza(src, limpieza)` (design, decisión 1) y llamarla después de `sql_tratada` en
+- [x] 2.1 Agregar `features.sql_limpieza(src, limpieza)` (design, decisión 1) y llamarla después de `sql_tratada` en
   `etapas/features.py` y en `fabrica.vista_features`, con la `limpieza` del catálogo. Verificar: pruebas en
   `pruebas/test_limpieza.py` con datos armados: el cierre toma el valor del mes calendario anterior, queda NULL sin
   ese mes, no toca meses que no son cierre, usa el valor ya tratado si el anterior estaba roto; la definición pone NULL

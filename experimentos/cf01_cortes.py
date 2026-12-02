@@ -37,10 +37,10 @@ CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
 SALIDA = RAIZ / "resultados" / "cf01_cortes.json"
 
 
-def datos(pred: list[str], tratamiento: str) -> dict:
-    """{mes: (X, clase, clientes)} con las variables tratadas como en la corrida."""
+def datos(pred: list[str], tratamiento: str, limpieza: dict | None = None) -> dict:
+    """{mes: (X, clase, clientes)} con las variables tratadas como en la corrida (y la limpieza del catálogo)."""
     con = duckdb.connect()
-    rotas = vista_features(con, list(MESES), tratamiento)
+    rotas = vista_features(con, list(MESES), tratamiento, limpieza=limpieza)
     tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), MESES).fetchall()
     clase_de = {(c, m): CLASES[k] for c, m, k in tgt}
     sel = ", ".join(f'CAST("{c}" AS DOUBLE)' for c in pred)
