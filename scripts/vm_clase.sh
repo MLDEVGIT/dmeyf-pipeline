@@ -9,7 +9,7 @@
 #   2. lo que necesita red, de una vez: la historia de 2019 en parquet y el catálogo cf01 verificado;
 #   3. la carpeta de `produccion` desde el bucket, comparada con su base (vm_clase_produccion.py: solo lee Cloud SQL);
 #   4. GitHub, PyPI y el instalador de uv bloqueados en /etc/hosts (quedan así para la clase), comprobado con curl;
-#   5. la prueba: un mes completo (202001) con scripts/humo.sh en el esquema `humo`, contra Cloud SQL y el tablero;
+#   5. la prueba: un mes completo (202001) contra el Postgres local de la VM, en un esquema nuevo (repetible);
 #   6. la VM apagada.
 # Para la clase: `gcloud compute instances start <nombre>` y `bash scripts/vm.sh entrar <nombre>`.
 set -euo pipefail
@@ -43,8 +43,17 @@ en_vm "printf '\n# VM de la clase: sin GitHub ni PyPI (scripts/vm_clase.sh)\n0.0
        if curl -s --max-time 5 -o /dev/null \"\$u\"; then echo \"\$u responde: el bloqueo no anda\"; exit 1; fi; \
        echo \"\$u: sin acceso\"; done"
 
-echo "== 5. un mes (202001) en el esquema humo"
-en_vm "bash scripts/humo.sh /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json 202001"
+echo "== 5. un mes (202001) completo, contra el Postgres local de la VM (el camino del plan B)"
+# Un esquema nuevo en cada prueba: así se puede repetir y no se escribe nada en Cloud SQL (scripts/humo.sh no sirve
+# para esto: su esquema `humo` ya tiene 202001 y una carpeta nueva no coincide con él).
+en_vm "export DMEYF_PG_URL=postgresql://dmeyf:dmeyf@localhost:5433/dmeyf && N=prueba_clase_\$(date +%Y%m%d%H%M%S) \
+  && python -m pipeline_competencia02.registro migrar --entorno \$N \
+  && python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202001 >/dev/null \
+  && python -m pipeline_competencia02.preparar_ejecucion --nombre \$N --hasta 201912 --registro \$N \
+       --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json >/dev/null \
+  && python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/\$N --mes 202001 \
+       --copiar-desde /srv/datos/pipeline_competencia02/insumos/competencia_02_202001_crudo.csv >/dev/null \
+  && python -m pipeline_competencia02.registro estado --entorno \$N"
 
 echo "== 6. apagar"
 gcloud --project="$PROYECTO" --quiet compute instances stop "$NOMBRE" --zone="$ZONA"
