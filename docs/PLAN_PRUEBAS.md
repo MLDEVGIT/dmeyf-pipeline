@@ -2683,3 +2683,88 @@ con 0,3, como el de peso 1 en M01 (47,0 s): el peso no cambia el costo. La infer
   propio contra `cf01` (nota en su propuesta).
 - El código del peso por clase (`pesos_clase` en la fábrica y el significado del score tomado del catálogo) queda: lo
   usa `peso-de-baja3`.
+## 29. L01 — limpieza de datos rotos (protocolo, escrito antes de mirar las series)
+
+Rama `agustina/limpieza-de-datos-rotos` (cambio de OpenSpec `limpieza-de-datos-rotos`). Los § 27–28 son de P01 (peso de
+BAJA+1, rama `agustina/peso-de-baja1`), que corre a la vez contra la misma referencia. Series:
+`experimentos/l01_series.py` → `resultados/l01_series.json`; fábrica `entrenamiento/fabrica.py` con los catálogos
+`cf01_lt`, `cf01_ltd` y `cf01_ld`; evaluación `experimentos/l01_limpieza.py` con la regla de
+`evaluacion/regla_mejora.py` (la misma de P01); resumen en `resultados/l01_limpieza.json`. Este protocolo se commitea
+antes de calcular las series y antes de fabricar ningún brazo.
+
+- **Pregunta:** ¿existen en nuestros datos de 2019 los dos patrones de dato roto que encontró autoresearch, y
+  tratarlos mejora al binario de `cf01` en 201908 y 201909?
+  - **Saltos de cierre de trimestre** en `Visa_mpagado`, `Visa_delinquency`, `Master_mpagado` y
+    `Master_delinquency`: saltan en los meses 03 y 06 y vuelven al mes siguiente.
+  - **Cambio de definición en 201906** de pago de servicios y `pagomiscuentas` (`cpagodeservicios`,
+    `mpagodeservicios`, `cpagomiscuentas`, `mpagomiscuentas`).
+
+### 1. Criterio de existencia (fijado ahora, sin haber mirado las series)
+
+`l01_series.py` calcula, para cada mes de 201901–201912 y cada una de las ocho columnas, la media (de los valores no
+nulos), la proporción de ceros y la de faltantes. No lee la clase, así que entran los cuatro cierres de 2019.
+
+- **Salto de cierre.** Para un cierre M ∈ {201903, 201906, 201909, 201912}: r_M = media(M) / media(M−1) − 1 y vuelta
+  v_M = media(M+1) / media(M) − 1 (para 201912 solo r: 202001 no se mira). Para los meses que no son cierre
+  (201902, 201904, 201905, 201907, 201908, 201910, 201911), r se calcula igual; la referencia es la mediana de |r| en
+  esos meses. Hay **salto en M** si |r_M| ≥ 5 %, |r_M| ≥ 3 × esa mediana y, cuando hay v_M, v_M tiene el signo
+  contrario de r_M. La columna entra en la lista de cierre si hay salto en **al menos 3 de los 4 cierres**.
+- **Cambio de definición en 201906.** Para cada una de dos medidas (la media y la proporción de no ceros entre los
+  observados): la mediana mensual en 201901–201905 y la mediana mensual en 201906–201912. La columna entra si en alguna
+  de las dos medidas una mediana es al menos **el doble** de la otra.
+- Una columna que no cumple sale. Un patrón sin columnas sale del cambio y se registra «no medido: no aparece en
+  nuestros datos». Las series completas se informan aunque no entren.
+
+### 2. Tratamientos
+
+Se aplican sobre la historia cruda, después del tratamiento de variables rotas («último valor») y antes de lags y
+deltas, igual en la fábrica y en la corrida (`features.sql_limpieza`):
+- **cierre:** en los meses 03, 06, 09 y 12, cada columna de la lista toma el valor del cliente en el mes calendario
+  anterior (ya tratado si estaba roto); si el cliente no estaba en ese mes, faltante. Por calendario: en producción no
+  necesita el mes siguiente.
+- **definición:** cada columna que entra pasa a faltante en los meses anteriores a 201906. Solo toca el entrenamiento;
+  en producción todos los meses son posteriores.
+
+### 3. Medición en orden
+
+- **Paso 1:** `cf01_lt` (cierre) contra `cf01`.
+- **Paso 2:** el brazo con la definición contra la referencia que dejó el paso 1: `cf01_ltd` (cierre + definición)
+  contra `cf01_lt` si el cierre se adoptó; `cf01_ld` (solo definición) contra `cf01` si no.
+- Un patrón que no pasó el criterio del punto 1 no se mide (si es el cierre, el paso 2 es `cf01_ld` contra `cf01`).
+- **Qué es idéntico al vigente:** las 760 variables (mismos nombres; cambian los valores tratados); el tratamiento
+  «último valor»; el target versión 2; train 201903–201906 **completo** (f = 1); hiperparámetros, 300 rondas, binado;
+  las 20 + 20 semillas 20261124–20261143; el promedio de probabilidades. Las dos estrategias se reentrenan, porque
+  cambian las variables.
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020 (tampoco para las
+  series: 201912 sin vuelta).
+- **Reutilización de `cf01`:** sin reentrenar, con las tres comprobaciones de M01 (§ 25).
+- **Corte de cada brazo:** el procedimiento de `cf01` (`cf01_cortes.cortar`) sobre sus 20 semillas, por estrategia.
+
+### 4. Regla de mejora (la de P01, § 27, sobre el binario, la estrategia recomendada)
+
+Un paso **mejora** si el binario del brazo cumple las tres, contra el binario de su referencia:
+1. ganancia del ensamble de 20 en su corte **mayor** que la de la referencia en su corte, en 201908 **y** en 201909;
+2. diferencia pareada por semilla (cada una en el corte de su catálogo) positiva en **al menos 15 de 20** semillas en
+   **cada** mes (un empate cuenta como no positivo);
+3. peor caso de transferencia del corte ≤ el de la referencia + τ del binario de `cf01` (0,0086); contra `cf01`:
+   **0,0286**.
+
+El multiclase se informa con las mismas medidas, sin entrar en la regla. Se informa además: AUC de BAJA+2, ganancias
+máximas suavizadas, la ganancia en el corte de la referencia y, para cada columna de la lista de cierre, la media
+cruda, tratada y del mes anterior en 201909 (el único cierre de desarrollo).
+
+### 5. Orden con P01 y nueva medición
+
+Si P01 y algún paso de L01 mejoran los dos, se adopta primero P01 (fijado en su design, decisión 6) y la limpieza
+adoptada (los patrones que mejoraron, juntos) se vuelve a medir **encima**: `cf01_p0x_l` (el peso adoptado y la
+limpieza) contra `cf01_p0x`, con la misma regla y el tope de transferencia del binario de `cf01_p0x` + 0,0086. Si pasa,
+se adopta y su fila de `docs/MEJORAS.md` es sumable; si no, no se adopta. Si mejora uno solo, no hay nueva medición.
+
+**Limitaciones conocidas de antemano:**
+- La regla de calendario sale de cuatro cierres de 2019 (uno sin vuelta); puede no valer en 2020. Por eso cada cierre
+  procesado guarda el tamaño del salto (spec «Evidencia del salto en cada cierre»).
+- 201909 es cierre: el brazo de cierre cambia variables del mismo mes de desarrollo en que se mide.
+- El criterio del punto 1 se fijó sin ver las series: puede dejar afuera un patrón real o dejar entrar uno débil. Se
+  informan las series completas.
+- En autoresearch, 4 de los 8 arreglos que se mantuvieron bajaron la validación 201908, y el modelo que más limpió
+  quedó último en el test 201910.

@@ -6,7 +6,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
 
 ## 1. Protocolo L01 y evidencia de los patrones
 
-- [ ] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 29 «L01 — limpieza de datos rotos (protocolo, escrito antes de mirar las
+- [x] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 29 «L01 — limpieza de datos rotos (protocolo, escrito antes de mirar las
   series)» con lo del design, decisiones 2 y 4: el criterio de existencia de cada patrón, los pasos en orden, qué es
   idéntico al vigente, la regla de mejora con el tope de transferencia en cifras, lo que se informa sin entrar en la
   regla, las limitaciones y el orden con `peso-de-baja1`. Verificar: la sección está commiteada antes del commit que
