@@ -198,6 +198,16 @@ bash scripts/vm.sh borrar dmeyf-vm-1       # al terminar (las VMs se crean y se 
 La base del registro (`bash scripts/nube_crear.sh`) y el tablero (`bash scripts/tablero_desplegar.sh`) ya están
 creados; los dos scripts son idempotentes.
 
+**La VM de la clase** se arma **el 9-dic**, desde la notebook de la administradora, y queda apagada (no borrada): la
+clase no depende de que GitHub y PyPI respondan esa mañana.
+
+```bash
+bash scripts/vm_clase.sh dmeyf-clase clase-cf01-v4    # etiqueta, catálogo, produccion comparado con su base, sin GitHub
+                                                      # ni PyPI, un mes de prueba contra el Postgres local, y la apaga
+gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c   # el 10-dic a la mañana
+bash scripts/vm.sh entrar dmeyf-clase
+```
+
 ## 4. Catálogo
 
 Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
