@@ -57,7 +57,7 @@ nuestros meses, no hechos, por cuatro razones:
   201910 sigue bloqueado; nada de 2020.
 - **Regla de adopción** escrita antes de correr, con el protocolo del catálogo vigente. Tiene que ganar en 201908 **y**
   en 201909, con semillas pareadas: en el grupo, el efecto de F y de D cayó mucho de un mes de test al otro.
-- **Va después de `peso-de-baja1`**: el brazo de referencia lleva el peso de BAJA+1 que haya quedado. Medir los dos
+- **Depende de `peso-de-baja1`**: el brazo de referencia lleva el peso de BAJA+1 que haya quedado. Medir los dos
   cambios juntos no permitiría saber cuál de los dos sumó (registro de mejoras, «en orden, no en paralelo»).
   - **Si `peso-de-baja1` deja w1 = 1**, el experimento corre igual, con w1 = 1 en todos los brazos. Queda escrito que F
     nunca se probó así, y un resultado negativo no descarta la combinación de F.
@@ -85,7 +85,7 @@ Ninguna.
   BAJA+1, y los meses de entrenamiento que llevan BAJA+3.
 - `corrida-mensual`: el significado del score sale del catálogo (lo mismo que pide `peso-de-baja1`).
 
-Las tres capacidades las crea `esqueleto-del-pipeline`; este cambio se especifica cuando ese esté archivado.
+Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
@@ -108,3 +108,10 @@ Las tres capacidades las crea `esqueleto-del-pipeline`; este cambio se especific
   7.7 de `esqueleto-del-pipeline`). El catálogo de la clase ya está congelado (cf01, fila 0
   de `docs/MEJORAS.md`): si este cambio se adopta, hay que repetir cortes, tiempo y ensayo y volver a congelar.
 - **Tiempo**: entrenar dos brazos en la VM; la inferencia es la misma.
+
+## Decisiones pendientes
+
+- **Depende de la regla de meses (F6, sin decidir):** BAJA+3 se recorta a 201903–201905 para no mirar 201909, y el
+  protocolo mide solo en 201908 y 201909 («201910 sigue bloqueado; nada de 2020»). Con F6, 201910 y los meses de 2020
+  podrían entrar como meses de medición, y se podría entrenar con ventanas más recientes. El recorte de 201906 sigue
+  haciendo falta mientras 201908 sea mes de validación.

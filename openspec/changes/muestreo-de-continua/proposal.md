@@ -54,13 +54,15 @@ semilla de este cambio no ahorra lo suficiente, es la alternativa a medir.
 - **Registro de la mejora**: el resultado es una fila de `docs/MEJORAS.md` (formato en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no,
   con la diferencia de tiempo en su columna.
 
-## Orden respecto de los otros cambios
+## Dependencias con otros cambios
 
-El lugar en la cola lo fija el orden planeado de los cambios (`docs/MEJORAS.md`, «Orden planeado»); acá van solo las dependencias que lo justifican.
+El lugar en la cola está en `docs/MEJORAS.md` § «Orden planeado»; acá van solo las dependencias.
 
 - **Depende de** `esqueleto-del-pipeline` (la fábrica reproducible y el catálogo congelado como fila 0).
-- **Va antes de** `peso-de-baja1`: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de CONTINUA, y
-  conviene medirlo ya sobre el régimen de entrenamiento que va a quedar.
+- **`peso-de-baja1` depende de este cambio**: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de
+  CONTINUA, y conviene medirlo ya sobre el régimen de entrenamiento que va a quedar.
+- **Interacción con** `peso-de-baja3`: las filas BAJA+3 salen de CONTINUA. Si ese cambio se adopta, se conservan
+  todas, como las bajas, con su peso w3, y no entran en la fracción f.
 - **Habilita** `reajuste-mensual` (receta de muestreo para reentrenar dentro del presupuesto) y le da a
   `busqueda-de-hiperparametros` el final ya definido; la búsqueda sobre el 10 % al azar es de ese cambio, no de este.
 - **Se superpone** con «submuestreo de CONTINUA distinto por semilla» de `estrategias-del-podio`
@@ -92,3 +94,9 @@ La capacidad la creó `esqueleto-del-pipeline` (archivado el 2-dic-2026); la del
   filas.
 - **Congelamiento**: el catálogo de la clase ya está congelado (cf01, fila 0 de `docs/MEJORAS.md`; tarea 7.7 de `esqueleto-del-pipeline`). Si se adopta, hay que repetir cortes, tiempo y
   ensayo 202001–202006 y volver a congelar.
+
+## Decisiones pendientes
+
+- **Depende de la regla de meses (F6, sin decidir):** el protocolo mide solo en 201908 y 201909 («201910 sigue
+  bloqueado; nada de 2020»), y la evidencia de Sampling_1 se descuenta por haber mirado 201910. Con F6, 201910 y los
+  meses de 2020 podrían entrar como meses de medición, y esa evidencia dejaría de estar descontada por ese motivo.

@@ -4,16 +4,21 @@
 
 Las dos estrategias del catálogo tienen 300 rondas e hiperparámetros fijos, sin ninguna búsqueda, y «calidad de los
 scores» es uno de los cuatro criterios de evaluación. El plan original de `esqueleto-del-pipeline` incluía la búsqueda
-(decisión 9, y la tarea 6.2 con la numeración de entonces; hoy la 6.2 es otra tarea); se sacó de ese cambio para
-dejarlo en operar el pipeline entre los tres. Solo necesita la fábrica reproducible (grupo 3 de
-`esqueleto-del-pipeline`). Su lugar en la cola lo fija el orden planeado de los cambios (`docs/MEJORAS.md`, «Orden planeado»): la medición de rondas va con
-los pasos 1–2 y la búsqueda con Optuna, en el paso 5.
+(la decisión 9 en su versión original, y la tarea 6.2 con la numeración de entonces; hoy la decisión 9 dice «sin
+búsqueda» y la 6.2 es otra tarea); se sacó de ese cambio para dejarlo en operar el pipeline entre los tres. Necesita la
+fábrica reproducible (grupo 3 de `esqueleto-del-pipeline`). La búsqueda depende además de `muestreo-de-continua`, que
+fija el régimen del entrenamiento final; la medición de rondas no reentrena y no depende de él. Su lugar en la cola
+está en `docs/MEJORAS.md` § «Orden planeado».
 
 ## What Changes
 
 - Búsqueda de hiperparámetros con Optuna para cada objetivo del catálogo (binario y multiclase), **sobre una muestra al
-  azar del 10 %** de las filas y con el modelo final entrenado con todas. En Sampling_1 (2019, test 201910) eso no
-  perdió y fue unas 8 veces más rápido; acá es una hipótesis a volver a medir, no un hecho.
+  azar del 10 %** de las filas y con el modelo final entrenado con el régimen que deje `muestreo-de-continua` (todas
+  las filas, o todas las bajas y la fracción f de CONTINUA adoptada). En Sampling_1 (2019, test 201910) buscar sobre el
+  10 % y entrenar el final con todo no perdió y fue unas 8 veces más rápido; acá es una hipótesis a volver a medir, no
+  un hecho.
+- Si `peso-de-baja1` y `peso-de-baja3` dejan pesos de clase, w1 y w3 pueden entrar al espacio de búsqueda (lo propone
+  `peso-de-baja3`).
 - El estudio es **reanudable**: interrumpirlo y retomarlo no repite pruebas (requisito «Fábrica reanudable»).
 - Meses: solo 201901–201912, con los roles del equipo (entrenamiento 201903–201906, elección en 201908–201909, 201910
   reservado). El plan original validaba en 201908 y usaba 201910 como test; hay que decidir si la búsqueda valida en
@@ -36,12 +41,13 @@ los pasos 1–2 y la búsqueda con Optuna, en el paso 5.
     lectura: la ventana podría tener que bajar más) y `num_leaves` casi no movió el AUC; la búsqueda de 200 pruebas más
     rápida tardó casi 4 horas en una PC.
   - Meses: un tutor (Daniel Ramírez) resumió +5 M entrenando con seis meses, y el profesor lo llamó «una conclusión
-    equivocada» y pidió discutirlo en la clase del 30-nov-2026. Ampliar el entrenamiento se decide después de esa
-    clase.
+    equivocada» y pidió discutirlo en la clase del 30-nov-2026. En `docs/` no quedó registrado qué se concluyó (ver
+    «Decisiones pendientes»).
 - **Registro de la mejora**: la búsqueda y el aumento de rondas se miden por separado (primero rondas con los
   hiperparámetros vigentes, que no reentrena y va temprano; después la búsqueda) y cada uno es una fila del registro común de mejoras
   (`docs/MEJORAS.md`, definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
-- El catálogo nuevo tiene que entrar en el tiempo: más rondas multiplican la inferencia, que ya es el 80 % del mes.
+- El catálogo nuevo tiene que entrar en el tiempo: más rondas multiplican la inferencia. Con `cf01` el mes tarda
+  110–137 s en la VM, de los que la inferencia es unos 75 s; el margen es 450 s (`docs/tiempos.md`).
 - Cómputo: hasta 4 VMs `n2-highmem-8` a la vez; el costo se anota en `docs/nube.md`.
 
 ## Capabilities
@@ -52,8 +58,9 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `fabrica-de-modelos`: los hiperparámetros del catálogo pasan a salir de una búsqueda declarada y reanudable. La
-  capacidad la crea `esqueleto-del-pipeline`; este cambio se especifica cuando ese esté archivado.
+- `fabrica-de-modelos`: los hiperparámetros del catálogo pasan a salir de una búsqueda declarada y reanudable.
+
+La capacidad está en `openspec/specs/fabrica-de-modelos/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
@@ -61,3 +68,13 @@ Ninguna.
   hiperparámetros.
 - **Dependencias**: Optuna.
 - **Tiempo de la corrida mensual**: hay que volver a medirlo con el catálogo nuevo.
+
+## Decisiones pendientes
+
+- **Ventana de entrenamiento.** En `docs/` no quedó registrado qué se concluyó en la clase del 30-nov sobre entrenar
+  con más meses. F6 (`docs/CONSIGNA.md` § Contradicción) permite etiquetar 201911 y 201912 y dice que se hace «en un
+  cambio que reentrene el catálogo», sin decir cuál. Opciones: este cambio, `reajuste-mensual` o un cambio nuevo.
+- **Depende de la regla de meses (F6, sin decidir):** hoy la búsqueda elige solo con 201908–201909, con 201910
+  reservado (`evaluacion/particiones.py`) y nada posterior a 201912 en el entrenamiento (candado de
+  `entrenamiento/fabrica.py`). Con F6 podría validar en 201910–201912 o en 2020 y entrenar con ventanas más recientes;
+  cambiarían los roles de los meses y el protocolo de `docs/MEJORAS.md`.

@@ -17,8 +17,8 @@ números son de validación 201908, contra el modelo vigente de cada corrida:
 
 La corrida que más limpió (Flor guiado) llegó así a su mejor modelo en 201908, pero ese modelo quedó último en el test
 201910 (289,0 M, −1,0 % contra el baseline). El tercer arreglo que sumó (+1,38 M: las columnas en cero de 201905 y
-201904 reemplazadas por el valor del cliente en el mes anterior) es el «último valor» que la decisión 8 ya tiene como
-candidato; este cambio no lo repite.
+201904 reemplazadas por el valor del cliente en el mes anterior) es el «último valor» que la decisión 8 ya eligió
+(C02, `PLAN_PRUEBAS.md` § 24) y que `cf01` aplica; este cambio no lo repite.
 
 Cada número es de una sola corrida, con un ruido de ±4,6 M entre dos modelos en un mes. Son hipótesis a medir con
 nuestros meses, no hechos.
@@ -41,6 +41,8 @@ nuestros meses, no hechos.
   mejoras. Cada patrón se adopta o no por su cuenta.
 - **Registro de la mejora**: cada patrón medido es una fila del registro común de mejoras (`docs/MEJORAS.md`, definido
   en `esqueleto-del-pipeline`), se adopte o no.
+- Su experimento puede correr a la vez que el de `peso-de-baja1`; si se adoptan los dos, el segundo se vuelve a medir
+  sobre el primero (`docs/MEJORAS.md`, «en orden, no en paralelo»).
 
 ## Capabilities
 
@@ -53,15 +55,21 @@ Ninguna.
 - `calidad-de-datos`: dos tratamientos más, por calendario y por cambio de definición, además del de columnas en cero.
 - `historia-y-features`: los tratamientos se aplican antes de lags y deltas.
 
-Las dos capacidades las crea `esqueleto-del-pipeline`.
+Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
 - **Código**: `features.py` (el tratamiento) y la política de calidad; todos los modelos se reentrenan y los cortes se
   vuelven a derivar.
-- **Dependencia**: conviene decidirlo después del experimento de la decisión 8 de `esqueleto-del-pipeline`, para medir
-  cada tratamiento sobre el anterior y no mezclar efectos.
+- **Dependencia**: se mide sobre el tratamiento vigente (último valor, elegido por C02 y aplicado en `cf01`), para no
+  mezclar efectos.
 - **Congelamiento**: igual que cualquier reentrenamiento: el catálogo de la clase ya está congelado (cf01, fila 0 de `docs/MEJORAS.md`; tarea 7.7 de `esqueleto-del-pipeline`); si se
   adopta, hay que repetir cortes, tiempo y ensayo y volver a congelar.
 - **Riesgo**: una regla por calendario aprendida con cuatro cierres de 2019 puede no valer en 2020; el reporte mensual
   tiene que mostrar el tamaño del salto en cada cierre para verlo.
+
+## Decisiones pendientes
+
+- **Depende de la regla de meses (F6, sin decidir):** la lista de columnas y la regla por calendario salen solo de
+  2019 (cuatro cierres). Con F6, los cierres de 202003 y 202006 servirían para comprobar si los saltos siguen, que hoy
+  queda como riesgo, y para ajustar la lista.
