@@ -44,7 +44,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
 - [x] 4.0 Escribir `evaluacion/regla_mejora.py` (las tres condiciones de la decisión 4, común con
   `limpieza-de-datos-rotos`, idéntico en las dos ramas). Verificar: `pruebas/test_regla_mejora.py` con casos armados
   a mano (cumple, falla cada condición por separado, empate en una semilla) y `cmp` del archivo entre los dos worktrees
-- [ ] 4.1 Escribir `experimentos/p01_peso_baja1.py` (design, decisión 5): comprobaciones de `cf01`, corte de cada
+- [x] 4.1 Escribir `experimentos/p01_peso_baja1.py` (design, decisión 5): comprobaciones de `cf01`, corte de cada
   brazo, ganancia del ensamble, pareadas, transferencia, AUC, tiempo por semilla, la regla de mejora de cada peso, la
   comparación 0,3 contra 0,5 y la elección. Verificar: corre sobre la muestra chica en las pruebas
   (`pruebas/test_p01.py`) y aplica la regla a un caso armado a mano en que gana uno solo, los dos y ninguno
