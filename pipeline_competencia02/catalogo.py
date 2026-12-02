@@ -284,6 +284,19 @@ def score_con_pesos(pesos: dict) -> str:
             + "; ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")
 
 
+def score_corto(e: dict) -> str:
+    """Nombre corto del puntaje de una estrategia del catálogo, para el registro y el reporte (peso-de-baja1).
+
+    El que declare el catálogo (`score_corto`); si no, con pesos por clase distintos de 1, «puntaje (BAJA+1 a peso w)»;
+    si no, el de siempre: P(BAJA+1∪BAJA+2) para el binario y P(BAJA+2) para la columna 2 del multiclase."""
+    if e.get("score_corto"):
+        return e["score_corto"]
+    pesos = e.get("pesos_clase") or {}
+    if any(float(v) != 1 for v in pesos.values()):
+        return "puntaje (" + ", ".join(f"{k} a peso {float(v):g}" for k, v in pesos.items() if float(v) != 1) + ")"
+    return "P(BAJA+1∪BAJA+2)" if e.get("columna_score") is None else "P(BAJA+2)"
+
+
 def derivar(nombre: str) -> dict:
     """Catálogo de un brazo: el de `deriva_de` con lo que declara su spec, en otra carpeta de modelos.
 
@@ -314,6 +327,7 @@ def derivar(nombre: str) -> dict:
             e["candidato"] = f"{e['candidato']}; BAJA+1 a peso {float(pesos['BAJA+1']):g}"
             e["pesos_clase"] = dict(pesos)
             e["score"] = score_con_pesos(pesos)
+            e["score_corto"] = score_corto({"pesos_clase": pesos})
         evaluador = "experimentos/m01_muestreo" if f is not None else "experimentos/p01_peso_baja1"
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}

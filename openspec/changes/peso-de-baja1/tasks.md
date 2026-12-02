@@ -31,7 +31,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 3. Significado del puntaje en la corrida y el reporte
 
-- [ ] 3.1 La corrida mensual guarda el `score` de cada estrategia del catálogo en el diagnóstico del mes, y
+- [x] 3.1 La corrida mensual guarda el `score` de cada estrategia del catálogo en el diagnóstico del mes, y
   `reporte_html.py` lo lee de ahí en vez del diccionario fijo (design, decisión 3). Verificar: prueba con la muestra
   chica: con `cf01` el reporte dice lo mismo que hoy; con un catálogo de prueba con BAJA+1 a 0,3 el diagnóstico y el
   reporte dicen el texto del catálogo; dos meses con catálogos distintos muestran el cambio

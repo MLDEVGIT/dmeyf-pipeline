@@ -1,7 +1,7 @@
 {
   "version": 1,
   "nombre": "cf01_p05",
-  "creado": "2026-12-02T18:43:55",
+  "creado": "2026-12-02T18:48:05",
   "estado": "BRAZO DE P01, no activo: cf01 con el binario entrenado con BAJA+1 a peso 0.5 (CONTINUA y BAJA+2 a 1); el multiclase es el de cf01 (peso-de-baja1, PLAN_PRUEBAS.md § 27)",
   "target_version": 2,
   "origen": {
@@ -161,7 +161,8 @@
         "CONTINUA": 1,
         "BAJA+1": 0.5,
         "BAJA+2": 1
-      }
+      },
+      "score_corto": "puntaje (BAJA+1 a peso 0.5)"
     },
     {
       "id": "multiclase_p1_cf01_20s",

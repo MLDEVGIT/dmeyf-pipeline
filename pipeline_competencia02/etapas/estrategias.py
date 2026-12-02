@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import catalogo as K
 from ..comun import siguiente
 
 CUANTILES = [0, 0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 0.999, 1]
@@ -41,7 +42,7 @@ def correr(ctx) -> dict:
         umbral = float(prob[dec].min())
         rep["estrategias"].append({
             "id": e["id"], "rol": e["rol"], "objetivo": e["objetivo"], "score": e["score"],
-            "score_corto": "P(BAJA+1∪BAJA+2)" if e["columna_score"] is None else "P(BAJA+2)",
+            "score_corto": K.score_corto(e),   # del catálogo (peso-de-baja1): con pesos, no es una probabilidad
             "candidato": e["candidato"], "semillas": [m["semilla"] for m in e["modelos"]],
             "modelos_sha256": [m["sha256"] for m in e["modelos"]], "corte": e["corte"],
             "fraccion": e["corte"]["fraccion"], "envios": int(dec.sum()), "proporcion": round(float(dec.sum()) / n, 6),

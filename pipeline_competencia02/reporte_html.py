@@ -145,6 +145,30 @@ def importancia_guardada(raiz: Path) -> list[dict]:
     return sorted(filas, key=lambda x: (x["catalogo_sha256"], x["estrategia"], x["puesto"]))
 
 
+SCORES_DE_SIEMPRE = ("P(BAJA+1∪BAJA+2)", "P(BAJA+2)")   # catálogo.score_corto sin pesos por clase
+
+
+def score_del_catalogo(e: dict) -> dict:
+    """El score que declara el catálogo del último mes, si no es uno de los de siempre (entonces queda el texto de
+    ESTRATEGIAS, como antes de peso-de-baja1)."""
+    if not e.get("score") or e["score"] in SCORES_DE_SIEMPRE:
+        return {}
+    return {"score": e["score"], "score_largo": e.get("score_largo") or e["score"]}
+
+
+def cambios_score(meses: list[dict]) -> list[dict]:
+    """Meses en que cambió el significado del puntaje de una estrategia (otro catálogo, peso-de-baja1)."""
+    out, antes = [], {}
+    for x in meses:
+        for rol, e in x["estr"].items():
+            s = e.get("score")
+            if s and rol in antes and antes[rol] != s:
+                out.append({"mes": x["mes"], "rol": rol, "antes": antes[rol], "despues": s})
+            if s:
+                antes[rol] = s
+    return out
+
+
 def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
     m = int(est["mes"])
     rep = leer(raiz / "diagnosticos" / str(m) / "reporte.json")
@@ -191,6 +215,7 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
         r = por_rol_retro.get(rol) or {}
         out["estr"][rol] = {
             "id": e["id"], "envios": e.get("envios"), "fraccion": e.get("fraccion"),
+            "score": e.get("score_corto"), "score_largo": e.get("score"),   # del catálogo del mes (peso-de-baja1)
             "prob_min": r6(e.get("probabilidad_minima_enviada")),
             "media": r6(d.get("media")), "mayor_0_5": d.get("mayor_0_5"),
             "q": {k: r6(v) for k, v in (d.get("cuantiles") or {}).items()},
@@ -267,7 +292,10 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
                      "tratamiento": cat.get("tratamiento", "ninguno"),
                      "tratamiento_nombre": NOMBRE_TRATAMIENTO.get(cat.get("tratamiento", "ninguno"),
                                                                   cat.get("tratamiento")),
-                     "estrategias": [{"rol": r, **ESTRATEGIAS[r], "id": ultimo.get(r, {}).get("id"),
+                     "cambios_score": cambios_score(meses),
+                     "estrategias": [{"rol": r, **ESTRATEGIAS[r],
+                                      **score_del_catalogo(ultimo.get(r, {})),
+                                      "id": ultimo.get(r, {}).get("id"),
                                       "fraccion": ultimo.get(r, {}).get("fraccion"),
                                       "modelos": ultimo.get(r, {}).get("modelos", [])} for r in (REC, ALT)]},
         "importes": {"premio": PREMIO_BRUTO, "costo": COSTO_ENVIO, "fuente": "competencia 01",
