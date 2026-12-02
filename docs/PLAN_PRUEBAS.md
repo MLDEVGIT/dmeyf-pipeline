@@ -2368,6 +2368,11 @@ queda igual o mejor que hoy.
 derivar con el procedimiento del § 13 (`experimentos/cf01_cortes.py`). El tratamiento lo declara cada catálogo
 (`tratamiento` en el manifiesto), así ce02 y tc01 siguen corriendo sin tratar.
 
+> **Nota (2-dic, § 26, tarea 5.4 de `muestreo-de-continua`).** El +15,4 M de los meses limpios no se reproduce con los
+> catálogos de 20 semillas, cada uno en su corte minimax: `cf01` − `ce02` da, en el binario, +0,00 M en 201908 y
+> −4,40 M en 201909 (11 y 6 de 20 semillas a favor). La elección de «último valor» no cambia: se decidió por los
+> casos inyectados (regla 1), y los meses limpios solo tenían que no empeorar.
+
 ## 25. M01 — muestreo de CONTINUA (protocolo, escrito antes de entrenar)
 
 Rama `agustina/muestreo-de-continua` (cambio de OpenSpec `muestreo-de-continua`). Fábrica `entrenamiento/fabrica.py`
@@ -2547,3 +2552,31 @@ f = 0,25 no pierde. Que f = 0,5 no cumpla acá se explica por el margen: el δ d
   búsqueda con una muestra uniforme (`H3-0.1` +1,71 M; `H3-0.25` 4,38×, `H3-0.05` 10,56×) y no en buscar sobre la receta
   con todas las bajas (`H4H-0.1` −11,41 M, `H4U-0.1` −8,02 M; «siempre OP» con `H4O-0.5`, 2,31× contra 12,50× de
   `H4F-0.05`, sin ganar).
+
+**Control de fidelidad con C02 (tarea 5.4, 2-dic; `experimentos/m01_fidelidad_c02.py`,
+`resultados/m01_fidelidad_c02.json`).** Se repitió la comparación de C02 (variables tratadas con «último valor» contra
+sin tratar, en los meses limpios) con 20 semillas y las dos estrategias: completo `cf01` − `ce02`, muestreo `cf01_m25` −
+`ce02_m25` (`ce02` con f = 0,25, fabricado para esto). Diferencia del ensamble en el corte minimax de cada brazo y
+semillas a favor (pareadas, cada brazo en su corte):
+
+| Régimen | Estrategia | 201908 | 201909 |
+| --- | --- | --- | --- |
+| completo | binario | +0,00 M (11 de 20) | −4,40 M (6 de 20) |
+| completo | multiclase | +3,71 M (5 de 20) | +0,77 M (5 de 20) |
+| muestreo (f = 0,25) | binario | +8,94 M (12 de 20) | −4,21 M (4 de 20) |
+| muestreo (f = 0,25) | multiclase | −2,64 M (5 de 20) | −10,84 M (4 de 20) |
+
+Por la regla escrita, **no es fiel** en ninguna estrategia (el multiclase se da vuelta en los dos meses). Pero la
+premisa de la tarea falló: con el train completo, la comparación de C02 en los meses limpios **tampoco tiene efecto
+claro** con 20 semillas en el corte de cada brazo (binario 0,00 y −4,40 M; multiclase con el ensamble a favor y 15 de
+20 semillas en contra). El +15,4 M del § 24 se midió con 5 semillas en el corte de `ce02`; no se reproduce acá (nota en
+el § 24). Así que este control, como el de 5.1, compara signos de dos diferencias que son ruido, y la fidelidad queda
+**sin decidir**, no refutada.
+
+**Consecuencia:** sigue f = 1 para comparar brazos (nada mostró que f = 0,25 conserve las conclusiones), y un control
+útil necesita una comparación con un efecto que se vea con 20 semillas en 201908 y 201909 con el train completo.
+Observación posterior, que no decide nada: la diferencia entre estrategias dentro de un mismo catálogo (binario −
+multiclase, cada uno en su corte) tiene el mismo signo en los tres f de la tabla de arriba, y en 201909 es grande
+(`cf01` +14,11 M, `cf01_m50` +13,01 M, `cf01_m25` +20,95 M); falta ver si ese efecto es claro semilla por semilla antes de
+usarlo como control.
+

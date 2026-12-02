@@ -90,13 +90,15 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
     inferencia es la misma), y entrar obliga a rehacer cortes, tiempo y ensayo y a volver a congelar. Se vuelve a
     considerar en el próximo congelamiento (cuando se adopte otra mejora y el catálogo se fabrique igual) o con
     `reajuste-mensual`, si el reentrenamiento entra en los 600 s por mes
-- [ ] 5.4 (propuesta el 2-dic, después de los resultados) Control de fidelidad con una comparación de efecto claro: el
+- [x] 5.4 (propuesta el 2-dic, después de los resultados) Control de fidelidad con una comparación de efecto claro: el
   del § 26 repite E02, que es ruido aun con el train completo (2 de 5 semillas a favor), así que su «no fiel» no decide.
   Repetir con f = 0,25 la comparación de C02 (tratamiento último valor contra sin tratar; +15,4 M en los meses
   limpios, 5 de 5 semillas, § 24). Verificar: el signo de la diferencia del ensamble por mes y las semillas a favor en
   los dos regímenes, en el § 26. Si es fiel, los brazos de los experimentos siguientes pueden entrenarse con f = 0,25
   (≈ 3 veces más rápido) y se corrige la nota de `docs/MEJORAS.md` § Orden planeado; si no, queda f = 1. Costo: ≈ 20
   modelos en una VM, ≈ 1 h
+  - Hecho (2-dic, `dmeyf-vm-m01c`): no fiel por la regla, pero sin decidir: la comparación de C02 tampoco tiene efecto
+    claro con el train completo y 20 semillas (binario +0,00 / −4,40 M). Sigue f = 1 para comparar brazos (§ 26)
 
 ## Workflow follow-up
 

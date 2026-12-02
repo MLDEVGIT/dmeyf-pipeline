@@ -39,7 +39,8 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    **Resultado (2-dic, `PLAN_PRUEBAS.md` § 26):** f = 0,25 cumple la regla (no pierde, 2,92× más rápido) pero el
    control de fidelidad no fue fiel (E02 cambia de signo en 201909). Por eso los brazos de los experimentos siguientes
    (pasos 2 a 9) se entrenan con el train completo, f = 1; f = 0,25 sirve, si el equipo lo adopta (tarea 5.3), solo
-   para fabricar el catálogo final más rápido.
+   para fabricar el catálogo final más rápido. El segundo control (C02, tarea 5.4) tampoco decidió: la comparación no
+   tiene efecto claro ni con el train completo. La entrada a la versión de la clase quedó postergada (5.3).
 2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se
    vuelve a medir encima antes de adoptarlo («en orden, no en paralelo»).
 3. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.

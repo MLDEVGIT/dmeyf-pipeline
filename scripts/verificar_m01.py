@@ -1,5 +1,5 @@
 """Comprueba que las cifras de M01 escritas a mano (docs/PLAN_PRUEBAS.md § 26 y la fila de docs/MEJORAS.md) son las
-de resultados/m01_muestreo.json y resultados/m01_fidelidad.json: arma cada cifra desde el JSON, con el formato del
+de resultados/m01_muestreo.json, resultados/m01_fidelidad.json y resultados/m01_fidelidad_c02.json: arma cada cifra desde el JSON, con el formato del
 texto (millones con dos decimales y coma), y la busca en la sección o en la fila. Sale con 1 si falta alguna.
 
 Uso: python scripts/verificar_m01.py
@@ -27,7 +27,7 @@ def pct(f: float) -> str:
     return (s[:-1] if s.endswith("0") else s).replace(".", ",") + " %"
 
 
-def esperadas(r: dict, fi: dict | None) -> tuple[list[str], list[str]]:
+def esperadas(r: dict, fi: dict | None, c02: dict | None = None) -> tuple[list[str], list[str]]:
     sec, fila = [], []
     for n, c in r["catalogos"].items():
         t = c["tiempo"]
@@ -58,6 +58,11 @@ def esperadas(r: dict, fi: dict | None) -> tuple[list[str], list[str]]:
     if fi:
         for reg, v in fi["regimenes"].items():
             sec += [mill(d, signo=True) for d in v["diferencia_ensamble"].values()]
+    if c02:
+        for v in c02["regimenes"].values():
+            for x in v.values():
+                sec += [mill(d, signo=True) for d in x["diferencia_ensamble"].values()]
+                sec += [f"{p['positivas']} de {len(p['diferencias'])}" for p in x["pareadas"].values()]
     return sec, fila
 
 
@@ -65,11 +70,13 @@ def main() -> int:
     r = json.loads((RAIZ / "resultados" / "m01_muestreo.json").read_text(encoding="utf-8"))
     p = RAIZ / "resultados" / "m01_fidelidad.json"
     fi = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    p = RAIZ / "resultados" / "m01_fidelidad_c02.json"
+    c02 = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     plan = (RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8")
     sec = plan[plan.index("## 26. Resultados de M01"):]
     fila = next(l for l in (RAIZ / "docs" / "MEJORAS.md").read_text(encoding="utf-8").splitlines()
                 if l.startswith("| 1 |") and "muestreo-de-continua" in l)
-    e_sec, e_fila = esperadas(r, fi)
+    e_sec, e_fila = esperadas(r, fi, c02)
     faltan = [f"§ 26: {x}" for x in dict.fromkeys(e_sec) if x not in sec]
     faltan += [f"MEJORAS fila 1: {x}" for x in dict.fromkeys(e_fila) if x not in fila]
     for f in faltan:
