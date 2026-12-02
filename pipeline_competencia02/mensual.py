@@ -3,6 +3,8 @@
 Estrategias (catálogo copiado en <ejecución>/modelos/estrategias.json; ver catalogo.py):
   recomendacion_provisional  binario_e01_300r        score = P(BAJA+1 ∪ BAJA+2) (objetivo binario)
   alternativa                multiclase_p1_e01_300r  score = P(BAJA+2) (multiclase, BAJA+1 con peso 1)
+El significado del score de cada estrategia es el que declara el catálogo (`score`, y `catalogo.score_corto` para el
+nombre corto): con pesos por clase (peso-de-baja1) el binario deja de ser P(BAJA+1 ∪ BAJA+2).
 Cada una promedia las probabilidades de sus semillas (5 en tc01, 20 en ce02) y corta en su propia fracción de clientes.
 La salida oficial lleva la recomendación (binario). Las predicciones y decisiones de las dos quedan en
 diagnosticos/<mes>/ y se comparan en el reporte. Al publicar, las métricas con target del mes son pendientes; se

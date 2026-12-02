@@ -35,7 +35,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
   `reporte_html.py` lo lee de ahí en vez del diccionario fijo (design, decisión 3). Verificar: prueba con la muestra
   chica: con `cf01` el reporte dice lo mismo que hoy; con un catálogo de prueba con BAJA+1 a 0,3 el diagnóstico y el
   reporte dicen el texto del catálogo; dos meses con catálogos distintos muestran el cambio
-- [ ] 3.2 Actualizar `docs/reporte.md` (y `docs/OPERACION.md` si nombra el significado de `probabilidad`) para decir
+- [x] 3.2 Actualizar `docs/reporte.md` (y `docs/OPERACION.md` si nombra el significado de `probabilidad`) para decir
   que el significado sale del catálogo. Verificar: `grep -rn "P(BAJA+1 ∪ BAJA+2)" docs/ pipeline_competencia02/` no
   deja afirmaciones fijas que contradigan un catálogo con pesos
 

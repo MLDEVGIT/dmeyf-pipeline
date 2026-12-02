@@ -5,8 +5,8 @@ Recibe el CSV crudo de un mes, sin targets, y produce `output/churn_<yyyymm>.csv
 (`numero_de_cliente,probabilidad,enviar`) más un reporte acumulativo, en menos de 15 minutos por mes. Lo puede operar
 cualquiera de los tres, solo, desde su cuenta de Google.
 
-- **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2)) y
-  multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
+- **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2) con el
+  catálogo de la clase; con otro catálogo, lo que diga su campo `score`) y multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
   elegida con 2019. Catálogo de la clase, congelado: `cf01` (20 + 20 semillas entrenadas con el tratamiento de
   variables rotas «último valor», cortes 2,40 % y 2,575 %), que procesa un mes en 110–123 s en la VM
   (`docs/tiempos.md`, `docs/calidad.md`).
