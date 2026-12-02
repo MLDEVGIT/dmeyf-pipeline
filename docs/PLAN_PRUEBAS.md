@@ -2419,6 +2419,12 @@ con los catálogos `cf01_m50` y `cf01_m25`; evaluación `experimentos/m01_muestr
   reentrena `cf01` y queda escrito:
   1. filas, clases y clientes de 201908 y 201909 iguales a los de `cf01_cortes` (cantidad por clase y huella de la
      lista de clientes);
+
+     > **Nota (2-dic, antes de fabricar ningún brazo).** `resultados/cf01_cortes.json` no guarda conteos ni clientes,
+     > así que la referencia de la comprobación 1 es `conteo_v2` de `resultados/tc01_target_2019_v2.json` (cantidad
+     > por clase y mes del target con que se entrenó y evaluó `cf01`) más clientes sin repetir; la huella de la lista
+     > de clientes se guarda en `resultados/m01_muestreo.json` para los cambios siguientes. La comprobación 2 (envíos
+     > por mes) ya fija las filas de cada mes.
   2. las predicciones del ensamble reproducen envíos, ganancia y AUC de BAJA+2 de `resultados/cf01_cortes.json` por
      mes y estrategia;
   3. el sha256 de cada modelo es el del manifiesto `catalogo/estrategias_cf01.json`.
