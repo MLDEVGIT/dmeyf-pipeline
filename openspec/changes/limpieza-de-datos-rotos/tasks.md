@@ -42,7 +42,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
 
 ## 3. Brazos en la VM y evaluación
 
-- [ ] 3.1 Escribir `evaluacion/regla_mejora.py` idéntico al de `peso-de-baja1` (si ya existe allá, copiarlo; si no,
+- [x] 3.1 Escribir `evaluacion/regla_mejora.py` idéntico al de `peso-de-baja1` (si ya existe allá, copiarlo; si no,
   escribirlo en las dos ramas, tarea 4.0 de `peso-de-baja1`). Verificar: `cmp` entre los dos worktrees y
   `pruebas/test_regla_mejora.py` en verde
 - [ ] 3.2 Escribir `experimentos/l01_limpieza.py` (design, decisión 5): comprobaciones de `cf01`, corte de cada brazo
