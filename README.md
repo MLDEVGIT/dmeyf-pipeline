@@ -204,7 +204,7 @@ clase no depende de que GitHub y PyPI respondan esa mañana.
 ```bash
 bash scripts/vm_clase.sh dmeyf-clase clase-cf01-v4    # etiqueta, catálogo, produccion comparado con su base, sin GitHub
                                                       # ni PyPI, un mes de prueba contra el Postgres local, y la apaga
-gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c   # el 10-dic a la mañana
+gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c --project=proj-uba-261012163242176  # el 10-dic
 bash scripts/vm.sh entrar dmeyf-clase
 ```
 

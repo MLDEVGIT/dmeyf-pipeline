@@ -14,11 +14,11 @@
 # Para la clase: `gcloud compute instances start <nombre>` y `bash scripts/vm.sh entrar <nombre>`.
 set -euo pipefail
 [ $# -ge 1 ] || { sed -n '5,6p' "$0"; exit 2; }
-NOMBRE="$1"; ETIQUETA="${2:-$(git tag --list 'clase-*' --sort=-creatordate | head -1)}"
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+NOMBRE="$1"; ETIQUETA="${2:-$(git -C "$AQUI/.." tag --list 'clase-*' --sort=-creatordate | head -1)}"
 PROYECTO="${DMEYF_PROYECTO:-proj-uba-261012163242176}"
 ZONA="${DMEYF_ZONA:-northamerica-northeast2-c}"
 BUCKET="${DMEYF_BUCKET:-gs://agustinarazanov_buckito2026}"
-AQUI="$(cd "$(dirname "$0")" && pwd)"
 en_vm() { bash "$AQUI/vm.sh" entrar "$NOMBRE" "$@"; }
 [ -n "$ETIQUETA" ] || { echo "No hay etiqueta clase-*." >&2; exit 2; }
 
@@ -54,7 +54,9 @@ en_vm "export DMEYF_PG_URL=postgresql://dmeyf:dmeyf@localhost:5433/dmeyf && N=pr
   && python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/\$N --mes 202001 \
        --copiar-desde /srv/datos/pipeline_competencia02/insumos/competencia_02_202001_crudo.csv >/dev/null \
   && python -m pipeline_competencia02.registro estado --entorno \$N"
+# el Postgres local (plan B) vuelve solo cuando la VM se prende la mañana de la clase
+en_vm "sudo docker update --restart unless-stopped \$(sudo docker ps -q) >/dev/null"
 
 echo "== 6. apagar"
 gcloud --project="$PROYECTO" --quiet compute instances stop "$NOMBRE" --zone="$ZONA"
-echo "== $NOMBRE lista y apagada. Para la clase: gcloud compute instances start $NOMBRE --zone=$ZONA"
+echo "== $NOMBRE lista y apagada. Para la clase: gcloud compute instances start $NOMBRE --zone=$ZONA --project=$PROYECTO"
