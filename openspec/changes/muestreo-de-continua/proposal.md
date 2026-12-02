@@ -77,7 +77,7 @@ Ninguna.
 - `fabrica-de-modelos`: el entrenamiento admite una fracción de CONTINUA y su peso, declarados en el catálogo, con la
   muestra derivada de la semilla.
 
-La capacidad la crea `esqueleto-del-pipeline`; este cambio se especifica cuando ese esté archivado.
+La capacidad la creó `esqueleto-del-pipeline` (archivado el 2-dic-2026); la delta está en `specs/fabrica-de-modelos/`.
 
 ## Impact
 
