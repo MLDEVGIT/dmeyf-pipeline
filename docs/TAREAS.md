@@ -1,7 +1,7 @@
 # Brechas (historia)
 
 **El plan ya no vive acá.** Desde el 28-nov-2026 el plan del equipo son los cambios de OpenSpec (`openspec list`):
-`esqueleto-del-pipeline` (en curso, con sus tareas en `openspec/changes/esqueleto-del-pipeline/tasks.md`) y los que
+`esqueleto-del-pipeline` (archivado el 2-dic en `openspec/changes/archive/2026-12-02-esqueleto-del-pipeline/`) y los que
 siguen, cada uno con su propuesta en `openspec/changes/`. El orden de implementación y el reparto que había acá
 (T1–T13) se retiraron; lo que seguía pendiente quedó en esas tareas. Este archivo conserva, como historia, la
 corrección del plan del 24-nov y la tabla de brechas con su avance, y dice qué cambio cubre cada brecha abierta.

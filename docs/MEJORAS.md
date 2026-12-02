@@ -32,7 +32,7 @@ mensual simulado, diagnósticos).
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
 
-0. `esqueleto-del-pipeline`: terminar y archivar.
+0. ~~`esqueleto-del-pipeline`: terminar y archivar.~~ Archivado el 2-dic (y `agregados-por-lote`, que dependía de él).
 1. `muestreo-de-continua`. Con él, o en el paso 2, la medición de rondas de `busqueda-de-hiperparametros`, que no
    reentrena (`num_iteration=k` sobre los modelos existentes).
 2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se

@@ -21,7 +21,7 @@ salida, el mensaje y el tablero son el aviso. `E` es la carpeta de ejecución y 
 | 4 · «es parte de la historia inicial» | se pidió un mes que la carpeta ya tiene como historia | pedir el mes siguiente al último de `historia/` |
 | 4 · «meses previos procesados sin estado completado» | un mes anterior quedó publicado pero sin completar (murió después de publicar, o falló una etapa posterior) | reintentar ese mes: `python -m pipeline_competencia02.mensual --ejecucion E --mes <ese mes>`; se recupera sin recalcular |
 | 4 · «completado por la ejecución …» o «completado por la corrida … (según la base)» | el mes ya está procesado | nada: cada archivo se procesa una sola vez |
-| 4 · «el esquema X tiene las migraciones …; el código espera …» | el esquema no tiene las migraciones de este código (nuevo, o el código es más nuevo que el esquema) | en la VM: `python -m pipeline_competencia02.registro migrar --entorno X`; **nunca en `produccion` con la versión de la clase** (ver el traspaso de `tasks.md`) |
+| 4 · «el esquema X tiene las migraciones …; el código espera …» | el esquema no tiene las migraciones de este código (nuevo, o el código es más nuevo que el esquema) | en la VM: `python -m pipeline_competencia02.registro migrar --entorno X`; **nunca en `produccion` con la versión de la clase** (§ Versión de la clase) |
 | `migrar` · «permission denied for database dmeyf» | la cuenta de la VM no crea esquemas: el entorno no existe | la administradora, desde su notebook: `python -m pipeline_competencia02.acceso entorno X`; después `migrar` en la VM |
 | 4 · «ya tiene una corrida en curso con señales recientes» | otra corrida del mismo mes está viva (otra terminal u otra VM) | esperar; si está colgada: `python -m pipeline_competencia02.registro estado --entorno X` y, con motivo, `… registro liberar --entorno X --mes M --motivo "…"`; después reintentar |
 | 4 · «no son del mismo entorno» | la carpeta y el esquema no corresponden (otra carpeta, otra base, o falta restaurar una) | revisar `entorno.json`; si es una VM nueva, restaurar (abajo) |
@@ -79,6 +79,28 @@ python -m pipeline_competencia02.respaldo restaurar --bucket gs://agustinarazano
 ```
 
 Termina con «carpeta y base coinciden» (código 0) o dice qué no coincide (código 1).
+
+## Versión de la clase
+
+La etiqueta `clase-cf01-v4` (1-dic, `main` después del PR #24) es la versión de la clase. `produccion` está armado con
+ella y **no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en `produccion` solo desde un commit con
+etiqueta y sin cambios sin commitear (`registro_corrida`, tarea 10.8).
+
+El registro exige exactamente las migraciones del código (`registro.comprobar_version`): con una migración nueva en
+`main`, la etiqueta vieja se niega a correr sobre un esquema migrado. **Cada migración nueva obliga a decidir, en su PR,
+si entra a la versión de la clase.** Si no entra, `produccion` no la tiene (así pasó con la 0005: se notó al ver vacía
+la vista Modelos). Para que entre:
+
+1. mergear y etiquetar la versión siguiente (`clase-cf01-v5`); borrar la etiqueta vieja (`produccion` acepta
+   cualquier etiqueta, así que no conviene dejar viejas);
+2. exportar `produccion` (`python -m pipeline_competencia02.registro exportar --entorno produccion --destino …`) y copiar
+   su respaldo a `gs://agustinarazanov_buckito2026/archivo/`;
+3. vaciarlo: el esquema (`DROP SCHEMA produccion CASCADE` como `operador`, `acceso entorno produccion`, `registro
+   migrar`), `gs://agustinarazanov_buckito2026/entornos/produccion/` y `gs://dmeyf-reporte-…/produccion/index.html`;
+4. rehacerlo en una VM desde la etiqueta (`correr_meses --nueva produccion --desde 202001 --hasta 202006 …`, como en
+   la tarea 10.4 del cambio archivado `2026-12-02-esqueleto-del-pipeline`) y comprobar la restauración.
+
+La VM de la clase se arma el 9-dic desde la etiqueta con `bash scripts/vm_clase.sh` (README § 3).
 
 ## Comandos de consulta
 
