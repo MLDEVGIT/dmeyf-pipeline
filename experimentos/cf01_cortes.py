@@ -91,7 +91,7 @@ def main(argv=None) -> int:
     cat = K.cargar(K.archivo("cf01"))
     fabricado = json.loads((RUTAS.modelos / "estrategias_cf01.json").read_text(encoding="utf-8"))
     pred = [c for c, _ in json.loads(K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]]
-    d, rotas = datos(pred, cat["tratamiento"])
+    d, rotas = datos(pred, cat["tratamiento"], cat.get("limpieza"))
     meta = {m: (d[m][1], d[m][2]) for m in MESES}
     res = {"experimento": "cf01_cortes", "protocolo": "PLAN_PRUEBAS.md § 13–14 (procedimiento de ce02)",
            "tratamiento": cat["tratamiento"], "mascara": {str(k): v for k, v in rotas.items()}, "estrategias": {}}

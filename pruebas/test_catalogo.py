@@ -166,3 +166,23 @@ class TestBrazosP01(unittest.TestCase):
         self.assertEqual(K.score_con_pesos({"CONTINUA": 1, "BAJA+1": 0.3, "BAJA+2": 1}),
                          "puntaje del objetivo binario con BAJA+1 a peso 0.3, CONTINUA y BAJA+2 a peso 1; "
                          "ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")
+
+
+class TestBrazosL01(unittest.TestCase):
+    """limpieza-de-datos-rotos, tarea 2.3: los brazos de L01 declaran la limpieza con las listas de l01_series y
+    reentrenan las dos estrategias en su propia carpeta."""
+
+    def test_limpieza_y_carpetas(self):
+        series = json.loads((RAIZ / "resultados" / "l01_series.json").read_text(encoding="utf-8"))
+        base = K.cargar(K.archivo("cf01"))
+        for nombre, cierre, definicion in (("cf01_lt", True, False), ("cf01_ltd", True, True), ("cf01_ld", False, True)):
+            cat = K.cargar(K.archivo(nombre))
+            self.assertEqual(cat["tratamiento"], base["tratamiento"])
+            lim = cat["limpieza"]
+            self.assertEqual(lim.get("cierre_trimestre"), series["lista_cierre"] if cierre else None)
+            self.assertEqual(lim.get("cambio_definicion"), series["cambio_definicion"] if definicion else None)
+            for e, eb in zip(cat["estrategias"], base["estrategias"]):
+                self.assertEqual(e["score"], eb["score"])
+                self.assertEqual([m["semilla"] for m in e["modelos"]], [m["semilla"] for m in eb["modelos"]])
+                self.assertTrue(all(m["archivo"].startswith(f"{e['id']}/") and nombre in e["id"] for m in e["modelos"]))
+                self.assertNotIn("muestreo_continua", e)

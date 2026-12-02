@@ -30,7 +30,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
   `limpieza`, las variables de un mes de cierre calculadas por los dos caminos son iguales valor por valor, y el lag1
   del mes siguiente usa el valor tratado. Verificar: prueba en `pruebas/test_limpieza.py`; con el catálogo de la clase
   los sha256 de un modelo de `cf01` reentrenado en la muestra no cambian
-- [ ] 2.3 Generalizar `derivar` en `pipeline_competencia02/catalogo.py` para declarar `limpieza` (con la lista de
+- [x] 2.3 Generalizar `derivar` en `pipeline_competencia02/catalogo.py` para declarar `limpieza` (con la lista de
   `resultados/l01_series.json`) y su carpeta; agregar `cf01_lt`, `cf01_ltd` y `cf01_ld`; llevar `limpieza` al
   manifiesto de la fábrica y a `cf01_cortes.datos`. Verificar: `python -m pipeline_competencia02.catalogo derivar
   --catalogo cf01_lt` lo construye y `catalogo/estrategias_cf01.json` no cambia (diff vacío)
