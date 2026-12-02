@@ -6,7 +6,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 1. Protocolo P01 (antes de fabricar)
 
-- [ ] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 27 «P01 — peso de BAJA+1 en el binario (protocolo, escrito antes de
+- [x] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 27 «P01 — peso de BAJA+1 en el binario (protocolo, escrito antes de
   entrenar)» con lo del design, decisión 4: qué es idéntico al vigente, los brazos 0,3 y 0,5, la reutilización de
   `cf01` con sus tres comprobaciones, el corte de cada brazo, la regla de mejora con sus tres condiciones y el tope de
   transferencia en cifras, la elección entre dos pesos, lo que se informa sin entrar en la regla, las limitaciones y

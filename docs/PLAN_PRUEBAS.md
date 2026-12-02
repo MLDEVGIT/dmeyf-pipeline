@@ -2580,3 +2580,59 @@ multiclase, cada uno en su corte) tiene el mismo signo en los tres f de la tabla
 (`cf01` +14,11 M, `cf01_m50` +13,01 M, `cf01_m25` +20,95 M); falta ver si ese efecto es claro semilla por semilla antes de
 usarlo como control.
 
+
+## 27. P01 — peso de BAJA+1 en el binario (protocolo, escrito antes de entrenar)
+
+Rama `agustina/peso-de-baja1` (cambio de OpenSpec `peso-de-baja1`). Fábrica `entrenamiento/fabrica.py` con los
+catálogos `cf01_p03` y `cf01_p05`; evaluación `experimentos/p01_peso_baja1.py` con la regla de
+`evaluacion/regla_mejora.py`; resumen en `resultados/p01_peso_baja1.json`. Este protocolo se commitea antes de fabricar
+ningún brazo. Corre a la vez que L01 (`limpieza-de-datos-rotos`, § 29), contra la misma referencia.
+
+- **Pregunta:** ¿el binario con las filas BAJA+1 a menor peso gana más que el binario de `cf01` en 201908 y en 201909?
+  Antecedentes en la propuesta: autoresearch (+8,06 M en validación 201908 con 0,3, otra referencia) y el modelo D del
+  grupo «targets» (Optuna eligió 0,40; ganó en 16 de 20 semillas en 201910 pero en 4 de 20 en 201909).
+- **Qué cambia respecto del vigente (`cf01`):** solo el peso de las filas BAJA+1 en el `Dataset` de entrenamiento del
+  **binario**: 0,3 o 0,5. CONTINUA y BAJA+2 pesan 1. El modelo entrena sobre `Dataset.subset(todas las filas)` del
+  `Dataset` completo, con el peso puesto después de `construct()` (hereda los bins; § 26 explica por qué el orden).
+- **Qué es idéntico al vigente:** las 760 variables; el tratamiento «último valor»; el target versión 2; train
+  201903–201906 **completo** (f = 1: el control de fidelidad de M01 no fue fiel, `docs/MEJORAS.md` § Orden planeado);
+  hiperparámetros (`min_data_in_leaf` 200 incluido), 300 rondas, binado (`max_bin` 255, `data_random_seed` 1); las 20
+  semillas 20261124–20261143 del binario; el promedio de probabilidades. El multiclase no cambia: los brazos usan los
+  mismos 20 modelos de `cf01`.
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020.
+- **Brazos:** BAJA+1 a **0,3** (`cf01_p03`) y a **0,5** (`cf01_p05`), contra el binario de `cf01` (peso 1).
+- **Reutilización de `cf01`:** sin reentrenar, si pasan las tres comprobaciones de M01 (§ 25): filas, clases y
+  clientes de 201908 y 201909 (con la huella guardada en `resultados/m01_muestreo.json`); las predicciones reproducen
+  envíos, ganancia y AUC de `resultados/cf01_cortes.json`; sha256 del manifiesto. Si alguna falla, se reentrena y
+  queda escrito.
+- **Corte de cada brazo:** el procedimiento de `cf01` (`experimentos/cf01_cortes.py`: minimax, τ del brazo, MVE,
+  prueba con ρ = 0,33) sobre sus 20 semillas, como si fuera el catálogo. La ganancia se mide en ese corte.
+- **Regla de mejora** (escrita antes de entrenar; cada peso contra 1, por separado). Un peso **mejora** si cumple las
+  tres:
+  1. la ganancia del ensamble de 20 en su corte es **mayor** que la de `cf01` en su corte (199,02 M y 245,22 M) en
+     201908 **y** en 201909;
+  2. la diferencia pareada por semilla (cada semilla del brazo en el corte del brazo, menos la misma semilla de `cf01`
+     en el corte de `cf01`) es positiva en **al menos 15 de 20** semillas en **cada** mes (por azar, < 2,1 % por mes;
+     un empate cuenta como no positivo);
+  3. el peor caso de transferencia del corte (`evaluacion/comparacion.evaluar_brazo`, grilla de E01) es ≤ el de `cf01`
+     + τ del binario: **0,0200 + 0,0086 = 0,0286**.
+- **Elección entre dos pesos que mejoran** (fijada ahora, para no elegir el mejor de tres por azar): se adopta **0,5**
+  salvo que 0,3 cumpla también la regla **contra 0,5** (0,5 en el lugar de `cf01`, con su corte, su transferencia + τ
+  del binario de `cf01`); entonces, 0,3. Si mejora uno solo, ese. Si ninguno, queda peso 1 y se registra igual en
+  `docs/MEJORAS.md`.
+- **Se informa además**, sin entrar en la regla: AUC de BAJA+2, las ganancias máximas suavizadas, la ganancia de cada
+  brazo en el corte de `cf01` (2,40 %), el tiempo de entrenar por semilla (mediana de `entrenar_s`) y, como
+  diagnóstico para la decisión aparte del rol del multiclase, el multiclase de `cf01` contra el binario adoptado.
+- **Orden con L01:** si P01 y L01 mejoran los dos, se adopta primero P01 y L01 se vuelve a medir sobre el peso
+  adoptado, con la misma regla, antes de adoptarse (§ 29; «en orden, no en paralelo», `docs/MEJORAS.md`).
+- **Significado del puntaje:** con BAJA+1 a peso w el binario deja de ser P(BAJA+1 ∪ BAJA+2); el catálogo del brazo lo
+  describe como «puntaje del objetivo binario con BAJA+1 a peso w, CONTINUA y BAJA+2 a peso 1». El corte por fracción
+  de clientes no depende de la escala.
+
+**Limitaciones conocidas de antemano:**
+- `min_data_in_leaf` cuenta filas, no pesos; con BAJA+1 a 0,3 una hoja de 200 filas puede pesar menos. Con
+  hiperparámetros fijos no se corrige (`min_sum_hessian_in_leaf` es de `busqueda-de-hiperparametros`).
+- Dos meses de desarrollo y el corte se elige con los mismos meses en que se mide; la transferencia es la medida fuera
+  de muestra.
+- 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar. Se informa la diferencia completa.
+- Solo se prueban 0,3 y 0,5; el 0,4 que eligió Optuna en «targets» queda entre los dos.
