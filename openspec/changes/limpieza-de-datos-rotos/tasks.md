@@ -11,7 +11,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
   idéntico al vigente, la regla de mejora con el tope de transferencia en cifras, lo que se informa sin entrar en la
   regla, las limitaciones y el orden con `peso-de-baja1`. Verificar: la sección está commiteada antes del commit que
   agrega `resultados/l01_series.json`
-- [ ] 1.2 Escribir `experimentos/l01_series.py` (design, decisión 2): series mensuales 201901–201912 de las columnas
+- [x] 1.2 Escribir `experimentos/l01_series.py` (design, decisión 2): series mensuales 201901–201912 de las columnas
   nombradas, sin leer la clase, y la lista que sale del criterio. Verificar: prueba con una serie armada a mano (salto
   en 3 de 4 cierres entra; en 2 no; cambio de nivel en 201906 entra) y, corrido sobre la historia de 2019,
   `resultados/l01_series.json` con las series, el criterio aplicado por columna y la lista; la lista se copia al § 29

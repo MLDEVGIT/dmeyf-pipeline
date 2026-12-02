@@ -2768,3 +2768,32 @@ se adopta y su fila de `docs/MEJORAS.md` es sumable; si no, no se adopta. Si mej
   informan las series completas.
 - En autoresearch, 4 de los 8 arreglos que se mantuvieron bajaron la validación 201908, y el modelo que más limpió
   quedó último en el test 201910.
+
+### 6. Evidencia: series de 2019 y listas (agregado después de correr `l01_series.py`, 2-dic)
+
+`resultados/l01_series.json`, sobre la historia cruda, sin la clase. El criterio del punto 1 se aplicó sin cambios.
+
+**Salto de cierre** (r = cambio contra el mes anterior / vuelta al mes siguiente; * = salto según el criterio):
+
+| Columna | Mediana de \|r\| fuera de cierre | 201903 | 201906 | 201909 | 201912 | Entra |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Visa_mpagado` | 11,2 % | +172,7 % / −57,1 % * | +193,6 % / −55,1 % * | +167,0 % / −55,6 % * | +51,1 % * | **sí** (4 de 4) |
+| `Visa_delinquency` | 50,3 % | +383,0 % / −85,5 % * | +401,8 % / −87,3 % * | +457,5 % / −85,3 % * | −23,7 % | **sí** (3 de 4) |
+| `Master_mpagado` | 8,0 % | +26,6 % / −12,6 % * | +36,0 % / −11,3 % * | +29,0 % / −14,7 % * | +36,7 % * | **sí** (4 de 4) |
+| `Master_delinquency` | 24,4 % | +5,4 % / −22,3 % | −10,9 % / −32,8 % | −23,1 % / −2,2 % | −18,6 % | no (0 de 4) |
+
+**Cambio de definición en 201906** (mediana mensual 201901–201905 → 201906–201912; cociente):
+
+| Columna | Media | No ceros entre observados | Entra |
+| --- | --- | --- | --- |
+| `cpagodeservicios` | 0,589 → 0,053 (11,1×) | 0,190 → 0,022 (8,5×) | **sí** |
+| `mpagodeservicios` | 1.498,4 → 195,0 (7,7×) | 0,189 → 0,022 (8,5×) | **sí** |
+| `cpagomiscuentas` | 1,729 → 2,261 (1,31×) | 0,372 → 0,464 (1,25×) | no |
+| `mpagomiscuentas` | 6.673,3 → 9.864,8 (1,48×) | 0,372 → 0,464 (1,25×) | no |
+
+**Listas:** cierre = `Visa_mpagado`, `Visa_delinquency`, `Master_mpagado`; definición = `cpagodeservicios`,
+`mpagodeservicios` (cambio en 201906). Los dos patrones existen y se miden.
+
+**Nota.** `pagomiscuentas` también tiene un escalón en 201906 (de ≈ 0,37 a ≈ 0,47 de no ceros, estable antes y después),
+pero por debajo del factor 2 del criterio: queda afuera, como dice el punto 1, y no se ajusta el umbral con estas
+series. Si se quiere medir, va en un cambio aparte.
