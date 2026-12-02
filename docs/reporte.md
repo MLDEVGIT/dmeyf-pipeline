@@ -22,16 +22,16 @@ con `--solo-reporte`.
 **Tablero en vivo** (`python -m pipeline_competencia02.tablero`, en Cloud Run con `--publico`): la misma página más
 `vivo.js`, que pide E a `/api/estado` y R a `/api/reporte`. El servidor lee R del reporte ya publicado en el bucket
 (`<esquema>/index.html`), por generación (`docs/nube.md` § Caché del bucket público del reporte), y lo vuelve a
-pedir solo cuando cambia la generación. Así `produccion` y `ensayo_general`, en la migración 0004 con la `v3`, se ven
-completos sin tocarlos. Si el reporte no se puede leer, Corridas y Avisos siguen andando y las vistas de meses dicen
+pedir solo cuando cambia la generación. Así `ensayo_general`, en la migración 0004 con la `v3`, se ve
+completo sin tocarlo. Si el reporte no se puede leer, Corridas y Avisos siguen andando y las vistas de meses dicen
 que no está disponible y por qué.
 
 **Copia pública sin atraso.** `respaldo.subir_reporte` sube el reporte al bucket público como `<esquema>/index.html`
 con `Cache-Control: no-store` dos veces por mes: en la etapa `respaldo` (el mes todavía publicado) y en `mensual` al
 completar, ya con el mes completado y su tiempo total, antes de cerrar la corrida. El cierre emite el aviso con el
 que el tablero vuelve a preguntar, y para entonces el objeto nuevo ya está. Si esa subida falla, el mes queda
-completado y el error queda en `tiempos_finales.subida_reporte_error`. **Excepción:** `produccion` y `ensayo_general`
-corren con la `v3`, que no tiene la segunda subida: en el bucket, el último mes queda sin su tiempo total hasta el
+completado y el error queda en `tiempos_finales.subida_reporte_error`. **Excepción:** `ensayo_general` corre con la `v3`
+(`produccion`, desde el 1-dic, con la `v4`), que no tiene la segunda subida: en el bucket, el último mes queda sin su tiempo total hasta el
 mes siguiente. La pestaña Corridas lo muestra completado y con su duración en el momento, desde el registro.
 
 | Pestaña o bloque | Fuente | En el reporte guardado |
