@@ -262,6 +262,73 @@ class TestFabricaConMuestreo(unittest.TestCase):
             self.assertEqual(F.sha256(Path(d) / "m.txt"), sha["bin/semilla_1.txt"])
 
 
+# Peso por clase (cambio peso-de-baja1, tarea 2.1)
+def catalogo_con_pesos(baja1=0.3, fraccion=None):
+    cat = catalogo_con_muestreo(fraccion) if fraccion else catalogo()
+    cat["estrategias"] = [e for e in cat["estrategias"] if e["id"] == "bin"]
+    e = cat["estrategias"][0]
+    e["params"] = PARAMS_M
+    e["pesos_clase"] = {"CONTINUA": 1, "BAJA+1": baja1, "BAJA+2": 1}
+    for m in e["modelos"]:
+        m["archivo"] = m["archivo"].replace("bin", "bin_p")
+    return cat
+
+
+class TestFabricaConPesosClase(TestFabricaConMuestreo.__base__):
+    entrenar_capturando = TestFabricaConMuestreo.entrenar_capturando
+
+    def test_el_peso_que_usa_lightgbm_es_el_de_la_clase(self):
+        with tempfile.TemporaryDirectory() as d:
+            hechos, vistos, clase = self.entrenar_capturando(catalogo_con_pesos(0.3), Path(d))
+            self.assertEqual(len(vistos), 3)
+            esperado = np.where(clase == 1, 0.3, 1.0)
+            for _, n, w, ds in vistos:
+                self.assertEqual(n, len(clase))                               # todas las filas
+                self.assertTrue(np.allclose(w, esperado))                     # el peso del handle, tras entrenar
+                self.assertEqual(ds.reference.num_data(), len(clase))         # subset del Dataset completo
+            man = F.manifiesto(catalogo_con_pesos(0.3), hechos, "tc01")
+            self.assertEqual(man["estrategias"][0]["pesos_clase"]["BAJA+1"], 0.3)
+            self.assertEqual(man["fabrica"]["pesos_clase"]["bin"]["BAJA+1"], 0.3)
+
+    def test_con_muestreo_se_multiplica(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, vistos, clase = self.entrenar_capturando(catalogo_con_pesos(0.5, fraccion=0.25), Path(d))
+            for semilla, n, w, _ in vistos:
+                filas, pesos = F.muestra_continua(clase, 0.25, semilla)
+                self.assertEqual(n, len(filas))
+                self.assertTrue(np.allclose(w, pesos * np.where(clase[filas] == 1, 0.5, 1.0)))
+                self.assertTrue(np.allclose(w[clase[filas] == 0], 4.0))
+
+    def test_el_peso_cambia_el_modelo(self):
+        X, clase, nombres = datos()
+        with tempfile.TemporaryDirectory() as d:
+            sha = {}
+            for w in (0.3, 1.0):
+                hechos = F.entrenar(F.plan(catalogo_con_pesos(w)), X, clase, nombres, Path(d) / str(w), hilos=1)
+                sha[w] = [h["sha256"] for h in hechos]
+        self.assertTrue(all(a != b for a, b in zip(sha[0.3], sha[1.0])))
+
+    def test_pesos_en_1_o_sin_campo_no_llaman_a_subset_y_dan_la_huella_de_siempre(self):
+        from unittest import mock
+        X, clase, nombres = datos()
+        with tempfile.TemporaryDirectory() as d:
+            base = {h["archivo"]: h["sha256"] for h in F.entrenar(F.plan(catalogo()), X, clase, nombres, Path(d) / "a", 1)}
+        cat = catalogo()
+        for e in cat["estrategias"]:
+            e["pesos_clase"] = {"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(F.lgb.Dataset, "subset") as sub:
+            hechos = F.entrenar(F.plan(cat), X, clase, nombres, Path(d), hilos=1)
+            sub.assert_not_called()
+        self.assertEqual({h["archivo"]: h["sha256"] for h in hechos}, base)
+
+    def test_pesos_invalidos(self):
+        clase = datos()[1]
+        with self.assertRaises(ValueError):
+            F.filas_y_pesos({"pesos_clase": {"BAJA+3": 0.5}, "semilla": 1}, clase)
+        with self.assertRaises(ValueError):
+            F.filas_y_pesos({"pesos_clase": {"BAJA+1": 0}, "semilla": 1}, clase)
+
+
 MUESTRA = __import__("os").environ.get("DMEYF_MUESTRA_CONFIG")
 
 

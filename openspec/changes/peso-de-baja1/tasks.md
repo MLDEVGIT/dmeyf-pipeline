@@ -15,7 +15,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 2. Fábrica con pesos por clase
 
-- [ ] 2.1 Agregar a `entrenamiento/fabrica.py` el peso por clase (design, decisión 1): una función que, con la clase,
+- [x] 2.1 Agregar a `entrenamiento/fabrica.py` el peso por clase (design, decisión 1): una función que, con la clase,
   los pesos declarados y el muestreo, devuelve filas y pesos; `entrenar` usa `subset(filas).construct()` y
   `set_weight` después cuando la estrategia declara `pesos_clase` distintos de 1 o muestreo, y el camino actual si no.
   Verificar: pruebas en `pruebas/test_fabrica.py`: el peso que lee `get_field("weight")` tras entrenar es el de la
