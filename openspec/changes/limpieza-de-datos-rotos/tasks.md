@@ -26,7 +26,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
   `pruebas/test_limpieza.py` con datos armados: el cierre toma el valor del mes calendario anterior, queda NULL sin
   ese mes, no toca meses que no son cierre, usa el valor ya tratado si el anterior estaba roto; la definición pone NULL
   antes del mes de cambio; sin `limpieza` el SQL es `SELECT * FROM src`
-- [ ] 2.2 Comprobar fábrica = corrida en un mes de cierre: con la muestra chica y un catálogo de prueba con
+- [x] 2.2 Comprobar fábrica = corrida en un mes de cierre: con la muestra chica y un catálogo de prueba con
   `limpieza`, las variables de un mes de cierre calculadas por los dos caminos son iguales valor por valor, y el lag1
   del mes siguiente usa el valor tratado. Verificar: prueba en `pruebas/test_limpieza.py`; con el catálogo de la clase
   los sha256 de un modelo de `cf01` reentrenado en la muestra no cambian
