@@ -25,6 +25,10 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
   muestreo se entrena sobre el subconjunto con los bins del completo y sus pesos, y que un catálogo sin el campo da los
   mismos sha256 que antes del cambio. Verificar: prueba en `pruebas/test_fabrica.py` (filas y suma de pesos del
   `Dataset` entrenado; sha256 igual al de la rama `main` para un modelo sin muestreo)
+  - 2-dic, tras la primera corrida de la VM: la prueba leía `Dataset.get_weight()` (el atributo de Python) y no el peso
+    que usó LightGBM. `set_weight` antes de `construct()` en un subset se descarta (LightGBM 4.7), así que los brazos se
+    entrenaron sin el 1/f. Arreglado (peso después de `construct`); las pruebas leen ahora `get_field("weight")` tras
+    entrenar y comprueban que el peso cambia el modelo (fallan con el código anterior)
 - [x] 2.3 Llevar `muestreo_continua` al manifiesto (`manifiesto` en `fabrica.py` y la construcción en
   `pipeline_competencia02/catalogo.py`) y agregar los catálogos `cf01_m50` y `cf01_m25`: los de `cf01` con el campo y
   su propia carpeta de modelos; versionar sus manifiestos en `catalogo/`. Verificar: `python -m
@@ -35,37 +39,48 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
 
 ## 3. Brazos en la VM
 
-- [ ] 3.1 Comprobar que `cf01` sirve como brazo f = 1 sin reentrenar: filas, clases y clientes de 201908 y 201909
+- [x] 3.1 Comprobar que `cf01` sirve como brazo f = 1 sin reentrenar: filas, clases y clientes de 201908 y 201909
   iguales, sus predicciones reproducen envíos, ganancia y AUC de `resultados/cf01_cortes.json`, y los sha256 son los
   del manifiesto. Verificar: las tres comprobaciones en `resultados/m01_muestreo.json` (si alguna falla, se reentrena
   `cf01` y queda escrito)
-- [ ] 3.2 Fabricar `cf01_m50` y `cf01_m25` en la VM (`python -m entrenamiento.fabrica --catalogo <nombre> --hilos 8
+- [x] 3.2 Fabricar `cf01_m50` y `cf01_m25` en la VM (`python -m entrenamiento.fabrica --catalogo <nombre> --hilos 8
   --subir`) y medir, en la misma sesión y sin otro proceso, f = 1 con 3 semillas por objetivo. Verificar: 40 modelos
   por brazo en el bucket con su sha256 en el manifiesto, y las medianas por objetivo de los tres f en
   `resultados/m01_muestreo.json`
+  - Primera corrida (2-dic) sin el peso 1/f (ver 2.2): queda en `resultados/m01_muestreo_sin_peso.json`; se rehace
+    con `scripts/m01_vm_rehacer.sh`
+  - Segunda corrida (2-dic, con el peso): 40 + 40 modelos en el bucket, sha256 en los manifiestos, medianas en
+    `resultados/m01_muestreo.json` (PLAN_PRUEBAS § 26)
 
 ## 4. Evaluación y decisión
 
-- [ ] 4.1 Escribir `experimentos/m01_muestreo.py`: para cada brazo, el corte con el procedimiento de `cf01_cortes`
+- [x] 4.1 Escribir `experimentos/m01_muestreo.py`: para cada brazo, el corte con el procedimiento de `cf01_cortes`
   (minimax, τ, MVE), la ganancia del ensamble en su corte por mes y estrategia, la transferencia del corte
   (`evaluacion/comparacion.evaluar_brazo`), AUC de BAJA+2, tiempo por semilla y la regla del § 25 aplicada.
   Verificar: corre sobre la muestra chica en las pruebas y, en la VM, escribe `resultados/m01_muestreo.json` con
   cada condición de la regla por brazo
-- [ ] 4.2 Escribir `docs/PLAN_PRUEBAS.md` § 26 «Resultados de M01» y la fila de `docs/MEJORAS.md` (se adopte o no, con
+- [x] 4.2 Escribir `docs/PLAN_PRUEBAS.md` § 26 «Resultados de M01» y la fila de `docs/MEJORAS.md` (se adopte o no, con
   la diferencia de tiempo en su columna). Verificar: las cifras de la sección y de la fila coinciden con
   `resultados/m01_muestreo.json` (comprobado por script)
   - Si f = 0,25 cumple la regla, f = 0,1 se fabrica y se informa como exploratorio en el § 26, sin entrar en la regla.
+  - Hecho (2-dic): se adopta f = 0,25 (`cf01_m25`); f = 0,5 no cumple. f = 0,1 (`cf01_m10`,
+    `resultados/m01_exploratorio_f010.json`) informado en el § 26. `python scripts/verificar_m01.py`: 87 cifras, 0 faltan
 
 ## 5. Si se adopta un f
 
-- [ ] 5.1 Control de fidelidad (design, decisión 6): `experimentos/m01_fidelidad.py` repite E02 (multiclase, BAJA+1
+- [x] 5.1 Control de fidelidad (design, decisión 6): `experimentos/m01_fidelidad.py` repite E02 (multiclase, BAJA+1
   0,5 contra 1, 5 semillas, variables tratadas) con el train completo y con el f adoptado. Verificar: el signo de la
   diferencia del ensamble en 201908 y 201909 está en el § 26 para los dos regímenes, con la conclusión (fiel o no). Si
   no se adoptó ningún f, la tarea se marca con esa razón
-- [ ] 5.2 Dejar escrito el régimen para los cambios siguientes: en `docs/MEJORAS.md` § Orden planeado, si los brazos
+  - Hecho (2-dic) con `cf01_m25`: **no es fiel** (completo −1,62 M / +13,04 M; f = 0,25 −12,62 M / −5,86 M). El
+    script toma ahora por defecto el brazo que adopta `m01_muestreo.json`; la primera pasada con `cf01_m50` queda en
+    `resultados/m01_fidelidad_m50.json`
+- [x] 5.2 Dejar escrito el régimen para los cambios siguientes: en `docs/MEJORAS.md` § Orden planeado, si los brazos
   de los experimentos siguientes se entrenan con el f adoptado (solo si el control fue fiel), y en
   `estrategias-del-podio`, si la candidata «submuestreo de CONTINUA distinto por semilla» sale del podio. Verificar: las
   dos notas existen y citan el § 26
+  - Hecho: en `MEJORAS.md` § Orden planeado, los experimentos siguientes comparan con f = 1 (el control no fue fiel);
+    en `estrategias-del-podio`, el submuestreo por semilla sale del podio como estrategia de ganancia
 - [ ] 5.3 Decidir con el equipo si el f adoptado entra a la versión de la clase (design, decisión 7). Verificar: la
   decisión y su motivo quedan en esta tarea; si entra, el catálogo nuevo, sus cortes, el tiempo y el ensayo
   202001–202006 se rehacen siguiendo `docs/OPERACION.md` § Versión de la clase

@@ -53,14 +53,14 @@ class TestRegla(unittest.TestCase):
 
 class TestCatalogos(unittest.TestCase):
     def test_registro(self):
-        self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01", "cf01_m50", "cf01_m25"})
+        self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01", "cf01_m50", "cf01_m25", "cf01_m10"})
         self.assertIn(K.ACTIVO, K.CATALOGOS)
         self.assertEqual(K.archivo("e01"), K.CATALOGO)
         self.assertEqual({K.CATALOGOS[k]["target_version"] for k in K.CATALOGOS}, {1, 2})
 
     def test_brazos_de_m01_son_cf01_con_muestreo(self):
         cf01 = K.cargar(K.archivo("cf01"))
-        for nombre, f in (("cf01_m50", 0.5), ("cf01_m25", 0.25)):
+        for nombre, f in (("cf01_m50", 0.5), ("cf01_m25", 0.25), ("cf01_m10", 0.1)):
             cat = K.cargar(K.archivo(nombre))
             self.assertEqual(cat["tratamiento"], cf01["tratamiento"])
             self.assertEqual(cat["target"], cf01["target"])

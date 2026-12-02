@@ -8,6 +8,7 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
   cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
   cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Brazo de M01.
+  cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -91,11 +92,11 @@ CATALOGOS = {
              "candidato": "300 rondas, sin optimización (ce02 con el tratamiento de variables rotas de C02)",
              "estado": "CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor"},
 }
-for _f, _sufijo in ((0.5, "cf01_m50"), (0.25, "cf01_m25")):
+for _f, _sufijo in ((0.5, "cf01_m50"), (0.25, "cf01_m25"), (0.1, "cf01_m10")):
     CATALOGOS[_sufijo] = {
         "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01", "fraccion": _f,
         "sufijo": _sufijo, "target_version": 2,
-        "estado": (f"BRAZO DE M01, no activo: cf01 entrenado con todas las bajas y el {_f:.0%} de CONTINUA con peso "
+        "estado": (f"{'EXPLORATORIO' if _f < 0.25 else 'BRAZO'} DE M01, no activo: cf01 entrenado con todas las bajas y el {_f:.0%} de CONTINUA con peso "
                    f"{1 / _f:g} (muestreo-de-continua, PLAN_PRUEBAS.md § 25)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "

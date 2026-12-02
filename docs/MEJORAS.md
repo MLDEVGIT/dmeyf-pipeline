@@ -27,6 +27,7 @@ mensual simulado, diagnósticos).
 | # | Cambio y experimento | Referencia → candidato | Ganancia ensamble 201908 (Δ) | Ganancia ensamble 201909 (Δ) | Semillas con Δ pareada > 0 | Δ AUC BAJA+2 | Δ tiempo de la corrida | Adoptado | Sumable | Respaldo en `resultados/` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | `esqueleto-del-pipeline`: catálogo congelado `cf01` (7.7) | — → `cf01` | 199,02 M (corte 2,40 %, 3.163 envíos) | 245,22 M (3.203 envíos) | — | AUC 0,9034 / 0,9039 | 110 s por mes en la VM (202001) | sí | — (es la base) | `cf01_cortes.json`, `t02_tiempos_vm_202001.json`, `docs/tiempos.md` |
+| 1 | `muestreo-de-continua`: M01, f = 0,25 (todas las bajas y el 25 % de CONTINUA con peso 4) | `cf01` → `cf01_m25` | 210,54 M (+11,52 M; corte 2,325 %, 3.064 envíos) | 251,29 M (+6,08 M; 3.102 envíos) | 15 de 20 / 14 de 20 | +0,0022 / +0,0027 | inferencia igual; entrenamiento 2,92× más rápido (63,9 s contra 186,5 s por semilla: 40 modelos en ≈ 21 min contra ≈ 62 min) | sí por la regla de M01 (no pierde; la ganancia a favor es ruido entre muestras, § 26); a la versión de la clase, lo decide el equipo (5.3) | sí | `m01_muestreo.json`, `m01_fidelidad.json` (no fiel: los experimentos comparan con f = 1), `m01_exploratorio_f010.json`, `m01_muestreo_sin_peso.json` |
 
 ## Orden planeado
 
@@ -35,6 +36,10 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
 0. ~~`esqueleto-del-pipeline`: terminar y archivar.~~ Archivado el 2-dic (y `agregados-por-lote`, que dependía de él).
 1. `muestreo-de-continua`. Con él, o en el paso 2, la medición de rondas de `busqueda-de-hiperparametros`, que no
    reentrena (`num_iteration=k` sobre los modelos existentes).
+   **Resultado (2-dic, `PLAN_PRUEBAS.md` § 26):** f = 0,25 cumple la regla (no pierde, 2,92× más rápido) pero el
+   control de fidelidad no fue fiel (E02 cambia de signo en 201909). Por eso los brazos de los experimentos siguientes
+   (pasos 2 a 9) se entrenan con el train completo, f = 1; f = 0,25 sirve, si el equipo lo adopta (tarea 5.3), solo
+   para fabricar el catálogo final más rápido.
 2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se
    vuelve a medir encima antes de adoptarlo («en orden, no en paralelo»).
 3. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.

@@ -204,9 +204,8 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
             ds = datasets[clave]
             if con_muestreo(r):
                 filas, pesos = muestra_continua(clase, r["muestreo"]["fraccion"], r["semilla"], r["muestreo"].get("peso"))
-                ds = ds.subset(filas)        # hereda los bins del Dataset completo
-                ds.set_weight(pesos)
-                ds.construct()
+                ds = ds.subset(filas).construct()   # hereda los bins del Dataset completo
+                ds.set_weight(pesos)   # después de construct: antes, LightGBM 4.7 lo descarta al construir el subset
                 info["muestra"] = {"filas": int(len(filas)), "continua": int((clase[filas] == 0).sum()),
                                     "suma_pesos": float(pesos.sum())}
             b = lgb.train(parametros(r["params"], r["semilla"], r["objetivo"], r["num_class"], hilos),

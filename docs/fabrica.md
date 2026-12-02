@@ -78,6 +78,10 @@ de siempre, sin subconjunto ni pesos, y los modelos son los mismos byte a byte (
 - **Por qué `Dataset.subset`**: el `Dataset` completo se arma una vez por objetivo, como siempre, y cada modelo con
   muestreo entrena sobre `Dataset.subset(filas)` con `set_weight(pesos)`. El subconjunto hereda los cortes de los bins
   del completo, así que el binado es el mismo que sin muestreo y lo único que cambia son las filas y los pesos.
+  **El orden importa**: `subset(filas).construct()` y recién después `set_weight`. Con LightGBM 4.7, el peso que se
+  pone antes de construir un subset queda en el atributo de Python (`get_weight()`) pero no llega al `Dataset` de
+  C++ (`get_field("weight")` da `None`), y el modelo se entrena sin pesos. Así pasó en la primera corrida de M01
+  (PLAN_PRUEBAS § 26); las pruebas miran ahora el peso del handle después de entrenar y que el peso cambie el modelo.
   Construir un `Dataset` por muestra cambiaría los bins con cada semilla y agregaría el costo de binar. El tiempo de
   cada modelo (`entrenar_s` en `fabrica_<nombre>.json`) incluye armar el subconjunto; cada modelo con muestreo deja
   además `muestra` (filas, CONTINUA y suma de pesos) en ese informe.

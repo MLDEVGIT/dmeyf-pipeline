@@ -2440,3 +2440,93 @@ con los catálogos `cf01_m50` y `cf01_m25`; evaluación `experimentos/m01_muestr
   fuera de muestra.
 - La regla compara ensambles de 20; no dice nada de una semilla sola.
 - El tiempo depende de la VM; por eso los tres f se miden en la misma sesión.
+
+## 26. Resultados de M01
+
+Corrido el 2-dic-2026 en `dmeyf-vm-m01` (`n2-highmem-8`, 8 hilos, sin otro proceso), sobre el protocolo del § 25.
+Resúmenes: `resultados/m01_muestreo.json` (los brazos, la regla y la decisión), `resultados/m01_fidelidad.json`
+(control de fidelidad con el f adoptado), `resultados/m01_exploratorio_f010.json` (f = 0,1). Las cifras de esta sección
+y de la fila 1 de `docs/MEJORAS.md` las comprueba `python scripts/verificar_m01.py`.
+
+**Primera corrida descartada: el peso 1/f no llegaba a LightGBM.** La fábrica llamaba a `set_weight(pesos)` antes de
+`construct()` sobre el subset; con LightGBM 4.7 ese peso queda en el atributo de Python y no en el `Dataset` de C++,
+así que los brazos se entrenaron con la muestra **sin repesar**. Lo delató el control de fidelidad: los modelos con
+BAJA+1 a peso 0,5 salieron idénticos, semilla por semilla, a los de peso 1. Las pruebas no lo vieron porque leían
+`get_weight()`; ahora leen el peso del handle después de entrenar y comprueban que el peso cambia el modelo (las tres
+fallan con el código viejo). Arreglado el orden (`subset(filas).construct()` y después `set_weight`), se rehicieron
+desde cero los dos brazos, la evaluación y la fidelidad (`scripts/m01_vm_rehacer.sh`). Los resultados sin repesar
+quedan en `resultados/m01_muestreo_sin_peso.json` y `resultados/m01_fidelidad_sin_peso.json` como medición no
+planeada (más abajo). f = 1 no pasa por `subset`: el vigente y su tiempo valen para las dos corridas.
+
+**Reutilización de f = 1.** Las tres comprobaciones del § 25 pasan: filas, clases y clientes de 201908 y 201909; las
+predicciones de `cf01` reproducen envíos, ganancia y AUC de `resultados/cf01_cortes.json`; los sha256 son los del
+manifiesto. Los 6 modelos de `cf01` que se reentrenaron para medir el tiempo salieron byte a byte iguales.
+
+**Tiempo por semilla** (mediana de `entrenar_s` por objetivo; por semilla = binario + multiclase):
+
+| f | Binario | Multiclase | Por semilla | Aceleración |
+| --- | --- | --- | --- | --- |
+| 1 (`cf01`, 3 + 3 semillas) | 47,0 s | 139,5 s | 186,5 s | — |
+| 0,5 (`cf01_m50`) | 26,6 s | 78,0 s | 104,6 s | 1,78× |
+| 0,25 (`cf01_m25`) | 16,1 s | 47,8 s | 63,9 s | 2,92× |
+
+**Ganancia del ensamble de 20 en el corte de cada brazo** (procedimiento de `cf01`), con δ = 1,72 M / 2,09 M
+(binario) y 1,78 M / 2,07 M (multiclase) para 201908 / 201909:
+
+| Brazo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia (tope) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M (3.163 envíos) | 245,22 M (3.203 envíos) | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M (3.394 envíos) | 231,11 M (3.436 envíos) | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_m50` | binario | 2,625 % | 201,85 M (+2,83 M; 3.460 envíos) | 242,47 M (**−2,75 M**; 3.503 envíos) | 0,9043 / 0,9044 | **0,0287** (0,0286) |
+| `cf01_m50` | multiclase | 2,80 % | 198,82 M (+1,76 M; 3.690 envíos) | 229,46 M (−1,65 M; 3.736 envíos) | 0,8984 / 0,8998 | 0,0011 (0,0823) |
+| `cf01_m25` | binario | 2,325 % | 210,54 M (+11,52 M; 3.064 envíos) | 251,29 M (+6,08 M; 3.102 envíos) | 0,9056 / 0,9066 | 0,0181 (0,0286) |
+| `cf01_m25` | multiclase | 3,525 % | 201,13 M (+4,07 M; 4.646 envíos) | 230,34 M (−0,77 M; 4.704 envíos) | 0,8991 / 0,9021 | 0,0180 (0,0823) |
+
+**Regla del § 25.**
+- `cf01_m50` **no cumple**: en el binario, 201909 cae 2,75 M (más que δ = 2,09 M) y la transferencia (0,0287) pasa el
+  tope por 0,0001. El multiclase y el tiempo (1,78×) cumplen.
+- `cf01_m25` **cumple** las tres: ninguna caída mayor que δ (la peor, multiclase 201909, −0,77 M), transferencias
+  0,0181 y 0,0180 bajo sus topes, 2,92× más rápido.
+- **Se adopta f = 0,25** (el más chico que cumple). Semillas con diferencia pareada a favor en el corte del brazo
+  (descriptivo): binario 15 de 20 en 201908 y 14 de 20 en 201909; multiclase 13 y 9 de 20.
+
+**Lectura.** Que f = 0,25 cumpla y f = 0,5 no, y que el binario de f = 0,25 gane 11,52 M en 201908, no dice que menos
+CONTINUA sea mejor: es variación entre muestras del mismo orden que δ. La medición sin repesar lo muestra (abajo): ahí
+cumplía f = 0,5 y no f = 0,25. La regla se escribió antes de entrenar para decidir igual con ese ruido: lo que se
+sostiene es que **f = 0,25 no pierde contra `cf01` y entrena casi tres veces más rápido**. La ganancia a favor no se
+cuenta como mejora del modelo.
+
+**Control de fidelidad (design, decisión 6; `experimentos/m01_fidelidad.py`).** E02 repetido (multiclase, BAJA+1 con
+peso 0,5 contra 1, las 5 primeras semillas, variables tratadas), en el corte minimax de cada ensamble de 5:
+
+| Régimen | 201908 (0,5 − 1) | 201909 (0,5 − 1) | Semillas a favor de 0,5 |
+| --- | --- | --- | --- |
+| completo (f = 1) | −1,62 M | +13,04 M | 2 de 5 / 2 de 5 |
+| muestreo (f = 0,25, `cf01_m25`) | −12,62 M | −5,86 M | 0 de 5 / 0 de 5 |
+
+**No es fiel**: en 201909 el signo se da vuelta. Con f = 0,25 el catálogo no pierde, pero un experimento que compare
+brazos entrenados con f = 0,25 puede llegar a otra conclusión que con el train completo. Los cambios siguientes
+comparan brazos con f = 1 (`docs/MEJORAS.md` § Orden planeado). La segunda corrida hizo primero el control con
+`cf01_m50` (el default viejo del script; `resultados/m01_fidelidad_m50.json`): −9,29 M / +3,13 M, mismos signos que
+el completo. Ese f no se adoptó, y el régimen completo es él mismo ruidoso (2 de 5 semillas a favor en cada mes, con
+el ensamble +13,04 M en 201909), así que tampoco autoriza a comparar con f = 0,5.
+
+**f = 0,1, exploratorio** (fabricado porque f = 0,25 cumple; no entra en la regla; `cf01_m10`): 38,1 s por semilla
+(4,90×). Binario en 2,40 %: 208,92 M (+9,90 M) y 254,02 M (+8,80 M), AUC 0,9088 / 0,9087, pero transferencia 0,0485,
+muy por encima del tope de 0,0286. Multiclase en 2,80 %: 196,62 M (−0,44 M) y 232,76 M (+1,65 M), transferencia
+0,0099. Con la regla, no cumpliría por la transferencia del binario.
+
+**Medición no planeada: muestreo sin repesar** (primera corrida; `resultados/m01_muestreo_sin_peso.json`). Mismas
+filas, peso 1 en todo. `cf01_m50`: binario 206,14 M (+7,12 M) y 249,09 M (+3,88 M) en 2,325 %, multiclase +3,44 M y
+−0,19 M en 3,30 %, transferencias 0,0030 y 0,0296: habría cumplido. `cf01_m25`: binario +7,89 M y +1,49 M en 2,00 %
+pero transferencia 0,0350; multiclase −1,40 M y −8,06 M en 2,675 %: no. El control de fidelidad de esa corrida no
+midió nada (los brazos de peso 0,5 eran los de peso 1; `resultados/m01_fidelidad_sin_peso.json`).
+
+**Consecuencias.**
+- El catálogo con f = 0,25 (`cf01_m25`, 40 modelos en el bucket, sha256 y cortes en
+  `catalogo/estrategias_cf01_m25.json`) queda como candidato. Si entra a la versión de la clase lo decide el equipo
+  (tarea 5.3); `cf01` sigue activo.
+- Para comparar brazos, f = 1 (el control no fue fiel).
+- `min_data_in_leaf` 200 cuenta filas: con f = 0,25 una hoja de 200 filas pesa hasta 4 veces más. La comparación es
+  con los hiperparámetros de `cf01`; `busqueda-de-hiperparametros` puede volver a mirarlo con
+  `min_sum_hessian_in_leaf`.

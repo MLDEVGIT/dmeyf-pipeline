@@ -27,6 +27,9 @@ Candidatas, a elegir una o dos y medir con 2019 contra el catálogo vigente, con
   sumar un RandomForest o extremely randomized trees perdió (ver abajo).
 - **Submuestreo de CONTINUA distinto por semilla** (`pos_bagging_fraction` / `neg_bagging_fraction`). Se superpone con
   `muestreo-de-continua`, que lo resuelve si se adopta con la muestra por semilla.
+  **Nota (2-dic, `docs/PLAN_PRUEBAS.md` § 26):** M01 midió exactamente esto (muestra de CONTINUA distinta por semilla,
+  con peso 1/f) y f = 0,25 cumple la regla de no perder, sin ganar más que el ruido entre muestras. Sale del podio como
+  estrategia que busca ganancia: queda en `muestreo-de-continua` como ahorro de tiempo de entrenamiento.
 - **El corte por la meseta y no por el pico**, la «regla del margen» del postmortem: no pasar de la última banda de
   1.000 clientes cuya tasa de BAJA+2, con cota inferior entre meses, supera 2,5 %. Era la política de corte del plan
   original; el equipo usa una fracción elegida por mínimo volumen equivalente (MVE, `PLAN_PRUEBAS.md` § 13–15; en

@@ -53,6 +53,22 @@ class TestRegla(unittest.TestCase):
                 self.assertEqual(round(d[b][m] / 1e6, 2), x)
 
 
+class TestFidelidadPesos(unittest.TestCase):
+    def test_peso_de_la_clase_por_1_sobre_f(self):
+        import numpy as np
+
+        from experimentos import m01_fidelidad as MF
+        clase = np.array([0] * 80 + [1] * 10 + [2] * 10, dtype="int8")
+        filas, w = MF.filas_y_pesos(clase, 1.0, 7, 0.5)
+        self.assertEqual(len(filas), 100)
+        self.assertEqual({float(x) for x in w[clase == 0]} | {float(x) for x in w[clase == 2]}, {1.0})
+        self.assertTrue(np.all(w[clase == 1] == 0.5))
+        filas, w = MF.filas_y_pesos(clase, 0.5, 7, 0.5)
+        c = clase[filas]
+        self.assertEqual(int((c == 0).sum()), 40)
+        self.assertTrue(np.all(w[c == 0] == 2.0) and np.all(w[c == 1] == 0.5) and np.all(w[c == 2] == 1.0))
+
+
 @unittest.skipIf(not MUESTRA, "sin muestra chica (DMEYF_MUESTRA_CONFIG)")
 class TestM01ConLaMuestraChica(unittest.TestCase):
     def test_script_completo(self):

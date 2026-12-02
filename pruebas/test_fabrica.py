@@ -180,7 +180,9 @@ class TestFabricaConMuestreo(unittest.TestCase):
 
         def espia(params, ds, **kw):
             b = real(params, ds, **kw)
-            vistos.append((params["seed"], ds.num_data(), ds.get_weight(), ds))
+            # el peso que usó LightGBM (el del handle), no el atributo de Python: con set_weight antes de construct
+            # el atributo quedaba y el handle no
+            vistos.append((params["seed"], ds.num_data(), ds.get_field("weight"), ds))
             return b
         with mock.patch.object(F.lgb, "train", side_effect=espia):
             hechos = F.entrenar(F.plan(cat), X, clase, nombres, destino, hilos=1)
@@ -205,6 +207,25 @@ class TestFabricaConMuestreo(unittest.TestCase):
             man = F.manifiesto(catalogo_con_muestreo(0.5), hechos, "tc01")
             self.assertEqual(man["estrategias"][0]["muestreo_continua"]["fraccion"], 0.5)
             self.assertEqual(set(man["fabrica"]["muestreo_continua"].values()), {0.5})
+
+    def test_el_peso_cambia_el_modelo(self):
+        """El modelo con muestreo es distinto del mismo subconjunto sin pesos (el peso llega a LightGBM)."""
+        import lightgbm as lgb
+        X, clase, nombres = datos()
+        cat = catalogo_con_muestreo(0.5)
+        r = next(x for x in F.plan(cat) if x["objetivo"] == "multiclass")
+        cat["estrategias"] = [e for e in cat["estrategias"] if e["objetivo"] == "multiclass"]
+        with tempfile.TemporaryDirectory() as d:
+            h = next(x for x in F.entrenar(F.plan(cat), X, clase, nombres, Path(d), hilos=1)
+                     if x["semilla"] == r["semilla"])
+            con = lgb.Booster(model_file=str(Path(d) / h["archivo"])).predict(X)
+        filas, _ = F.muestra_continua(clase, 0.5, r["semilla"])
+        completo = lgb.Dataset(X, label=clase, feature_name=nombres, free_raw_data=False,
+                               params={"max_bin": r["params"]["max_bin"],
+                                       "data_random_seed": r["params"]["data_random_seed"], "verbosity": -1}).construct()
+        sin = lgb.train(F.parametros(r["params"], r["semilla"], "multiclass", r["num_class"], 1),
+                        completo.subset(filas).construct(), num_boost_round=r["rondas"]).predict(X)
+        self.assertGreater(float(np.abs(con - sin).max()), 1e-6)
 
     def test_reanudar_da_la_misma_muestra(self):
         with tempfile.TemporaryDirectory() as d:
@@ -278,8 +299,9 @@ class TestMuestreoConLaMuestraChica(unittest.TestCase):
         real = F.lgb.train
 
         def espia(params, ds, **kw):
-            vistos.append((ds.num_data(), ds.get_weight(), ds))
-            return real(params, ds, **kw)
+            b = real(params, ds, **kw)
+            vistos.append((ds.num_data(), ds.get_field("weight"), ds))   # el peso del handle, tras entrenar
+            return b
         with tempfile.TemporaryDirectory() as d, mock.patch.object(F.lgb, "train", side_effect=espia):
             F.entrenar([r], X, clase, pred, Path(d), hilos=2)
         filas, pesos = F.muestra_continua(clase, 0.5, r["semilla"])
