@@ -45,7 +45,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
 - [x] 3.1 Escribir `evaluacion/regla_mejora.py` idéntico al de `peso-de-baja1` (si ya existe allá, copiarlo; si no,
   escribirlo en las dos ramas, tarea 4.0 de `peso-de-baja1`). Verificar: `cmp` entre los dos worktrees y
   `pruebas/test_regla_mejora.py` en verde
-- [ ] 3.2 Escribir `experimentos/l01_limpieza.py` (design, decisión 5): comprobaciones de `cf01`, corte de cada brazo
+- [x] 3.2 Escribir `experimentos/l01_limpieza.py` (design, decisión 5): comprobaciones de `cf01`, corte de cada brazo
   por estrategia, ganancia del ensamble, pareadas, transferencia, AUC, tamaño del salto en 201909, la regla sobre el
   binario y el paso 2 contra la referencia que dejó el paso 1. Verificar: corre sobre la muestra chica en las pruebas
   (`pruebas/test_l01.py`) y elige la referencia del paso 2 bien en los dos casos (cierre adoptado o no)
