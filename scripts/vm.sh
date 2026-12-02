@@ -37,7 +37,7 @@ case "$ACCION" in
     if ! git ls-remote --exit-code "$REPO" "refs/heads/$RAMA" "refs/tags/$RAMA" >/dev/null; then
       echo "La rama o etiqueta $RAMA no está en GitHub: pushearla antes (la VM la clona de ahí)." >&2; exit 1
     fi
-    echo "== Creando $NOMBRE ($TIPO, $ZONA, rama $RAMA)"
+    echo "== Creando $NOMBRE ($TIPO, $ZONA, rama o etiqueta $RAMA)"
     gc compute instances create "$NOMBRE" \
       --zone="$ZONA" --machine-type="$TIPO" --provisioning-model=STANDARD \
       --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \

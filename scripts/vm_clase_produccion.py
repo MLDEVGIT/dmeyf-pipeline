@@ -30,6 +30,7 @@ try:
         est = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"mes": mes, "intentos": []}
         est.update({"estado": "completado", "motivo": f"según la base (corrida {corrida}), al armar la VM de la clase"})
         f.write_text(json.dumps(est, indent=2, ensure_ascii=False), encoding="utf-8")
+        f.with_suffix(".lock").unlink(missing_ok=True)
     motivo = comprobar_carpeta_y_base(con, d)
 finally:
     con.close()
