@@ -21,7 +21,7 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
   Verificar: pruebas en `pruebas/test_fabrica.py`: el peso que lee `get_field("weight")` tras entrenar es el de la
   clase (y × 1/f en CONTINUA con muestreo); el modelo con BAJA+1 a 0,3 difiere del de peso 1; pesos todos en 1 o sin
   campo no llaman a `subset` y dan el mismo sha256 que antes
-- [ ] 2.2 Generalizar `derivar` en `pipeline_competencia02/catalogo.py` para declarar `pesos_clase` en el binario (con
+- [x] 2.2 Generalizar `derivar` en `pipeline_competencia02/catalogo.py` para declarar `pesos_clase` en el binario (con
   su `score` reescrito y su carpeta) y dejar el multiclase con los archivos de `cf01`; agregar `cf01_p03` y `cf01_p05`
   y llevar `pesos_clase` al manifiesto de la fábrica. Verificar: `python -m pipeline_competencia02.catalogo derivar
   --catalogo cf01_p03` los construye, `catalogo/estrategias_cf01.json` y los de M01 no cambian (diff vacío), y una

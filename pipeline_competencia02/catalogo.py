@@ -10,6 +10,8 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Brazo de M01.
   cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
   ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
+  cf01_p03     catalogo/estrategias_cf01_p03.json    cf01 con el binario a BAJA+1 peso 0,3 (multiclase de cf01). Brazo de P01.
+  cf01_p05     catalogo/estrategias_cf01_p05.json    cf01 con el binario a BAJA+1 peso 0,5 (multiclase de cf01). Brazo de P01.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -105,6 +107,13 @@ CATALOGOS["ce02_m25"] = {   # tarea 5.4 de muestreo-de-continua: C02 (tratado co
     "estado": ("CONTROL DE FIDELIDAD DE M01, no activo: ce02 (sin tratamiento de variables rotas) entrenado con todas "
                "las bajas y el 25 % de CONTINUA con peso 4; el lado «sin tratar» de C02 con muestreo "
                "(muestreo-de-continua, tarea 5.4)")}
+for _w, _sufijo in ((0.3, "cf01_p03"), (0.5, "cf01_p05")):   # P01 (peso-de-baja1, PLAN_PRUEBAS.md § 27)
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01",
+        "pesos_clase": {"CONTINUA": 1, "BAJA+1": _w, "BAJA+2": 1}, "objetivos": ("binary",),
+        "sufijo": _sufijo, "target_version": 2,
+        "estado": (f"BRAZO DE P01, no activo: cf01 con el binario entrenado con BAJA+1 a peso {_w:g} (CONTINUA y BAJA+2 "
+                   "a 1); el multiclase es el de cf01 (peso-de-baja1, PLAN_PRUEBAS.md § 27)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "
                        "previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. "
@@ -267,24 +276,46 @@ def construir(e01: Path, nombre: str = "e01") -> dict:
     return cat
 
 
+def score_con_pesos(pesos: dict) -> str:
+    """Significado del puntaje de un binario entrenado con pesos por clase (peso-de-baja1): no es una probabilidad."""
+    otros = " y ".join(k for k in ("CONTINUA", "BAJA+2") if float(pesos.get(k, 1)) == 1)
+    return (f"puntaje del objetivo binario con BAJA+1 a peso {float(pesos['BAJA+1']):g}"
+            + (f", {otros} a peso 1" if otros else "")
+            + "; ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")
+
+
 def derivar(nombre: str) -> dict:
-    """Catálogo de un brazo de M01: el de `deriva_de` con `muestreo_continua` en cada estrategia y otra carpeta."""
+    """Catálogo de un brazo: el de `deriva_de` con lo que declara su spec, en otra carpeta de modelos.
+
+    - `fraccion` (M01): `muestreo_continua` en cada estrategia;
+    - `pesos_clase` (P01): `pesos_clase` y el `score` reescrito en las estrategias de `objetivos`; las demás quedan
+      como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena)."""
     spec = CATALOGOS[nombre]
     base = spec["deriva_de"]
     cat = cargar(archivo(base))
-    f = spec["fraccion"]
+    f = spec.get("fraccion")
+    pesos = spec.get("pesos_clase")
+    objetivos = spec.get("objetivos")
     cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
                 "deriva_de": {"catalogo": base, "archivo": archivo(base).relative_to(RAIZ).as_posix(),
                               "sha256": sha256(archivo(base))}})
     for e in cat["estrategias"]:
+        if objetivos and e["objetivo"] not in objetivos:
+            continue   # igual que en la base: mismos modelos
         e["id"] = e["id"].replace(f"_{base}_", f"_{spec['sufijo']}_")
-        e["candidato"] = f"{e['candidato']}; muestreo de CONTINUA f = {f:g}"
-        e["muestreo_continua"] = {"fraccion": f, "peso": 1 / f,
-                                  "muestra": ("semilla del modelo: numpy.random.default_rng(semilla) elige "
-                                              "round(f · n_continua) CONTINUA sin reposición en el orden del "
-                                              "entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 "
-                                              "(entrenamiento.fabrica.muestra_continua)")}
-        e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que experimentos/m01_muestreo derive el del "
+        if f is not None:
+            e["candidato"] = f"{e['candidato']}; muestreo de CONTINUA f = {f:g}"
+            e["muestreo_continua"] = {"fraccion": f, "peso": 1 / f,
+                                      "muestra": ("semilla del modelo: numpy.random.default_rng(semilla) elige "
+                                                  "round(f · n_continua) CONTINUA sin reposición en el orden del "
+                                                  "entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 "
+                                                  "(entrenamiento.fabrica.muestra_continua)")}
+        if pesos is not None:
+            e["candidato"] = f"{e['candidato']}; BAJA+1 a peso {float(pesos['BAJA+1']):g}"
+            e["pesos_clase"] = dict(pesos)
+            e["score"] = score_con_pesos(pesos)
+        evaluador = "experimentos/m01_muestreo" if f is not None else "experimentos/p01_peso_baja1"
+        e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}
         e["modelos"] = [{"semilla": m["semilla"], "archivo": f"{e['id']}/semilla_{m['semilla']}.txt", "sha256": None}
                         for m in e["modelos"]]
@@ -324,7 +355,7 @@ def main(argv=None) -> int:
         p = sub.add_parser(c)
         p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
         p.add_argument("--destino", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
-    p = sub.add_parser("derivar", help="brazo de M01 desde cf01 (muestreo de CONTINUA declarado)")
+    p = sub.add_parser("derivar", help="brazo de un experimento desde su base (muestreo o pesos por clase)")
     p.add_argument("--catalogo", choices=sorted(k for k, v in CATALOGOS.items() if "deriva_de" in v), required=True)
     p = sub.add_parser("construir", help="histórico: desde las corridas de un experimento con modelos sin nombres")
     p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
@@ -333,7 +364,8 @@ def main(argv=None) -> int:
     if a.cmd == "derivar":
         cat = derivar(a.catalogo)
         for e in cat["estrategias"]:
-            print(e["id"], e["muestreo_continua"]["fraccion"], len(e["modelos"]), "modelos")
+            print(e["id"], (e.get("muestreo_continua") or {}).get("fraccion", 1), e.get("pesos_clase") or "-",
+                  len(e["modelos"]), "modelos")
         print(f"catálogo: {mostrar(CATALOGOS[a.catalogo]['archivo'])}")
         return 0
     if a.cmd == "construir":
