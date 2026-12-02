@@ -55,6 +55,33 @@ def datos(pred: list[str], tratamiento: str) -> dict:
     return out, rotas
 
 
+def cortar(P_: dict, meta: dict) -> dict:
+    """El procedimiento del § 13–14 sobre las predicciones de un ensamble: P_[mes] = matriz semillas × clientes,
+    meta[mes] = (clase, clientes). Devuelve las curvas, el minimax, τ, el MVE, la prueba con ρ = 0,33 y el corte
+    recomendado, con envíos, ganancia, ganancia máxima suavizada y AUC de BAJA+2 por mes en ese corte."""
+    ind = list(range(len(next(iter(P_.values())))))
+    c = ens_curvas(P_, meta, ind, True)
+    p = peor_de(c)
+    f_mm = CE.elegir(p, 0.0)
+    tau = CE.tau_ruido(c, f_mm)
+    f_mve = CE.elegir(p, tau)
+    gsr = {m: G.suavizar(curva_rho(c[m]["g"], 0.33)) for m in MESES}
+    arr = lambda f: {str(m): float(1 - gsr[m][G.envios(f, c[m]["n"]) - 1] / np.nanmax(gsr[m])) for m in MESES}  # noqa: E731
+    a_mm, a_mve = arr(f_mm), arr(f_mve)
+    usar_mve = any(a_mm[m] - a_mve[m] > tau for m in a_mm)
+    rec = f_mve if usar_mve else f_mm
+    por_mes = {}
+    for m in MESES:
+        k = G.envios(rec, c[m]["n"])
+        ens = P_[m].mean(axis=0)
+        por_mes[str(m)] = {"envios": k, "ganancia": float(c[m]["g"][k - 1]),
+                           "max_suavizada": float(np.nanmax(c[m]["gs"])),
+                           "auc_baja2": round(float(roc_auc_score(meta[m][0] == 2, ens)), 5)}
+    return {"curvas": c, "semillas": len(ind), "corte_minimax": f_mm, "tau": tau, "corte_mve": f_mve,
+            "arrepentimiento_rho_0_33": {"minimax": a_mm, "mve": a_mve}, "procedimiento": "MVE" if usar_mve else "minimax",
+            "corte_recomendado": rec, "por_mes": por_mes}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--hilos", type=int, default=8)
@@ -77,30 +104,10 @@ def main(argv=None) -> int:
                 p = lgb.Booster(model_file=str(RUTAS.modelos / mod["archivo"])).predict(d[m][0], num_threads=a.hilos)
                 ps.append(p if e["columna_score"] is None else p[:, e["columna_score"]])
             P_[m] = np.vstack(ps)
-        ind = list(range(len(e["modelos"])))
-        c = ens_curvas(P_, meta, ind, True)
-        p = peor_de(c)
-        f_mm = CE.elegir(p, 0.0)
-        tau = CE.tau_ruido(c, f_mm)
-        f_mve = CE.elegir(p, tau)
-        gsr = {m: G.suavizar(curva_rho(c[m]["g"], 0.33)) for m in MESES}
-        arr = lambda f: {str(m): float(1 - gsr[m][G.envios(f, c[m]["n"]) - 1] / np.nanmax(gsr[m])) for m in MESES}  # noqa: E731
-        a_mm, a_mve = arr(f_mm), arr(f_mve)
-        usar_mve = any(a_mm[m] - a_mve[m] > tau for m in a_mm)
-        rec = f_mve if usar_mve else f_mm
-        por_mes = {}
-        for m in MESES:
-            k = G.envios(rec, c[m]["n"])
-            ens = P_[m].mean(axis=0)
-            por_mes[str(m)] = {"envios": k, "ganancia": float(c[m]["g"][k - 1]),
-                               "max_suavizada": float(np.nanmax(c[m]["gs"])),
-                               "auc_baja2": round(float(roc_auc_score(meta[m][0] == 2, ens)), 5)}
-        res["estrategias"][brazo] = {
-            "id": e["id"], "semillas": len(ind), "corte_minimax": f_mm, "tau": tau, "corte_mve": f_mve,
-            "arrepentimiento_rho_0_33": {"minimax": a_mm, "mve": a_mve}, "procedimiento": "MVE" if usar_mve else "minimax",
-            "corte_recomendado": rec, "por_mes": por_mes}
-        print(f"{brazo}: minimax {f_mm:.5f}, τ {tau:.4f}, MVE {f_mve:.5f} -> {rec:.5f} "
-              f"({'MVE' if usar_mve else 'minimax'})", flush=True)
+        r = cortar(P_, meta)
+        res["estrategias"][brazo] = {"id": e["id"], **{k: v for k, v in r.items() if k != "curvas"}}
+        print(f"{brazo}: minimax {r['corte_minimax']:.5f}, τ {r['tau']:.4f}, MVE {r['corte_mve']:.5f} -> "
+              f"{r['corte_recomendado']:.5f} ({r['procedimiento']})", flush=True)
     res["segundos"] = round(time.perf_counter() - t0, 1)
     SALIDA.write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     if a.actualizar:

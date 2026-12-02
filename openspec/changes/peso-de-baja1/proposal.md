@@ -14,8 +14,7 @@ probó el peso 0,5 solo en el multiclase, y no se adoptó; el binario con peso n
 El grupo «targets» del lunes (Steeb y Aldeco, video del 23-nov-2026) midió lo mismo con otro protocolo: su modelo D,
 binario con el peso de BAJA+1 buscado por Optuna (eligió 0,40), le ganó al baseline en 16 de 20 semillas en 201910 pero
 solo en **4 de 20 en 201909**. Es evidencia en contra de esperar que el efecto se sostenga en dos meses. Su modelo F,
-que además suma BAJA+3 con peso propio, ganó en los dos meses; eso va en `peso-de-baja3`, que se mide después de este
-cambio.
+que además suma BAJA+3 con peso propio, ganó en los dos meses; eso va en `peso-de-baja3`, que depende de este cambio.
 
 Es barato: no cambia variables, ni la corrida mensual, ni el tiempo de inferencia; cambia solo cómo se entrenan los
 modelos del catálogo.
@@ -23,8 +22,13 @@ modelos del catálogo.
 ## What Changes
 
 - Un experimento con protocolo escrito antes de correr (en `docs/PLAN_PRUEBAS.md`, como E02): binario con el peso de
-  las filas BAJA+1 en el `Dataset` de entrenamiento en **{0,3; 0,5; 1}**, con CONTINUA y BAJA+2 en 1. El brazo de peso
-  1 es el binario vigente (se reutiliza si pasa las comprobaciones de reproducción, como en E02).
+  las filas BAJA+1 en el `Dataset` de entrenamiento en **{0,3; 0,5; 1}**, con BAJA+2 en 1 y CONTINUA con el peso del
+  régimen vigente (1, o 1/f si `muestreo-de-continua` se adoptó). El brazo de peso 1 es el binario vigente (se
+  reutiliza si pasa las comprobaciones de reproducción, como en E02).
+- **Depende de** `muestreo-de-continua`: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de CONTINUA
+  y se mide sobre el régimen de entrenamiento que haya quedado.
+- Su experimento puede correr a la vez que los de `limpieza-de-datos-rotos`; si se adoptan los dos, el segundo se
+  vuelve a medir sobre el primero (`docs/MEJORAS.md`, «en orden, no en paralelo»).
 - Todo lo demás idéntico al catálogo vigente: 760 variables, train 201903–201906, hiperparámetros y rondas, semillas y
   tamaño del ensamble, binado, y el procedimiento de corte vigente (mínimo volumen equivalente, `PLAN_PRUEBAS.md`
   § 13–15). Desarrollo en 201908 y 201909; 201910 sigue bloqueado; nada de 2020.
@@ -55,7 +59,7 @@ Ninguna.
 - `fabrica-de-modelos`: el entrenamiento del binario admite un peso por clase declarado en el catálogo.
 - `corrida-mensual`: el significado de la columna `probabilidad` y del score en el reporte pasa a salir del catálogo.
 
-Las dos capacidades las crea `esqueleto-del-pipeline`; este cambio se especifica cuando ese esté archivado.
+Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
@@ -70,3 +74,10 @@ Las dos capacidades las crea `esqueleto-del-pipeline`; este cambio se especifica
   7.7 de `esqueleto-del-pipeline`). El catálogo de la clase ya está
   congelado (cf01, fila 0 de `docs/MEJORAS.md`): si este cambio se adopta, hay que repetir cortes, tiempo y ensayo y
   volver a congelar.
+
+## Decisiones pendientes
+
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

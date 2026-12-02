@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "nombre": "cf01_m10",
+  "creado": "2026-12-02T08:09:21",
+  "estado": "EXPLORATORIO DE M01, no activo: cf01 entrenado con todas las bajas y el 10% de CONTINUA con peso 10 (muestreo-de-continua, PLAN_PRUEBAS.md § 25)",
+  "target_version": 2,
+  "origen": {
+    "modelos_de": "ejecuciones/ce02/20261125T094345_13976",
+    "resumen": "resultados/ce02_ensambles_20.json",
+    "resumen_sha256": "9f7a5d3fcb5f973b149940c86f0491f6b522de29dca8b92a51632d51b1ce6a64"
+  },
+  "features": {
+    "definicion": "152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. Igual a experimento_sampling/04 y pipeline_competencia02/features.py.",
+    "n": 760,
+    "sha256_nombres": "70759f43cfd86cb4cf430716375efcaeb98dc33b41e125c347bc8a7ea43f272f",
+    "archivo": "catalogo/predictores.json",
+    "lags": "por fila (k-ésima observación previa), NO por calendario"
+  },
+  "promedio": "media aritmética de las probabilidades de las semillas, en el orden de 'modelos'",
+  "orden_y_desempate": "probabilidad descendente; a igual probabilidad, numero_de_cliente ascendente",
+  "estrategias": [
+    {
+      "id": "binario_cf01_m10_20s",
+      "rol": "recomendacion_provisional",
+      "objetivo": "binary",
+      "columna_score": null,
+      "score": "P(BAJA+1 ∪ BAJA+2): probabilidad del objetivo binario del baseline 208135 (positivo = BAJA+1 o BAJA+2)",
+      "num_class": null,
+      "candidato": "300 rondas, sin optimización (CE02: ensamble de 20 semillas, target versión 2); muestreo de CONTINUA f = 0.1",
+      "target_version": 2,
+      "params": {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_data_in_leaf": 200,
+        "feature_fraction": 0.5,
+        "bagging_fraction": 1.0,
+        "bagging_freq": 0,
+        "lambda_l2": 0.0,
+        "max_bin": 255,
+        "data_random_seed": 1,
+        "deterministic": true,
+        "force_col_wise": true,
+        "verbosity": -1
+      },
+      "rondas": 300,
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.024,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14 y § 25) con los modelos de cf01_m10 y las variables tratadas",
+        "minimax": 0.02525,
+        "mve": 0.024,
+        "tau": 0.005772343030545983,
+        "fuente": "resultados/m01_muestreo.json → catalogos.cf01_m10.estrategias.binario.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)"
+      },
+      "modelos": [
+        {
+          "semilla": 20261124,
+          "archivo": "binario_cf01_m10_20s/semilla_20261124.txt",
+          "sha256": "6c3426b9082833fa8c67f3f27e71722142d4630ef6393c3de957ac31293faecf"
+        },
+        {
+          "semilla": 20261125,
+          "archivo": "binario_cf01_m10_20s/semilla_20261125.txt",
+          "sha256": "948e01ed186e6f983bc73b124df4cca8198ea7be8766d11bbe41f483568af4d6"
+        },
+        {
+          "semilla": 20261126,
+          "archivo": "binario_cf01_m10_20s/semilla_20261126.txt",
+          "sha256": "faa7a58a80b25268dff233d7d215717047714798a59a28772535b0d4b2bdb9eb"
+        },
+        {
+          "semilla": 20261127,
+          "archivo": "binario_cf01_m10_20s/semilla_20261127.txt",
+          "sha256": "42dc87e27de578e6ab6cf519425d7a890192600a190ffc7bb15aa27d35293ea1"
+        },
+        {
+          "semilla": 20261128,
+          "archivo": "binario_cf01_m10_20s/semilla_20261128.txt",
+          "sha256": "a0bfb051d7901f3960d3d511b002dbc48cd682e767be38b3e0b952189ccaa97b"
+        },
+        {
+          "semilla": 20261129,
+          "archivo": "binario_cf01_m10_20s/semilla_20261129.txt",
+          "sha256": "9959a9b6612232c4f7302efdd6eef1e05229afca1069f35eb9111b36bb17c497"
+        },
+        {
+          "semilla": 20261130,
+          "archivo": "binario_cf01_m10_20s/semilla_20261130.txt",
+          "sha256": "93b6039b18d4d2d42fdfc01caf8f62f3007e9c5054b14caebba79586637d986d"
+        },
+        {
+          "semilla": 20261131,
+          "archivo": "binario_cf01_m10_20s/semilla_20261131.txt",
+          "sha256": "42e476bdfabeb28c01c1255c3fc702ac2242c5605bc69e6d352a327c856cec74"
+        },
+        {
+          "semilla": 20261132,
+          "archivo": "binario_cf01_m10_20s/semilla_20261132.txt",
+          "sha256": "5363a79586c923663b2532bca80ac940d37d6b21b813b10969f4911526e32ee7"
+        },
+        {
+          "semilla": 20261133,
+          "archivo": "binario_cf01_m10_20s/semilla_20261133.txt",
+          "sha256": "4d4bf30f7215fd976cd560767a2759dae218ebccb1bf775b2ccc7783319917ff"
+        },
+        {
+          "semilla": 20261134,
+          "archivo": "binario_cf01_m10_20s/semilla_20261134.txt",
+          "sha256": "deb9e3e8aab81f19ae3ba6b583c6fd20cc40361fb1e51fe338d4123e7903fab5"
+        },
+        {
+          "semilla": 20261135,
+          "archivo": "binario_cf01_m10_20s/semilla_20261135.txt",
+          "sha256": "9017233d4c3904277b06906a38ed8da955c9050ae278d9ce000a2d3a6061d45f"
+        },
+        {
+          "semilla": 20261136,
+          "archivo": "binario_cf01_m10_20s/semilla_20261136.txt",
+          "sha256": "eb25f9f89e9e190aa1a209f55069cc83b0d12a88bace5540c12fab87d9720f5e"
+        },
+        {
+          "semilla": 20261137,
+          "archivo": "binario_cf01_m10_20s/semilla_20261137.txt",
+          "sha256": "0c740aeb804a5daa50195c453a8647ce2d5170dea30e2ce04b9b76974a3d7f16"
+        },
+        {
+          "semilla": 20261138,
+          "archivo": "binario_cf01_m10_20s/semilla_20261138.txt",
+          "sha256": "23539e1fe63ba164a42a5ceb908785a196f714f250f57993e5e3619e7c6e90b9"
+        },
+        {
+          "semilla": 20261139,
+          "archivo": "binario_cf01_m10_20s/semilla_20261139.txt",
+          "sha256": "79cd94cc0edd1f06f37c5d88a08fcbe96543efeeb1dcf782f8086f80301f3d83"
+        },
+        {
+          "semilla": 20261140,
+          "archivo": "binario_cf01_m10_20s/semilla_20261140.txt",
+          "sha256": "fd718b820e52653ed003af66b7df9d1fe4b1ee05aa7573bb9dd29361fdcd7ae3"
+        },
+        {
+          "semilla": 20261141,
+          "archivo": "binario_cf01_m10_20s/semilla_20261141.txt",
+          "sha256": "26631796448646777b0c7f2232a4c986c37130a9c95ecef6d4c2f5a66fa56bf9"
+        },
+        {
+          "semilla": 20261142,
+          "archivo": "binario_cf01_m10_20s/semilla_20261142.txt",
+          "sha256": "68d85d0201d10fa1b2bbe3ac324394c2c44d7d1f3473ee145e8cf10802bb18b9"
+        },
+        {
+          "semilla": 20261143,
+          "archivo": "binario_cf01_m10_20s/semilla_20261143.txt",
+          "sha256": "698cfe06ed0276d87bd0eec31ff1e6b7297cd3cc03bd616cf65bd5aac4f9196c"
+        }
+      ],
+      "muestreo_continua": {
+        "fraccion": 0.1,
+        "peso": 10.0,
+        "muestra": "semilla del modelo: numpy.random.default_rng(semilla) elige round(f · n_continua) CONTINUA sin reposición en el orden del entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 (entrenamiento.fabrica.muestra_continua)"
+      }
+    },
+    {
+      "id": "multiclase_p1_cf01_m10_20s",
+      "rol": "alternativa",
+      "objetivo": "multiclass",
+      "columna_score": 2,
+      "score": "P(BAJA+2): columna 2 del multiclase CONTINUA/BAJA+1/BAJA+2 (BAJA+1 con peso 1)",
+      "num_class": 3,
+      "candidato": "300 rondas, sin optimización (CE02: ensamble de 20 semillas, target versión 2); muestreo de CONTINUA f = 0.1",
+      "target_version": 2,
+      "params": {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_data_in_leaf": 200,
+        "feature_fraction": 0.5,
+        "bagging_fraction": 1.0,
+        "bagging_freq": 0,
+        "lambda_l2": 0.0,
+        "max_bin": 255,
+        "data_random_seed": 1,
+        "deterministic": true,
+        "force_col_wise": true,
+        "verbosity": -1
+      },
+      "rondas": 300,
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.028,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14 y § 25) con los modelos de cf01_m10 y las variables tratadas",
+        "minimax": 0.0305,
+        "mve": 0.028,
+        "tau": 0.009161128479330469,
+        "fuente": "resultados/m01_muestreo.json → catalogos.cf01_m10.estrategias.multiclase_p1.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)"
+      },
+      "modelos": [
+        {
+          "semilla": 20261124,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261124.txt",
+          "sha256": "36c5a162ae4216586d803262b08555e2e14fcb86a0c776ca0cde097efcf9013a"
+        },
+        {
+          "semilla": 20261125,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261125.txt",
+          "sha256": "d6f78b842c473c194bd7552494f2683b66dfef9c7f7803dcae3682a1667c2c13"
+        },
+        {
+          "semilla": 20261126,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261126.txt",
+          "sha256": "62daa26bd802d68919b2e2e81e02d00d75a7be0195f32a4c574b5e8e858d0752"
+        },
+        {
+          "semilla": 20261127,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261127.txt",
+          "sha256": "dc1bcaf8b343625150d1dac2e3b443abccc401173b28fa24843d9bfc9565b94f"
+        },
+        {
+          "semilla": 20261128,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261128.txt",
+          "sha256": "3faf04db4539e5e9e31f8a97166f077efff7a10fb1d926b07c719972096172be"
+        },
+        {
+          "semilla": 20261129,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261129.txt",
+          "sha256": "8681432d03520311ff08ee76eeb5d0ada95e0a7e9f60ec8e598339f669f64c4d"
+        },
+        {
+          "semilla": 20261130,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261130.txt",
+          "sha256": "579dbfdb9df3253317f0b168b37afbdff4b13e36ce8f3e36a60c84a4349fe98e"
+        },
+        {
+          "semilla": 20261131,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261131.txt",
+          "sha256": "200ec8ff02c6c2327e75fc2a368ad248337bfe41d914301100ec9d632004fd11"
+        },
+        {
+          "semilla": 20261132,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261132.txt",
+          "sha256": "31044f2373f185d3a8d5927e3844b0a53093da3c371cdb8cd364016371a36319"
+        },
+        {
+          "semilla": 20261133,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261133.txt",
+          "sha256": "ffa8d86f07295480ba2f2fcf89cde5f8fa906653121f428b493daf7e26e6de42"
+        },
+        {
+          "semilla": 20261134,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261134.txt",
+          "sha256": "45d931d5d584fb29f5207bce0e1097afe4278cfaca5d12a6e64e7a6372ae71da"
+        },
+        {
+          "semilla": 20261135,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261135.txt",
+          "sha256": "ee39934f3f7f35e30413a700321bc9567bdbd43304480e50a652dc9e13a7a97c"
+        },
+        {
+          "semilla": 20261136,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261136.txt",
+          "sha256": "163f6083a8652b2fa636e1067311e0cfdf1d43cc4097f6405f7347516f19de9c"
+        },
+        {
+          "semilla": 20261137,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261137.txt",
+          "sha256": "ed4d2f40b924c732a4ce6c7e8ad6070d4850081cbd0c2e126f71671339fc7c9c"
+        },
+        {
+          "semilla": 20261138,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261138.txt",
+          "sha256": "8bf12f198bf16afc202cdaf8d7b58ab32b236c3dfef9f38774bc5151fce015e1"
+        },
+        {
+          "semilla": 20261139,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261139.txt",
+          "sha256": "0ddfdca9a066fb462ebc3058cc44d510dfa831f9f184e77eaced017f023e9253"
+        },
+        {
+          "semilla": 20261140,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261140.txt",
+          "sha256": "39dfd1a5893f27ea9b383a053bfd29217f0d31dadc996500a3bf28863b76732c"
+        },
+        {
+          "semilla": 20261141,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261141.txt",
+          "sha256": "517d1be611326d4902ef47ac82637eb7f440e38eadc7833a95d7b513784efbc7"
+        },
+        {
+          "semilla": 20261142,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261142.txt",
+          "sha256": "dd9f8b9d762212d033b613d02158aebf746ee39557f31d7adce0355f5ccc9db8"
+        },
+        {
+          "semilla": 20261143,
+          "archivo": "multiclase_p1_cf01_m10_20s/semilla_20261143.txt",
+          "sha256": "d00b08ce2bb2bc370720cd2901ac0f91f8d06d5b14285827d10fb9f44772fd2f"
+        }
+      ],
+      "muestreo_continua": {
+        "fraccion": 0.1,
+        "peso": 10.0,
+        "muestra": "semilla del modelo: numpy.random.default_rng(semilla) elige round(f · n_continua) CONTINUA sin reposición en el orden del entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 (entrenamiento.fabrica.muestra_continua)"
+      }
+    }
+  ],
+  "target": {
+    "archivo": "pipeline_competencia02/target_2019_v2.parquet",
+    "sha256": "f533e499940b9bf1c144d616a63235a36e907ff1dd462b7628634c6b21836da0",
+    "version": 2
+  },
+  "composicion": {
+    "registro": "resultados/ce02_composicion.json",
+    "sha256": "5f430c8f5e6ce9498e444c9ffd0019b3cb77047b047cd54b101c0b5203c1fc72",
+    "tipo": "anidado: prefijo de la lista de semillas registrada antes de entrenar",
+    "por_estrategia": {
+      "binario_ce02_20s": {
+        "tamano": 20,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131,
+          20261132,
+          20261133,
+          20261134,
+          20261135,
+          20261136,
+          20261137,
+          20261138,
+          20261139,
+          20261140,
+          20261141,
+          20261142,
+          20261143
+        ]
+      },
+      "multiclase_p1_ce02_20s": {
+        "tamano": 20,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131,
+          20261132,
+          20261133,
+          20261134,
+          20261135,
+          20261136,
+          20261137,
+          20261138,
+          20261139,
+          20261140,
+          20261141,
+          20261142,
+          20261143
+        ]
+      }
+    }
+  },
+  "tratamiento": "ultimo_valor",
+  "deriva_de": {
+    "catalogo": "cf01",
+    "archivo": "catalogo/estrategias_cf01.json",
+    "sha256": "4b8b8019b790db4931e783baaff5c26fcadc3fb985b213df24f7950c8cf1fb0c"
+  }
+}

@@ -1,0 +1,283 @@
+{
+ "experimento": "m01_fidelidad",
+ "protocolo": "PLAN_PRUEBAS.md § 25–26 (design, decisión 6)",
+ "inicio_utc": "2026-12-02T07:39:21",
+ "tratamiento": "ultimo_valor",
+ "peso_baja1": 0.5,
+ "fraccion": 0.5,
+ "catalogo_muestreo": "cf01_m50",
+ "regimenes": {
+  "completo": {
+   "fraccion": 1.0,
+   "peso_1": {
+    "fraccion": 0.03575,
+    "transferencia_peor_caso": 0.04808478662432969,
+    "201908": {
+     "envios": 4711,
+     "ganancia": 199347500,
+     "por_semilla": [
+      168547500,
+      189447500,
+      175147500,
+      176247500,
+      174047500
+     ]
+    },
+    "201909": {
+     "envios": 4770,
+     "ganancia": 221925000,
+     "por_semilla": [
+      203225000,
+      210925000,
+      207625000,
+      221925000,
+      195525000
+     ]
+    }
+   },
+   "peso_05": {
+    "fraccion": 0.028,
+    "transferencia_peor_caso": 0.012272298278120819,
+    "201908": {
+     "envios": 3690,
+     "ganancia": 197725000,
+     "por_semilla": [
+      162525000,
+      195525000,
+      175725000,
+      165825000,
+      149325000
+     ]
+    },
+    "201909": {
+     "envios": 3736,
+     "ganancia": 234960000,
+     "por_semilla": [
+      190960000,
+      228360000,
+      216260000,
+      203060000,
+      183260000
+     ]
+    }
+   },
+   "modelos_peso_05": [
+    {
+     "semilla": 20261124,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/completo_baja1_p05/semilla_20261124.txt",
+     "entrenar_s": 144.1,
+     "filas": 506871,
+     "suma_pesos": 505515.0,
+     "sha256": "1400f47b743ec4aec586fbfaf8360b529408f6089ccc8e7b30e1747b90529e51"
+    },
+    {
+     "semilla": 20261125,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/completo_baja1_p05/semilla_20261125.txt",
+     "entrenar_s": 139.7,
+     "filas": 506871,
+     "suma_pesos": 505515.0,
+     "sha256": "2214ac4505b79c68e7486662721f346564e62b62891ae28500521480eda02bcc"
+    },
+    {
+     "semilla": 20261126,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/completo_baja1_p05/semilla_20261126.txt",
+     "entrenar_s": 141.2,
+     "filas": 506871,
+     "suma_pesos": 505515.0,
+     "sha256": "f1e0eb209cd15d40956457f8e4a47e84551fd6789be62c672353e4f0855cae0b"
+    },
+    {
+     "semilla": 20261127,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/completo_baja1_p05/semilla_20261127.txt",
+     "entrenar_s": 141.2,
+     "filas": 506871,
+     "suma_pesos": 505515.0,
+     "sha256": "4752679ac2cb33bc3b42d0a08529cbf5b15f22e8ac4e20817e1d17e1b9494f18"
+    },
+    {
+     "semilla": 20261128,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/completo_baja1_p05/semilla_20261128.txt",
+     "entrenar_s": 140.1,
+     "filas": 506871,
+     "suma_pesos": 505515.0,
+     "sha256": "b3ac616e99ce167e31fb54e1ecd1c81b03b3ce3e9763a8e7d40b33b50b492fbf"
+    }
+   ],
+   "diferencia_ensamble": {
+    "201908": -1622500,
+    "201909": 13035000
+   },
+   "signo": {
+    "201908": -1,
+    "201909": 1
+   },
+   "pareadas": {
+    "201908": {
+     "diferencias": [
+      -6022500.0,
+      6077500.0,
+      577500.0,
+      -10422500.0,
+      -24722500.0
+     ],
+     "positivas": 2,
+     "negativas": 3,
+     "media": -6902500.0,
+     "desvio": 11780789.447231455,
+     "ensamble": -1622500
+    },
+    "201909": {
+     "diferencias": [
+      -12265000.0,
+      17435000.0,
+      8635000.0,
+      -18865000.0,
+      -12265000.0
+     ],
+     "positivas": 2,
+     "negativas": 3,
+     "media": -3465000.0,
+     "desvio": 15614576.523236228,
+     "ensamble": 13035000
+    }
+   }
+  },
+  "muestreo": {
+   "fraccion": 0.5,
+   "peso_1": {
+    "fraccion": 0.035,
+    "transferencia_peor_caso": 0.013758176524785282,
+    "201908": {
+     "envios": 4613,
+     "ganancia": 195442500,
+     "por_semilla": [
+      186642500,
+      186642500,
+      187742500,
+      163542500,
+      185542500
+     ]
+    },
+    "201909": {
+     "envios": 4670,
+     "ganancia": 227975000,
+     "por_semilla": [
+      186175000,
+      218075000,
+      218075000,
+      216975000,
+      209275000
+     ]
+    }
+   },
+   "peso_05": {
+    "fraccion": 0.02725,
+    "transferencia_peor_caso": 0.04102815346987099,
+    "201908": {
+     "envios": 3591,
+     "ganancia": 186147500,
+     "por_semilla": [
+      168547500,
+      186147500,
+      160847500,
+      165247500,
+      156447500
+     ]
+    },
+    "201909": {
+     "envios": 3636,
+     "ganancia": 231110000,
+     "por_semilla": [
+      190410000,
+      224510000,
+      202510000,
+      208010000,
+      194810000
+     ]
+    }
+   },
+   "modelos_peso_05": [
+    {
+     "semilla": 20261124,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/muestreo_baja1_p05/semilla_20261124.txt",
+     "entrenar_s": 78.1,
+     "filas": 256090,
+     "suma_pesos": 505516.0,
+     "sha256": "4958a3738cc92d591ae541190efe817de4f7198ce6682c6b8f69de762b828a07"
+    },
+    {
+     "semilla": 20261125,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/muestreo_baja1_p05/semilla_20261125.txt",
+     "entrenar_s": 78.6,
+     "filas": 256090,
+     "suma_pesos": 505516.0,
+     "sha256": "5a87723fe283b4084afb7e764f8517f158f8edd03353fabf71f53b040d11e8fd"
+    },
+    {
+     "semilla": 20261126,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/muestreo_baja1_p05/semilla_20261126.txt",
+     "entrenar_s": 78.7,
+     "filas": 256090,
+     "suma_pesos": 505516.0,
+     "sha256": "e07e0f139f96803e74a4c35de3df54ca457c03e66f76bcf3000d98bf79abd35f"
+    },
+    {
+     "semilla": 20261127,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/muestreo_baja1_p05/semilla_20261127.txt",
+     "entrenar_s": 79.4,
+     "filas": 256090,
+     "suma_pesos": 505516.0,
+     "sha256": "67696aeb0af768af6fcf47e76f139eae6ee615ab09870f7d451f6a875c2b0e96"
+    },
+    {
+     "semilla": 20261128,
+     "archivo": "pipeline_competencia02/modelos/m01_fidelidad/muestreo_baja1_p05/semilla_20261128.txt",
+     "entrenar_s": 78.2,
+     "filas": 256090,
+     "suma_pesos": 505516.0,
+     "sha256": "caa12e59a79888c23979d2123dcf4229c3cb588b26f5695eae56aa8c9ff364cf"
+    }
+   ],
+   "diferencia_ensamble": {
+    "201908": -9295000,
+    "201909": 3135000
+   },
+   "signo": {
+    "201908": -1,
+    "201909": 1
+   },
+   "pareadas": {
+    "201908": {
+     "diferencias": [
+      -18095000.0,
+      -495000.0,
+      -26895000.0,
+      1705000.0,
+      -29095000.0
+     ],
+     "positivas": 1,
+     "negativas": 4,
+     "media": -14575000.0,
+     "desvio": 14476601.811198648,
+     "ensamble": -9295000
+    },
+    "201909": {
+     "diferencias": [
+      4235000.0,
+      6435000.0,
+      -15565000.0,
+      -8965000.0,
+      -14465000.0
+     ],
+     "positivas": 2,
+     "negativas": 3,
+     "media": -5665000.0,
+     "desvio": 10377379.245262263,
+     "ensamble": 3135000
+    }
+   }
+  }
+ },
+ "fiel": true,
+ "segundos": 1251.5
+}

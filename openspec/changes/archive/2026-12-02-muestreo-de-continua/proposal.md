@@ -54,13 +54,15 @@ semilla de este cambio no ahorra lo suficiente, es la alternativa a medir.
 - **Registro de la mejora**: el resultado es una fila de `docs/MEJORAS.md` (formato en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no,
   con la diferencia de tiempo en su columna.
 
-## Orden respecto de los otros cambios
+## Dependencias con otros cambios
 
-El lugar en la cola lo fija el orden planeado de los cambios (`docs/MEJORAS.md`, «Orden planeado»); acá van solo las dependencias que lo justifican.
+El lugar en la cola está en `docs/MEJORAS.md` § «Orden planeado»; acá van solo las dependencias.
 
 - **Depende de** `esqueleto-del-pipeline` (la fábrica reproducible y el catálogo congelado como fila 0).
-- **Va antes de** `peso-de-baja1`: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de CONTINUA, y
-  conviene medirlo ya sobre el régimen de entrenamiento que va a quedar.
+- **`peso-de-baja1` depende de este cambio**: con CONTINUA a peso 1/f, el peso de BAJA+1 se declara relativo al de
+  CONTINUA, y conviene medirlo ya sobre el régimen de entrenamiento que va a quedar.
+- **Interacción con** `peso-de-baja3`: las filas BAJA+3 salen de CONTINUA. Si ese cambio se adopta, se conservan
+  todas, como las bajas, con su peso w3, y no entran en la fracción f.
 - **Habilita** `reajuste-mensual` (receta de muestreo para reentrenar dentro del presupuesto) y le da a
   `busqueda-de-hiperparametros` el final ya definido; la búsqueda sobre el 10 % al azar es de ese cambio, no de este.
 - **Se superpone** con «submuestreo de CONTINUA distinto por semilla» de `estrategias-del-podio`
@@ -77,7 +79,7 @@ Ninguna.
 - `fabrica-de-modelos`: el entrenamiento admite una fracción de CONTINUA y su peso, declarados en el catálogo, con la
   muestra derivada de la semilla.
 
-La capacidad la crea `esqueleto-del-pipeline`; este cambio se especifica cuando ese esté archivado.
+La capacidad la creó `esqueleto-del-pipeline` (archivado el 2-dic-2026); la delta está en `specs/fabrica-de-modelos/`.
 
 ## Impact
 
@@ -92,3 +94,10 @@ La capacidad la crea `esqueleto-del-pipeline`; este cambio se especifica cuando 
   filas.
 - **Congelamiento**: el catálogo de la clase ya está congelado (cf01, fila 0 de `docs/MEJORAS.md`; tarea 7.7 de `esqueleto-del-pipeline`). Si se adopta, hay que repetir cortes, tiempo y
   ensayo 202001–202006 y volver a congelar.
+
+## Decisiones pendientes
+
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

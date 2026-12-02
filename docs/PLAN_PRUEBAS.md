@@ -2367,3 +2367,216 @@ queda igual o mejor que hoy.
 **Consecuencia:** el catálogo de la clase es `cf01` (ce02 reentrenado con último valor, 7.7), con sus cortes vueltos a
 derivar con el procedimiento del § 13 (`experimentos/cf01_cortes.py`). El tratamiento lo declara cada catálogo
 (`tratamiento` en el manifiesto), así ce02 y tc01 siguen corriendo sin tratar.
+
+> **Nota (2-dic, § 26, tarea 5.4 de `muestreo-de-continua`).** El +15,4 M de los meses limpios no se reproduce con los
+> catálogos de 20 semillas, cada uno en su corte minimax: `cf01` − `ce02` da, en el binario, +0,00 M en 201908 y
+> −4,40 M en 201909 (11 y 6 de 20 semillas a favor). La elección de «último valor» no cambia: se decidió por los
+> casos inyectados (regla 1), y los meses limpios solo tenían que no empeorar.
+
+## 25. M01 — muestreo de CONTINUA (protocolo, escrito antes de entrenar)
+
+Rama `agustina/muestreo-de-continua` (cambio de OpenSpec `muestreo-de-continua`). Fábrica `entrenamiento/fabrica.py`
+con los catálogos `cf01_m50` y `cf01_m25`; evaluación `experimentos/m01_muestreo.py`; resumen en
+`resultados/m01_muestreo.json`. Este protocolo se commitea antes de fabricar ningún brazo.
+
+- **Pregunta:** ¿se puede entrenar el catálogo con todas las bajas y una fracción f de CONTINUA, con peso 1/f, sin
+  perder ganancia y bastante más rápido? Acá no se busca ganar: se busca **no perder** y ahorrar tiempo.
+- **Qué cambia respecto del vigente (`cf01`):** solo las filas y los pesos del `Dataset` de entrenamiento de cada
+  modelo. El modelo de semilla `s` entrena con todas las BAJA+1 y BAJA+2 de 201903–201906 y con `round(f · n_continua)`
+  CONTINUA elegidas sin reposición por `numpy.random.default_rng(s)` sobre los índices de las CONTINUA en el orden del
+  entrenamiento (mes, cliente); las CONTINUA elegidas pesan 1/f y las bajas 1. El subconjunto sale de
+  `Dataset.subset` del `Dataset` completo, así que hereda sus bins.
+- **Qué es idéntico al vigente:** las 760 variables; el tratamiento de variables rotas «último valor»; el target
+  versión 2; train 201903–201906; los hiperparámetros (`min_data_in_leaf` 200 incluido), las 300 rondas y el binado
+  (`max_bin` 255, `data_random_seed` 1); las 20 + 20 semillas 20261124–20261143; el promedio de probabilidades.
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020.
+- **Brazos:** f = **0,5** (peso 2, `cf01_m50`) y f = **0,25** (peso 4, `cf01_m25`), contra f = 1 (`cf01`).
+- **Margen de «no perder» δ**, fijado ahora desde `resultados/cf01_cortes.json`, sin mirar ningún brazo:
+  δ_m = τ · ganancia máxima suavizada del ensamble de `cf01` en el mes m, con el τ de cada estrategia (ruido entre
+  semillas en el corte, § 13).
+
+  | Estrategia | τ | δ 201908 | δ 201909 |
+  | --- | --- | --- | --- |
+  | binario | 0,858 % | **1,72 M** (de 200,63 M) | **2,09 M** (de 243,62 M) |
+  | multiclase | 0,894 % | **1,78 M** (de 198,74 M) | **2,07 M** (de 231,16 M) |
+
+- **Corte de cada brazo:** el procedimiento de `cf01` (`experimentos/cf01_cortes.py`, § 13–14: minimax del peor
+  arrepentimiento del ensamble de 20, τ del brazo, MVE y la prueba con ρ = 0,33), aplicado a las 20 semillas del brazo
+  como si fuera el catálogo. La ganancia del brazo se mide en ese corte.
+- **Transferencia del corte:** `evaluacion/comparacion.evaluar_brazo` (grilla de E01), el peor caso entre
+  201908 → 201909 y 201909 → 201908, calculado igual para los tres f (el del vigente se calcula acá: no está en
+  `cf01_cortes.json`).
+- **Tiempo:** en una `n2-highmem-8`, 8 hilos, sin otro proceso, los tres f en la misma sesión. Por modelo, el tiempo
+  de la fábrica (`entrenar_s`: armar el subconjunto + `lgb.train`; con f = 1, solo `lgb.train`, porque el `Dataset`
+  completo se arma una vez por objetivo en los tres casos). Por objetivo, la mediana; el tiempo **por semilla** es la
+  suma de la mediana del binario y la del multiclase. f = 1 se mide de nuevo con 3 semillas por objetivo (las
+  primeras), porque los 5.580 s de `cf01` se midieron compartiendo la CPU.
+- **Regla de adopción** (escrita antes de entrenar). Un f cumple si, en **las dos** estrategias (binario y multiclase,
+  porque f se aplica al catálogo entero):
+  1. la ganancia del ensamble en su corte es ≥ la del vigente en su corte − δ_m, en 201908 **y** en 201909;
+  2. el peor caso de transferencia del corte es ≤ el del vigente + τ de la estrategia;
+
+  y además:
+  3. tiempo por semilla del vigente / tiempo por semilla del brazo ≥ **1,5**.
+
+  Se adopta el f más chico que cumple. Si ninguno cumple, queda f = 1 y se registra igual en `docs/MEJORAS.md`.
+- **Reutilización de f = 1:** los modelos de `cf01`, sin reentrenar, si pasan tres comprobaciones; si alguna falla, se
+  reentrena `cf01` y queda escrito:
+  1. filas, clases y clientes de 201908 y 201909 iguales a los de `cf01_cortes` (cantidad por clase y huella de la
+     lista de clientes);
+
+     > **Nota (2-dic, antes de fabricar ningún brazo).** `resultados/cf01_cortes.json` no guarda conteos ni clientes,
+     > así que la referencia de la comprobación 1 es `conteo_v2` de `resultados/tc01_target_2019_v2.json` (cantidad
+     > por clase y mes del target con que se entrenó y evaluó `cf01`) más clientes sin repetir; la huella de la lista
+     > de clientes se guarda en `resultados/m01_muestreo.json` para los cambios siguientes. La comprobación 2 (envíos
+     > por mes) ya fija las filas de cada mes.
+  2. las predicciones del ensamble reproducen envíos, ganancia y AUC de BAJA+2 de `resultados/cf01_cortes.json` por
+     mes y estrategia;
+  3. el sha256 de cada modelo es el del manifiesto `catalogo/estrategias_cf01.json`.
+- **f = 0,1:** solo si 0,25 cumple; se fabrica después y se informa como exploratorio, sin entrar en la regla.
+- **Se informa además**, sin entrar en la regla: AUC de BAJA+2, la ganancia en el corte del vigente, la diferencia
+  pareada por semilla en el corte de cada brazo y las ganancias máximas suavizadas.
+
+**Limitaciones conocidas de antemano:**
+- `min_data_in_leaf` cuenta filas, no pesos: con f < 1 una hoja de 200 filas pesa menos que en el vigente. Con
+  hiperparámetros fijos no se corrige (el que mira pesos, `min_sum_hessian_in_leaf`, es de
+  `busqueda-de-hiperparametros`).
+- Dos meses de desarrollo, y el corte se elige con los mismos meses en que se mide; la transferencia es la medida
+  fuera de muestra.
+- La regla compara ensambles de 20; no dice nada de una semilla sola.
+- El tiempo depende de la VM; por eso los tres f se miden en la misma sesión.
+
+## 26. Resultados de M01
+
+Corrido el 2-dic-2026 en `dmeyf-vm-m01` (`n2-highmem-8`, 8 hilos, sin otro proceso), sobre el protocolo del § 25.
+Resúmenes: `resultados/m01_muestreo.json` (los brazos, la regla y la decisión), `resultados/m01_fidelidad.json`
+(control de fidelidad con el f adoptado), `resultados/m01_exploratorio_f010.json` (f = 0,1). Las cifras de esta sección
+y de la fila 1 de `docs/MEJORAS.md` las comprueba `python scripts/verificar_m01.py`.
+
+**Primera corrida descartada: el peso 1/f no llegaba a LightGBM.** La fábrica llamaba a `set_weight(pesos)` antes de
+`construct()` sobre el subset; con LightGBM 4.7 ese peso queda en el atributo de Python y no en el `Dataset` de C++,
+así que los brazos se entrenaron con la muestra **sin repesar**. Lo delató el control de fidelidad: los modelos con
+BAJA+1 a peso 0,5 salieron idénticos, semilla por semilla, a los de peso 1. Las pruebas no lo vieron porque leían
+`get_weight()`; ahora leen el peso del handle después de entrenar y comprueban que el peso cambia el modelo (las tres
+fallan con el código viejo). Arreglado el orden (`subset(filas).construct()` y después `set_weight`), se rehicieron
+desde cero los dos brazos, la evaluación y la fidelidad (`scripts/m01_vm_rehacer.sh`). Los resultados sin repesar
+quedan en `resultados/m01_muestreo_sin_peso.json` y `resultados/m01_fidelidad_sin_peso.json` como medición no
+planeada (más abajo). f = 1 no pasa por `subset`: el vigente y su tiempo valen para las dos corridas.
+
+**Reutilización de f = 1.** Las tres comprobaciones del § 25 pasan: filas, clases y clientes de 201908 y 201909; las
+predicciones de `cf01` reproducen envíos, ganancia y AUC de `resultados/cf01_cortes.json`; los sha256 son los del
+manifiesto. Los 6 modelos de `cf01` que se reentrenaron para medir el tiempo salieron byte a byte iguales.
+
+**Tiempo por semilla** (mediana de `entrenar_s` por objetivo; por semilla = binario + multiclase):
+
+| f | Binario | Multiclase | Por semilla | Aceleración |
+| --- | --- | --- | --- | --- |
+| 1 (`cf01`, 3 + 3 semillas) | 47,0 s | 139,5 s | 186,5 s | — |
+| 0,5 (`cf01_m50`) | 26,6 s | 78,0 s | 104,6 s | 1,78× |
+| 0,25 (`cf01_m25`) | 16,1 s | 47,8 s | 63,9 s | 2,92× |
+
+**Ganancia del ensamble de 20 en el corte de cada brazo** (procedimiento de `cf01`), con δ = 1,72 M / 2,09 M
+(binario) y 1,78 M / 2,07 M (multiclase) para 201908 / 201909:
+
+| Brazo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia (tope) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M (3.163 envíos) | 245,22 M (3.203 envíos) | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M (3.394 envíos) | 231,11 M (3.436 envíos) | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_m50` | binario | 2,625 % | 201,85 M (+2,83 M; 3.460 envíos) | 242,47 M (**−2,75 M**; 3.503 envíos) | 0,9043 / 0,9044 | **0,0287** (0,0286) |
+| `cf01_m50` | multiclase | 2,80 % | 198,82 M (+1,76 M; 3.690 envíos) | 229,46 M (−1,65 M; 3.736 envíos) | 0,8984 / 0,8998 | 0,0011 (0,0823) |
+| `cf01_m25` | binario | 2,325 % | 210,54 M (+11,52 M; 3.064 envíos) | 251,29 M (+6,08 M; 3.102 envíos) | 0,9056 / 0,9066 | 0,0181 (0,0286) |
+| `cf01_m25` | multiclase | 3,525 % | 201,13 M (+4,07 M; 4.646 envíos) | 230,34 M (−0,77 M; 4.704 envíos) | 0,8991 / 0,9021 | 0,0180 (0,0823) |
+
+**Regla del § 25.**
+- `cf01_m50` **no cumple**: en el binario, 201909 cae 2,75 M (más que δ = 2,09 M) y la transferencia (0,0287) pasa el
+  tope por 0,0001. El multiclase y el tiempo (1,78×) cumplen.
+- `cf01_m25` **cumple** las tres: ninguna caída mayor que δ (la peor, multiclase 201909, −0,77 M), transferencias
+  0,0181 y 0,0180 bajo sus topes, 2,92× más rápido.
+- **Se adopta f = 0,25** (el más chico que cumple). Semillas con diferencia pareada a favor en el corte del brazo
+  (descriptivo): binario 15 de 20 en 201908 y 14 de 20 en 201909; multiclase 13 y 9 de 20.
+
+**Lectura.** Que f = 0,25 cumpla y f = 0,5 no, y que el binario de f = 0,25 gane 11,52 M en 201908, no dice que menos
+CONTINUA sea mejor: es variación entre muestras del mismo orden que δ. La medición sin repesar lo muestra (abajo): ahí
+cumplía f = 0,5 y no f = 0,25. La regla se escribió antes de entrenar para decidir igual con ese ruido: lo que se
+sostiene es que **f = 0,25 no pierde contra `cf01` y entrena casi tres veces más rápido**. La ganancia a favor no se
+cuenta como mejora del modelo.
+
+**Control de fidelidad (design, decisión 6; `experimentos/m01_fidelidad.py`).** E02 repetido (multiclase, BAJA+1 con
+peso 0,5 contra 1, las 5 primeras semillas, variables tratadas), en el corte minimax de cada ensamble de 5:
+
+| Régimen | 201908 (0,5 − 1) | 201909 (0,5 − 1) | Semillas a favor de 0,5 |
+| --- | --- | --- | --- |
+| completo (f = 1) | −1,62 M | +13,04 M | 2 de 5 / 2 de 5 |
+| muestreo (f = 0,25, `cf01_m25`) | −12,62 M | −5,86 M | 0 de 5 / 0 de 5 |
+
+**No es fiel**: en 201909 el signo se da vuelta. Con f = 0,25 el catálogo no pierde, pero un experimento que compare
+brazos entrenados con f = 0,25 puede llegar a otra conclusión que con el train completo. Los cambios siguientes
+comparan brazos con f = 1 (`docs/MEJORAS.md` § Orden planeado). La segunda corrida hizo primero el control con
+`cf01_m50` (el default viejo del script; `resultados/m01_fidelidad_m50.json`): −9,29 M / +3,13 M, mismos signos que
+el completo. Ese f no se adoptó, y el régimen completo es él mismo ruidoso (2 de 5 semillas a favor en cada mes, con
+el ensamble +13,04 M en 201909), así que tampoco autoriza a comparar con f = 0,5.
+
+**f = 0,1, exploratorio** (fabricado porque f = 0,25 cumple; no entra en la regla; `cf01_m10`): 38,1 s por semilla
+(4,90×). Binario en 2,40 %: 208,92 M (+9,90 M) y 254,02 M (+8,80 M), AUC 0,9088 / 0,9087, pero transferencia 0,0485,
+muy por encima del tope de 0,0286. Multiclase en 2,80 %: 196,62 M (−0,44 M) y 232,76 M (+1,65 M), transferencia
+0,0099. Con la regla, no cumpliría por la transferencia del binario.
+
+**Medición no planeada: muestreo sin repesar** (primera corrida; `resultados/m01_muestreo_sin_peso.json`). Mismas
+filas, peso 1 en todo. `cf01_m50`: binario 206,14 M (+7,12 M) y 249,09 M (+3,88 M) en 2,325 %, multiclase +3,44 M y
+−0,19 M en 3,30 %, transferencias 0,0030 y 0,0296: habría cumplido. `cf01_m25`: binario +7,89 M y +1,49 M en 2,00 %
+pero transferencia 0,0350; multiclase −1,40 M y −8,06 M en 2,675 %: no. El control de fidelidad de esa corrida no
+midió nada (los brazos de peso 0,5 eran los de peso 1; `resultados/m01_fidelidad_sin_peso.json`).
+
+**Consecuencias.**
+- El catálogo con f = 0,25 (`cf01_m25`, 40 modelos en el bucket, sha256 y cortes en
+  `catalogo/estrategias_cf01_m25.json`) queda como candidato. Si entra a la versión de la clase lo decide el equipo
+  (tarea 5.3); `cf01` sigue activo.
+- Para comparar brazos, f = 1 (el control no fue fiel).
+- `min_data_in_leaf` 200 cuenta filas: con f = 0,25 una hoja de 200 filas pesa hasta 4 veces más. La comparación es
+  con los hiperparámetros de `cf01`; `busqueda-de-hiperparametros` puede volver a mirarlo con
+  `min_sum_hessian_in_leaf`.
+
+**Comparación con Sampling_1 (H4, agregada el 2-dic después de los resultados).** M01 es la receta «final con bajas»
+de H4 (`../experimento-sampling/experimentos/h4/README.md`): todas las bajas y f de CONTINUA con peso 1/f. Allá, en test
+201910, con Optuna, final 201903–201908 y 8 réplicas × 20 semillas: `H4O-0.25` no pierde (−0,30 M, IC [−2,97; 2,38],
+3,65×), `H4O-0.1` tampoco (−2,25 M, IC [−4,91; 0,41], 5,29×), `H4O-0.05` pierde (−6,14 M) y f = 0,5 no pierde en `H4F`
+ni en `H4O-0.5`. Son dos mediciones independientes (otro mes, otros hiperparámetros, otro train) que coinciden en que
+f = 0,25 no pierde. Que f = 0,5 no cumpla acá se explica por el margen: el δ de M01 (≈ 0,9 % de la ganancia, el τ de
+`cf01`) es menos de la mitad del de Sampling_1 (2 %), y con ese margen su −2,75 M pasaría.
+- Sampling_1 no midió fidelidad (si una comparación entre brazos muestreados llega a la misma conclusión que con todo):
+  el control del § 26 es la única evidencia, y es débil, porque la comparación que repite (BAJA+1 a 0,5 contra 1) es
+  ruido aun con el train completo (2 de 5 semillas a favor en cada mes). «No fiel» no prueba que el muestreo
+  distorsione las comparaciones; solo que esta no se sostiene. Un control con una comparación de efecto claro queda
+  propuesto como tarea 5.4.
+- Lo que Sampling_1 dice de la búsqueda va a `busqueda-de-hiperparametros`: el ahorro grande está en achicar la
+  búsqueda con una muestra uniforme (`H3-0.1` +1,71 M; `H3-0.25` 4,38×, `H3-0.05` 10,56×) y no en buscar sobre la receta
+  con todas las bajas (`H4H-0.1` −11,41 M, `H4U-0.1` −8,02 M; «siempre OP» con `H4O-0.5`, 2,31× contra 12,50× de
+  `H4F-0.05`, sin ganar).
+
+**Control de fidelidad con C02 (tarea 5.4, 2-dic; `experimentos/m01_fidelidad_c02.py`,
+`resultados/m01_fidelidad_c02.json`).** Se repitió la comparación de C02 (variables tratadas con «último valor» contra
+sin tratar, en los meses limpios) con 20 semillas y las dos estrategias: completo `cf01` − `ce02`, muestreo `cf01_m25` −
+`ce02_m25` (`ce02` con f = 0,25, fabricado para esto). Diferencia del ensamble en el corte minimax de cada brazo y
+semillas a favor (pareadas, cada brazo en su corte):
+
+| Régimen | Estrategia | 201908 | 201909 |
+| --- | --- | --- | --- |
+| completo | binario | +0,00 M (11 de 20) | −4,40 M (6 de 20) |
+| completo | multiclase | +3,71 M (5 de 20) | +0,77 M (5 de 20) |
+| muestreo (f = 0,25) | binario | +8,94 M (12 de 20) | −4,21 M (4 de 20) |
+| muestreo (f = 0,25) | multiclase | −2,64 M (5 de 20) | −10,84 M (4 de 20) |
+
+Por la regla escrita, **no es fiel** en ninguna estrategia (el multiclase se da vuelta en los dos meses). Pero la
+premisa de la tarea falló: con el train completo, la comparación de C02 en los meses limpios **tampoco tiene efecto
+claro** con 20 semillas en el corte de cada brazo (binario 0,00 y −4,40 M; multiclase con el ensamble a favor y 15 de
+20 semillas en contra). El +15,4 M del § 24 se midió con 5 semillas en el corte de `ce02`; no se reproduce acá (nota en
+el § 24). Así que este control, como el de 5.1, compara signos de dos diferencias que son ruido, y la fidelidad queda
+**sin decidir**, no refutada.
+
+**Consecuencia:** sigue f = 1 para comparar brazos (nada mostró que f = 0,25 conserve las conclusiones), y un control
+útil necesita una comparación con un efecto que se vea con 20 semillas en 201908 y 201909 con el train completo.
+Observación posterior, que no decide nada: la diferencia entre estrategias dentro de un mismo catálogo (binario −
+multiclase, cada uno en su corte) tiene el mismo signo en los tres f de la tabla de arriba, y en 201909 es grande
+(`cf01` +14,11 M, `cf01_m50` +13,01 M, `cf01_m25` +20,95 M); falta ver si ese efecto es claro semilla por semilla antes de
+usarlo como control.
+

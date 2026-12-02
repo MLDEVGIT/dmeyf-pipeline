@@ -10,6 +10,11 @@ objetivo (max_bin y data_random_seed del catálogo), `deterministic=True`, una s
 con los nombres de las 760 features. Como es determinista, el sha256 de cada modelo se compara con el del catálogo
 del equipo: si coincide, es el mismo modelo; si no, queda anotado (tarea 3.4 compara las métricas).
 
+Muestreo de CONTINUA (cambio muestreo-de-continua): una estrategia que declara `muestreo_continua` en el catálogo
+entrena cada modelo con todas las BAJA+1 y BAJA+2 y una fracción f de las CONTINUA, con peso 1/f, elegidas por
+`muestra_continua` a partir de la semilla del modelo. El subconjunto sale de `Dataset.subset` del Dataset completo
+(hereda sus bins). Sin el campo, o con f = 1, el camino es el de siempre y los modelos son los mismos.
+
 Reanudable por modelo: cada modelo se escribe aparte y se renombra al terminar; al relanzar, los modelos que ya
 están no se reentrenan. Un modelo compartido por dos catálogos (ce02 y ce02_b20m10) se entrena una sola vez.
 
@@ -22,7 +27,7 @@ Con --subir, la carpeta se copia a gs://<bucket>/catalogo/<nombre>/ (gcloud stor
 
 Con la muestra chica (DMEYF_CONFIG=<muestra>/config.toml), --muestra: el target es otro y los modelos también.
 
-Uso: python -m entrenamiento.fabrica --catalogo ce02 [--hilos 8] [--modelos DIR] [--subir] [--muestra]
+Uso: python -m entrenamiento.fabrica --catalogo ce02 [--hilos 8] [--modelos DIR] [--subir] [--muestra] [--primeros N]
 """
 from __future__ import annotations
 
@@ -132,6 +137,29 @@ def parametros(base: dict, semilla: int, objetivo: str, num_class: int | None, h
     return p
 
 
+def muestra_continua(clase: np.ndarray, fraccion: float, semilla: int, peso: float | None = None
+                     ) -> tuple[np.ndarray, np.ndarray]:
+    """Filas y pesos del modelo de semilla `semilla` con muestreo de CONTINUA (design, decisión 2).
+
+    Todas las BAJA+1 y BAJA+2, más round(fraccion · n_continua) CONTINUA elegidas sin reposición con
+    numpy.random.default_rng(semilla) entre los índices de las CONTINUA en el orden del entrenamiento (mes, cliente).
+    Las filas vuelven en orden creciente; las CONTINUA pesan `peso` (1/fraccion si no se da) y las bajas 1.
+    Depende solo de la clase (su orden), la fracción y la semilla: reanudar o fabricar en otra máquina da lo mismo."""
+    if not 0 < fraccion <= 1:
+        raise ValueError(f"fracción de CONTINUA fuera de (0, 1]: {fraccion}")
+    continua = np.flatnonzero(clase == CLASES["CONTINUA"])
+    elegidas = np.random.default_rng(semilla).choice(continua, size=round(fraccion * len(continua)), replace=False)
+    filas = np.sort(np.concatenate([np.flatnonzero(clase != CLASES["CONTINUA"]), elegidas]))
+    pesos = np.where(clase[filas] == CLASES["CONTINUA"], 1 / fraccion if peso is None else peso, 1.0)
+    return filas, pesos
+
+
+def con_muestreo(r: dict) -> bool:
+    """¿El renglón entrena con muestreo? Sin `muestreo_continua` o con fracción 1, no (camino de siempre)."""
+    m = r.get("muestreo")
+    return bool(m) and m["fraccion"] < 1
+
+
 def plan(cat: dict) -> list[dict]:
     """Un renglón por modelo distinto del catálogo, en el orden del catálogo."""
     out, vistos = [], set()
@@ -142,6 +170,7 @@ def plan(cat: dict) -> list[dict]:
             vistos.add(m["archivo"])
             out.append({"estrategia": e["id"], "objetivo": e["objetivo"], "num_class": e.get("num_class"),
                         "params": e["params"], "rondas": e["rondas"], "semilla": m["semilla"],
+                        "muestreo": e.get("muestreo_continua"),
                         "archivo": m["archivo"], "sha256_versionado": m["sha256"],
                         "sha256_equipo": m.get("sha256_equipo", m["sha256"])})
     return out
@@ -171,9 +200,16 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
         else:
             ruta.parent.mkdir(parents=True, exist_ok=True)
             clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
-            t = time.perf_counter()
+            t = time.perf_counter()   # con muestreo, el tiempo incluye armar el subconjunto
+            ds = datasets[clave]
+            if con_muestreo(r):
+                filas, pesos = muestra_continua(clase, r["muestreo"]["fraccion"], r["semilla"], r["muestreo"].get("peso"))
+                ds = ds.subset(filas).construct()   # hereda los bins del Dataset completo
+                ds.set_weight(pesos)   # después de construct: antes, LightGBM 4.7 lo descarta al construir el subset
+                info["muestra"] = {"filas": int(len(filas)), "continua": int((clase[filas] == 0).sum()),
+                                    "suma_pesos": float(pesos.sum())}
             b = lgb.train(parametros(r["params"], r["semilla"], r["objetivo"], r["num_class"], hilos),
-                          datasets[clave], num_boost_round=r["rondas"])
+                          ds, num_boost_round=r["rondas"])
             tmp = ruta.with_name(ruta.name + f".tmp-{os.getpid()}")
             b.save_model(str(tmp))
             os.replace(tmp, ruta)
@@ -198,6 +234,8 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
             m["entrenado_en"] = "fábrica (entrenamiento.fabrica)"
     out["fabrica"] = {"catalogo_versionado": mostrar(K.archivo(nombre)),
                       "tratamiento": cat.get("tratamiento", "ninguno"),
+                      "muestreo_continua": {e["id"]: (e.get("muestreo_continua") or {}).get("fraccion", 1)
+                                            for e in cat["estrategias"]},
                       "todos_iguales_al_versionado": all(h["igual_al_versionado"] for h in hechos),
                       "todos_iguales_al_equipo": all(h["igual_al_equipo"] for h in hechos),
                       "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}
@@ -221,7 +259,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--muestra", action="store_true",
                     help="datos de prueba (scripts/muestra_chica.py): no se exige el target del catálogo")
     ap.add_argument("--subir", action="store_true", help=f"copiar la carpeta a {BUCKET}/catalogo/<nombre>/")
+    ap.add_argument("--primeros", type=int,
+                    help="solo los N primeros modelos de cada estrategia, para medir tiempo (M01): no escribe el "
+                         "manifiesto ni sube; el informe es fabrica_<nombre>_primeros<N>.json")
     a = ap.parse_args(argv)
+    if a.primeros is not None and a.subir:
+        ap.error("--primeros mide tiempo: no se sube un catálogo incompleto")
     meses = comprobar_meses(a.meses)  # antes de leer ningún dato
     cat = K.cargar(K.archivo(a.catalogo))
     if cat.get("target_version") != 2:
@@ -233,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
     destino = a.modelos.resolve()
     destino.mkdir(parents=True, exist_ok=True)
     renglones = plan(cat)
+    if a.primeros is not None:
+        renglones = [r for e in cat["estrategias"] for r in renglones
+                     if r["estrategia"] == e["id"] and r["semilla"] in [m["semilla"] for m in e["modelos"][:a.primeros]]]
     t0 = time.perf_counter()
     rep = {"catalogo": a.catalogo, "inicio": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelos": len(renglones),
            "destino": mostrar(destino), "hilos": a.hilos, "meses": list(meses),
@@ -289,20 +335,24 @@ def main(argv: list[str] | None = None) -> int:
     rep["resultado"] = hechos
     rep["iguales_al_versionado"] = sum(h["igual_al_versionado"] for h in hechos)
     rep["iguales_al_equipo"] = sum(h["igual_al_equipo"] for h in hechos)
-    man = manifiesto(cat, hechos, a.catalogo)
-    (destino / f"estrategias_{a.catalogo}.json").write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n",
-                                                           encoding="utf-8")
+    sufijo = "" if a.primeros is None else f"_primeros{a.primeros}"
+    if a.primeros is None:
+        man = manifiesto(cat, hechos, a.catalogo)
+        (destino / f"estrategias_{a.catalogo}.json").write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n",
+                                                               encoding="utf-8")
+    rep["primeros"] = a.primeros
     rep["segundos"] = round(time.perf_counter() - t0, 1)
     if a.subir:
         rep["bucket"] = subir(destino, a.catalogo)
-    (destino / f"fabrica_{a.catalogo}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n",
+    (destino / f"fabrica_{a.catalogo}{sufijo}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n",
                                                        encoding="utf-8")
     if registro:
         registro.detener_latido()
         registro.cerrar("completada", 0)
         registro.con.close()
     print(f"listo en {rep['segundos']} s: {rep['iguales_al_versionado']}/{len(hechos)} iguales al versionado; "
-          f"catálogo {mostrar(destino / f'estrategias_{a.catalogo}.json')}", flush=True)
+          f"{mostrar(destino / (f'estrategias_{a.catalogo}.json' if a.primeros is None else f'fabrica_{a.catalogo}{sufijo}.json'))}",
+          flush=True)
     return 0
 
 

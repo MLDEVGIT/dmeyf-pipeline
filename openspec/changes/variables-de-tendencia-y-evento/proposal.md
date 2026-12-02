@@ -15,7 +15,7 @@ la primera versión.
 - **Evento**: meses desde el último movimiento, primera vez en cero, aguinaldo en junio y diciembre (en la Primera el
   aguinaldo corregido dio ruido; revisar solo si junio importa).
 - **Lags por mes calendario** en vez de por fila: hoy un cliente con un mes salteado recibe como lag 1 su observación
-  de dos meses atrás (14 a 24 clientes por mes en el ensayo). Es la prueba E05 del plan del equipo y exige reentrenar.
+  de dos meses atrás (13 a 24 clientes por mes en el ensayo con `cf01`, `resultados/i09_ensayo_cf01_202001_202006.json`). Es la prueba E05 del plan del equipo y exige reentrenar.
 - **Lag 2 selectivo** sobre una lista de variables estables (backlog, prioridad 2).
 - **Canaritos** para podar las variables que no aportan, si la cantidad pone en riesgo el tiempo.
 - Todo dentro de la única definición de variables (`features.py`), con la prueba de igualdad entre entrenamiento y
@@ -57,9 +57,16 @@ Ninguna.
 - `historia-y-features`: más familias de variables y lags por calendario.
 - `calidad-de-datos`: cuántos meses hereda una ventana el tratamiento de una variable rota.
 
-Las dos capacidades las crea `esqueleto-del-pipeline`.
+Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
 - **Código**: `features.py` y la lista de predictores del catálogo; todos los modelos se reentrenan.
 - **Referencia**: `docs/antecedentes/competencia-1/codigo/fe_panel.py` (se copia lo que sirva, no se importa).
+
+## Decisiones pendientes
+
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

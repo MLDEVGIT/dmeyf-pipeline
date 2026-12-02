@@ -93,9 +93,6 @@ class TestFabrica(unittest.TestCase):
             json.dumps(man)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class TestCandadoDeMeses(unittest.TestCase):
     def test_mes_de_2020_en_la_configuracion_corta_antes_de_entrenar(self):
@@ -123,3 +120,198 @@ class TestCandadoDeMeses(unittest.TestCase):
             P.leer_target(con, "no_importa.parquet", [201910])
         with self.assertRaises(PermissionError):
             F.cargar_entrenamiento(["a"], (201906, 201910))
+
+
+# Muestreo de CONTINUA (cambio muestreo-de-continua, tareas 2.1 y 2.2)
+SHA_MAIN = {  # entrenar() de main (antes del muestreo) con catalogo() y datos(), macOS y Linux (docs/fabrica.md)
+    "bin/semilla_1.txt": "0b08ab549c5d83b218b07c9e74255c0e5128f3c63de09ee129cc1c1155ea29cf",
+    "multi/semilla_1.txt": "e7f0065368810bd973cecb2489498aeb5feea6d799c162aeba1c843dab781fda"}
+PARAMS_M = {**PARAMS, "min_data_in_leaf": 20}   # 20 = el valor del Dataset: lgb.train no lo reconstruye
+
+
+def catalogo_con_muestreo(fraccion=0.5):
+    cat = catalogo()
+    for e in cat["estrategias"]:
+        e["params"] = PARAMS_M
+        e["muestreo_continua"] = {"fraccion": fraccion, "peso": 1 / fraccion,
+                                  "muestra": "semilla del modelo (numpy default_rng)"}
+        for m in e["modelos"]:
+            m["archivo"] = m["archivo"].replace("/", "_m/")
+    return cat
+
+
+class TestMuestraContinua(unittest.TestCase):
+    def setUp(self):
+        self.clase = datos()[1]
+        self.n_cont = int((self.clase == 0).sum())
+
+    def test_conserva_las_bajas_y_elige_round_f_n(self):
+        for f in (0.5, 0.25, 0.1, 1.0):
+            filas, pesos = F.muestra_continua(self.clase, f, 20261124)
+            elegidas = self.clase[filas]
+            self.assertEqual(set(filas[elegidas > 0]), set(np.flatnonzero(self.clase > 0)))
+            self.assertEqual(int((elegidas == 0).sum()), round(f * self.n_cont))
+            self.assertTrue(np.all(np.diff(filas) > 0))               # orden creciente, sin repetidos
+            self.assertTrue(np.all(pesos[elegidas > 0] == 1))
+            self.assertTrue(np.allclose(pesos[elegidas == 0], 1 / f))
+            self.assertLess(abs(pesos[elegidas == 0].sum() - self.n_cont), 1 / f)
+
+    def test_depende_solo_de_la_semilla(self):
+        a, pa = F.muestra_continua(self.clase, 0.5, 1)
+        b, pb = F.muestra_continua(self.clase.copy(), 0.5, 1)
+        self.assertTrue(np.array_equal(a, b) and np.array_equal(pa, pb))
+        c, _ = F.muestra_continua(self.clase, 0.5, 2)
+        self.assertFalse(np.array_equal(a, c))
+        self.assertEqual(set(a[self.clase[a] > 0]), set(c[self.clase[c] > 0]))   # las mismas bajas
+
+    def test_fraccion_invalida(self):
+        for f in (0, -0.5, 1.5):
+            with self.assertRaises(ValueError):
+                F.muestra_continua(self.clase, f, 1)
+
+
+class TestFabricaConMuestreo(unittest.TestCase):
+    def entrenar_capturando(self, cat, destino):
+        """entrenar() con lgb.train espiado: devuelve los hechos y el Dataset con que se entrenó cada semilla."""
+        from unittest import mock
+        X, clase, nombres = datos()
+        vistos = []
+        real = F.lgb.train
+
+        def espia(params, ds, **kw):
+            b = real(params, ds, **kw)
+            # el peso que usó LightGBM (el del handle), no el atributo de Python: con set_weight antes de construct
+            # el atributo quedaba y el handle no
+            vistos.append((params["seed"], ds.num_data(), ds.get_field("weight"), ds))
+            return b
+        with mock.patch.object(F.lgb, "train", side_effect=espia):
+            hechos = F.entrenar(F.plan(cat), X, clase, nombres, destino, hilos=1)
+        return hechos, vistos, clase
+
+    def test_entrena_sobre_el_subconjunto_con_sus_pesos_y_los_bins_del_completo(self):
+        with tempfile.TemporaryDirectory() as d:
+            hechos, vistos, clase = self.entrenar_capturando(catalogo_con_muestreo(0.5), Path(d))
+            self.assertEqual(len(vistos), 5)
+            for semilla, n, w, ds in vistos:
+                filas, pesos = F.muestra_continua(clase, 0.5, semilla)
+                self.assertEqual(n, len(filas))
+                self.assertTrue(np.allclose(w, pesos))
+                self.assertIsNotNone(ds.used_indices)                       # es un subset ...
+                self.assertTrue(np.array_equal(ds.used_indices, filas))
+                completo = ds.reference
+                self.assertEqual(completo.num_data(), len(clase))           # ... del Dataset completo
+                self.assertEqual([ds.feature_num_bin(j) for j in range(4)],
+                                 [completo.feature_num_bin(j) for j in range(4)])
+            h = hechos[0]
+            self.assertEqual(h["muestra"]["continua"], round(0.5 * int((clase == 0).sum())))
+            man = F.manifiesto(catalogo_con_muestreo(0.5), hechos, "tc01")
+            self.assertEqual(man["estrategias"][0]["muestreo_continua"]["fraccion"], 0.5)
+            self.assertEqual(set(man["fabrica"]["muestreo_continua"].values()), {0.5})
+
+    def test_el_peso_cambia_el_modelo(self):
+        """El modelo con muestreo es distinto del mismo subconjunto sin pesos (el peso llega a LightGBM)."""
+        import lightgbm as lgb
+        X, clase, nombres = datos()
+        cat = catalogo_con_muestreo(0.5)
+        r = next(x for x in F.plan(cat) if x["objetivo"] == "multiclass")
+        cat["estrategias"] = [e for e in cat["estrategias"] if e["objetivo"] == "multiclass"]
+        with tempfile.TemporaryDirectory() as d:
+            h = next(x for x in F.entrenar(F.plan(cat), X, clase, nombres, Path(d), hilos=1)
+                     if x["semilla"] == r["semilla"])
+            con = lgb.Booster(model_file=str(Path(d) / h["archivo"])).predict(X)
+        filas, _ = F.muestra_continua(clase, 0.5, r["semilla"])
+        completo = lgb.Dataset(X, label=clase, feature_name=nombres, free_raw_data=False,
+                               params={"max_bin": r["params"]["max_bin"],
+                                       "data_random_seed": r["params"]["data_random_seed"], "verbosity": -1}).construct()
+        sin = lgb.train(F.parametros(r["params"], r["semilla"], "multiclass", r["num_class"], 1),
+                        completo.subset(filas).construct(), num_boost_round=r["rondas"]).predict(X)
+        self.assertGreater(float(np.abs(con - sin).max()), 1e-6)
+
+    def test_reanudar_da_la_misma_muestra(self):
+        with tempfile.TemporaryDirectory() as d:
+            primero, _, _ = self.entrenar_capturando(catalogo_con_muestreo(0.25), Path(d))
+            (Path(d) / "multi_m/semilla_2.txt").unlink()
+            segundo, vistos, _ = self.entrenar_capturando(catalogo_con_muestreo(0.25), Path(d))
+            self.assertEqual(len(vistos), 1)
+            self.assertEqual([h["sha256"] for h in primero], [h["sha256"] for h in segundo])
+
+    def test_sin_campo_o_f_1_no_llama_a_subset(self):
+        from unittest import mock
+        X, clase, nombres = datos()
+        for cat in (catalogo(), catalogo_con_muestreo(1.0)):
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(F.lgb.Dataset, "subset") as sub:
+                F.entrenar(F.plan(cat), X, clase, nombres, Path(d), hilos=1)
+                sub.assert_not_called()
+
+    def test_sin_muestreo_la_huella_es_la_de_main(self):
+        import sys
+        X, clase, nombres = datos()
+        with tempfile.TemporaryDirectory() as d:
+            sha = {h["archivo"]: h["sha256"] for h in F.entrenar(F.plan(catalogo()), X, clase, nombres, Path(d), 1)}
+        if sys.platform != "win32":   # en Windows el texto del modelo difiere (docs/fabrica.md § Comparación)
+            for archivo, esperado in SHA_MAIN.items():
+                self.assertEqual(sha[archivo], esperado)
+        # y, en cualquier sistema, igual al código de main reproducido acá (Dataset completo, sin pesos)
+        import lightgbm as lgb
+        r = F.plan(catalogo())[0]
+        ds = lgb.Dataset(X, label=(clase > 0).astype("int8"), feature_name=nombres, free_raw_data=False,
+                         params={"max_bin": 31, "data_random_seed": 1, "verbosity": -1}).construct()
+        b = lgb.train(F.parametros(r["params"], r["semilla"], "binary", None, 1), ds, num_boost_round=r["rondas"])
+        with tempfile.TemporaryDirectory() as d:
+            b.save_model(str(Path(d) / "m.txt"))
+            self.assertEqual(F.sha256(Path(d) / "m.txt"), sha["bin/semilla_1.txt"])
+
+
+MUESTRA = __import__("os").environ.get("DMEYF_MUESTRA_CONFIG")
+
+
+@unittest.skipIf(not MUESTRA, "sin muestra chica (DMEYF_MUESTRA_CONFIG)")
+class TestMuestreoConLaMuestraChica(unittest.TestCase):
+    """Tarea 2.2: con el entrenamiento de la muestra chica (201903–201906, 760 variables), un modelo con muestreo se
+    entrena sobre el subconjunto con los bins del completo y sus pesos."""
+
+    def test_modelo_con_muestreo(self):
+        import importlib
+        import os
+        from unittest import mock
+        viejo = os.environ.get("DMEYF_CONFIG")
+        os.environ["DMEYF_CONFIG"] = MUESTRA
+        try:
+            from pipeline_competencia02 import config
+            importlib.reload(config)
+            with mock.patch.object(F, "RUTAS", config.RUTAS):
+                pred = [c for c, _ in json.loads(F.K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]]
+                X, clase = F.cargar_entrenamiento(pred)
+        finally:
+            if viejo is None:
+                os.environ.pop("DMEYF_CONFIG")
+            else:
+                os.environ["DMEYF_CONFIG"] = viejo
+            importlib.reload(config)
+        cat = F.K.cargar(F.K.archivo("cf01"))
+        e = cat["estrategias"][0]
+        e["modelos"] = e["modelos"][:1]
+        e["muestreo_continua"] = {"fraccion": 0.5, "peso": 2.0}
+        cat["estrategias"] = [e]
+        r = F.plan(cat)[0]
+        r["rondas"] = 3
+        vistos = []
+        real = F.lgb.train
+
+        def espia(params, ds, **kw):
+            b = real(params, ds, **kw)
+            vistos.append((ds.num_data(), ds.get_field("weight"), ds))   # el peso del handle, tras entrenar
+            return b
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(F.lgb, "train", side_effect=espia):
+            F.entrenar([r], X, clase, pred, Path(d), hilos=2)
+        filas, pesos = F.muestra_continua(clase, 0.5, r["semilla"])
+        n, w, ds = vistos[0]
+        self.assertEqual(n, len(filas))
+        self.assertAlmostEqual(float(w.sum()), float(pesos.sum()))
+        self.assertLess(abs(w[clase[filas] == 0].sum() - (clase == 0).sum()), 2)
+        self.assertEqual([ds.feature_num_bin(j) for j in range(0, 760, 50)],
+                         [ds.reference.feature_num_bin(j) for j in range(0, 760, 50)])
+
+
+if __name__ == "__main__":
+    unittest.main()

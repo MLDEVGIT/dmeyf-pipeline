@@ -17,8 +17,8 @@ en pesos?») y mencionan datos externos (IPC). Quedó afuera de `esqueleto-del-p
   (−3,10 a −12,20 M); dividir límites por la mediana, −2,05 M. Como **complemento** sí sumó: agregar el percentil sin
   sacar el nominal, +0,37 M; promediar 50/50 los rangos del modelo vigente y uno igual con percentiles, +3,94 M.
 
-Por eso este cambio queda **al final de la cola** (último paso del orden planeado de los cambios, `docs/MEJORAS.md` § «Orden planeado»; la elección contra
-los rangos de cero fijo se hace antes, en `estrategias-del-podio`) y con el alcance reducido: no se reemplazan montos; a lo sumo se
+Por eso este cambio depende de `estrategias-del-podio`, donde se elige entre él y los rangos de cero fijo (su lugar en
+la cola está en `docs/MEJORAS.md` § «Orden planeado»), y tiene el alcance reducido: no se reemplazan montos; a lo sumo se
 agregan versiones por mes junto al nominal, o se ensambla un modelo con montos por mes. Si no hay tiempo, se descarta
 citando esta evidencia.
 
@@ -46,9 +46,16 @@ Ninguna.
 
 - `historia-y-features`: los montos pasan por una transformación de escala antes de las variables derivadas.
 
-La capacidad la crea `esqueleto-del-pipeline`.
+La capacidad está en `openspec/specs/historia-y-features/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
 - **Código**: `features.py`; todos los modelos se reentrenan.
 - **Datos**: eventualmente una tabla de IPC versionada en el repo.
+
+## Decisiones pendientes
+
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

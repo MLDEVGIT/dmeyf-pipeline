@@ -56,6 +56,49 @@ derivarlo con 2019: la derivación usa solo 2019, pero el disparador fue 2020, y
 compartiendo la CPU) y sus cortes se derivaron con `python -m experimentos.cf01_cortes --actualizar`: en el corte, el
 binario gana 199,0 M en 201908 y 245,2 M en 201909 (AUC de BAJA+2 0,903 y 0,904).
 
+## Muestreo de CONTINUA (cambio `muestreo-de-continua`)
+
+Una estrategia puede declarar en el manifiesto
+
+```json
+"muestreo_continua": {"fraccion": 0.5, "peso": 2.0, "muestra": "semilla del modelo: numpy.random.default_rng(semilla) …"}
+```
+
+y entonces cada modelo entrena con **todas las BAJA+1 y BAJA+2** del entrenamiento y una fracción f de las CONTINUA,
+con peso 1/f en las CONTINUA conservadas (las bajas pesan 1). Sin el campo, o con f = 1, la fábrica sigue el camino
+de siempre, sin subconjunto ni pesos, y los modelos son los mismos byte a byte (`pruebas/test_fabrica.py`,
+`test_sin_muestreo_la_huella_es_la_de_main`).
+
+- **La regla de la muestra** (`entrenamiento.fabrica.muestra_continua`): para el modelo de semilla `s`,
+  `numpy.random.default_rng(s)` elige sin reposición `round(f · n_continua)` índices entre las filas CONTINUA, en el
+  orden del entrenamiento (mes, cliente, como las deja `cargar_entrenamiento`); las filas del modelo son esas más todas
+  las bajas, en orden creciente. Depende solo de la semilla, la fracción y el orden de las filas: otra máquina o una
+  fábrica reanudada eligen las mismas, y cada semilla del ensamble ve otra muestra. La suma de pesos de las CONTINUA
+  difiere de `n_continua` en menos de 1/f, así que la proporción ponderada de clases es la del entrenamiento completo.
+- **Por qué `Dataset.subset`**: el `Dataset` completo se arma una vez por objetivo, como siempre, y cada modelo con
+  muestreo entrena sobre `Dataset.subset(filas)` con `set_weight(pesos)`. El subconjunto hereda los cortes de los bins
+  del completo, así que el binado es el mismo que sin muestreo y lo único que cambia son las filas y los pesos.
+  **El orden importa**: `subset(filas).construct()` y recién después `set_weight`. Con LightGBM 4.7, el peso que se
+  pone antes de construir un subset queda en el atributo de Python (`get_weight()`) pero no llega al `Dataset` de
+  C++ (`get_field("weight")` da `None`), y el modelo se entrena sin pesos. Así pasó en la primera corrida de M01
+  (PLAN_PRUEBAS § 26); las pruebas miran ahora el peso del handle después de entrenar y que el peso cambie el modelo.
+  Construir un `Dataset` por muestra cambiaría los bins con cada semilla y agregaría el costo de binar. El tiempo de
+  cada modelo (`entrenar_s` en `fabrica_<nombre>.json`) incluye armar el subconjunto; cada modelo con muestreo deja
+  además `muestra` (filas, CONTINUA y suma de pesos) en ese informe.
+- **Limitación**: `min_data_in_leaf` (200) cuenta filas, no pesos. Con f < 1 una hoja de 200 filas pesa más (cada
+  CONTINUA vale 1/f) pero representa menos clientes distintos; con hiperparámetros fijos no se corrige. El
+  hiperparámetro que mira pesos es `min_sum_hessian_in_leaf`, de `busqueda-de-hiperparametros`.
+- **Solo al entrenar**: la corrida mensual no lee el campo; un mes con un catálogo con muestreo da la misma salida
+  (`pruebas/test_muestreo_corrida.py`).
+- **Catálogos**: los brazos de M01, `cf01_m50` (f = 0,5) y `cf01_m25` (f = 0,25), salen de `cf01` con
+  `python -m pipeline_competencia02.catalogo derivar --catalogo <nombre>`: mismas estrategias, semillas,
+  hiperparámetros y tratamiento, el campo declarado y su propia carpeta de modelos (`binario_cf01_m50_20s/…`), porque
+  la fábrica reanuda por existencia de archivo. Sus sha256 quedan vacíos hasta fabricarlos. El manifiesto fabricado
+  resume la fracción de cada estrategia en `fabrica.muestreo_continua`.
+- **Medir tiempo**: `python -m entrenamiento.fabrica --catalogo cf01 --primeros 3 --modelos <carpeta vacía>` entrena
+  solo los 3 primeros modelos de cada estrategia y deja `fabrica_cf01_primeros3.json`, sin manifiesto ni subida
+  (protocolo M01, `docs/PLAN_PRUEBAS.md` § 25).
+
 ## Costo de reentrenar
 
 En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo

@@ -14,6 +14,8 @@ Candidatas, a elegir una o dos y medir con 2019 contra el catálogo vigente, con
 - **Multiclase con segunda etapa** y BAJA+1 y BAJA+2 tratadas distinto. El equipo ya midió una variante (multiclase con
   BAJA+1 a peso 0,5 contra 1, prueba E02) y no la adoptó.
 - **Un modelo por profundidad de historia**: los clientes sin lags o con pocos meses van a un modelo propio.
+  `modelo-de-respaldo` usa la misma idea (un modelo sin variables históricas) para los meses rotos; conviene decidir
+  los dos juntos.
 - **Rangos de cero fijo** por mes para los montos (positivos en (0,1], negativos en [−1,0), el cero queda cero).
   Es parte de E03 de `docs/PLAN_PRUEBAS.md` (pendiente). Se superpone con `correccion-por-inflacion`: la elección entre
   las dos se hace acá, al encarar este cambio.
@@ -25,11 +27,16 @@ Candidatas, a elegir una o dos y medir con 2019 contra el catálogo vigente, con
   sumar un RandomForest o extremely randomized trees perdió (ver abajo).
 - **Submuestreo de CONTINUA distinto por semilla** (`pos_bagging_fraction` / `neg_bagging_fraction`). Se superpone con
   `muestreo-de-continua`, que lo resuelve si se adopta con la muestra por semilla.
+  **Nota (2-dic, `docs/PLAN_PRUEBAS.md` § 26):** M01 midió exactamente esto (muestra de CONTINUA distinta por semilla,
+  con peso 1/f) y f = 0,25 cumple la regla de no perder, sin ganar más que el ruido entre muestras. Sale del podio como
+  estrategia que busca ganancia: queda en `muestreo-de-continua` como ahorro de tiempo de entrenamiento.
 - **El corte por la meseta y no por el pico**, la «regla del margen» del postmortem: no pasar de la última banda de
   1.000 clientes cuya tasa de BAJA+2, con cota inferior entre meses, supera 2,5 %. Era la política de corte del plan
-  original; el equipo usa una fracción por arrepentimiento mínimo. Compararlas con las curvas de 2019.
-- **Umbral sobre probabilidad calibrada** en vez de fracción fija: en 202002, con pocas bajas, la fracción envió cuatro
-  veces más que el mejor corte posible.
+  original; el equipo usa una fracción elegida por mínimo volumen equivalente (MVE, `PLAN_PRUEBAS.md` § 13–15; en
+  `cf01`, 2,40 %). Compararlas con las curvas de 2019.
+- **Umbral sobre probabilidad calibrada** en vez de fracción fija: en 202002, con pocas bajas (213 BAJA+2), un catálogo
+  anterior con corte de 2,9 % envió unas cuatro veces más que el mejor corte posible (`docs/INTEGRACION.md`). Es
+  evidencia de ese catálogo, no de `cf01` (2,40 %).
 
 Cada estrategia nueva tiene que entrar en el tiempo de la corrida y traer su política de corte.
 
@@ -57,14 +64,22 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `fabrica-de-modelos`: estrategias y políticas de corte nuevas en el catálogo.
+- `fabrica-de-modelos`: estrategias y políticas de corte nuevas en el catálogo. El escenario «Significado del
+  puntaje» de «Estrategias estáticas» supone dos roles; lo modifica `modelo-de-respaldo`.
 - `corrida-mensual`: más de dos estrategias por corrida.
 
-Las dos capacidades las crea `esqueleto-del-pipeline`.
+Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
 
 ## Impact
 
 - **Código**: el catálogo y la corrida, que hoy suponen exactamente una recomendación y una alternativa
   (`catalogo.py` lo exige al construir el catálogo; `correr_meses.py` y `estado_mes.py` leen por rol). Ese supuesto lo
-  levanta `modelo-de-respaldo`, que va antes; este cambio depende de él, igual que `reajuste-mensual`.
+  levanta `modelo-de-respaldo`; este cambio depende de él, igual que `reajuste-mensual`.
 - **Referencia**: `docs/antecedentes/competencia-1/codigo/` y las fichas de `postmortem_vercel/`.
+
+## Decisiones pendientes
+
+- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
+  3), sin elegir ni ajustar nada con eso.

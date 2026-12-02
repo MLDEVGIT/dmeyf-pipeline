@@ -2,6 +2,7 @@
 
 python -m unittest discover -s pruebas -t . -v
 """
+import json
 import itertools
 import unittest
 
@@ -52,10 +53,27 @@ class TestRegla(unittest.TestCase):
 
 class TestCatalogos(unittest.TestCase):
     def test_registro(self):
-        self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01"})
+        self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01", "cf01_m50", "cf01_m25", "cf01_m10", "ce02_m25"})
         self.assertIn(K.ACTIVO, K.CATALOGOS)
         self.assertEqual(K.archivo("e01"), K.CATALOGO)
         self.assertEqual({K.CATALOGOS[k]["target_version"] for k in K.CATALOGOS}, {1, 2})
+
+    def test_brazos_de_m01_son_cf01_con_muestreo(self):
+        cf01 = K.cargar(K.archivo("cf01"))
+        for nombre, f in (("cf01_m50", 0.5), ("cf01_m25", 0.25), ("cf01_m10", 0.1)):
+            cat = K.cargar(K.archivo(nombre))
+            self.assertEqual(cat["tratamiento"], cf01["tratamiento"])
+            self.assertEqual(cat["target"], cf01["target"])
+            for e, e0 in zip(cat["estrategias"], cf01["estrategias"]):
+                self.assertEqual(e["muestreo_continua"]["fraccion"], f)
+                self.assertEqual(e["muestreo_continua"]["peso"], 1 / f)
+                for k in ("objetivo", "params", "rondas", "columna_score", "num_class"):
+                    self.assertEqual(e[k], e0[k])
+                self.assertEqual([m["semilla"] for m in e["modelos"]], [m["semilla"] for m in e0["modelos"]])
+                carpetas = {m["archivo"].split("/")[0] for m in e["modelos"]}
+                self.assertEqual(carpetas, {e["id"]})
+                self.assertNotIn(e["id"], {x["id"] for x in cf01["estrategias"]})   # otra carpeta que cf01
+            self.assertNotIn("muestreo_continua", json.dumps(cf01))
 
 
 if __name__ == "__main__":
