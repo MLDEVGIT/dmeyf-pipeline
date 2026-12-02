@@ -54,6 +54,8 @@ decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5)
 | 8-dic | Fecha límite del repo (F6) |
 | 9-dic 23:59 | Cierre de la Última Competencia (F4) |
 | 10-dic | Corrida en clase y examen individual: son el mismo encuentro (F5) |
+
+**Tiempo (decisión del 2-dic):** el techo propio es 600 s por mes de los 900 de la consigna (antes, la mitad: 450 s); "aprovechar los 15 minutos" lo pidieron los profesores en vivo.
 | 13-dic | Video a Michelina Porto |
 
 ## Cuándo se conoce cada cosa
@@ -65,7 +67,7 @@ Cuando llega el mes M: se puntúa M (sin clase), se conoce BAJA+1 de M−1 y BAJ
 
 | # | Requisito | Fuente | Notas |
 |---|---|---|---|
-| R1 | Entrenamiento y definición de estrategias **sólo con datos de 201901–201912** | F1 | Período autorizado para elegir modelos, hiperparámetros y cortes. Ampliado por F6 (1-dic): el profesor permite probar el modelo con meses posteriores y ajustar a partir de eso (§ Observación de clase). |
+| R1 | Entrenamiento y definición de estrategias **sólo con datos de 201901–201912** | F1 | Período autorizado para elegir modelos, hiperparámetros y cortes. F6 (1-dic, oral) lo ampliaba a ajustar con meses posteriores; el equipo mantiene F1 y usa 2020 solo para ensayar y testear (2-dic, § Observación de clase). |
 | R2 | Entrada `input/<yyyymm>.csv`; salida `output/churn_<yyyymm>.csv` con `numero_de_cliente,probabilidad,enviar` | F1 | Separador `,`, con encabezado, `enviar` en 1 o 0. F2 habla de `(numero_de_cliente, score)` "para afuera". |
 | R3 | **Máximo 15 minutos** desde la copia del archivo de entrada hasta la salida y el reporte actualizados | F1 | F2: "≤ 15 minutos en una laptop". El reloj incluye la actualización del reporte. |
 | R4 | Al menos **dos modelos o estrategias** y **una recomendación por cliente** | F1 | F2: "Aplicar N estrategias", "¿Cómo comparo varias estrategias a la vez?". |
@@ -97,8 +99,9 @@ Cuando llega el mes M: se puntúa M (sin clase), se conoce BAJA+1 de M−1 y BAJ
 
 Validar la BO en 201911, rankear estrategias en 201912 y reentrenar con 201901–201912, como propone F2, requiere etiquetas que dependen de 202001–202002. Bajo F1 esos meses quedan fuera del período autorizado. F2 parece ubicarse en el momento en que llega 202002: 202001 figura como "sin BAJA+2 todavía", así que 201912 ya tendría clase. F1, en cambio, fija el corte en 201912.
 
-**Resuelta (F6, 1-dic):** el profesor permite probar el modelo con meses posteriores a 201912 y ajustar a partir de
-eso, así que etiquetar 201911 y 201912 con la presencia de los clientes en 202001 y 202002 está permitido. Se hace en un
+**Resuelta (F6, 1-dic), y después restringida por el equipo (2-dic, § Observación de clase):** el profesor permite
+probar el modelo con meses posteriores a 201912 y ajustar a partir de eso, pero el equipo se queda con la consigna
+escrita: 201911 y 201912 **no** se etiquetan con 2020, y lo que sigue sobre reentrenar no aplica. Se hace en un
 cambio que reentrene el catálogo (ventanas más recientes), no en `esqueleto-del-pipeline`: un catálogo nuevo obliga a
 repetir cortes, tiempo y ensayo y a volver a congelar. Lo que sigue es la decisión anterior, como historia.
 
@@ -120,17 +123,26 @@ Se registra aparte porque no está claro cómo se combina con R1. En clase se co
 | ¿Puede influir en la selección de modelos, hiperparámetros o cortes? | Sí (F6). Los archivos de la clase van a estar modificados de cualquier forma |
 | ¿Incluye los meses de ensayo 202001–202006? | Sí (F6) |
 
-Esto reemplaza la lectura estricta de R1 (28-nov), con la que no se usaban etiquetas de 2020.
+**Decisión del equipo (2-dic, Agustina):** se mantiene la consigna escrita. F1 dice «únicamente con datos del período
+201901–201912» y lo del profesor fue oral, así que estrategias, modelos, hiperparámetros y cortes se definen solo con
+2019. 2020 sirve para **ensayar y testear el final**: 202001–202006 es el ensayo de la consigna y de 202007 en adelante
+hay mediciones eventuales (declaradas, contadas, tope de 3), sin elegir ni ajustar nada con ellas. Como los archivos de
+la clase van a ser otros (F6), testear con los meses del dataset no es mirar la evaluación, pero cada test mirado
+empuja a decidir: por eso el tope. El reentrenamiento dentro del pipeline con los meses que llegan sí está permitido
+(F1: «Se puede reentrenar dentro del pipeline mes a mes»). Esto deja sin efecto, para el equipo, los «Sí» de la tabla
+de arriba en lo que toca a elegir o ajustar.
 
 ## Dudas abiertas con el tutor
 
 1. ~~Fecha límite del repo y quiénes necesitan acceso.~~ Respondida (F6, 1-dic): el 8-dic; los accesos no hace falta
    gestionarlos.
 2. ~~Las láminas usan 201911 como validación y 201912 como test; la consigna dice que esos meses no tienen clase
-   utilizable.~~ Resuelta (F6, 1-dic): mirar 2020 está permitido (§ Contradicción).
-3. ~~Si ajustar algo mirando el ensayo 202001–202006 cuenta como definir la estrategia con datos de 2020.~~ Resuelta
-   (F6, 1-dic): está permitido. El corte del binario se volvió a derivar solo con 2019 (2,35 %) después de la ganancia
-   negativa del 4,475 % en 202002; queda declarado en `docs/fabrica.md`. En Zulip no se habló del tema.
+   utilizable.~~ Resuelta: F1 dice que 201912 no tiene target, y el equipo no etiqueta 201911 ni 201912 con 2020
+   (decisión del 2-dic, § Observación de clase).
+3. Si ajustar algo mirando el ensayo 202001–202006 cuenta como definir la estrategia con datos de 2020. Con la
+   decisión del 2-dic (2020 solo para ensayar y testear) vuelve a estar abierta para un caso: el corte del binario se
+   volvió a derivar solo con 2019 (2,35 %), pero lo disparó la ganancia negativa del 4,475 % en 202002. Queda declarado
+   en `docs/fabrica.md`; es lo que hay que explicar si el tutor pregunta. En Zulip no se habló del tema.
 4. ~~Si los «archivos equivalentes» pueden traer columnas cambiadas.~~ Respondida (F5, 27-nov): no van a traer
    columnas de más ni de menos (R9).
 5. ~~Dónde corre en clase: VM o notebook personal.~~ Decidido (F6, 1-dic): en la nube, con todo preparado de antemano

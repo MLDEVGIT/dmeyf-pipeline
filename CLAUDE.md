@@ -32,9 +32,13 @@ Git: remoto `origin` = `MLDEVGIT/dmeyf-pipeline` en GitHub, **público**.
   memoria de una persona: un comando para levantar el entorno, un comando para procesar un mes, README que alcance.
 - **El examen es individual, sin conexión y sin LLM**, con preguntas sobre cada parte del código y cada decisión.
   Preferir código corto y explicable a mano antes que un framework; cada decisión queda escrita con su porqué.
-- **Meses.** Las estrategias y los modelos se definen solo con 201901–201912 (clase BAJA+2 hasta 201910). 202001–202006
-  es el ensayo que pide la consigna. De 202007 en adelante solo hay **mediciones eventuales**, declaradas de antemano
-  y contadas: no se elige ni se ajusta nada con esos meses.
+- **Meses.** Las estrategias y los modelos se definen solo con 201901–201912 (clase BAJA+2 hasta 201910): la consigna
+  escrita dice «únicamente» (Zulip 208498; decisión del 2-dic en `docs/CONSIGNA.md`, aunque el profesor dijo en vivo
+  que se podía ajustar con 2020). 2020 sirve para ensayar y testear el final, nunca para elegir ni ajustar: 202001–202006
+  es el ensayo que pide la consigna, y de 202007 en adelante solo hay **mediciones eventuales**, declaradas de antemano
+  y contadas (tope de 3). El reentrenamiento dentro del pipeline con los meses que llegan sí está permitido (F1).
+- **Tiempo.** Techo propio de **600 s** por mes, de los 900 de la consigna (decisión del 2-dic; reemplaza la mitad del
+  límite, 450 s, y todavía falta el cambio que lo lleve al código y a la spec «Catálogo elegido con margen»).
 - Decir **validación** y **test** por su nombre, con el mes.
 - **Salidas largas a archivo, nunca al chat.** Lo repetido va a scripts. Las corridas pesadas las hace la VM.
 - **Commitear sin pedir permiso** al cerrar una tarea, con mensaje descriptivo y sin `Co-Authored-By` ni pie de
