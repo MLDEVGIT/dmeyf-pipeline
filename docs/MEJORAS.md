@@ -38,19 +38,21 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    reentrena (`num_iteration=k` sobre los modelos existentes).
    **Resultado (2-dic, `PLAN_PRUEBAS.md` § 26):** f = 0,25 cumple la regla (no pierde, 2,92× más rápido) pero el
    control de fidelidad no fue fiel (E02 cambia de signo en 201909). Por eso los brazos de los experimentos siguientes
-   (pasos 2 a 9) se entrenan con el train completo, f = 1; f = 0,25 sirve, si el equipo lo adopta (tarea 5.3), solo
+   (pasos 2 a 10) se entrenan con el train completo, f = 1; f = 0,25 sirve, si el equipo lo adopta (tarea 5.3), solo
    para fabricar el catálogo final más rápido. El segundo control (C02, tarea 5.4) tampoco decidió: la comparación no
    tiene efecto claro ni con el train completo. La entrada a la versión de la clase quedó postergada (5.3).
 2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se
    vuelve a medir encima antes de adoptarlo («en orden, no en paralelo»).
-3. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.
-4. `variables-de-tendencia-y-evento`.
-5. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
-6. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
-7. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
+3. `imputacion-de-faltantes` (agregado el 2-dic), sobre la limpieza que haya quedado: va en la misma capa (antes de
+   lags y deltas), así que se mide encima de `limpieza-de-datos-rotos` y no a la vez.
+4. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.
+5. `variables-de-tendencia-y-evento`.
+6. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
+7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
+8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).
-8. `reajuste-mensual`.
-9. `correccion-por-inflacion`, o se descarta citando la evidencia en contra de su propuesta.
+9. `reajuste-mensual`.
+10. `correccion-por-inflacion`, o se descarta citando la evidencia en contra de su propuesta.
 
 El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
 ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.
