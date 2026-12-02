@@ -15,22 +15,22 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
 
 ## 2. Fábrica con muestreo
 
-- [ ] 2.1 Agregar a `entrenamiento/fabrica.py` la regla de la muestra (design, decisión 2) como una función que, con la
+- [x] 2.1 Agregar a `entrenamiento/fabrica.py` la regla de la muestra (design, decisión 2) como una función que, con la
   clase, la fracción y la semilla, devuelve las filas y los pesos; y usarla en `entrenar` con `Dataset.subset` del
   `Dataset` completo cuando la estrategia declara `muestreo_continua`, y el camino actual cuando no. Verificar:
   pruebas en `pruebas/test_fabrica.py`: conserva todas las BAJA+1 y BAJA+2; elige `round(f · n)` CONTINUA; la suma de
   pesos de CONTINUA difiere de `n_continua` en menos de 1/f; misma semilla da las mismas filas y semillas distintas,
   otras; f = 1 o sin campo no llama a `subset`
-- [ ] 2.2 Comprobar con la muestra chica (`DMEYF_CONFIG=<muestra>/config.toml`, `--muestra`) que un modelo con
+- [x] 2.2 Comprobar con la muestra chica (`DMEYF_CONFIG=<muestra>/config.toml`, `--muestra`) que un modelo con
   muestreo se entrena sobre el subconjunto con los bins del completo y sus pesos, y que un catálogo sin el campo da los
   mismos sha256 que antes del cambio. Verificar: prueba en `pruebas/test_fabrica.py` (filas y suma de pesos del
   `Dataset` entrenado; sha256 igual al de la rama `main` para un modelo sin muestreo)
-- [ ] 2.3 Llevar `muestreo_continua` al manifiesto (`manifiesto` en `fabrica.py` y la construcción en
+- [x] 2.3 Llevar `muestreo_continua` al manifiesto (`manifiesto` en `fabrica.py` y la construcción en
   `pipeline_competencia02/catalogo.py`) y agregar los catálogos `cf01_m50` y `cf01_m25`: los de `cf01` con el campo y
   su propia carpeta de modelos; versionar sus manifiestos en `catalogo/`. Verificar: `python -m
   pipeline_competencia02.catalogo` los construye, `estrategias_cf01.json` no cambia (diff vacío) y la corrida mensual
   no lee el campo (prueba: una corrida de la muestra con un catálogo con el campo da la misma salida que sin él)
-- [ ] 2.4 Documentar el muestreo en `docs/fabrica.md` (qué declara el catálogo, la regla de la muestra, por qué
+- [x] 2.4 Documentar el muestreo en `docs/fabrica.md` (qué declara el catálogo, la regla de la muestra, por qué
   `subset`, la limitación de `min_data_in_leaf`). Verificar: cada función y campo que nombra existe
 
 ## 3. Brazos en la VM

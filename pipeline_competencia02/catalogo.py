@@ -6,6 +6,8 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. ACTIVO, CONGELADO.
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
+  cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
+  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Brazo de M01.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -29,8 +31,14 @@ desde el crudo, con los sha256 de esos modelos); cada modelo conserva en `sha256
 Los modelos viven en el bucket (gs://…/catalogo/<nombre>/): `bajar` los copia a RUTAS.modelos y verifica cada sha256
 contra el manifiesto versionado; un modelo que falta o no coincide se informa y el comando termina con 1.
 
+Los brazos de M01 (cf01_m50, cf01_m25) se derivan de cf01 (`derivar`): las mismas estrategias, semillas,
+hiperparámetros y tratamiento, con `muestreo_continua` declarado en cada estrategia y su propia carpeta de modelos
+(la fábrica reanuda por existencia de archivo y no debe tomar un modelo de cf01 como hecho). Los sha256 quedan vacíos
+hasta que la fábrica los entrena; el corte es el de cf01 hasta que experimentos/m01_muestreo deriva el del brazo.
+
 Uso: python -m pipeline_competencia02.catalogo bajar --catalogo tc01 [--destino DIR]
      python -m pipeline_competencia02.catalogo verificar --catalogo tc01 [--destino DIR]
+     python -m pipeline_competencia02.catalogo derivar --catalogo cf01_m50
      python -m pipeline_competencia02.catalogo construir --catalogo tc01 --modelos-de ejecuciones/tc01/<marca>   # histórico
 """
 from __future__ import annotations
@@ -83,6 +91,12 @@ CATALOGOS = {
              "candidato": "300 rondas, sin optimización (ce02 con el tratamiento de variables rotas de C02)",
              "estado": "CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor"},
 }
+for _f, _sufijo in ((0.5, "cf01_m50"), (0.25, "cf01_m25")):
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01", "fraccion": _f,
+        "sufijo": _sufijo, "target_version": 2,
+        "estado": (f"BRAZO DE M01, no activo: cf01 entrenado con todas las bajas y el {_f:.0%} de CONTINUA con peso "
+                   f"{1 / _f:g} (muestreo-de-continua, PLAN_PRUEBAS.md § 25)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "
                        "previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. "
@@ -245,6 +259,31 @@ def construir(e01: Path, nombre: str = "e01") -> dict:
     return cat
 
 
+def derivar(nombre: str) -> dict:
+    """Catálogo de un brazo de M01: el de `deriva_de` con `muestreo_continua` en cada estrategia y otra carpeta."""
+    spec = CATALOGOS[nombre]
+    base = spec["deriva_de"]
+    cat = cargar(archivo(base))
+    f = spec["fraccion"]
+    cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
+                "deriva_de": {"catalogo": base, "archivo": archivo(base).relative_to(RAIZ).as_posix(),
+                              "sha256": sha256(archivo(base))}})
+    for e in cat["estrategias"]:
+        e["id"] = e["id"].replace(f"_{base}_", f"_{spec['sufijo']}_")
+        e["candidato"] = f"{e['candidato']}; muestreo de CONTINUA f = {f:g}"
+        e["muestreo_continua"] = {"fraccion": f, "peso": 1 / f,
+                                  "muestra": ("semilla del modelo: numpy.random.default_rng(semilla) elige "
+                                              "round(f · n_continua) CONTINUA sin reposición en el orden del "
+                                              "entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 "
+                                              "(entrenamiento.fabrica.muestra_continua)")}
+        e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que experimentos/m01_muestreo derive el del "
+                                             "brazo con el mismo procedimiento")}
+        e["modelos"] = [{"semilla": m["semilla"], "archivo": f"{e['id']}/semilla_{m['semilla']}.txt", "sha256": None}
+                        for m in e["modelos"]]
+    spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return cat
+
+
 def cargar(path: Path | None = None) -> dict:
     return json.loads(Path(path or archivo()).read_text(encoding="utf-8"))
 
@@ -277,10 +316,18 @@ def main(argv=None) -> int:
         p = sub.add_parser(c)
         p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
         p.add_argument("--destino", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
+    p = sub.add_parser("derivar", help="brazo de M01 desde cf01 (muestreo de CONTINUA declarado)")
+    p.add_argument("--catalogo", choices=sorted(k for k, v in CATALOGOS.items() if "deriva_de" in v), required=True)
     p = sub.add_parser("construir", help="histórico: desde las corridas de un experimento con modelos sin nombres")
     p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
     p.add_argument("--modelos-de", "--e01", dest="modelos_de", type=Path, required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "derivar":
+        cat = derivar(a.catalogo)
+        for e in cat["estrategias"]:
+            print(e["id"], e["muestreo_continua"]["fraccion"], len(e["modelos"]), "modelos")
+        print(f"catálogo: {mostrar(CATALOGOS[a.catalogo]['archivo'])}")
+        return 0
     if a.cmd == "construir":
         cat = construir(a.modelos_de.resolve(), a.catalogo)
         for e in cat["estrategias"]:
