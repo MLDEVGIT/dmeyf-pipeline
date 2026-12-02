@@ -34,7 +34,7 @@ mensual simulado, diagnósticos).
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
 
 0. ~~`esqueleto-del-pipeline`: terminar y archivar.~~ Archivado el 2-dic (y `agregados-por-lote`, que dependía de él).
-1. `muestreo-de-continua`. Con él, o en el paso 2, la medición de rondas de `busqueda-de-hiperparametros`, que no
+1. `muestreo-de-continua`: archivado el 2-dic (requisitos en `openspec/specs/fabrica-de-modelos`). Con él, o en el paso 2, la medición de rondas de `busqueda-de-hiperparametros`, que no
    reentrena (`num_iteration=k` sobre los modelos existentes).
    **Resultado (2-dic, `PLAN_PRUEBAS.md` § 26):** f = 0,25 cumple la regla (no pierde, 2,92× más rápido) pero el
    control de fidelidad no fue fiel (E02 cambia de signo en 201909). Por eso los brazos de los experimentos siguientes
