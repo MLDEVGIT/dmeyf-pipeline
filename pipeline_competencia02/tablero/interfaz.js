@@ -426,7 +426,7 @@
       '<div class="card"><div class="t">Meses sobre ' + lim.margen_s + " / " + lim.limite_s + ' s</div><div class="kpi"><div><b>' + r.sobreMargen.length + " / " + r.sobreLimite.length + "</b><small>margen interno / límite</small></div></div></div>" +
       '<div class="card"><div class="t">Intentos</div><div class="kpi"><div><b>' + r.intentos + "</b><small>" + r.recuperados.length + " recuperados · " + r.rechazos + " rechazados o fallidos</small></div></div></div></div>");
     var chipsE = D.etapas.map(function (e, i) { return '<button class="toggle" data-accion="etapa" data-valor="' + esc(e.clave) + '" aria-pressed="' + !U.ocultas[e.clave] + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s' + (i + 1) + ')"></i> ' + esc(e.nombre) + "</button>"; }).join(" ");
-    o.push('<div class="panel" style="margin-top:12px"><div class="t"><h2>Tiempo por mes y por etapa</h2>' + ayuda("Barras: etapas seleccionadas. Línea roja: límite de la consigna (900 s). Línea punteada: margen interno (450 s), para absorber una máquina más lenta.") + "</div>" +
+    o.push('<div class="panel" style="margin-top:12px"><div class="t"><h2>Tiempo por mes y por etapa</h2>' + ayuda("Barras: etapas seleccionadas. Línea roja: límite de la consigna (" + lim.limite_s + " s). Línea punteada: margen interno (" + lim.margen_s + " s), para absorber una máquina más lenta.") + "</div>" +
       '<div class="ctl">' + chipsE + "</div>" + leyenda([{ nombre: "límite de la consigna " + lim.limite_s + " s", cls: "linea-lim" }, { nombre: "margen interno " + lim.margen_s + " s", cls: "linea-mar" }]) +
       barrasTiempo(meses) + (meses.some(function (m) { return m.total_s === null || m.total_s === undefined; }) ? '<div class="nota">↻ mes recuperado: suma de las etapas del intento que publicó; su tiempo total no se registró.</div>' : "") +
       '<details class="mas"><summary>Tabla de tiempos y estado</summary>' +
@@ -531,7 +531,7 @@
       }).join("");
       detalle = "<div><b>" + (c.mes ? L.mesTxt(c.mes) : esc(c.tipo)) + " · corrida #" + c.id + '</b> <span class="sub">' + esc(c.estado) + " · intento " + (n > 1 ? "de " + n : "único") + "</span></div>" +
         '<div class="barra" title="' + seg(c.duracion_s) + ' de 15 min"><span class="' + (c.duracion_s > E.margen_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></div>' +
-        '<div class="sub">' + seg(c.duracion_s) + " de 15 min (margen interno 7 min 30 s)</div>" + (etapas || vacio("Sin etapas todavía."));
+        '<div class="sub">' + seg(c.duracion_s) + " de 15 min (margen interno " + seg(E.margen_s) + ")</div>" + (etapas || vacio("Sin etapas todavía."));
     }
     return '<div class="corridas"><div class="panel lista-corridas">' + (lista || vacio("Sin corridas en este entorno.")) + '</div><div class="panel">' + detalle + "</div></div>";
   }

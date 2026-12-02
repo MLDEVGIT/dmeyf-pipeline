@@ -1,8 +1,8 @@
-"""Control de tiempo (tarea 6.11): procesa un mes completo en una carpeta nueva y falla si tarda más que el margen
-(450 s, la mitad de los 15 minutos). Pensado para la VM, con el catálogo de la clase. Para comparar el mes 6 con el
-mes 1 del ensayo, mirar `tiempos_internos` de la secuencia (docs/tiempos.md).
+"""Control de tiempo (tarea 6.11): procesa un mes completo en una carpeta nueva y falla si tarda más que el techo
+propio (600 s desde el 2-dic; antes, la mitad de los 15 minutos: 450 s). Pensado para la VM, con el catálogo de la
+clase. Para comparar el mes 6 con el mes 1 del ensayo, mirar `tiempos_internos` de la secuencia (docs/tiempos.md).
 
-Uso: python scripts/control_de_tiempo.py --catalogo <estrategias_cf01.json> [--mes 202001] [--margen 450]
+Uso: python scripts/control_de_tiempo.py --catalogo <estrategias_cf01.json> [--mes 202001] [--margen 600]
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--catalogo", required=True)
     ap.add_argument("--mes", type=int, default=202001)
-    ap.add_argument("--margen", type=float, default=450.0)
+    ap.add_argument("--margen", type=float, default=600.0, help="techo propio en segundos (600)")
     a = ap.parse_args(argv)
     nombre = f"control_tiempo_{a.mes}_{time.strftime('%Y%m%dT%H%M%S')}"
     subprocess.run([sys.executable, "-m", "pipeline_competencia02.preparar_ejecucion", "--nombre", nombre, "--hasta",

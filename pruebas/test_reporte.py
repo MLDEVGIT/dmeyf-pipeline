@@ -109,11 +109,17 @@ class TestReporteHTML(unittest.TestCase):
         self.assertEqual(json.loads(js.replace("<\\/", "</"))["meses"], json.loads(json.dumps(self.d["meses"])))
 
     def test_limites_importes_y_scores(self):
-        self.assertEqual((self.d["limites"]["limite_s"], self.d["limites"]["margen_s"]), (900, 450))
+        self.assertEqual((self.d["limites"]["limite_s"], self.d["limites"]["margen_s"]), (900, 600))
         self.assertEqual((self.d["importes"]["premio"], self.d["importes"]["costo"]), (1_100_000, 27_500))
         self.assertIn("pendiente", self.d["importes"]["estado_c02"])
         sc = {e["rol"]: e["score"] for e in self.d["catalogo"]["estrategias"]}
         self.assertEqual(sc, {"recomendacion_provisional": "P(BAJA+1 ∪ BAJA+2)", "alternativa": "P(BAJA+2)"})
+
+    def test_el_margen_dibujado_es_el_del_aviso(self):
+        """El lazo entre las dos fuentes del techo (design de techo-de-600-segundos, decisión 1): la política decide
+        el aviso de la corrida; tablero/pagina.py, lo que dibujan el reporte y el tablero en vivo."""
+        from pipeline_competencia02.tablero import pagina
+        self.assertEqual(I.Politica().umbrales["margen_tiempo_s"], pagina.MARGEN_S)
 
     def test_pendiente_no_es_cero(self):
         m1, m2 = self.d["meses"]
