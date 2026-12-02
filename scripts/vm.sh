@@ -2,13 +2,14 @@
 # VM de trabajo a pedido: una n2-highmem-8 STANDARD (no spot) que se crea, se usa y se borra.
 #
 #   bash scripts/vm.sh crear  <nombre> [rama]     crea la VM, espera a que se instale y corre las pruebas en ella
+#                                                 (rama o etiqueta: la de la clase, scripts/vm_clase.sh)
 #   bash scripts/vm.sh entrar <nombre> [comando]  ssh por IAP (con comando, lo corre en /srv/dmeyf-pipeline)
 #   bash scripts/vm.sh borrar <nombre>
 #   bash scripts/vm.sh lista
 #
 # La instalación la hace scripts/vm_inicio.sh dentro de la VM: repo en la rama pedida (por defecto, la actual),
 # Python fijado con uv, dependencias, config.toml apuntando a /srv/datos, el crudo del curso y el Postgres local.
-# La rama tiene que estar en GitHub: la VM la clona del repo público.
+# La rama (o la etiqueta) tiene que estar en GitHub: la VM la clona del repo público.
 # La VM corre con la cuenta de servicio dmeyf-vm (scripts/nube_crear.sh), no con la cuenta por defecto.
 set -euo pipefail
 
@@ -24,7 +25,7 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 gc() { gcloud --project="$PROYECTO" --quiet "$@"; }
 ssh_vm() { local n="$1"; shift; gc compute ssh "$n" --zone="$ZONA" --tunnel-through-iap -- "$@"; }
 
-uso() { sed -n '2,8p' "$0"; exit 2; }
+uso() { sed -n '2,9p' "$0"; exit 2; }
 [ $# -ge 1 ] || uso
 ACCION="$1"; shift
 
@@ -33,10 +34,10 @@ case "$ACCION" in
     [ $# -ge 1 ] || uso
     NOMBRE="$1"
     RAMA="${2:-$(git -C "$AQUI/.." rev-parse --abbrev-ref HEAD)}"
-    if ! git ls-remote --exit-code --heads "$REPO" "$RAMA" >/dev/null; then
-      echo "La rama $RAMA no está en GitHub: pushearla antes (la VM la clona de ahí)." >&2; exit 1
+    if ! git ls-remote --exit-code "$REPO" "refs/heads/$RAMA" "refs/tags/$RAMA" >/dev/null; then
+      echo "La rama o etiqueta $RAMA no está en GitHub: pushearla antes (la VM la clona de ahí)." >&2; exit 1
     fi
-    echo "== Creando $NOMBRE ($TIPO, $ZONA, rama $RAMA)"
+    echo "== Creando $NOMBRE ($TIPO, $ZONA, rama o etiqueta $RAMA)"
     gc compute instances create "$NOMBRE" \
       --zone="$ZONA" --machine-type="$TIPO" --provisioning-model=STANDARD \
       --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \

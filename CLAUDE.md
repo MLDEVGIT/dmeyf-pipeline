@@ -1,10 +1,10 @@
 # dmeyf-pipeline — mapa y reglas
 
-Segunda Competencia de DMEyF 2026, comisión lunes (Martín, Agustina y José): un **pipeline productivo** de churn
+Segunda Competencia de DMEyF 2026, comisión lunes (Martín, Agustina y José, que también es Luis): un **pipeline productivo** de churn
 (BAJA+2), no un submit. Recibe el CSV crudo de un mes, sin targets, y produce `churn_<yyyymm>.csv` más un reporte
 acumulativo. Este es el único repo del equipo desde el 27-nov-2026; `agustinarazanov/dmeyf-competencia-2` se archiva.
-El plan es el cambio de OpenSpec `esqueleto-del-pipeline`; los cambios siguientes ya tienen su propuesta en
-`openspec/changes/`.
+El plan fue el cambio de OpenSpec `esqueleto-del-pipeline` (archivado el 2-dic; sus capacidades están en `openspec/specs/`);
+los cambios siguientes tienen su propuesta en `openspec/changes/` y su orden en `docs/MEJORAS.md` § Orden planeado.
 
 - `pipeline_competencia02/`: el pipeline mensual (`preparar_ejecucion`, `mensual`, `correr_meses`, `catalogo`, …).
 - `catalogo/`: manifiestos de los catálogos de estrategias (`estrategias_<nombre>.json`, con el sha256 de cada modelo).

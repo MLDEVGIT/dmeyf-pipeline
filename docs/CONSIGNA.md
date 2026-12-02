@@ -1,6 +1,6 @@
 # Consigna de la competencia 02 (comisión lunes)
 
-Actualizado el 28-nov-2026. Une la consigna del equipo (24-nov) con el resumen de `dmeyf-competencia-2`
+Actualizado el 1-dic-2026. Une la consigna del equipo (24-nov) con el resumen de `dmeyf-competencia-2`
 (`docs/consigna.md`, 27-nov). Ante la duda manda el mensaje de Zulip de F1.
 
 ## Fuentes
@@ -12,6 +12,7 @@ Actualizado el 28-nov-2026. Une la consigna del equipo (24-nov) con el resumen d
 | F3 | Aclaraciones del baseline del experimento grupal (Zulip 208135, 211210, 211718, 212043, 212249) | 28-oct a 12-nov | `dmeyf-experimento-sampling` (bitácora). Son del experimento de sampling, no de esta competencia. |
 | F4 | Libro de la Asignatura | — | Fechas del cierre de la Última Competencia. |
 | F5 | Respuestas de la cátedra transmitidas por Agustina | 27-nov-2026 | Esquema de los archivos de clase; corrida y examen el mismo día. |
+| F6 | Respuestas y decisiones transmitidas por Agustina | 1-dic-2026 | Fecha límite del repo, datos externos, dónde se corre en la clase, ganancia, y la observación del profesor sobre meses posteriores (dicha en vivo, no está en Zulip): se puede probar el modelo con esos meses y ajustar a partir de eso. |
 
 ## Qué se entrega
 
@@ -50,6 +51,7 @@ decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5)
 | --- | --- |
 | 24-nov | Presentación de experimentos en clase |
 | 30-nov | Clase de dudas |
+| 8-dic | Fecha límite del repo (F6) |
 | 9-dic 23:59 | Cierre de la Última Competencia (F4) |
 | 10-dic | Corrida en clase y examen individual: son el mismo encuentro (F5) |
 | 13-dic | Video a Michelina Porto |
@@ -63,7 +65,7 @@ Cuando llega el mes M: se puntúa M (sin clase), se conoce BAJA+1 de M−1 y BAJ
 
 | # | Requisito | Fuente | Notas |
 |---|---|---|---|
-| R1 | Entrenamiento y definición de estrategias **sólo con datos de 201901–201912** | F1 | Período autorizado para elegir modelos, hiperparámetros y cortes. |
+| R1 | Entrenamiento y definición de estrategias **sólo con datos de 201901–201912** | F1 | Período autorizado para elegir modelos, hiperparámetros y cortes. Ampliado por F6 (1-dic): el profesor permite probar el modelo con meses posteriores y ajustar a partir de eso (§ Observación de clase). |
 | R2 | Entrada `input/<yyyymm>.csv`; salida `output/churn_<yyyymm>.csv` con `numero_de_cliente,probabilidad,enviar` | F1 | Separador `,`, con encabezado, `enviar` en 1 o 0. F2 habla de `(numero_de_cliente, score)` "para afuera". |
 | R3 | **Máximo 15 minutos** desde la copia del archivo de entrada hasta la salida y el reporte actualizados | F1 | F2: "≤ 15 minutos en una laptop". El reloj incluye la actualización del reporte. |
 | R4 | Al menos **dos modelos o estrategias** y **una recomendación por cliente** | F1 | F2: "Aplicar N estrategias", "¿Cómo comparo varias estrategias a la vez?". |
@@ -95,7 +97,12 @@ Cuando llega el mes M: se puntúa M (sin clase), se conoce BAJA+1 de M−1 y BAJ
 
 Validar la BO en 201911, rankear estrategias en 201912 y reentrenar con 201901–201912, como propone F2, requiere etiquetas que dependen de 202001–202002. Bajo F1 esos meses quedan fuera del período autorizado. F2 parece ubicarse en el momento en que llega 202002: 202001 figura como "sin BAJA+2 todavía", así que 201912 ya tendría clase. F1, en cambio, fija el corte en 201912.
 
-**Decisión hasta que la cátedra aclare:** **queda pendiente de aclaración** cualquier esquema de entrenamiento, validación o test que dependa de etiquetas de 201911 o 201912. Mientras tanto, el código deja las ventanas configurables y sólo se trabaja con meses de etiqueta completa dentro de 2019 (201901–201910).
+**Resuelta (F6, 1-dic):** el profesor permite probar el modelo con meses posteriores a 201912 y ajustar a partir de
+eso, así que etiquetar 201911 y 201912 con la presencia de los clientes en 202001 y 202002 está permitido. Se hace en un
+cambio que reentrene el catálogo (ventanas más recientes), no en `esqueleto-del-pipeline`: un catálogo nuevo obliga a
+repetir cortes, tiempo y ensayo y a volver a congelar. Lo que sigue es la decisión anterior, como historia.
+
+**Decisión hasta que la cátedra aclare (28-nov):** **queda pendiente de aclaración** cualquier esquema de entrenamiento, validación o test que dependa de etiquetas de 201911 o 201912. Mientras tanto, el código deja las ventanas configurables y sólo se trabaja con meses de etiqueta completa dentro de 2019 (201901–201910).
 
 **Qué haría falta exactamente.** Solo la **lista de clientes** (`numero_de_cliente`) de 202001 para noviembre y de 202001–202002 para diciembre, sin ninguna feature de 2020. Detalle por mes en `PLAN_PRUEBAS.md` § 1.
 
@@ -107,33 +114,37 @@ Se registra aparte porque no está claro cómo se combina con R1. En clase se co
 
 | Punto | Estado |
 |---|---|
-| Autor, fecha y texto literal | **A completar** |
-| ¿Exploración descriptiva (drift, distribución de variables, nulos) de 2020 en adelante? | Sin aclarar |
-| ¿Puede influir en features, imputaciones o reglas de incidentes? | Sin aclarar |
-| ¿Puede influir en la selección de modelos, hiperparámetros o cortes? | **No, por R1**, salvo aclaración explícita en contrario |
-| ¿Incluye los meses de ensayo 202001–202006? | Sin aclarar |
+| Autor, fecha y texto literal | El profesor, en vivo en clase (F6); no quedó por escrito ni en Zulip. Fecha y texto literal sin registrar |
+| ¿Exploración descriptiva (drift, distribución de variables, nulos) de 2020 en adelante? | Sí (F6) |
+| ¿Puede influir en features, imputaciones o reglas de incidentes? | Sí: se puede probar el modelo con esos meses y ajustar a partir de eso (F6) |
+| ¿Puede influir en la selección de modelos, hiperparámetros o cortes? | Sí (F6). Los archivos de la clase van a estar modificados de cualquier forma |
+| ¿Incluye los meses de ensayo 202001–202006? | Sí (F6) |
 
-Hasta que se aclare, toda exploración posterior a 201912 queda en `docs/` como observación, separada de las decisiones. No se usan etiquetas de 2020.
+Esto reemplaza la lectura estricta de R1 (28-nov), con la que no se usaban etiquetas de 2020.
 
 ## Dudas abiertas con el tutor
 
-1. Fecha límite del repo (la consigna dice «a definir») y quiénes necesitan acceso. La corrida en clase es el 10-dic,
-   junto con el examen.
-2. Las láminas usan 201911 como validación y 201912 como test; la consigna dice que esos meses no tienen clase
-   utilizable (§ Contradicción).
-3. Si ajustar algo mirando el ensayo 202001–202006 cuenta como definir la estrategia con datos de 2020. Incluye el caso
-   del corte del binario: se volvió a derivar solo con 2019 (2,35 %), pero lo disparó la ganancia negativa del 4,475 %
-   en 202002.
+1. ~~Fecha límite del repo y quiénes necesitan acceso.~~ Respondida (F6, 1-dic): el 8-dic; los accesos no hace falta
+   gestionarlos.
+2. ~~Las láminas usan 201911 como validación y 201912 como test; la consigna dice que esos meses no tienen clase
+   utilizable.~~ Resuelta (F6, 1-dic): mirar 2020 está permitido (§ Contradicción).
+3. ~~Si ajustar algo mirando el ensayo 202001–202006 cuenta como definir la estrategia con datos de 2020.~~ Resuelta
+   (F6, 1-dic): está permitido. El corte del binario se volvió a derivar solo con 2019 (2,35 %) después de la ganancia
+   negativa del 4,475 % en 202002; queda declarado en `docs/fabrica.md`. En Zulip no se habló del tema.
 4. ~~Si los «archivos equivalentes» pueden traer columnas cambiadas.~~ Respondida (F5, 27-nov): no van a traer
    columnas de más ni de menos (R9).
-5. Dónde corre en clase: VM o notebook personal ("laptop" según F2), y si el entorno se puede preparar antes.
-6. Si `probabilidad` puede ser P(BAJA+1 ∪ BAJA+2), como da el binario recomendado, o tiene que ser P(BAJA+2).
-7. Si la salida lleva a todos los clientes del mes o sólo a los enviados (el pipeline escribe a todos).
+5. ~~Dónde corre en clase: VM o notebook personal.~~ Decidido (F6, 1-dic): en la nube, con todo preparado de antemano
+   (la VM de la clase, `scripts/vm_clase.sh`). F1 lo recomienda: «Recomendamos usar la nube con entornos estándar».
+6. ~~Si `probabilidad` puede ser P(BAJA+1 ∪ BAJA+2) o tiene que ser P(BAJA+2).~~ Resuelta: F1 pide la columna sin
+   definirla, así que la elige el equipo. Es la del modelo recomendado, el binario: P(BAJA+1 ∪ BAJA+2) (README).
+7. ~~Si la salida lleva a todos los clientes del mes o sólo a los enviados.~~ Respondida por F1: el campo obligatorio
+   `enviar` vale 1 o 0, así que la salida lista a todos los clientes del mes (con solo los enviados valdría siempre 1).
+   El pipeline escribe a todos.
 
 ## Otros puntos sin confirmar
 
-- Datos externos (IPC): F2 los menciona en el mapa ("+ datos externos (IPC)") y pregunta qué hacer con el drift en pesos. No se sabe si son obligatorios.
-- **Ganancia de C02 sin fuente propia.** Se usan los importes del material del curso para C01: premio bruto 1.100.000, costo por envío 27.500, ganancia neta por acierto 1.072.500 (`GANANCIA.md`). Si C02 cambia la escala pero no la razón 1/40, los cortes no cambian.
+- ~~Datos externos (IPC): si son obligatorios.~~ Respondida (F6, 1-dic): no son obligatorios; se usa lo que más sirva. F2 los menciona en el mapa ("+ datos externos (IPC)") y pregunta qué hacer con el drift en pesos; el cambio `correccion-por-inflacion` los evalúa.
+- ~~**Ganancia de C02 sin fuente propia.**~~ Respondida (F6, 1-dic): los mismos importes que C01: premio bruto 1.100.000, costo por envío 27.500, ganancia neta por acierto 1.072.500 (`GANANCIA.md`).
 - Los enlaces a los repos de alumnos de la competencia 01 (en Zulip); la matriz de 66 fichas está en
   `docs/antecedentes/competencia-1/postmortem_vercel/`.
 
