@@ -2367,3 +2367,70 @@ queda igual o mejor que hoy.
 **Consecuencia:** el catálogo de la clase es `cf01` (ce02 reentrenado con último valor, 7.7), con sus cortes vueltos a
 derivar con el procedimiento del § 13 (`experimentos/cf01_cortes.py`). El tratamiento lo declara cada catálogo
 (`tratamiento` en el manifiesto), así ce02 y tc01 siguen corriendo sin tratar.
+
+## 25. M01 — muestreo de CONTINUA (protocolo, escrito antes de entrenar)
+
+Rama `agustina/muestreo-de-continua` (cambio de OpenSpec `muestreo-de-continua`). Fábrica `entrenamiento/fabrica.py`
+con los catálogos `cf01_m50` y `cf01_m25`; evaluación `experimentos/m01_muestreo.py`; resumen en
+`resultados/m01_muestreo.json`. Este protocolo se commitea antes de fabricar ningún brazo.
+
+- **Pregunta:** ¿se puede entrenar el catálogo con todas las bajas y una fracción f de CONTINUA, con peso 1/f, sin
+  perder ganancia y bastante más rápido? Acá no se busca ganar: se busca **no perder** y ahorrar tiempo.
+- **Qué cambia respecto del vigente (`cf01`):** solo las filas y los pesos del `Dataset` de entrenamiento de cada
+  modelo. El modelo de semilla `s` entrena con todas las BAJA+1 y BAJA+2 de 201903–201906 y con `round(f · n_continua)`
+  CONTINUA elegidas sin reposición por `numpy.random.default_rng(s)` sobre los índices de las CONTINUA en el orden del
+  entrenamiento (mes, cliente); las CONTINUA elegidas pesan 1/f y las bajas 1. El subconjunto sale de
+  `Dataset.subset` del `Dataset` completo, así que hereda sus bins.
+- **Qué es idéntico al vigente:** las 760 variables; el tratamiento de variables rotas «último valor»; el target
+  versión 2; train 201903–201906; los hiperparámetros (`min_data_in_leaf` 200 incluido), las 300 rondas y el binado
+  (`max_bin` 255, `data_random_seed` 1); las 20 + 20 semillas 20261124–20261143; el promedio de probabilidades.
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020.
+- **Brazos:** f = **0,5** (peso 2, `cf01_m50`) y f = **0,25** (peso 4, `cf01_m25`), contra f = 1 (`cf01`).
+- **Margen de «no perder» δ**, fijado ahora desde `resultados/cf01_cortes.json`, sin mirar ningún brazo:
+  δ_m = τ · ganancia máxima suavizada del ensamble de `cf01` en el mes m, con el τ de cada estrategia (ruido entre
+  semillas en el corte, § 13).
+
+  | Estrategia | τ | δ 201908 | δ 201909 |
+  | --- | --- | --- | --- |
+  | binario | 0,858 % | **1,72 M** (de 200,63 M) | **2,09 M** (de 243,62 M) |
+  | multiclase | 0,894 % | **1,78 M** (de 198,74 M) | **2,07 M** (de 231,16 M) |
+
+- **Corte de cada brazo:** el procedimiento de `cf01` (`experimentos/cf01_cortes.py`, § 13–14: minimax del peor
+  arrepentimiento del ensamble de 20, τ del brazo, MVE y la prueba con ρ = 0,33), aplicado a las 20 semillas del brazo
+  como si fuera el catálogo. La ganancia del brazo se mide en ese corte.
+- **Transferencia del corte:** `evaluacion/comparacion.evaluar_brazo` (grilla de E01), el peor caso entre
+  201908 → 201909 y 201909 → 201908, calculado igual para los tres f (el del vigente se calcula acá: no está en
+  `cf01_cortes.json`).
+- **Tiempo:** en una `n2-highmem-8`, 8 hilos, sin otro proceso, los tres f en la misma sesión. Por modelo, el tiempo
+  de la fábrica (`entrenar_s`: armar el subconjunto + `lgb.train`; con f = 1, solo `lgb.train`, porque el `Dataset`
+  completo se arma una vez por objetivo en los tres casos). Por objetivo, la mediana; el tiempo **por semilla** es la
+  suma de la mediana del binario y la del multiclase. f = 1 se mide de nuevo con 3 semillas por objetivo (las
+  primeras), porque los 5.580 s de `cf01` se midieron compartiendo la CPU.
+- **Regla de adopción** (escrita antes de entrenar). Un f cumple si, en **las dos** estrategias (binario y multiclase,
+  porque f se aplica al catálogo entero):
+  1. la ganancia del ensamble en su corte es ≥ la del vigente en su corte − δ_m, en 201908 **y** en 201909;
+  2. el peor caso de transferencia del corte es ≤ el del vigente + τ de la estrategia;
+
+  y además:
+  3. tiempo por semilla del vigente / tiempo por semilla del brazo ≥ **1,5**.
+
+  Se adopta el f más chico que cumple. Si ninguno cumple, queda f = 1 y se registra igual en `docs/MEJORAS.md`.
+- **Reutilización de f = 1:** los modelos de `cf01`, sin reentrenar, si pasan tres comprobaciones; si alguna falla, se
+  reentrena `cf01` y queda escrito:
+  1. filas, clases y clientes de 201908 y 201909 iguales a los de `cf01_cortes` (cantidad por clase y huella de la
+     lista de clientes);
+  2. las predicciones del ensamble reproducen envíos, ganancia y AUC de BAJA+2 de `resultados/cf01_cortes.json` por
+     mes y estrategia;
+  3. el sha256 de cada modelo es el del manifiesto `catalogo/estrategias_cf01.json`.
+- **f = 0,1:** solo si 0,25 cumple; se fabrica después y se informa como exploratorio, sin entrar en la regla.
+- **Se informa además**, sin entrar en la regla: AUC de BAJA+2, la ganancia en el corte del vigente, la diferencia
+  pareada por semilla en el corte de cada brazo y las ganancias máximas suavizadas.
+
+**Limitaciones conocidas de antemano:**
+- `min_data_in_leaf` cuenta filas, no pesos: con f < 1 una hoja de 200 filas pesa menos que en el vigente. Con
+  hiperparámetros fijos no se corrige (el que mira pesos, `min_sum_hessian_in_leaf`, es de
+  `busqueda-de-hiperparametros`).
+- Dos meses de desarrollo, y el corte se elige con los mismos meses en que se mide; la transferencia es la medida
+  fuera de muestra.
+- La regla compara ensambles de 20; no dice nada de una semilla sola.
+- El tiempo depende de la VM; por eso los tres f se miden en la misma sesión.

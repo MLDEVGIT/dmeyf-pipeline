@@ -6,7 +6,7 @@ tiempo) van en una `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borra al 
 
 ## 1. Protocolo M01 (antes de fabricar)
 
-- [ ] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 25 «M01 — muestreo de CONTINUA (protocolo, escrito antes de entrenar)»
+- [x] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 25 «M01 — muestreo de CONTINUA (protocolo, escrito antes de entrenar)»
   con lo del design, decisión 5: qué es idéntico al vigente, los brazos (f = 0,5 y 0,25), δ_m por estrategia y mes
   calculado de `resultados/cf01_cortes.json` (τ · ganancia máxima suavizada), el corte de cada brazo por el
   procedimiento de `cf01`, la medición de tiempo, la regla de tres condiciones, la reutilización de f = 1 con sus tres
