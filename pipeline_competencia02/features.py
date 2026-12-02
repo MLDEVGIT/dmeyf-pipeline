@@ -104,6 +104,22 @@ def sql_tratada(src: str, rotas: dict[int, list[str]], tratamiento: str) -> str:
 MESES_CIERRE = (3, 6, 9, 12)
 
 
+def salto_cierre(con, crudo: str, tratada: str, mes: int, limpieza: dict | None) -> dict:
+    """Evidencia del salto en un mes de cierre (spec «Evidencia del salto en cada cierre»): por columna de la lista de
+    cierre, la media que llegó en `mes`, la tratada y la que llegó el mes anterior. Vacío si `mes` no es de cierre o
+    el catálogo no declara la lista."""
+    cols = list((limpieza or {}).get("cierre_trimestre") or [])
+    if not cols or mes % 100 not in MESES_CIERRE:
+        return {}
+    out = {}
+    for c in cols:
+        llego, anterior = con.execute(f"SELECT avg({q(c)}) FILTER (WHERE foto_mes = {mes}), "
+                                      f"avg({q(c)}) FILTER (WHERE foto_mes = {mes - 1}) FROM {crudo}").fetchone()
+        tratado = con.execute(f"SELECT avg({q(c)}) FROM {tratada} WHERE foto_mes = {mes}").fetchone()[0]
+        out[c] = {"media_llego": llego, "media_tratada": tratado, "media_mes_anterior": anterior}
+    return out
+
+
 def sql_limpieza(src: str, limpieza: dict | None) -> str:
     """SELECT de `src` con la limpieza del catálogo aplicada; sin limpieza, `SELECT * FROM src`.
 

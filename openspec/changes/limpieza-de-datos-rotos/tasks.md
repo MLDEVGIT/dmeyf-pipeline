@@ -34,7 +34,7 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
   `resultados/l01_series.json`) y su carpeta; agregar `cf01_lt`, `cf01_ltd` y `cf01_ld`; llevar `limpieza` al
   manifiesto de la fábrica y a `cf01_cortes.datos`. Verificar: `python -m pipeline_competencia02.catalogo derivar
   --catalogo cf01_lt` lo construye y `catalogo/estrategias_cf01.json` no cambia (diff vacío)
-- [ ] 2.4 Guardar la evidencia del salto en cada cierre procesado (spec, «Evidencia del salto en cada cierre»): media
+- [x] 2.4 Guardar la evidencia del salto en cada cierre procesado (spec, «Evidencia del salto en cada cierre»): media
   cruda, tratada y del mes anterior por columna de la lista, en la evidencia de calidad del mes, y mostrarla en el
   reporte. Verificar: prueba con la muestra chica en un mes de cierre; el reporte la muestra
 - [ ] 2.5 Documentar los dos tratamientos en `docs/calidad.md` (qué declara el catálogo, el orden de los tratamientos,

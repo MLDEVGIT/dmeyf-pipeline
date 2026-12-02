@@ -138,19 +138,23 @@ class TestMismosValoresEnFabricaYCorridaConLimpieza(unittest.TestCase):
             etapa_features.correr(ctx)
             corrida = cm.execute(f"SELECT * FROM read_parquet('{(d / f'features_{mes}.parquet').as_posix()}') "
                                  "ORDER BY numero_de_cliente").fetchall()
-        return fabrica, corrida, cols
+        return fabrica, corrida, cols, ctx.datos["rep"]
 
     def test_mes_de_cierre(self):
-        fabrica, corrida, cols = self.features(201906)
+        fabrica, corrida, cols, rep = self.features(201906)
         self.assertEqual(fabrica, corrida)
+        salto = rep["calidad"]["salto_cierre"]["v"]   # evidencia del salto: llegó con +100, tratada = la de 201905
+        self.assertGreater(salto["media_llego"], salto["media_mes_anterior"] + 99)
+        self.assertLess(abs(salto["media_tratada"] - salto["media_mes_anterior"]), 1.0)
         f = dict(zip(cols, fabrica[1]))   # cliente 1: v de 201905 = 1 + 5
         self.assertEqual(f["v"], 6.0)
         self.assertIsNone(dict(zip(cols, fabrica[0]))["v"])   # cliente 0: falta en 201905 → NULL
         self.assertIsNone(f["d_lag1"])    # d de 201905: antes del cambio de definición
 
     def test_mes_siguiente_al_cierre(self):
-        fabrica, corrida, cols = self.features(201907)
+        fabrica, corrida, cols, rep = self.features(201907)
         self.assertEqual(fabrica, corrida)
+        self.assertNotIn("salto_cierre", rep.get("calidad", {}))   # 201907 no es cierre
         f = dict(zip(cols, fabrica[1]))
         self.assertEqual((f["v"], f["v_lag1"], f["v_delta1"]), (8.0, 6.0, 2.0))   # lag1 = 201906 tratado
 

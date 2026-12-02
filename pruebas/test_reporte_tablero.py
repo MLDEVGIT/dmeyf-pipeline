@@ -305,5 +305,36 @@ class TestDibujoCambioDeScore(TestDibujo):
     test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
 
 
+@unittest.skipUnless(CHROME, "Chrome no está instalado")
+class TestDibujoSaltoDeCierre(TestDibujo):
+    """limpieza-de-datos-rotos, tarea 2.4: un mes de cierre con la limpieza del catálogo muestra el salto que llegó y
+    el tratado en Modelo y datos."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        raiz = Path(cls.tmp.name)
+        ejecucion(raiz)
+        p = raiz / "diagnosticos" / "202003" / "reporte.json"
+        rep = json.loads(p.read_text(encoding="utf-8"))
+        rep.setdefault("calidad", {})["salto_cierre"] = {
+            "Visa_mpagado": {"media_llego": 30000.0, "media_tratada": 10000.0, "media_mes_anterior": 10500.0}}
+        escribir(p, rep)
+        cls.datos = H.datos(raiz)
+        cls.url = H.generar(raiz).resolve().as_uri()
+
+    def test_datos_del_mes(self):
+        m = {x["mes"]: x for x in self.datos["meses"]}
+        self.assertEqual(m[202003]["salto_cierre"]["Visa_mpagado"]["media_tratada"], 10000.0)
+        self.assertIsNone(m[202001]["salto_cierre"])
+
+    def test_tabla_en_modelo_y_datos(self):
+        d = self.dom("#v=modelo")
+        self.assertIn("Saltos de cierre de trimestre (1 meses)", d)
+        self.assertIn("Visa_mpagado", d)
+
+    test_negocio = test_copia_sin_pestañas_en_vivo = test_meses_sin_target = None
+    test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
+
 if __name__ == "__main__":
     unittest.main()
