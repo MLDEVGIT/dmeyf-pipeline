@@ -7,7 +7,7 @@ python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --co
 ```
 
 y la carpeta la creó antes `python -m pipeline_competencia02.preparar_ejecucion --nombre … --hasta 201912
-[--catalogo <ruta>] [--registro <esquema>] [--respaldo gs://…]`, que copia el catálogo verificado, arma la historia
+[--catalogo <ruta>] [--registro <esquema>] [--respaldo gs://…] [--reporte-publico gs://…]`, que copia el catálogo verificado, arma la historia
 inicial y escribe `entorno.json`.
 
 ## 1. Antes de las etapas: `mensual.main` (`pipeline_competencia02/mensual.py`)
@@ -42,7 +42,7 @@ inicial y escribe `entorno.json`.
 | 9 | escritura | `etapas/escritura.py::correr` | predicciones, decisiones y la salida oficial en el área de trabajo |
 | 10 | publicacion | `etapas/publicacion.py::correr` | sha256 a la base (`publicando`), renombra todo o nada (`publicar`), `publicado` |
 | 11 | respaldo_datos | `etapas/respaldo_datos.py::correr` (`respaldo.py`) | la salida, la historia y el diagnóstico del mes al bucket |
-| 12 | agregados_y_reporte | `etapas/agregados_y_reporte.py::correr` (`agregados.py`) | tablas de lectura de M y de M−2 (con base), y `registro/reporte_seguimiento.html` (`reporte_html.py`, siempre) |
+| 12 | agregados_y_reporte | `etapas/agregados_y_reporte.py::correr` (`agregados.py`) | tablas de lectura de M y de M−2 (con base, `agregados.actualizar`), la importancia del catálogo una vez por catálogo (`agregados.importancia_del_catalogo`), la retrospectiva de los meses completados (`retrospectiva.actualizar`) y `registro/reporte_seguimiento.html` (`reporte_html.py`, siempre) |
 | 13 | respaldo | `etapas/respaldo.py::correr` (`respaldo.py`) | exportación del esquema y la carpeta al bucket |
 
 Después, `mensual.main` pasa el mes a `completado`, cierra la corrida en la base con su código y regenera el reporte
@@ -63,7 +63,7 @@ acumulado.
 | escritura | lo anterior | predicciones, decisiones y salida en el área de trabajo | sí |
 | publicacion | el área de trabajo | `diagnosticos/<mes>/`, `historia/foto_mes=<mes>.parquet`, `output/churn_<mes>.csv`, `publicacion` | no: una vez publicado, el reintento reconcilia |
 | respaldo_datos | lo publicado | el bucket | sí |
-| agregados_y_reporte | lo publicado, el registro | tablas de lectura, `registro/reporte_seguimiento.html` | sí (upserts; el HTML se reescribe entero) |
+| agregados_y_reporte | lo publicado, el registro, `modelos/` | tablas de lectura, `diagnosticos/importancia_<huella>.json`, la retrospectiva, `registro/reporte_seguimiento.html` | sí (upserts; la importancia no se recalcula si existe; el HTML se reescribe entero) |
 | respaldo | la carpeta, el esquema | `exportaciones/ultima/`, el bucket | sí |
 
 Que una etapa se reemplaza sin tocar el resto lo prueba `pruebas/test_ejecutor.py` (etapas de mentira) y la
@@ -73,5 +73,6 @@ corrida misma: la lista `ETAPAS` es lo único que las conecta.
 
 - `entrenamiento/fabrica.py`: los modelos del catálogo desde el crudo (`docs/fabrica.md`).
 - `pipeline_competencia02/registro.py`, `registro_corrida.py`: la base del registro (`docs/registro.md`).
-- `pipeline_competencia02/tablero/`: el tablero (servidor y página).
+- `pipeline_competencia02/tablero/`: el tablero en vivo (`servidor.py` lee la base y empuja los eventos; `pagina.py`,
+  `logica.js`, `interfaz.js`, `vivo.js` y `tablero.css` son la página; `docs/reporte.md`).
 - `pipeline_competencia02/correr_meses.py`: el ensayo de varios meses, un proceso por mes.

@@ -85,5 +85,5 @@ Termina con «carpeta y base coinciden» (código 0) o dice qué no coincide (c�
 ```bash
 python -m pipeline_competencia02.registro estado --entorno X     # cada mes: completado o no, último intento, etapa en curso
 python -m pipeline_competencia02.registro ping
-python -m pipeline_competencia02.catalogo verificar --catalogo ce02
+python -m pipeline_competencia02.catalogo verificar --catalogo cf01
 ```
