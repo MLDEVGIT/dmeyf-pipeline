@@ -49,7 +49,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 4. Significado del puntaje en la corrida
 
-- [ ] 4.1 Comprobar que la corrida y el reporte muestran el `score` de un catálogo con BAJA+3 sin cambios de código (si
+- [x] 4.1 Comprobar que la corrida y el reporte muestran el `score` de un catálogo con BAJA+3 sin cambios de código (si
   hace falta alguno, hacerlo). Verificar: prueba con la muestra chica y un catálogo de prueba con BAJA+3: el
   diagnóstico del mes y el reporte dicen el texto del catálogo, y la corrida no lee `RUTAS.target_2019_b3` (la prueba
   lo apunta a un archivo inexistente)
