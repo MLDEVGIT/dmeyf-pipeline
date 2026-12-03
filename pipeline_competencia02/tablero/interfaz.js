@@ -357,6 +357,15 @@
             : '<div class="sub">Las features, el score y la selección usan el dato recibido' + (m.tratamiento ? " (catálogo sin tratamiento)." : " (E06: ningún tratamiento cumplió el criterio).") + "</div>") + "</details>";
       }).join("") + "</div>");
     }
+    // Cierres de trimestre con la limpieza del catálogo (limpieza-de-datos-rotos): el salto que llegó y el tratado
+    var cierres = meses.filter(function (m) { return m.salto_cierre; });
+    if (cierres.length) {
+      o.push('<details class="mas"><summary>Saltos de cierre de trimestre (' + cierres.length + " meses)</summary>" +
+        '<div class="sub">En los meses 03, 06, 09 y 12 estas columnas toman el valor del cliente en el mes anterior (regla de 2019, PLAN_PRUEBAS § 29). Si el salto que llega deja de existir, la regla ya no hace falta.</div>' +
+        tabla(["Mes", "Columna", "Media que llegó", "Media tratada", "Media del mes anterior"], [].concat.apply([], cierres.map(function (m) {
+          return Object.keys(m.salto_cierre).map(function (c) { var s = m.salto_cierre[c]; return [td(L.mesTxt(m.mes)), td("<code>" + esc(c) + "</code>"), td(L.nd(s.media_llego, 2), true), td(L.nd(s.media_tratada, 2), true), td(L.nd(s.media_mes_anterior, 2), true)]; });
+        }))) + "</details>");
+    }
     // scores
     var dS = L.MET_SCORE[U.metScore];
     var logOk = U.escala === "log" && !dS.entero;

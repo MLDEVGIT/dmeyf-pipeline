@@ -1,7 +1,7 @@
 """Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes."""
 from __future__ import annotations
 
-from ..features import crear_prev, nombres, sql_mes, sql_tratada
+from ..features import crear_prev, nombres, salto_cierre, sql_limpieza, sql_mes, sql_tratada
 
 
 def correr(ctx) -> dict:
@@ -14,7 +14,13 @@ def correr(ctx) -> dict:
     # las variables rotas se tratan antes de lags y deltas, con la máscara de la etapa calidad (la historia en disco
     # sigue con el valor crudo); con tratamiento «ninguno», src es la historia tal cual
     cal = ctx.resultados.get("calidad") or {"rotas": {}, "tratamiento": "ninguno"}
-    con.execute(f"CREATE VIEW src AS {sql_tratada('crudo_mes', cal['rotas'], cal['tratamiento'])}")
+    con.execute(f"CREATE VIEW src_tratada AS {sql_tratada('crudo_mes', cal['rotas'], cal['tratamiento'])}")
+    # y después la limpieza que declara el catálogo (cierre de trimestre, cambio de definición; limpieza-de-datos-rotos)
+    limpieza = getattr(env, "cfg", {}).get("catalogo", {}).get("limpieza")
+    con.execute(f"CREATE VIEW src AS {sql_limpieza('src_tratada', limpieza)}")
+    salto = salto_cierre(con, "crudo_mes", "src", mes, limpieza)
+    if salto:   # en un mes de cierre: tamaño del salto que llegó y del tratado, con la evidencia de calidad del mes
+        rep.setdefault("calidad", {})["salto_cierre"] = salto
     crear_prev(con, "src")
     futuro, n_k, con_l1, con_l2 = con.execute(
         f"SELECT (SELECT count(*) FROM prev WHERE m1 >= foto_mes OR m2 >= m1), count(*), count(m1), count(m2) "

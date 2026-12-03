@@ -37,10 +37,10 @@ CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
 SALIDA = RAIZ / "resultados" / "cf01_cortes.json"
 
 
-def datos(pred: list[str], tratamiento: str) -> dict:
-    """{mes: (X, clase, clientes)} con las variables tratadas como en la corrida."""
+def datos(pred: list[str], tratamiento: str, limpieza: dict | None = None) -> dict:
+    """{mes: (X, clase, clientes)} con las variables tratadas como en la corrida (y la limpieza del catálogo)."""
     con = duckdb.connect()
-    rotas = vista_features(con, list(MESES), tratamiento)
+    rotas = vista_features(con, list(MESES), tratamiento, limpieza=limpieza)
     tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), MESES).fetchall()
     clase_de = {(c, m): CLASES[k] for c, m, k in tgt}
     sel = ", ".join(f'CAST("{c}" AS DOUBLE)' for c in pred)
@@ -91,7 +91,7 @@ def main(argv=None) -> int:
     cat = K.cargar(K.archivo("cf01"))
     fabricado = json.loads((RUTAS.modelos / "estrategias_cf01.json").read_text(encoding="utf-8"))
     pred = [c for c, _ in json.loads(K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]]
-    d, rotas = datos(pred, cat["tratamiento"])
+    d, rotas = datos(pred, cat["tratamiento"], cat.get("limpieza"))
     meta = {m: (d[m][1], d[m][2]) for m in MESES}
     res = {"experimento": "cf01_cortes", "protocolo": "PLAN_PRUEBAS.md § 13–14 (procedimiento de ce02)",
            "tratamiento": cat["tratamiento"], "mascara": {str(k): v for k, v in rotas.items()}, "estrategias": {}}

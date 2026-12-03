@@ -12,6 +12,9 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
   cf01_p03     catalogo/estrategias_cf01_p03.json    cf01 con el binario a BAJA+1 peso 0,3 (multiclase de cf01). Brazo de P01.
   cf01_p05     catalogo/estrategias_cf01_p05.json    cf01 con el binario a BAJA+1 peso 0,5 (multiclase de cf01). Brazo de P01.
+  cf01_lt      catalogo/estrategias_cf01_lt.json     cf01 con la limpieza de cierre de trimestre. Brazo de L01, paso 1.
+  cf01_ltd     catalogo/estrategias_cf01_ltd.json    cf01 con cierre de trimestre y cambio de definición. L01, paso 2.
+  cf01_ld      catalogo/estrategias_cf01_ld.json     cf01 con el cambio de definición solo. L01, paso 2 si el 1 no se adopta.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -114,7 +117,28 @@ for _w, _sufijo in ((0.3, "cf01_p03"), (0.5, "cf01_p05")):   # P01 (peso-de-baja
         "sufijo": _sufijo, "target_version": 2,
         "estado": (f"BRAZO DE P01, no activo: cf01 con el binario entrenado con BAJA+1 a peso {_w:g} (CONTINUA y BAJA+2 "
                    "a 1); el multiclase es el de cf01 (peso-de-baja1, PLAN_PRUEBAS.md § 27)")}
+LISTAS_L01 = RAIZ / "resultados" / "l01_series.json"   # las listas de L01 (PLAN_PRUEBAS.md § 29, punto 6)
+for _sufijo, _patrones, _texto in (("cf01_lt", ("cierre_trimestre",), "cierre de trimestre"),
+                                   ("cf01_ltd", ("cierre_trimestre", "cambio_definicion"),
+                                    "cierre de trimestre y cambio de definición"),
+                                   ("cf01_ld", ("cambio_definicion",), "cambio de definición")):
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01", "limpieza": _patrones,
+        "sufijo": _sufijo, "target_version": 2,
+        "estado": (f"BRAZO DE L01, no activo: cf01 reentrenado con la limpieza de {_texto} "
+                   "(limpieza-de-datos-rotos, PLAN_PRUEBAS.md § 29)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
+
+
+def limpieza_l01(patrones) -> dict:
+    """La limpieza de un brazo de L01 con las listas de resultados/l01_series.json (solo los patrones pedidos)."""
+    s = json.loads(LISTAS_L01.read_text(encoding="utf-8"))
+    out = {"fuente": "resultados/l01_series.json (PLAN_PRUEBAS.md § 29)"}
+    if "cierre_trimestre" in patrones:
+        out["cierre_trimestre"] = list(s["lista_cierre"])
+    if "cambio_definicion" in patrones:
+        out["cambio_definicion"] = dict(s["cambio_definicion"])
+    return out
 DEFINICION_FEATURES = ("152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación "
                        "previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. "
                        "Igual a experimento_sampling/04 y pipeline_competencia02/features.py.")
@@ -302,7 +326,9 @@ def derivar(nombre: str) -> dict:
 
     - `fraccion` (M01): `muestreo_continua` en cada estrategia;
     - `pesos_clase` (P01): `pesos_clase` y el `score` reescrito en las estrategias de `objetivos`; las demás quedan
-      como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena)."""
+      como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena).
+    - `limpieza` (L01): `limpieza` en el catálogo (listas de `resultados/l01_series.json`); reentrena todas las
+      estrategias."""
     spec = CATALOGOS[nombre]
     base = spec["deriva_de"]
     cat = cargar(archivo(base))
@@ -312,6 +338,8 @@ def derivar(nombre: str) -> dict:
     cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
                 "deriva_de": {"catalogo": base, "archivo": archivo(base).relative_to(RAIZ).as_posix(),
                               "sha256": sha256(archivo(base))}})
+    if spec.get("limpieza"):   # L01: cambia las variables de todas las estrategias (como `tratamiento`)
+        cat["limpieza"] = limpieza_l01(spec["limpieza"])
     for e in cat["estrategias"]:
         if objetivos and e["objetivo"] not in objetivos:
             continue   # igual que en la base: mismos modelos
@@ -328,7 +356,10 @@ def derivar(nombre: str) -> dict:
             e["pesos_clase"] = dict(pesos)
             e["score"] = score_con_pesos(pesos)
             e["score_corto"] = score_corto({"pesos_clase": pesos})
-        evaluador = "experimentos/m01_muestreo" if f is not None else "experimentos/p01_peso_baja1"
+        if spec.get("limpieza"):
+            e["candidato"] = f"{e['candidato']}; limpieza L01: {', '.join(spec['limpieza'])}"
+        evaluador = ("experimentos/m01_muestreo" if f is not None else "experimentos/p01_peso_baja1" if pesos is not None
+                     else "experimentos/l01_limpieza")
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}
         e["modelos"] = [{"semilla": m["semilla"], "archivo": f"{e['id']}/semilla_{m['semilla']}.txt", "sha256": None}
@@ -369,7 +400,7 @@ def main(argv=None) -> int:
         p = sub.add_parser(c)
         p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
         p.add_argument("--destino", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
-    p = sub.add_parser("derivar", help="brazo de un experimento desde su base (muestreo o pesos por clase)")
+    p = sub.add_parser("derivar", help="brazo de un experimento desde su base (muestreo, pesos por clase o limpieza)")
     p.add_argument("--catalogo", choices=sorted(k for k, v in CATALOGOS.items() if "deriva_de" in v), required=True)
     p = sub.add_parser("construir", help="histórico: desde las corridas de un experimento con modelos sin nombres")
     p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
@@ -380,6 +411,7 @@ def main(argv=None) -> int:
         for e in cat["estrategias"]:
             print(e["id"], (e.get("muestreo_continua") or {}).get("fraccion", 1), e.get("pesos_clase") or "-",
                   len(e["modelos"]), "modelos")
+            print("limpieza:", {k: v for k, v in cat["limpieza"].items() if k != "fuente"})
         print(f"catálogo: {mostrar(CATALOGOS[a.catalogo]['archivo'])}")
         return 0
     if a.cmd == "construir":

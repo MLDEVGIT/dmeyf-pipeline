@@ -2683,3 +2683,187 @@ con 0,3, como el de peso 1 en M01 (47,0 s): el peso no cambia el costo. La infer
   propio contra `cf01` (nota en su propuesta).
 - El código del peso por clase (`pesos_clase` en la fábrica y el significado del score tomado del catálogo) queda: lo
   usa `peso-de-baja3`.
+## 29. L01 — limpieza de datos rotos (protocolo, escrito antes de mirar las series)
+
+Rama `agustina/limpieza-de-datos-rotos` (cambio de OpenSpec `limpieza-de-datos-rotos`). Los § 27–28 son de P01 (peso de
+BAJA+1, rama `agustina/peso-de-baja1`), que corre a la vez contra la misma referencia. Series:
+`experimentos/l01_series.py` → `resultados/l01_series.json`; fábrica `entrenamiento/fabrica.py` con los catálogos
+`cf01_lt`, `cf01_ltd` y `cf01_ld`; evaluación `experimentos/l01_limpieza.py` con la regla de
+`evaluacion/regla_mejora.py` (la misma de P01); resumen en `resultados/l01_limpieza.json`. Este protocolo se commitea
+antes de calcular las series y antes de fabricar ningún brazo.
+
+- **Pregunta:** ¿existen en nuestros datos de 2019 los dos patrones de dato roto que encontró autoresearch, y
+  tratarlos mejora al binario de `cf01` en 201908 y 201909?
+  - **Saltos de cierre de trimestre** en `Visa_mpagado`, `Visa_delinquency`, `Master_mpagado` y
+    `Master_delinquency`: saltan en los meses 03 y 06 y vuelven al mes siguiente.
+  - **Cambio de definición en 201906** de pago de servicios y `pagomiscuentas` (`cpagodeservicios`,
+    `mpagodeservicios`, `cpagomiscuentas`, `mpagomiscuentas`).
+
+### 1. Criterio de existencia (fijado ahora, sin haber mirado las series)
+
+`l01_series.py` calcula, para cada mes de 201901–201912 y cada una de las ocho columnas, la media (de los valores no
+nulos), la proporción de ceros y la de faltantes. No lee la clase, así que entran los cuatro cierres de 2019.
+
+- **Salto de cierre.** Para un cierre M ∈ {201903, 201906, 201909, 201912}: r_M = media(M) / media(M−1) − 1 y vuelta
+  v_M = media(M+1) / media(M) − 1 (para 201912 solo r: 202001 no se mira). Para los meses que no son cierre
+  (201902, 201904, 201905, 201907, 201908, 201910, 201911), r se calcula igual; la referencia es la mediana de |r| en
+  esos meses. Hay **salto en M** si |r_M| ≥ 5 %, |r_M| ≥ 3 × esa mediana y, cuando hay v_M, v_M tiene el signo
+  contrario de r_M. La columna entra en la lista de cierre si hay salto en **al menos 3 de los 4 cierres**.
+- **Cambio de definición en 201906.** Para cada una de dos medidas (la media y la proporción de no ceros entre los
+  observados): la mediana mensual en 201901–201905 y la mediana mensual en 201906–201912. La columna entra si en alguna
+  de las dos medidas una mediana es al menos **el doble** de la otra.
+- Una columna que no cumple sale. Un patrón sin columnas sale del cambio y se registra «no medido: no aparece en
+  nuestros datos». Las series completas se informan aunque no entren.
+
+### 2. Tratamientos
+
+Se aplican sobre la historia cruda, después del tratamiento de variables rotas («último valor») y antes de lags y
+deltas, igual en la fábrica y en la corrida (`features.sql_limpieza`):
+- **cierre:** en los meses 03, 06, 09 y 12, cada columna de la lista toma el valor del cliente en el mes calendario
+  anterior (ya tratado si estaba roto); si el cliente no estaba en ese mes, faltante. Por calendario: en producción no
+  necesita el mes siguiente.
+- **definición:** cada columna que entra pasa a faltante en los meses anteriores a 201906. Solo toca el entrenamiento;
+  en producción todos los meses son posteriores.
+
+### 3. Medición en orden
+
+- **Paso 1:** `cf01_lt` (cierre) contra `cf01`.
+- **Paso 2:** el brazo con la definición contra la referencia que dejó el paso 1: `cf01_ltd` (cierre + definición)
+  contra `cf01_lt` si el cierre se adoptó; `cf01_ld` (solo definición) contra `cf01` si no.
+- Un patrón que no pasó el criterio del punto 1 no se mide (si es el cierre, el paso 2 es `cf01_ld` contra `cf01`).
+- **Qué es idéntico al vigente:** las 760 variables (mismos nombres; cambian los valores tratados); el tratamiento
+  «último valor»; el target versión 2; train 201903–201906 **completo** (f = 1); hiperparámetros, 300 rondas, binado;
+  las 20 + 20 semillas 20261124–20261143; el promedio de probabilidades. Las dos estrategias se reentrenan, porque
+  cambian las variables.
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020 (tampoco para las
+  series: 201912 sin vuelta).
+- **Reutilización de `cf01`:** sin reentrenar, con las tres comprobaciones de M01 (§ 25).
+- **Corte de cada brazo:** el procedimiento de `cf01` (`cf01_cortes.cortar`) sobre sus 20 semillas, por estrategia.
+
+### 4. Regla de mejora (la de P01, § 27, sobre el binario, la estrategia recomendada)
+
+Un paso **mejora** si el binario del brazo cumple las tres, contra el binario de su referencia:
+1. ganancia del ensamble de 20 en su corte **mayor** que la de la referencia en su corte, en 201908 **y** en 201909;
+2. diferencia pareada por semilla (cada una en el corte de su catálogo) positiva en **al menos 15 de 20** semillas en
+   **cada** mes (un empate cuenta como no positivo);
+3. peor caso de transferencia del corte ≤ el de la referencia + τ del binario de `cf01` (0,0086); contra `cf01`:
+   **0,0286**.
+
+El multiclase se informa con las mismas medidas, sin entrar en la regla. Se informa además: AUC de BAJA+2, ganancias
+máximas suavizadas, la ganancia en el corte de la referencia y, para cada columna de la lista de cierre, la media
+cruda, tratada y del mes anterior en 201909 (el único cierre de desarrollo).
+
+### 5. Orden con P01 y nueva medición
+
+Si P01 y algún paso de L01 mejoran los dos, se adopta primero P01 (fijado en su design, decisión 6) y la limpieza
+adoptada (los patrones que mejoraron, juntos) se vuelve a medir **encima**: `cf01_p0x_l` (el peso adoptado y la
+limpieza) contra `cf01_p0x`, con la misma regla y el tope de transferencia del binario de `cf01_p0x` + 0,0086. Si pasa,
+se adopta y su fila de `docs/MEJORAS.md` es sumable; si no, no se adopta. Si mejora uno solo, no hay nueva medición.
+
+**Limitaciones conocidas de antemano:**
+- La regla de calendario sale de cuatro cierres de 2019 (uno sin vuelta); puede no valer en 2020. Por eso cada cierre
+  procesado guarda el tamaño del salto (spec «Evidencia del salto en cada cierre»).
+- 201909 es cierre: el brazo de cierre cambia variables del mismo mes de desarrollo en que se mide.
+- El criterio del punto 1 se fijó sin ver las series: puede dejar afuera un patrón real o dejar entrar uno débil. Se
+  informan las series completas.
+- En autoresearch, 4 de los 8 arreglos que se mantuvieron bajaron la validación 201908, y el modelo que más limpió
+  quedó último en el test 201910.
+
+### 6. Evidencia: series de 2019 y listas (agregado después de correr `l01_series.py`, 2-dic)
+
+`resultados/l01_series.json`, sobre la historia cruda, sin la clase. El criterio del punto 1 se aplicó sin cambios.
+
+**Salto de cierre** (r = cambio contra el mes anterior / vuelta al mes siguiente; * = salto según el criterio):
+
+| Columna | Mediana de \|r\| fuera de cierre | 201903 | 201906 | 201909 | 201912 | Entra |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Visa_mpagado` | 11,2 % | +172,7 % / −57,1 % * | +193,6 % / −55,1 % * | +167,0 % / −55,6 % * | +51,1 % * | **sí** (4 de 4) |
+| `Visa_delinquency` | 50,3 % | +383,0 % / −85,5 % * | +401,8 % / −87,3 % * | +457,5 % / −85,3 % * | −23,7 % | **sí** (3 de 4) |
+| `Master_mpagado` | 8,0 % | +26,6 % / −12,6 % * | +36,0 % / −11,3 % * | +29,0 % / −14,7 % * | +36,7 % * | **sí** (4 de 4) |
+| `Master_delinquency` | 24,4 % | +5,4 % / −22,3 % | −10,9 % / −32,8 % | −23,1 % / −2,2 % | −18,6 % | no (0 de 4) |
+
+**Cambio de definición en 201906** (mediana mensual 201901–201905 → 201906–201912; cociente):
+
+| Columna | Media | No ceros entre observados | Entra |
+| --- | --- | --- | --- |
+| `cpagodeservicios` | 0,589 → 0,053 (11,1×) | 0,190 → 0,022 (8,5×) | **sí** |
+| `mpagodeservicios` | 1.498,4 → 195,0 (7,7×) | 0,189 → 0,022 (8,5×) | **sí** |
+| `cpagomiscuentas` | 1,729 → 2,261 (1,31×) | 0,372 → 0,464 (1,25×) | no |
+| `mpagomiscuentas` | 6.673,3 → 9.864,8 (1,48×) | 0,372 → 0,464 (1,25×) | no |
+
+**Listas:** cierre = `Visa_mpagado`, `Visa_delinquency`, `Master_mpagado`; definición = `cpagodeservicios`,
+`mpagodeservicios` (cambio en 201906). Los dos patrones existen y se miden.
+
+**Nota.** `pagomiscuentas` también tiene un escalón en 201906 (de ≈ 0,37 a ≈ 0,47 de no ceros, estable antes y después),
+pero por debajo del factor 2 del criterio: queda afuera, como dice el punto 1, y no se ajusta el umbral con estas
+series. Si se quiere medir, va en un cambio aparte.
+
+## 30. Resultados de L01
+
+Corrido el 2/3-dic-2026 en `dmeyf-vm-l01` (`n2-highmem-8`, 8 hilos), sobre el protocolo del § 29 (22:09–00:39 UTC).
+Resumen: `resultados/l01_limpieza.json` (un bloque por paso); las series y las listas, `resultados/l01_series.json`
+(§ 29, punto 6). Las cifras de esta sección y de las filas 3 y 4 de `docs/MEJORAS.md` las comprueba
+`python scripts/verificar_l01.py`.
+
+**Reutilización de `cf01`.** Las tres comprobaciones pasan en los dos pasos: `cf01` no se reentrenó. τ del binario de
+`cf01`: 0,00858.
+
+### Paso 1: cierre de trimestre (`cf01_lt` contra `cf01`)
+
+Ensambles de 20 en el corte de cada catálogo (procedimiento de `cf01`):
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_lt` | binario | 2,675 % | 200,06 M (+1,04 M); 3.525 envíos | 239,55 M (−5,67 M); 3.569 envíos | 0,9012 / 0,9035 | 0,0250 |
+| `cf01_lt` | multiclase | 2,125 % | 197,97 M (+0,91 M); 2.801 envíos | 230,01 M (−1,10 M); 2.836 envíos | 0,8971 / 0,9001 | 0,0579 |
+
+| Regla (§ 29, punto 4) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+1,04 M / −5,67 M) | **no** (11 y 10 de 20; media +4,18 M / +1,87 M) | sí (0,0250, tope 0,0286) | **no mejora** |
+| multiclase (informado) | **no** (+0,91 M / −1,10 M) | **no** (12 y 10 de 20; media +1,02 M / +1,26 M) | sí (0,0579, tope 0,0823) | no mejoraría |
+
+El tratamiento hace lo que dice: en 201909, el único cierre de desarrollo, las medias quedan en el nivel del mes
+anterior.
+
+| Columna | 201908 | 201909 como llegó | 201909 tratada |
+| --- | --- | --- | --- |
+| `Visa_mpagado` | 2.390,69 | 6.383,66 | 2.394,45 |
+| `Visa_delinquency` | 0,0082 | 0,0458 | 0,0078 |
+| `Master_mpagado` | 778,14 | 1.003,64 | 776,33 |
+
+⇒ **El cierre de trimestre no se adopta.** Como no mejoró, el paso 2 se midió contra `cf01` (`cf01_ld`).
+
+### Paso 2: cambio de definición (`cf01_ld` contra `cf01`)
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_ld` | binario | 2,575 % | 201,47 M (+2,45 M); 3.394 envíos | 243,21 M (−2,01 M); 3.436 envíos | 0,9019 / 0,9036 | 0,0249 |
+| `cf01_ld` | multiclase | 2,425 % | 193,71 M (−3,35 M); 3.196 envíos | 225,61 M (−5,50 M); 3.236 envíos | 0,8969 / 0,8987 | 0,0142 |
+
+| Regla (§ 29, punto 4) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+2,45 M / −2,01 M) | **no** (13 y 7 de 20; media +1,24 M / −1,62 M) | sí (0,0249, tope 0,0286) | **no mejora** |
+| multiclase (informado) | **no** (−3,35 M / −5,50 M) | **no** (6 y 8 de 20; media −5,17 M / −4,62 M) | sí (0,0142, tope 0,0823) | no mejoraría |
+
+⇒ **El cambio de definición no se adopta.**
+
+**Lectura.** Los dos patrones existen en nuestros datos (§ 29, punto 6) y los tratamientos los corrigen, pero el
+modelo no gana con eso: los dos brazos ganan poco en 201908 y pierden en 201909, y ninguno tiene mayoría de semillas a
+favor en ningún mes. Es el mismo dibujo que P01 (§ 28). Con el cierre, la media pareada por semilla es positiva en los
+dos meses (+4,18 M y +1,87 M) con solo 11 y 10 semillas
+a favor: unas pocas semillas ganan mucho, no un efecto parejo. Una lectura posible es que LightGBM ya absorbe esos
+saltos (cortes por cuantiles, con lags y deltas que los muestran): el autoresearch los midió sobre otro modelo de base,
+en un solo mes y con una sola corrida (± 4,6 M de ruido entre dos modelos, según la propuesta).
+
+**Consecuencias.**
+- No se adopta ningún patrón: `cf01` sigue de referencia, sin `limpieza`. `cf01_lt` y `cf01_ld` quedan en el bucket
+  como evidencia (sha256 y cortes en su catálogo); `cf01_ltd` no se fabricó (el paso 1 no mejoró).
+- Como P01 tampoco mejoró (§ 28), no hay nueva medición en orden: el paso 2 de `docs/MEJORAS.md` § Orden planeado
+  termina sin cambios en el catálogo.
+- `imputacion-de-faltantes` (paso 3) se mide sobre `cf01`, sin limpieza.
+- El código queda (`features.sql_limpieza`, `limpieza` en el catálogo, la evidencia del salto en la corrida): un
+  catálogo sin el campo no cambia, y sirve si otro cambio quiere declarar una limpieza.

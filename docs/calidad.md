@@ -84,3 +84,34 @@ integración con `main` el reporte guardado es `registro/reporte_seguimiento.htm
   0,73 (como los demás meses, 0,71–0,75); con `tc01` sin tratar había caído a 0,42 (`resultados/i08_…`).
 - La ganancia de 202006 madura con 202008, en clase. La realizada de 202001–202004 suma 629,4 M (263,1 · 35,5 · 159,5 ·
   171,3); con `tc01` sin tratar sumaba 530,3 M. Es 2020: se informa, no se decide nada con eso.
+
+## Limpieza: cierres de trimestre y cambios de definición (cambio `limpieza-de-datos-rotos`)
+
+Además de las variables rotas, el catálogo puede declarar dos patrones de dato roto que el detector no ve, porque no
+llegan en cero sino con otro valor. Los encontró el autoresearch de la comisión y se comprobaron con nuestras series de
+2019 (`experimentos/l01_series.py`, criterio escrito antes de mirar, `docs/PLAN_PRUEBAS.md` § 29):
+
+```json
+"limpieza": {"cierre_trimestre": ["Visa_mpagado", "Visa_delinquency", "Master_mpagado"],
+             "cambio_definicion": {"cpagodeservicios": 201906, "mpagodeservicios": 201906}}
+```
+
+- **Cierre de trimestre**: en 201903, 201906 y 201909 esas columnas saltan (+27 % a +458 % de la media) y vuelven al
+  mes siguiente. En los meses 03, 06, 09 y 12 cada columna de la lista toma el valor del cliente en el mes calendario
+  anterior; si el cliente no estaba, faltante. Es **por calendario**: en producción no hace falta ver el mes siguiente.
+  `Master_delinquency` no salta y queda afuera.
+- **Cambio de definición**: pago de servicios cae de ≈ 19 % a ≈ 2 % de clientes con valor distinto de cero en 201906
+  y se queda ahí. La columna pasa a faltante en los meses anteriores a 201906. Solo toca el entrenamiento: en
+  producción todos los meses son posteriores. `pagomiscuentas` tiene un escalón más chico (1,3×) y quedó afuera por el
+  criterio.
+- **Orden**: `features.sql_tratada` (variables rotas) → `features.sql_limpieza` → lags y deltas (`crear_prev`,
+  `sql_mes`). Así el cierre toma el valor del mes anterior ya tratado si estaba roto, y el lag1 del mes siguiente es el
+  valor del cierre tratado. La historia en disco sigue cruda.
+- **Igual en la fábrica y en la corrida**: `entrenamiento.fabrica.vista_features` y la etapa `features` llaman a la
+  misma función con la `limpieza` del catálogo (`pruebas/test_limpieza.py` compara los dos caminos en 201906 y 201907).
+  Sin el campo, `sql_limpieza` devuelve la fuente tal cual y nada cambia.
+- **Evidencia**: en cada mes de cierre, la etapa `features` guarda en la calidad del mes, por columna de la lista, la
+  media que llegó, la tratada y la del mes anterior (`features.salto_cierre`), y el reporte la muestra en Modelo y
+  datos («Saltos de cierre de trimestre»). La regla salió de cuatro cierres de 2019: si en 2020 el salto deja de
+  llegar, se ve ahí.
+- **Si se adopta**: el resultado de cada patrón está en `docs/PLAN_PRUEBAS.md` § 30 y en `docs/MEJORAS.md`.

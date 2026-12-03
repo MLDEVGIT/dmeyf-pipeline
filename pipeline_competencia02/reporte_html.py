@@ -200,6 +200,7 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
         "tratamiento": None if cal is None else {
             "metodo": cal.get("tratamiento", "ninguno"), "rotas": cal.get("rotas") or [],
             "regimen": cal.get("cambio_de_regimen") or [], "degradado": bool(cal.get("degradado"))},
+        "salto_cierre": (cal or {}).get("salto_cierre") or None,   # limpieza-de-datos-rotos
         "politica": (rep.get("politica_incidentes") or {}).get("version"),
         "catalogo_sha12": (rep.get("catalogo") or {}).get("sha256", "")[:12] or None,
         "target": estado_target(rep, retro), "regla_target": (retro or {}).get("version"),
