@@ -15,6 +15,12 @@ esa verificación: la regla lo resuelve igual (CONTINUA).
 Dos implementaciones independientes que se contrastan entre sí:
   - etiquetar(): numpy, sobre la presencia en t+1 y t+2 (la usa pipeline_competencia02/retrospectiva.py);
   - sql_etiquetas(): DuckDB, con autojoin por período (la usa experimentos/tc01_target_2019.py).
+
+BAJA+3, solo para entrenar (cambio peso-de-baja3; no es una cuarta clase ni una versión 3): un cliente del mes t que
+está en t+1 y en t+2 y falta en t+3. Es CONTINUA en la regla de arriba (está en t+2) y es BAJA+2 de t+1. El que falta
+en t+1, vuelve en t+2 y falta en t+3 no es BAJA+3. Necesita t+1, t+2 y t+3. También con dos implementaciones:
+etiquetar_b3() (numpy) y sql_etiquetas_b3() (DuckDB), que contrasta experimentos/tc03_target_b3.py. Los meses que
+pueden llevarla para entrenar están en evaluacion/particiones.MESES_BAJA3.
 """
 from __future__ import annotations
 
@@ -50,5 +56,33 @@ def sql_etiquetas(fuente: str, meses: list[int]) -> str:
         FROM p a
         LEFT JOIN p b1 ON b1.numero_de_cliente = a.numero_de_cliente AND b1.per = a.per + 1
         LEFT JOIN p b2 ON b2.numero_de_cliente = a.numero_de_cliente AND b2.per = a.per + 2
+        WHERE a.foto_mes IN ({lista})
+        ORDER BY a.foto_mes, a.numero_de_cliente"""
+
+
+REGLA_B3 = {"BAJA+3": "presente en t+1 y en t+2 y ausente en t+3 (CONTINUA en la regla versión 2; BAJA+2 de t+1)",
+            "horizonte": "necesita t+1, t+2 y t+3", "uso": "solo para entrenar; la clase ternaria no cambia"}
+
+
+def etiquetar_b3(en1: np.ndarray, en2: np.ndarray, en3: np.ndarray) -> np.ndarray:
+    """BAJA+3 (booleano) con t+1, t+2 y t+3 observados: está en t+1 y en t+2 y no en t+3."""
+    return np.asarray(en1, bool) & np.asarray(en2, bool) & ~np.asarray(en3, bool)
+
+
+def sql_etiquetas_b3(fuente: str, meses: list[int]) -> str:
+    """SELECT numero_de_cliente, foto_mes, baja3 (booleano) de `meses`, desde una tabla/vista de presencia `fuente`
+    (numero_de_cliente, foto_mes). Escrita aparte de etiquetar_b3: autojoin con t+1, t+2 y t+3. Quien llama comprueba
+    que t+1, t+2 y t+3 estén en la fuente."""
+    lista = ", ".join(str(int(m)) for m in meses)
+    return f"""
+        WITH p AS (SELECT DISTINCT numero_de_cliente, foto_mes, (foto_mes // 100) * 12 + foto_mes % 100 AS per
+                   FROM {fuente})
+        SELECT a.numero_de_cliente, a.foto_mes,
+               (b1.numero_de_cliente IS NOT NULL AND b2.numero_de_cliente IS NOT NULL
+                AND b3.numero_de_cliente IS NULL) AS baja3
+        FROM p a
+        LEFT JOIN p b1 ON b1.numero_de_cliente = a.numero_de_cliente AND b1.per = a.per + 1
+        LEFT JOIN p b2 ON b2.numero_de_cliente = a.numero_de_cliente AND b2.per = a.per + 2
+        LEFT JOIN p b3 ON b3.numero_de_cliente = a.numero_de_cliente AND b3.per = a.per + 3
         WHERE a.foto_mes IN ({lista})
         ORDER BY a.foto_mes, a.numero_de_cliente"""

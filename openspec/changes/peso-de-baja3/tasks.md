@@ -14,7 +14,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 2. Etiqueta BAJA+3
 
-- [ ] 2.1 Agregar a `evaluacion/target.py` `etiquetar_b3` (numpy, presencia en t+1, t+2 y t+3) y `sql_etiquetas_b3`
+- [x] 2.1 Agregar a `evaluacion/target.py` `etiquetar_b3` (numpy, presencia en t+1, t+2 y t+3) y `sql_etiquetas_b3`
   (DuckDB), sin tocar `VERSION`, `REGLA`, `etiquetar` ni `sql_etiquetas`, y `MESES_BAJA3` con su comprobación de
   horizonte en `evaluacion/particiones.py` (design, decisiones 1 y 2). Verificar: pruebas en `pruebas/test_target.py`
   con presencias armadas a mano (se va al tercer mes → BAJA+3; falta en t+1, vuelve en t+2, falta en t+3 → no; BAJA+1
