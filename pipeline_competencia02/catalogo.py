@@ -15,6 +15,8 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_lt      catalogo/estrategias_cf01_lt.json     cf01 con la limpieza de cierre de trimestre. Brazo de L01, paso 1.
   cf01_ltd     catalogo/estrategias_cf01_ltd.json    cf01 con cierre de trimestre y cambio de definición. L01, paso 2.
   cf01_ld      catalogo/estrategias_cf01_ld.json     cf01 con el cambio de definición solo. L01, paso 2 si el 1 no se adopta.
+  cf01_i1      catalogo/estrategias_cf01_i1.json     cf01 con los faltantes rellenados con el último valor. Brazo de I01.
+  cf01_i2      catalogo/estrategias_cf01_i2.json     cf01_i1 y la mediana de train para lo que queda. Brazo de I01.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -127,6 +129,13 @@ for _sufijo, _patrones, _texto in (("cf01_lt", ("cierre_trimestre",), "cierre de
         "sufijo": _sufijo, "target_version": 2,
         "estado": (f"BRAZO DE L01, no activo: cf01 reentrenado con la limpieza de {_texto} "
                    "(limpieza-de-datos-rotos, PLAN_PRUEBAS.md § 29)")}
+for _metodo, _sufijo, _texto in (("ultimo_valor", "cf01_i1", "último valor del cliente sin límite"),
+                                  ("ultimo_valor_mediana", "cf01_i2", "último valor del cliente y la mediana de train")):
+    CATALOGOS[_sufijo] = {   # I01 (imputacion-de-faltantes, PLAN_PRUEBAS.md § 31)
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01", "relleno": _metodo,
+        "sufijo": _sufijo, "target_version": 2,
+        "estado": (f"BRAZO DE I01, no activo: cf01 reentrenado con los faltantes rellenados con el {_texto} "
+                   "(imputacion-de-faltantes, PLAN_PRUEBAS.md § 31)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 
 
@@ -321,6 +330,31 @@ def score_corto(e: dict) -> str:
     return "P(BAJA+1∪BAJA+2)" if e.get("columna_score") is None else "P(BAJA+2)"
 
 
+def relleno_de_train(metodo: str, tratamiento: str, limpieza: dict | None = None, historia: Path | None = None,
+                     meses=(201903, 201904, 201905, 201906)) -> dict:
+    """El `relleno` de un brazo de I01, aprendido con la historia de 2019 hasta el último mes de train (ningún mes
+    posterior se lee): máscara de rotas de calidad.py, sql_tratada y sql_limpieza como en la fábrica, y
+    features.aprender_relleno sobre `meses` (variables, excluidas por > 95 % de faltantes y, con mediana, el
+    reemplazo)."""
+    from . import calidad
+    from .features import KEYS, aprender_relleno, sql_limpieza, sql_tratada
+    historia = Path(historia or RUTAS.historico_2019)
+    con = duckdb.connect()
+    try:
+        con.execute(f"CREATE VIEW crudo AS SELECT * FROM read_parquet('{historia.as_posix()}') "
+                    f"WHERE foto_mes <= {max(meses)}")
+        cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
+        props = calidad.proporciones_por_mes(con, "crudo", cols)
+        rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
+        con.execute(f"CREATE VIEW src_tratada AS {sql_tratada('crudo', rotas, tratamiento)}")
+        con.execute(f"CREATE TABLE src AS {sql_limpieza('src_tratada', limpieza)}")
+        r = aprender_relleno(con, "src", cols, rotas, limpieza, list(meses), metodo)
+    finally:
+        con.close()
+    return {**r, "aprendido_de": "historia de 2019 hasta el último mes de train, con la máscara de rotas, el "
+                                 "tratamiento y la limpieza del catálogo (catalogo.relleno_de_train)"}
+
+
 def derivar(nombre: str) -> dict:
     """Catálogo de un brazo: el de `deriva_de` con lo que declara su spec, en otra carpeta de modelos.
 
@@ -328,7 +362,9 @@ def derivar(nombre: str) -> dict:
     - `pesos_clase` (P01): `pesos_clase` y el `score` reescrito en las estrategias de `objetivos`; las demás quedan
       como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena).
     - `limpieza` (L01): `limpieza` en el catálogo (listas de `resultados/l01_series.json`); reentrena todas las
-      estrategias."""
+      estrategias.
+    - `relleno` (I01): `relleno` en el catálogo, aprendido con el train de 2019 (`relleno_de_train`); reentrena todas
+      las estrategias."""
     spec = CATALOGOS[nombre]
     base = spec["deriva_de"]
     cat = cargar(archivo(base))
@@ -340,6 +376,11 @@ def derivar(nombre: str) -> dict:
                               "sha256": sha256(archivo(base))}})
     if spec.get("limpieza"):   # L01: cambia las variables de todas las estrategias (como `tratamiento`)
         cat["limpieza"] = limpieza_l01(spec["limpieza"])
+    if spec.get("relleno"):   # I01: también cambia las variables de todas las estrategias
+        cat["relleno"] = relleno_de_train(spec["relleno"], cat["tratamiento"], cat.get("limpieza"))
+        cat["features"] = {**cat["features"], "relleno": (
+            f"faltantes de las variables originales rellenados antes de lags y deltas ({spec['relleno']}, "
+            f"features.sql_rellena; ver `relleno`)")}
     for e in cat["estrategias"]:
         if objetivos and e["objetivo"] not in objetivos:
             continue   # igual que en la base: mismos modelos
@@ -358,8 +399,10 @@ def derivar(nombre: str) -> dict:
             e["score_corto"] = score_corto({"pesos_clase": pesos})
         if spec.get("limpieza"):
             e["candidato"] = f"{e['candidato']}; limpieza L01: {', '.join(spec['limpieza'])}"
+        if spec.get("relleno"):
+            e["candidato"] = f"{e['candidato']}; relleno I01: {spec['relleno']}"
         evaluador = ("experimentos/m01_muestreo" if f is not None else "experimentos/p01_peso_baja1" if pesos is not None
-                     else "experimentos/l01_limpieza")
+                     else "experimentos/i01_relleno" if spec.get("relleno") else "experimentos/l01_limpieza")
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}
         e["modelos"] = [{"semilla": m["semilla"], "archivo": f"{e['id']}/semilla_{m['semilla']}.txt", "sha256": None}
@@ -411,7 +454,12 @@ def main(argv=None) -> int:
         for e in cat["estrategias"]:
             print(e["id"], (e.get("muestreo_continua") or {}).get("fraccion", 1), e.get("pesos_clase") or "-",
                   len(e["modelos"]), "modelos")
+        if cat.get("limpieza"):
             print("limpieza:", {k: v for k, v in cat["limpieza"].items() if k != "fuente"})
+        if cat.get("relleno"):
+            r = cat["relleno"]
+            print(f"relleno: {r['metodo']}, {len(r.get('variables') or [])} rellenables, excluidas "
+                  f"{r.get('excluidas')}, {len(r.get('reemplazo') or {})} con reemplazo")
         print(f"catálogo: {mostrar(CATALOGOS[a.catalogo]['archivo'])}")
         return 0
     if a.cmd == "construir":

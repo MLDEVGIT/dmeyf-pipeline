@@ -1,0 +1,581 @@
+{
+  "version": 1,
+  "nombre": "cf01_i1",
+  "creado": "2026-12-03T14:38:09",
+  "estado": "BRAZO DE I01, no activo: cf01 reentrenado con los faltantes rellenados con el último valor del cliente sin límite (imputacion-de-faltantes, PLAN_PRUEBAS.md § 31)",
+  "target_version": 2,
+  "origen": {
+    "modelos_de": "ejecuciones/ce02/20261125T094345_13976",
+    "resumen": "resultados/ce02_ensambles_20.json",
+    "resumen_sha256": "9f7a5d3fcb5f973b149940c86f0491f6b522de29dca8b92a51632d51b1ce6a64"
+  },
+  "features": {
+    "definicion": "152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. Igual a experimento_sampling/04 y pipeline_competencia02/features.py.",
+    "n": 760,
+    "sha256_nombres": "70759f43cfd86cb4cf430716375efcaeb98dc33b41e125c347bc8a7ea43f272f",
+    "archivo": "catalogo/predictores.json",
+    "lags": "por fila (k-ésima observación previa), NO por calendario",
+    "relleno": "faltantes de las variables originales rellenados antes de lags y deltas (ultimo_valor, features.sql_rellena; ver `relleno`)"
+  },
+  "promedio": "media aritmética de las probabilidades de las semillas, en el orden de 'modelos'",
+  "orden_y_desempate": "probabilidad descendente; a igual probabilidad, numero_de_cliente ascendente",
+  "estrategias": [
+    {
+      "id": "binario_cf01_i1_20s",
+      "rol": "recomendacion_provisional",
+      "objetivo": "binary",
+      "columna_score": null,
+      "score": "P(BAJA+1 ∪ BAJA+2): probabilidad del objetivo binario del baseline 208135 (positivo = BAJA+1 o BAJA+2)",
+      "num_class": null,
+      "candidato": "300 rondas, sin optimización (CE02: ensamble de 20 semillas, target versión 2); relleno I01: ultimo_valor",
+      "target_version": 2,
+      "params": {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_data_in_leaf": 200,
+        "feature_fraction": 0.5,
+        "bagging_fraction": 1.0,
+        "bagging_freq": 0,
+        "lambda_l2": 0.0,
+        "max_bin": 255,
+        "data_random_seed": 1,
+        "deterministic": true,
+        "force_col_wise": true,
+        "verbosity": -1
+      },
+      "rondas": 300,
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.024,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14) con los modelos de cf01 y las variables tratadas",
+        "minimax": 0.02625,
+        "mve": 0.024,
+        "tau": 0.008582038776493049,
+        "fuente": "resultados/cf01_cortes.json → estrategias.binario.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)",
+        "nota": "el corte de cf01 hasta que experimentos/i01_relleno derive el del brazo con el mismo procedimiento"
+      },
+      "modelos": [
+        {
+          "semilla": 20261124,
+          "archivo": "binario_cf01_i1_20s/semilla_20261124.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261125,
+          "archivo": "binario_cf01_i1_20s/semilla_20261125.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261126,
+          "archivo": "binario_cf01_i1_20s/semilla_20261126.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261127,
+          "archivo": "binario_cf01_i1_20s/semilla_20261127.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261128,
+          "archivo": "binario_cf01_i1_20s/semilla_20261128.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261129,
+          "archivo": "binario_cf01_i1_20s/semilla_20261129.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261130,
+          "archivo": "binario_cf01_i1_20s/semilla_20261130.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261131,
+          "archivo": "binario_cf01_i1_20s/semilla_20261131.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261132,
+          "archivo": "binario_cf01_i1_20s/semilla_20261132.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261133,
+          "archivo": "binario_cf01_i1_20s/semilla_20261133.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261134,
+          "archivo": "binario_cf01_i1_20s/semilla_20261134.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261135,
+          "archivo": "binario_cf01_i1_20s/semilla_20261135.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261136,
+          "archivo": "binario_cf01_i1_20s/semilla_20261136.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261137,
+          "archivo": "binario_cf01_i1_20s/semilla_20261137.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261138,
+          "archivo": "binario_cf01_i1_20s/semilla_20261138.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261139,
+          "archivo": "binario_cf01_i1_20s/semilla_20261139.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261140,
+          "archivo": "binario_cf01_i1_20s/semilla_20261140.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261141,
+          "archivo": "binario_cf01_i1_20s/semilla_20261141.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261142,
+          "archivo": "binario_cf01_i1_20s/semilla_20261142.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261143,
+          "archivo": "binario_cf01_i1_20s/semilla_20261143.txt",
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "multiclase_p1_cf01_i1_20s",
+      "rol": "alternativa",
+      "objetivo": "multiclass",
+      "columna_score": 2,
+      "score": "P(BAJA+2): columna 2 del multiclase CONTINUA/BAJA+1/BAJA+2 (BAJA+1 con peso 1)",
+      "num_class": 3,
+      "candidato": "300 rondas, sin optimización (CE02: ensamble de 20 semillas, target versión 2); relleno I01: ultimo_valor",
+      "target_version": 2,
+      "params": {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_data_in_leaf": 200,
+        "feature_fraction": 0.5,
+        "bagging_fraction": 1.0,
+        "bagging_freq": 0,
+        "lambda_l2": 0.0,
+        "max_bin": 255,
+        "data_random_seed": 1,
+        "deterministic": true,
+        "force_col_wise": true,
+        "verbosity": -1
+      },
+      "rondas": 300,
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.02575,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14) con los modelos de cf01 y las variables tratadas",
+        "minimax": 0.02675,
+        "mve": 0.02575,
+        "tau": 0.008944164109259824,
+        "fuente": "resultados/cf01_cortes.json → estrategias.multiclase_p1.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)",
+        "nota": "el corte de cf01 hasta que experimentos/i01_relleno derive el del brazo con el mismo procedimiento"
+      },
+      "modelos": [
+        {
+          "semilla": 20261124,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261124.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261125,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261125.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261126,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261126.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261127,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261127.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261128,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261128.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261129,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261129.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261130,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261130.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261131,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261131.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261132,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261132.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261133,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261133.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261134,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261134.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261135,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261135.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261136,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261136.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261137,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261137.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261138,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261138.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261139,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261139.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261140,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261140.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261141,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261141.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261142,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261142.txt",
+          "sha256": null
+        },
+        {
+          "semilla": 20261143,
+          "archivo": "multiclase_p1_cf01_i1_20s/semilla_20261143.txt",
+          "sha256": null
+        }
+      ]
+    }
+  ],
+  "target": {
+    "archivo": "pipeline_competencia02/target_2019_v2.parquet",
+    "sha256": "f533e499940b9bf1c144d616a63235a36e907ff1dd462b7628634c6b21836da0",
+    "version": 2
+  },
+  "composicion": {
+    "registro": "resultados/ce02_composicion.json",
+    "sha256": "5f430c8f5e6ce9498e444c9ffd0019b3cb77047b047cd54b101c0b5203c1fc72",
+    "tipo": "anidado: prefijo de la lista de semillas registrada antes de entrenar",
+    "por_estrategia": {
+      "binario_ce02_20s": {
+        "tamano": 20,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131,
+          20261132,
+          20261133,
+          20261134,
+          20261135,
+          20261136,
+          20261137,
+          20261138,
+          20261139,
+          20261140,
+          20261141,
+          20261142,
+          20261143
+        ]
+      },
+      "multiclase_p1_ce02_20s": {
+        "tamano": 20,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131,
+          20261132,
+          20261133,
+          20261134,
+          20261135,
+          20261136,
+          20261137,
+          20261138,
+          20261139,
+          20261140,
+          20261141,
+          20261142,
+          20261143
+        ]
+      }
+    }
+  },
+  "tratamiento": "ultimo_valor",
+  "deriva_de": {
+    "catalogo": "cf01",
+    "archivo": "catalogo/estrategias_cf01.json",
+    "sha256": "4b8b8019b790db4931e783baaff5c26fcadc3fb985b213df24f7950c8cf1fb0c"
+  },
+  "relleno": {
+    "metodo": "ultimo_valor",
+    "meses_train": [
+      201903,
+      201904,
+      201905,
+      201906
+    ],
+    "umbral_excluir": 0.95,
+    "variables": [
+      "active_quarter",
+      "cliente_vip",
+      "internet",
+      "cliente_edad",
+      "cliente_antiguedad",
+      "mrentabilidad",
+      "mrentabilidad_annual",
+      "mcomisiones",
+      "mactivos_margen",
+      "mpasivos_margen",
+      "cproductos",
+      "tcuentas",
+      "ccuenta_corriente",
+      "mcuenta_corriente_adicional",
+      "mcuenta_corriente",
+      "ccaja_ahorro",
+      "mcaja_ahorro",
+      "mcaja_ahorro_adicional",
+      "mcaja_ahorro_dolares",
+      "cdescubierto_preacordado",
+      "mcuentas_saldo",
+      "ctarjeta_debito",
+      "ctarjeta_debito_transacciones",
+      "mautoservicio",
+      "ctarjeta_visa",
+      "ctarjeta_visa_transacciones",
+      "mtarjeta_visa_consumo",
+      "ctarjeta_master",
+      "ctarjeta_master_transacciones",
+      "mtarjeta_master_consumo",
+      "cprestamos_personales",
+      "mprestamos_personales",
+      "cprestamos_prendarios",
+      "mprestamos_prendarios",
+      "cprestamos_hipotecarios",
+      "mprestamos_hipotecarios",
+      "cplazo_fijo",
+      "mplazo_fijo_dolares",
+      "mplazo_fijo_pesos",
+      "cinversion1",
+      "minversion1_pesos",
+      "minversion1_dolares",
+      "cinversion2",
+      "minversion2",
+      "cseguro_vida",
+      "cseguro_auto",
+      "cseguro_vivienda",
+      "cseguro_accidentes_personales",
+      "ccaja_seguridad",
+      "cpayroll_trx",
+      "mpayroll",
+      "mpayroll2",
+      "cpayroll2_trx",
+      "ccuenta_debitos_automaticos",
+      "mcuenta_debitos_automaticos",
+      "ctarjeta_visa_debitos_automaticos",
+      "mttarjeta_visa_debitos_automaticos",
+      "ctarjeta_master_debitos_automaticos",
+      "mttarjeta_master_debitos_automaticos",
+      "cpagodeservicios",
+      "mpagodeservicios",
+      "cpagomiscuentas",
+      "mpagomiscuentas",
+      "ccajeros_propios_descuentos",
+      "mcajeros_propios_descuentos",
+      "ctarjeta_visa_descuentos",
+      "mtarjeta_visa_descuentos",
+      "ctarjeta_master_descuentos",
+      "mtarjeta_master_descuentos",
+      "ccomisiones_mantenimiento",
+      "mcomisiones_mantenimiento",
+      "ccomisiones_otras",
+      "mcomisiones_otras",
+      "cforex",
+      "cforex_buy",
+      "mforex_buy",
+      "cforex_sell",
+      "mforex_sell",
+      "ctransferencias_recibidas",
+      "mtransferencias_recibidas",
+      "ctransferencias_emitidas",
+      "mtransferencias_emitidas",
+      "cextraccion_autoservicio",
+      "mextraccion_autoservicio",
+      "ccheques_depositados",
+      "mcheques_depositados",
+      "ccheques_emitidos",
+      "mcheques_emitidos",
+      "ccheques_depositados_rechazados",
+      "mcheques_depositados_rechazados",
+      "ccheques_emitidos_rechazados",
+      "mcheques_emitidos_rechazados",
+      "tcallcenter",
+      "ccallcenter_transacciones",
+      "thomebanking",
+      "chomebanking_transacciones",
+      "ccajas_transacciones",
+      "ccajas_consultas",
+      "ccajas_depositos",
+      "ccajas_extracciones",
+      "ccajas_otras",
+      "catm_trx",
+      "matm",
+      "catm_trx_other",
+      "matm_other",
+      "ctrx_quarter",
+      "Master_delinquency",
+      "Master_status",
+      "Master_mfinanciacion_limite",
+      "Master_Fvencimiento",
+      "Master_msaldototal",
+      "Master_msaldopesos",
+      "Master_msaldodolares",
+      "Master_mconsumospesos",
+      "Master_mconsumosdolares",
+      "Master_mlimitecompra",
+      "Master_madelantopesos",
+      "Master_madelantodolares",
+      "Master_fultimo_cierre",
+      "Master_mpagado",
+      "Master_mpagospesos",
+      "Master_mpagosdolares",
+      "Master_fechaalta",
+      "Master_mconsumototal",
+      "Master_cconsumos",
+      "Master_cadelantosefectivo",
+      "Master_mpagominimo",
+      "Visa_delinquency",
+      "Visa_status",
+      "Visa_mfinanciacion_limite",
+      "Visa_Fvencimiento",
+      "Visa_msaldototal",
+      "Visa_msaldopesos",
+      "Visa_msaldodolares",
+      "Visa_mconsumospesos",
+      "Visa_mconsumosdolares",
+      "Visa_mlimitecompra",
+      "Visa_madelantopesos",
+      "Visa_madelantodolares",
+      "Visa_fultimo_cierre",
+      "Visa_mpagado",
+      "Visa_mpagospesos",
+      "Visa_mpagosdolares",
+      "Visa_fechaalta",
+      "Visa_mconsumototal",
+      "Visa_cconsumos",
+      "Visa_cadelantosefectivo",
+      "Visa_mpagominimo"
+    ],
+    "excluidas": {
+      "tmobile_app": 1.0,
+      "cmobile_app_trx": 1.0,
+      "Master_Finiciomora": 0.994794,
+      "Visa_Finiciomora": 0.989897
+    },
+    "aprendido_de": "historia de 2019 hasta el último mes de train, con la máscara de rotas, el tratamiento y la limpieza del catálogo (catalogo.relleno_de_train)"
+  }
+}

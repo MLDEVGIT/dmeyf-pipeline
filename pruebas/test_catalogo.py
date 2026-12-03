@@ -118,6 +118,63 @@ class TestSeleccionCA01(unittest.TestCase):
             np.testing.assert_array_equal(seleccion(score, cli, f), FraccionClientes(f).seleccionar(cli, score))
 
 
+class TestBrazosI01(unittest.TestCase):
+    """imputacion-de-faltantes, tarea 2.4: los brazos de I01 declaran el relleno aprendido con el train y reentrenan
+    las dos estrategias en su propia carpeta."""
+    EXCLUIDAS = {"tmobile_app", "cmobile_app_trx", "Master_Finiciomora", "Visa_Finiciomora"}
+
+    def test_relleno_y_carpetas(self):
+        base = K.cargar(K.archivo("cf01"))
+        pred = {c for c, _ in leer(K.PREDICTORES)["predictores"]}
+        for nombre, metodo in (("cf01_i1", "ultimo_valor"), ("cf01_i2", "ultimo_valor_mediana")):
+            cat = K.cargar(K.archivo(nombre))
+            self.assertEqual(cat["tratamiento"], base["tratamiento"])
+            self.assertNotIn("limpieza", cat)
+            self.assertEqual(cat["deriva_de"]["sha256"], K.sha256(K.archivo("cf01")))
+            r = cat["relleno"]
+            self.assertEqual(r["metodo"], metodo)
+            self.assertEqual(r["meses_train"], [201903, 201904, 201905, 201906])
+            self.assertEqual(set(r["excluidas"]), self.EXCLUIDAS)
+            self.assertTrue(all(p > 0.95 for p in r["excluidas"].values()))
+            self.assertEqual(len(r["variables"]), 148)
+            self.assertFalse(set(r["variables"]) & self.EXCLUIDAS)
+            self.assertTrue(set(r["variables"]) <= pred)
+            if metodo == "ultimo_valor":
+                self.assertNotIn("reemplazo", r)
+            else:
+                self.assertEqual(set(r["reemplazo"]), set(r["variables"]))
+            self.assertIn("relleno", cat["features"])
+            for e, eb in zip(cat["estrategias"], base["estrategias"]):
+                self.assertEqual((e["score"], e["params"], e["rondas"]), (eb["score"], eb["params"], eb["rondas"]))
+                self.assertEqual([m["semilla"] for m in e["modelos"]], [m["semilla"] for m in eb["modelos"]])
+                self.assertTrue(all(m["archivo"].startswith(f"{e['id']}/") and nombre in e["id"] for m in e["modelos"]))
+                self.assertNotIn("pesos_clase", e)
+
+    def test_reemplazo_del_tipo_de_la_columna(self):
+        r = K.cargar(K.archivo("cf01_i2"))["relleno"]["reemplazo"]
+        tipos = dict(leer(K.PREDICTORES)["predictores"])
+        for v, x in r.items():
+            self.assertIsInstance(x, int if tipos[v] == "BIGINT" else float, v)
+
+    def test_ningun_mes_posterior_a_201906_cambia_lo_aprendido(self):
+        import duckdb
+        with tempfile.TemporaryDirectory() as d:
+            con = duckdb.connect()
+            base = ("SELECT r AS numero_de_cliente, m AS foto_mes, "
+                    "CASE WHEN r % 4 = 0 THEN NULL ELSE (r % 7 + m % 100)::DOUBLE END AS v, "
+                    "(r % 3)::BIGINT AS n, NULL::DOUBLE AS z FROM range(200) t(r), "
+                    "(SELECT unnest(range(201901, 201907)) AS m)")
+            despues = ("SELECT r, m, 1e9::DOUBLE, 1000000::BIGINT, 5.0::DOUBLE FROM range(200) t(r), "
+                       "(SELECT unnest(range(201907, 201913)) AS m)")
+            for nombre, sql in (("hasta", base), ("con_despues", f"{base} UNION ALL {despues}")):
+                con.execute(f"COPY ({sql}) TO '{d}/{nombre}.parquet' (FORMAT parquet)")
+            a = K.relleno_de_train("ultimo_valor_mediana", "ultimo_valor", historia=Path(d) / "hasta.parquet")
+            b = K.relleno_de_train("ultimo_valor_mediana", "ultimo_valor", historia=Path(d) / "con_despues.parquet")
+        self.assertEqual(a, b)
+        self.assertEqual(a["excluidas"], {"z": 1.0})
+        self.assertEqual(set(a["reemplazo"]), {"v", "n"})
+
+
 if __name__ == "__main__":
     unittest.main()
 
