@@ -1,7 +1,8 @@
 """Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes."""
 from __future__ import annotations
 
-from ..features import crear_prev, nombres, salto_cierre, sql_limpieza, sql_mes, sql_tratada
+from ..features import (conteo_relleno, crear_prev, metodo_relleno, nombres, salto_cierre, sql_limpieza, sql_mes,
+                        sql_rellena, sql_tratada)
 
 
 def correr(ctx) -> dict:
@@ -17,10 +18,19 @@ def correr(ctx) -> dict:
     con.execute(f"CREATE VIEW src_tratada AS {sql_tratada('crudo_mes', cal['rotas'], cal['tratamiento'])}")
     # y después la limpieza que declara el catálogo (cierre de trimestre, cambio de definición; limpieza-de-datos-rotos)
     limpieza = getattr(env, "cfg", {}).get("catalogo", {}).get("limpieza")
-    con.execute(f"CREATE VIEW src AS {sql_limpieza('src_tratada', limpieza)}")
-    salto = salto_cierre(con, "crudo_mes", "src", mes, limpieza)
+    con.execute(f"CREATE VIEW src_limpia AS {sql_limpieza('src_tratada', limpieza)}")
+    salto = salto_cierre(con, "crudo_mes", "src_limpia", mes, limpieza)
     if salto:   # en un mes de cierre: tamaño del salto que llegó y del tratado, con la evidencia de calidad del mes
         rep.setdefault("calidad", {})["salto_cierre"] = salto
+    # y al final el relleno de faltantes comunes que declara el catálogo (imputacion-de-faltantes), con sus variables y
+    # su reemplazo escritos en el catálogo: la corrida no aprende nada
+    relleno = getattr(env, "cfg", {}).get("catalogo", {}).get("relleno")
+    metodo = metodo_relleno(relleno)   # un método desconocido falla antes de calcular variables
+    con.execute(f"CREATE VIEW src AS {sql_rellena('src_limpia', cal['rotas'], relleno, limpieza)}")
+    if metodo != "ninguno":   # en la calidad del mes, aparte de las rotas: método y celdas rellenadas del mes
+        rep.setdefault("calidad", {})["relleno"] = {
+            "metodo": metodo, "variables": len(relleno.get("variables") or []),
+            "celdas": conteo_relleno(con, "src_limpia", cal["rotas"], relleno, limpieza, [mes]).get(str(mes))}
     crear_prev(con, "src")
     futuro, n_k, con_l1, con_l2 = con.execute(
         f"SELECT (SELECT count(*) FROM prev WHERE m1 >= foto_mes OR m2 >= m1), count(*), count(m1), count(m2) "

@@ -153,5 +153,84 @@ class TestAprenderYContar(unittest.TestCase):
         self.assertEqual(conteo_relleno(self.con, "crudo", {}, None, None, [201905]), {})
 
 
+class TestMismosValoresEnFabricaYCorridaConRelleno(unittest.TestCase):
+    """Tarea 2.3: con el relleno del catálogo, las features de un mes de 2019 son iguales por el camino de la fábrica y
+    por el de la corrida, y la calidad del mes dice el relleno y sus celdas."""
+    RELLENO = {"metodo": "ultimo_valor_mediana", "variables": ["v", "n"], "reemplazo": {"v": 50.0, "n": 3}}
+
+    def features(self, mes, relleno):
+        import tempfile
+        from pathlib import Path
+
+        from entrenamiento.fabrica import vista_features
+        from pipeline_competencia02 import incidentes
+        from pipeline_competencia02.ejecutor import Contexto
+        from pipeline_competencia02.etapas import calidad as etapa_calidad
+        from pipeline_competencia02.etapas import features as etapa_features
+
+        class Env:
+            cfg = {"catalogo": {"tratamiento": "ultimo_valor", "relleno": relleno}}
+
+            def leer(self, p):
+                return Path(p).as_posix()
+        meses = list(range(201901, mes + 1))
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            con = duckdb.connect()
+            # v faltante en tramos (cada 3.er cliente de 201902 a 201905: más de dos meses seguidos); n BIGINT faltante
+            # para los clientes nuevos de 201904; y nunca se rellena; cada 7.º cliente falta en 201905
+            con.execute("CREATE TABLE h AS SELECT r AS numero_de_cliente, m AS foto_mes, "
+                        "CASE WHEN r % 3 = 0 AND m BETWEEN 201902 AND 201905 THEN NULL "
+                        "     ELSE (r % 9 + m % 100)::DOUBLE END AS v, "
+                        "CASE WHEN r >= 380 AND m = 201904 THEN NULL ELSE (r % 5 + m % 100)::BIGINT END AS n, "
+                        "CASE WHEN r % 2 = 0 THEN NULL ELSE (r % 4)::DOUBLE END AS y "
+                        f"FROM range(400) t(r), (SELECT unnest({meses}) AS m) "
+                        "WHERE NOT (r % 7 = 0 AND m = 201905) AND NOT (r >= 380 AND m < 201904)")
+            con.execute(f"COPY h TO '{(d / 'historia.parquet').as_posix()}' (FORMAT parquet)")
+            por_mes = []
+            for m in meses:
+                ruta = d / f"foto_mes={m}.parquet"
+                con.execute(f"COPY (SELECT * FROM h WHERE foto_mes = {m} ORDER BY numero_de_cliente) "
+                            f"TO '{ruta.as_posix()}' (FORMAT parquet)")
+                por_mes.append(ruta.as_posix())
+            cf = duckdb.connect()
+            vista_features(cf, [mes], "ultimo_valor", historia=d / "historia.parquet", relleno=relleno)
+            fabrica = cf.execute("SELECT * FROM f ORDER BY numero_de_cliente").fetchall()
+            cols = [c for c, *_ in cf.execute("DESCRIBE f").fetchall()]
+            tipos_f = [t for _, t, *_ in cf.execute("DESCRIBE f").fetchall()]
+            cm = duckdb.connect()
+            ctx = Contexto(mes=mes, datos={"con": cm, "rep": {}, "pol": incidentes.Politica(), "env": Env(), "diag": d})
+            n = con.execute(f"SELECT count(*) FROM h WHERE foto_mes = {mes}").fetchone()[0]
+            ctx.resultados = {"validacion": {"hist": por_mes[:-1], "actual_pq": por_mes[-1], "filas": n},
+                              "perfil": {"columnas": ["v", "n", "y"]}}
+            ctx.resultados["calidad"] = etapa_calidad.correr(ctx)
+            etapa_features.correr(ctx)
+            ruta = (d / f"features_{mes}.parquet").as_posix()
+            corrida = cm.execute(f"SELECT * FROM read_parquet('{ruta}') ORDER BY numero_de_cliente").fetchall()
+            tipos_c = [t for _, t, *_ in cm.execute(f"DESCRIBE SELECT * FROM read_parquet('{ruta}')").fetchall()]
+        return fabrica, corrida, cols, (tipos_f, tipos_c), ctx.datos["rep"]
+
+    def test_mes_con_relleno(self):
+        fabrica, corrida, cols, (tf, tc), rep = self.features(201905, self.RELLENO)
+        self.assertEqual(fabrica, corrida)
+        self.assertEqual(tf, tc)
+        f = {r[0]: dict(zip(cols, r)) for r in fabrica}
+        self.assertEqual(f[3]["v"], 3 % 9 + 1)                  # último valor: el de 201901, cuatro meses atrás
+        self.assertEqual((f[3]["v_lag1"], f[3]["v_delta1"]), (4.0, 0.0))   # el lag de 201904 también rellenado
+        self.assertEqual(f[380]["n_lag1"], 3)                   # cliente nuevo de 201904 sin n: el reemplazo
+        self.assertIsNone(f[380]["n_lag2"])                     # sin segunda observación previa
+        self.assertIsNone(f[2]["y"])                            # y no está en la lista
+        cal = rep["calidad"]["relleno"]
+        self.assertEqual((cal["metodo"], cal["variables"]), ("ultimo_valor_mediana", 2))
+        self.assertGreater(cal["celdas"]["ultimo_valor"], 0)
+        self.assertEqual(cal["celdas"]["quedan"], 0)
+
+    def test_sin_relleno_no_hay_registro_ni_cambios(self):
+        fabrica, corrida, cols, _, rep = self.features(201905, None)
+        self.assertEqual(fabrica, corrida)
+        self.assertNotIn("relleno", rep.get("calidad", {}))
+        self.assertIsNone({r[0]: dict(zip(cols, r)) for r in fabrica}[3]["v"])
+
+
 if __name__ == "__main__":
     unittest.main()
