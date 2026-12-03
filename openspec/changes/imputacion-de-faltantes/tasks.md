@@ -49,22 +49,29 @@ Rama `agustina/imputacion-de-faltantes`, PR a `main` al cerrar. Las corridas pes
   decisión (design, decisión 6). Verificar: `pruebas/test_i01.py` corre el script sobre la muestra chica y aplica la
   decisión a casos armados a mano (no mejora ninguno, mejora I1 y no I2, mejora I1 e I2 sobre I1, I1 no mejora e I2
   sí sobre I0)
-- [ ] 3.2 Escribir `scripts/i01_vm.sh` (cadena desde el crudo, `cf01` del bucket, fábrica de los dos brazos con
+- [x] 3.2 Escribir `scripts/i01_vm.sh` (cadena desde el crudo, `cf01` del bucket, fábrica de los dos brazos con
   `--subir`, los dos pasos con `--actualizar`, tiempo de la etapa `features` con relleno sobre 201912, resultados al
   bucket), pushear la rama, crear la VM y correrlo. Verificar: 20 + 20 modelos por brazo en el bucket con su sha256 en
   el manifiesto y `resultados/i01_relleno.json` con cada condición de la regla por paso; VM borrada y anotada en
   `docs/nube.md`
+  - Hecho (3-dic, `dmeyf-vm-i01`, 17:57–20:26 UTC): 20 + 20 modelos por brazo en el bucket, sha256 y cortes en
+    `catalogo/estrategias_cf01_i{1,2}.json`; las tres comprobaciones de `cf01` pasan en los dos pasos; VM borrada y
+    anotada
 
 ## 4. Decisión y registro
 
-- [ ] 4.1 Escribir `docs/PLAN_PRUEBAS.md` § 32 «Resultados de I01» y las filas 5 y 6 de `docs/MEJORAS.md` (I1 e I2, se
+- [x] 4.1 Escribir `docs/PLAN_PRUEBAS.md` § 32 «Resultados de I01» y las filas 5 y 6 de `docs/MEJORAS.md` (I1 e I2, se
   adopten o no). Verificar: `python scripts/verificar_i01.py` comprueba que las cifras de la sección y de las filas
   coinciden con `resultados/i01_relleno.json`
-- [ ] 4.2 I3 (design, decisión 6): si el ganador no es I0, escribir su protocolo en el § 31, su delta de spec y sus
+  - Hecho: `python scripts/verificar_i01.py`: 158 cifras, 0 faltan
+- [x] 4.2 I3 (design, decisión 6): si el ganador no es I0, escribir su protocolo en el § 31, su delta de spec y sus
   tareas antes de entrenarlo; si el ganador es I0, marcar la tarea con esa razón. Verificar: la decisión y su motivo
   quedan en esta tarea
-- [ ] 4.3 Anotar en `docs/MEJORAS.md` § Orden planeado, paso 3, el resultado de I01; si se adopta un relleno, decidir
+  - No corresponde: el ganador es `cf01` (ni I1 ni I2 mejoran, § 32), así que I3 no se corre
+- [x] 4.3 Anotar en `docs/MEJORAS.md` § Orden planeado, paso 3, el resultado de I01; si se adopta un relleno, decidir
   con el equipo si entra a la versión de la clase (design, decisión 8). Verificar: la nota existe y cita el § 32
+  - Hecho: nota en el paso 3 del Orden planeado. No se adoptó ningún relleno, así que no hay nada que llevar a la
+    versión de la clase y `cf01` sigue
 
 ## Workflow follow-up
 

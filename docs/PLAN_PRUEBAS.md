@@ -2933,3 +2933,89 @@ antes de fabricar ningún brazo.
 - Hiperparámetros fijos: el relleno podría pedir otros (la misma limitación tuvo el grupo).
 - Dos meses de desarrollo y el corte se elige con los mismos meses en que se mide; la transferencia es la medida fuera
   de muestra. 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar.
+
+## 32. Resultados de I01
+
+Corrido el 3-dic-2026 en `dmeyf-vm-i01` (`n2-highmem-8`, 8 hilos), sobre el protocolo del § 31 (17:57–20:26 UTC).
+Resumen: `resultados/i01_relleno.json` (un bloque por paso, la decisión y el tiempo del cálculo de variables). Las
+cifras de esta sección y de las filas 5 y 6 de `docs/MEJORAS.md` las comprueba `python scripts/verificar_i01.py`.
+
+**Reutilización de `cf01`.** Las tres comprobaciones pasan en los dos pasos: `cf01` no se reentrenó. τ del binario de
+`cf01`: 0,00858.
+
+**Qué rellenó.** De las 148 variables rellenables, por mes (cada celda faltante de una variable de un cliente; las de
+I2 son las mismas, y lo que I1 deja faltante I2 lo toma de la mediana):
+
+| Mes | Celdas faltantes | Último valor (I1 e I2) | % | Mediana (I2) |
+| --- | --- | --- | --- | --- |
+| 201903 | 1.047.005 | 83.340 | 8,0 % | 963.665 |
+| 201904 | 1.055.227 | 111.023 | 10,5 % | 944.204 |
+| 201905 | 1.064.119 | 132.211 | 12,4 % | 931.908 |
+| 201906 | 1.101.345 | 165.419 | 15,0 % | 935.926 |
+| 201908 | 1.125.095 | 193.237 | 17,2 % | 931.858 |
+| 201909 | 1.148.268 | 217.490 | 18,9 % | 930.778 |
+
+El último valor alcanza a pocas celdas: la mayoría de los faltantes son de clientes que nunca tuvieron el dato (por
+ejemplo, sin esa tarjeta), y crece con la historia (8,0 % en 201903, 18,9 % en 201909), como anticipaba la primera
+limitación del § 31. I2, en cambio, reemplaza casi un millón de celdas por mes con la mediana.
+
+### Paso 1: último valor (`cf01_i1` contra `cf01`)
+
+Ensambles de 20 en el corte de cada catálogo (procedimiento de `cf01`):
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_i1` | binario | 2,875 % | 203,80 M (+4,79 M); 3.789 envíos | 239,91 M (−5,31 M); 3.836 envíos | 0,9040 / 0,9024 | 0,0071 |
+| `cf01_i1` | multiclase | 2,925 % | 198,69 M (+1,62 M); 3.855 envíos | 225,97 M (−5,14 M); 3.903 envíos | 0,8982 / 0,9001 | 0,0015 |
+
+| Regla (§ 31) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+4,79 M / −5,31 M) | **no** (11 y 12 de 20; media +2,37 M / −0,03 M) | sí (0,0071, tope 0,0286) | **no mejora** |
+| multiclase (informado) | **no** (+1,62 M / −5,14 M) | **no** (16 y 11 de 20; media +5,36 M / +1,29 M) | sí (0,0015, tope 0,0823) | no mejoraría |
+
+⇒ **I1 no mejora.** El ganador del paso 1 es `cf01`, así que el paso 2 se midió contra `cf01`.
+
+### Paso 2: último valor + mediana (`cf01_i2` contra `cf01`)
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_i2` | binario | 3,275 % | 202,51 M (+3,49 M); 4.316 envíos | 239,53 M (−5,69 M); 4.370 envíos | 0,9050 / 0,9042 | 0,0383 |
+| `cf01_i2` | multiclase | 2,625 % | 197,45 M (+0,39 M); 3.460 envíos | 236,97 M (+5,86 M); 3.503 envíos | 0,8997 / 0,8989 | 0,0211 |
+
+| Regla (§ 31) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+3,49 M / −5,69 M) | **no** (15 y 12 de 20; media +7,89 M / +4,92 M) | **no** (0,0383, tope 0,0286) | **no mejora** |
+| multiclase (informado) | sí (+0,39 M / +5,86 M) | sí (16 y 16 de 20; media +6,21 M / +8,83 M) | sí (0,0211, tope 0,0823) | mejoraría |
+
+⇒ **I2 no mejora.** Queda `cf01`; I3 (Ridge) no se corre (§ 31: solo si el ganador no es `cf01`).
+
+**Tiempo.** Entrenar: mediana por semilla de 49,8 s (binario) y 147,4 s (multiclase) con I1; 48,3 s y 142,6 s con I2
+(`cf01`: ≈ 47 s y ≈ 140 s, `docs/fabrica.md`). Cálculo de variables de 201912 (historia 201901–201911, 1.563.565
+filas, 139.555 clientes): 5,5 s sin relleno, 16,2 s con I1 y 16,1 s con I2; extrapolado a la historia de 202108,
+14,7 s, 43,2 s y 43,0 s, lejos del techo de 600 s.
+
+**Lectura.** El mismo dibujo que P01 (§ 28) y L01 (§ 30): los dos brazos ganan en 201908 (+4,79 M y +3,49 M) y pierden
+en 201909 (−5,31 M y −5,69 M), y ninguno tiene 15 de 20 semillas a favor en los dos meses. I2 tiene la media pareada
+positiva en los dos meses (+7,89 M y +4,92 M, con 15 y 12 semillas a favor), pero su corte sale mucho más alto
+(3,275 % contra 2,40 %) y su transferencia (0,0383) pasa el tope (0,0286): el corte de I2 es menos estable. El
+antecedente del grupo Missings (+5,46 M y +6,60 M con train 201903–201906) no se reproduce con nuestros meses; ellos
+midieron en 201910 con 30 semillas sobre un solo mes, y su versión más parecida a la nuestra tenía la configuración
+incompleta (propuesta, § Why).
+
+**El multiclase de I2 pasaría la regla** (+0,39 M y +5,86 M; 16 y 16 de 20; transferencia 0,0211). Es informado, no
+decide: la estrategia recomendada es el binario, y el multiclase de I2 sigue por debajo del binario de `cf01` en los
+dos meses (197,45 M contra 199,02 M; 236,97 M contra 245,22 M). Queda como dato para `busqueda-de-hiperparametros` y
+para la decisión aparte del rol del multiclase.
+
+**Consecuencias.**
+- No se adopta ningún relleno: `cf01` sigue de referencia, sin `relleno`. `cf01_i1` y `cf01_i2` quedan en el bucket
+  como evidencia (sha256 y cortes en su catálogo). I3 no se corre.
+- Nada que llevar a la versión de la clase ni que volver a medir en orden: el paso 3 de `docs/MEJORAS.md` § Orden
+  planeado termina sin cambios en el catálogo.
+- El código queda (`features.sql_rellena`, `relleno` en el catálogo, las celdas rellenadas en la calidad del mes): un
+  catálogo sin el campo no cambia, y sirve si otro cambio (por ejemplo, con hiperparámetros buscados) quiere volver a
+  medir un relleno.

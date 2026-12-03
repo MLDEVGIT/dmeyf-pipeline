@@ -31,6 +31,8 @@ mensual simulado, diagnósticos).
 | 2 | `peso-de-baja1`: P01, binario con BAJA+1 a 0,5 y a 0,3 (CONTINUA y BAJA+2 a 1) | `cf01` → `cf01_p05` / `cf01_p03` | 0,5: 208,26 M (+9,24 M; corte 2,60 %, 3.427 envíos) · 0,3: 200,75 M (+1,73 M; corte 2,625 %, 3.460 envíos) | 0,5: 239,00 M (−6,21 M; 3.469 envíos) · 0,3: 233,67 M (−11,55 M; 3.503 envíos) | 0,5: 12 de 20 / 9 de 20 · 0,3: 9 de 20 / 5 de 20 | 0,5: −0,0013 / −0,0005 · 0,3: −0,0034 / −0,0030 | ninguno (inferencia igual; entrenar el binario 48,2 s contra 47,0 s) | no: ningún peso cumple la regla del § 27 (los dos pierden en 201909) | — (no adoptado) | `p01_peso_baja1.json` |
 | 3 | `limpieza-de-datos-rotos`: L01 paso 1, cierre de trimestre (`Visa_mpagado`, `Visa_delinquency`, `Master_mpagado` toman el valor del mes anterior en 03, 06, 09 y 12) | `cf01` → `cf01_lt` | 200,06 M (+1,04 M; corte 2,675 %, 3.525 envíos) | 239,55 M (−5,67 M; 3.569 envíos) | 11 de 20 / 10 de 20 | −0,0022 / −0,0004 | ninguno (mismas variables; la corrida aplica una vista más) | no: no cumple la regla del § 29 (pierde en 201909) | — (no adoptado) | `l01_limpieza.json`, `l01_series.json` |
 | 4 | `limpieza-de-datos-rotos`: L01 paso 2, cambio de definición (`cpagodeservicios`, `mpagodeservicios` faltantes antes de 201906) | `cf01` → `cf01_ld` | 201,47 M (+2,45 M; corte 2,575 %, 3.394 envíos) | 243,21 M (−2,01 M; 3.436 envíos) | 13 de 20 / 7 de 20 | −0,0015 / −0,0003 | ninguno (mismas variables; la corrida aplica una vista más) | no: no cumple la regla del § 29 (pierde en 201909) | — (no adoptado) | `l01_limpieza.json`, `l01_series.json` |
+| 5 | `imputacion-de-faltantes`: I01 paso 1, I1: último valor del cliente sin límite para los faltantes de 148 variables (antes de lags y deltas) | `cf01` → `cf01_i1` | 203,80 M (+4,79 M; corte 2,875 %, 3.789 envíos) | 239,91 M (−5,31 M; 3.836 envíos) | 11 de 20 / 12 de 20 | +0,0005 / −0,0016 | variables: +10,7 s por mes en 201912 (16,2 s contra 5,5 s; 43,2 s extrapolado a 202108); entrenar 49,8 s / 147,4 s por semilla | no: no cumple la regla del § 31 (pierde en 201909) | — (no adoptado) | `i01_relleno.json` |
+| 6 | `imputacion-de-faltantes`: I01 paso 2, I2: I1 y la mediana de 201903–201906 para lo que queda | `cf01` → `cf01_i2` | 202,51 M (+3,49 M; corte 3,275 %, 4.316 envíos) | 239,53 M (−5,69 M; 4.370 envíos) | 15 de 20 / 12 de 20 | +0,0016 / +0,0003 | variables: +10,6 s por mes en 201912 (16,1 s contra 5,5 s; 43,0 s extrapolado a 202108); entrenar 48,3 s / 142,6 s por semilla | no: no cumple la regla del § 31 (pierde en 201909 y la transferencia pasa el tope) | — (no adoptado) | `i01_relleno.json` |
 
 ## Orden planeado
 
@@ -55,6 +57,9 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    `cf01` sigue sin `limpieza`. Como tampoco P01 mejoró (§ 28), no hay nueva medición en orden.
 3. `imputacion-de-faltantes` (agregado el 2-dic), sobre la limpieza que haya quedado (L01: ninguna, § 30; se mide sobre `cf01`): va en la misma capa (antes de
    lags y deltas), así que se mide encima de `limpieza-de-datos-rotos` y no a la vez.
+   **Resultado de I01 (3-dic, `PLAN_PRUEBAS.md` § 32):** ningún relleno mejora (último valor +4,79 / −5,31 M; con
+   mediana +3,49 / −5,69 M y la transferencia sobre el tope; ninguno con 15 de 20 semillas a favor en los dos meses):
+   `cf01` sigue sin `relleno` e I3 (Ridge) no se corre. No hay nada que volver a medir en orden.
 4. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado (P01: queda 1, § 28).
 5. `variables-de-tendencia-y-evento`.
 6. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
