@@ -25,19 +25,19 @@ Rama `agustina/imputacion-de-faltantes`, PR a `main` al cerrar. Las corridas pes
   `sql_limpieza`, `cf01_cortes.datos` también, y el manifiesto y el informe de la fábrica suman `relleno`. Verificar:
   en `pruebas/test_fabrica.py`, un catálogo sin `relleno` da las mismas variables y el mismo sha256 que antes, y uno
   con relleno entrena con las variables rellenadas y lo dice en el manifiesto
-- [ ] 2.3 Llevar el relleno a la corrida: `preparar_ejecucion` copia `relleno` del catálogo a `entorno.json`, la etapa
+- [x] 2.3 Llevar el relleno a la corrida: `preparar_ejecucion` copia `relleno` del catálogo a `entorno.json`, la etapa
   `features` lo aplica después de `sql_limpieza` y anota en la calidad del mes el método y las celdas rellenadas del
   mes. Verificar: prueba con la muestra chica: las variables de un mes de 2019 calculadas por la fábrica y por la
   corrida con un catálogo con relleno son iguales valor por valor, y el registro dice el relleno; las pruebas de punta
   a punta con `cf01` siguen en verde
-- [ ] 2.4 Agregar `cf01_i1` y `cf01_i2` a `CATALOGOS` y generalizar `catalogo derivar` para el relleno: las variables
+- [x] 2.4 Agregar `cf01_i1` y `cf01_i2` a `CATALOGOS` y generalizar `catalogo derivar` para el relleno: las variables
   rellenables y excluidas (con su proporción) y, en I2, el reemplazo `quantile_disc(0,5)` de 201903–201906 sin celdas
   tocadas, todo desde la historia de 2019; las dos estrategias con carpeta propia y sha256 vacíos; la definición de
   variables del catálogo dice el relleno. Verificar: `python -m pipeline_competencia02.catalogo derivar --catalogo
   cf01_i2` los construye con 148 rellenables y las 4 excluidas de la propuesta; `catalogo/estrategias_cf01.json` y los
   de M01, P01 y L01 no cambian (diff vacío); una prueba comprueba que ningún mes posterior a 201906 cambia el
   reemplazo
-- [ ] 2.5 Documentar el relleno en `docs/fabrica.md` (qué declara el catálogo, de dónde sale el reemplazo) y en
+- [x] 2.5 Documentar el relleno en `docs/fabrica.md` (qué declara el catálogo, de dónde sale el reemplazo) y en
   `docs/calidad.md` (rotas, limpieza y después faltantes; qué queda afuera). Verificar: cada función y campo que
   nombran existe
 
