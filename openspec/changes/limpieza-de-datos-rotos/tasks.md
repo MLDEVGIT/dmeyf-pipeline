@@ -49,27 +49,35 @@ Rama `agustina/limpieza-de-datos-rotos`, PR a `main` al cerrar. Las corridas pes
   por estrategia, ganancia del ensamble, pareadas, transferencia, AUC, tamaño del salto en 201909, la regla sobre el
   binario y el paso 2 contra la referencia que dejó el paso 1. Verificar: corre sobre la muestra chica en las pruebas
   (`pruebas/test_l01.py`) y elige la referencia del paso 2 bien en los dos casos (cierre adoptado o no)
-- [ ] 3.3 Escribir `scripts/l01_vm.sh` (design, decisión 6), pushear la rama, crear la VM y correrlo. Verificar: 40
+- [x] 3.3 Escribir `scripts/l01_vm.sh` (design, decisión 6), pushear la rama, crear la VM y correrlo. Verificar: 40
   modelos por brazo en el bucket con su sha256 en el manifiesto y `resultados/l01_limpieza.json` con la regla aplicada
   en cada paso; VM borrada y anotada en `docs/nube.md`
+  - Hecho (2/3-dic, `dmeyf-vm-l01`, 22:09–00:39 UTC): `cf01_lt` (paso 1) y `cf01_ld` (paso 2, porque el cierre no
+    mejoró), 40 modelos cada uno en el bucket con sha256 y cortes en su catálogo; `cf01_ltd` no se fabricó; VM
+    borrada y anotada
 
 ## 4. Decisión y registro
 
-- [ ] 4.1 Escribir `docs/PLAN_PRUEBAS.md` § 30 «Resultados de L01» y una fila de `docs/MEJORAS.md` por patrón medido
+- [x] 4.1 Escribir `docs/PLAN_PRUEBAS.md` § 30 «Resultados de L01» y una fila de `docs/MEJORAS.md` por patrón medido
   (se adopte o no). Verificar: `python scripts/verificar_l01.py` comprueba que las cifras coinciden con
   `resultados/l01_series.json` y `resultados/l01_limpieza.json`
+  - Hecho: ninguno de los dos patrones mejora (filas 3 y 4); `python scripts/verificar_l01.py`: 159 cifras, 0 faltan
 
 ## 5. Nueva medición sobre `peso-de-baja1` (solo si los dos mejoran)
 
-- [ ] 5.1 Si `peso-de-baja1` adoptó un peso y algún patrón de limpieza mejoró: después del merge de `peso-de-baja1`
+- [x] 5.1 Si `peso-de-baja1` adoptó un peso y algún patrón de limpieza mejoró: después del merge de `peso-de-baja1`
   (`but pull` en esta rama), derivar `cf01_p0x_l` (el binario con el peso adoptado y la limpieza adoptada), fabricarlo
   en la VM y medirlo contra `cf01_p0x` con la misma regla (design, decisión 7). Verificar: el resultado está en
   `resultados/l01_sobre_p01.json`, en el § 30 y en la fila de `docs/MEJORAS.md` (sumable o no). Si no corresponde
   (uno de los dos no mejoró), la tarea se marca con esa razón
-- [ ] 5.2 Anotar en `docs/MEJORAS.md` § Orden planeado, paso 2, el resultado final de los dos cambios en orden.
+  - No corresponde: no mejoró ninguno de los dos (P01, § 28; L01, § 30), así que no hay nada que volver a medir
+- [x] 5.2 Anotar en `docs/MEJORAS.md` § Orden planeado, paso 2, el resultado final de los dos cambios en orden.
   Verificar: la nota cita los § 28 y § 30
-- [ ] 5.3 Si se adopta algún patrón: decidir con el equipo si entra a la versión de la clase (design, decisión 8).
+  - Hecho: nota de L01 en el paso 2 (cita § 28 y § 30) y en el paso 3 (`imputacion-de-faltantes` se mide sobre
+    `cf01`, sin limpieza). La nota de P01 en el paso 2 está en la rama de `peso-de-baja1`
+- [x] 5.3 Si se adopta algún patrón: decidir con el equipo si entra a la versión de la clase (design, decisión 8).
   Verificar: la decisión y su motivo quedan en esta tarea
+  - No corresponde: no se adoptó ningún patrón (§ 30); `cf01` sigue siendo la versión de la clase
 
 ## Workflow follow-up
 

@@ -2797,3 +2797,73 @@ se adopta y su fila de `docs/MEJORAS.md` es sumable; si no, no se adopta. Si mej
 **Nota.** `pagomiscuentas` también tiene un escalón en 201906 (de ≈ 0,37 a ≈ 0,47 de no ceros, estable antes y después),
 pero por debajo del factor 2 del criterio: queda afuera, como dice el punto 1, y no se ajusta el umbral con estas
 series. Si se quiere medir, va en un cambio aparte.
+
+## 30. Resultados de L01
+
+Corrido el 2/3-dic-2026 en `dmeyf-vm-l01` (`n2-highmem-8`, 8 hilos), sobre el protocolo del § 29 (22:09–00:39 UTC).
+Resumen: `resultados/l01_limpieza.json` (un bloque por paso); las series y las listas, `resultados/l01_series.json`
+(§ 29, punto 6). Las cifras de esta sección y de las filas 3 y 4 de `docs/MEJORAS.md` las comprueba
+`python scripts/verificar_l01.py`.
+
+**Reutilización de `cf01`.** Las tres comprobaciones pasan en los dos pasos: `cf01` no se reentrenó. τ del binario de
+`cf01`: 0,00858.
+
+### Paso 1: cierre de trimestre (`cf01_lt` contra `cf01`)
+
+Ensambles de 20 en el corte de cada catálogo (procedimiento de `cf01`):
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_lt` | binario | 2,675 % | 200,06 M (+1,04 M); 3.525 envíos | 239,55 M (−5,67 M); 3.569 envíos | 0,9012 / 0,9035 | 0,0250 |
+| `cf01_lt` | multiclase | 2,125 % | 197,97 M (+0,91 M); 2.801 envíos | 230,01 M (−1,10 M); 2.836 envíos | 0,8971 / 0,9001 | 0,0579 |
+
+| Regla (§ 29, punto 4) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+1,04 M / −5,67 M) | **no** (11 y 10 de 20; media +4,18 M / +1,87 M) | sí (0,0250, tope 0,0286) | **no mejora** |
+| multiclase (informado) | **no** (+0,91 M / −1,10 M) | **no** (12 y 10 de 20; media +1,02 M / +1,26 M) | sí (0,0579, tope 0,0823) | no mejoraría |
+
+El tratamiento hace lo que dice: en 201909, el único cierre de desarrollo, las medias quedan en el nivel del mes
+anterior.
+
+| Columna | 201908 | 201909 como llegó | 201909 tratada |
+| --- | --- | --- | --- |
+| `Visa_mpagado` | 2.390,69 | 6.383,66 | 2.394,45 |
+| `Visa_delinquency` | 0,0082 | 0,0458 | 0,0078 |
+| `Master_mpagado` | 778,14 | 1.003,64 | 776,33 |
+
+⇒ **El cierre de trimestre no se adopta.** Como no mejoró, el paso 2 se midió contra `cf01` (`cf01_ld`).
+
+### Paso 2: cambio de definición (`cf01_ld` contra `cf01`)
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_ld` | binario | 2,575 % | 201,47 M (+2,45 M); 3.394 envíos | 243,21 M (−2,01 M); 3.436 envíos | 0,9019 / 0,9036 | 0,0249 |
+| `cf01_ld` | multiclase | 2,425 % | 193,71 M (−3,35 M); 3.196 envíos | 225,61 M (−5,50 M); 3.236 envíos | 0,8969 / 0,8987 | 0,0142 |
+
+| Regla (§ 29, punto 4) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+2,45 M / −2,01 M) | **no** (13 y 7 de 20; media +1,24 M / −1,62 M) | sí (0,0249, tope 0,0286) | **no mejora** |
+| multiclase (informado) | **no** (−3,35 M / −5,50 M) | **no** (6 y 8 de 20; media −5,17 M / −4,62 M) | sí (0,0142, tope 0,0823) | no mejoraría |
+
+⇒ **El cambio de definición no se adopta.**
+
+**Lectura.** Los dos patrones existen en nuestros datos (§ 29, punto 6) y los tratamientos los corrigen, pero el
+modelo no gana con eso: los dos brazos ganan poco en 201908 y pierden en 201909, y ninguno tiene mayoría de semillas a
+favor en ningún mes. Es el mismo dibujo que P01 (§ 28). Con el cierre, la media pareada por semilla es positiva en los
+dos meses (+4,18 M y +1,87 M) con solo 11 y 10 semillas
+a favor: unas pocas semillas ganan mucho, no un efecto parejo. Una lectura posible es que LightGBM ya absorbe esos
+saltos (cortes por cuantiles, con lags y deltas que los muestran): el autoresearch los midió sobre otro modelo de base,
+en un solo mes y con una sola corrida (± 4,6 M de ruido entre dos modelos, según la propuesta).
+
+**Consecuencias.**
+- No se adopta ningún patrón: `cf01` sigue de referencia, sin `limpieza`. `cf01_lt` y `cf01_ld` quedan en el bucket
+  como evidencia (sha256 y cortes en su catálogo); `cf01_ltd` no se fabricó (el paso 1 no mejoró).
+- Como P01 tampoco mejoró (§ 28), no hay nueva medición en orden: el paso 2 de `docs/MEJORAS.md` § Orden planeado
+  termina sin cambios en el catálogo.
+- `imputacion-de-faltantes` (paso 3) se mide sobre `cf01`, sin limpieza.
+- El código queda (`features.sql_limpieza`, `limpieza` en el catálogo, la evidencia del salto en la corrida): un
+  catálogo sin el campo no cambia, y sirve si otro cambio quiere declarar una limpieza.
