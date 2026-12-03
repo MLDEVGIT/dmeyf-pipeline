@@ -25,9 +25,10 @@ def escribir(p: Path, d):
     p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
 
 
-def estrategia(rol, id_, envios):
+def estrategia(rol, id_, envios, score_corto=None):
+    score_corto = score_corto or ("P(BAJA+1∪BAJA+2)" if rol == "recomendacion_provisional" else "P(BAJA+2)")
     return {"id": id_, "rol": rol, "fraccion": 0.0235, "envios": envios, "probabilidad_minima_enviada": 0.07,
-            "semillas": [1, 2], "modelos_sha256": ["a" * 64, "b" * 64], "score_corto": "x",
+            "semillas": [1, 2], "modelos_sha256": ["a" * 64, "b" * 64], "score_corto": score_corto,
             "distribucion": {"media": 0.01, "mayor_0_5": 3, "exactamente_0": 0, "exactamente_1": 0,
                              "cuantiles": {"0.5": 0.001, "0.9": 0.01, "0.99": 0.2}}}
 
@@ -67,6 +68,48 @@ def ejecucion_falsa(raiz: Path):
                          "curva": curva}]})
     escribir(raiz / "registro" / "retrospectiva" / "202002.json", {"disponibilidad": {"estado": "pendiente",
                                                                                       "falta": ["202003", "202004"]}})
+
+
+class TestSignificadoDelScore(unittest.TestCase):
+    """peso-de-baja1, tarea 3.1: el significado del score sale del catálogo de cada mes."""
+    PESO = "puntaje (BAJA+1 a peso 0.3)"
+
+    def datos(self, scores):
+        """Una ejecución falsa cuyos meses 202001 y 202002 usan los score_corto de `scores` en la recomendación."""
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            ejecucion_falsa(raiz)
+            for mes, s in zip((202001, 202002), scores):
+                p = raiz / "diagnosticos" / str(mes) / "reporte.json"
+                rep = json.loads(p.read_text(encoding="utf-8"))
+                rep["estrategias"][0] = {**estrategia("recomendacion_provisional", "b", 24, s), "score": "largo " + s}
+                escribir(p, rep)
+            return H.datos(raiz)
+
+    def test_catalogo_de_la_clase_dice_lo_de_siempre(self):
+        d = self.datos(["P(BAJA+1∪BAJA+2)", "P(BAJA+1∪BAJA+2)"])
+        rec = d["catalogo"]["estrategias"][0]
+        self.assertEqual(rec["score"], "P(BAJA+1 ∪ BAJA+2)")
+        self.assertEqual(d["catalogo"]["cambios_score"], [])
+
+    def test_catalogo_con_pesos_dice_el_texto_del_catalogo(self):
+        d = self.datos([self.PESO, self.PESO])
+        rec = d["catalogo"]["estrategias"][0]
+        self.assertEqual(rec["score"], self.PESO)
+        self.assertEqual(rec["score_largo"], "largo " + self.PESO)
+        self.assertEqual(d["meses"][1]["estr"]["recomendacion_provisional"]["score"], self.PESO)
+
+    def test_cambio_entre_meses(self):
+        d = self.datos(["P(BAJA+1∪BAJA+2)", self.PESO])
+        self.assertEqual(d["catalogo"]["cambios_score"], [{"mes": 202002, "rol": "recomendacion_provisional",
+                                                           "antes": "P(BAJA+1∪BAJA+2)", "despues": self.PESO}])
+
+    def test_score_corto_del_catalogo(self):
+        from pipeline_competencia02 import catalogo as K
+        cf01 = K.cargar(K.archivo("cf01"))
+        self.assertEqual([K.score_corto(e) for e in cf01["estrategias"]], ["P(BAJA+1∪BAJA+2)", "P(BAJA+2)"])
+        p03 = K.cargar(K.archivo("cf01_p03"))
+        self.assertEqual([K.score_corto(e) for e in p03["estrategias"]], [self.PESO, "P(BAJA+2)"])
 
 
 class TestReporteHTML(unittest.TestCase):

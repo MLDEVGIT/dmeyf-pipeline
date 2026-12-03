@@ -245,11 +245,12 @@
     var cab = '<header class="cab"><div><h1>Seguimiento del pipeline · competencia 02</h1><div class="sub">' + sub + "</div></div>" + lado + "</header>" + (VIVO ? franja() : "");
     if (!cat) return cab;
     var filas = cat.estrategias.map(function (e) {
-      return [td(esc(e.nombre)), td("<code>" + esc(e.id || "—") + "</code>"), td(esc(e.score)), td(e.fraccion ? L.nd(100 * e.fraccion, 3) + " %" : "—", true), td(String(e.modelos.length), true),
+      return [td(esc(e.nombre)), td("<code>" + esc(e.id || "—") + "</code>"), td('<span title="' + esc(e.score_largo || e.score) + '">' + esc(e.score) + "</span>"), td(e.fraccion ? L.nd(100 * e.fraccion, 3) + " %" : "—", true), td(String(e.modelos.length), true),
               td('<details class="mas"><summary>sha256</summary>' + e.modelos.map(function (x) { return "<code>" + esc(x.semilla) + "·" + esc(x.sha12) + "</code>"; }).join(" ") + "</details>")];
     });
     return cab + '<div class="chips-cat"><span class="chip" title="Catálogo de modelos y cortes de esta ejecución">catálogo <b>' + esc(cat.nombre || "—") + "</b> · " + esc(cat.sha12 || "") + '</span><span class="chip" title="Tratamiento de variables rotas con el que se entrenaron los modelos del catálogo">variables rotas: <b>' + esc(cat.tratamiento_nombre || "ninguno") + "</b></span></div>" +
       '<details class="mas"><summary>Estrategias y modelos del catálogo</summary>' + tabla(["Estrategia", "Id", "Score", "Corte", "Modelos", ""], filas) + "</details>" +
+      ((cat.cambios_score || []).length ? '<div class="banda"><b>Cambió el significado del score</b> (otro catálogo): ' + cat.cambios_score.map(function (c) { return esc(String(c.mes)) + " · " + esc(EST[c.rol] ? EST[c.rol].corto : c.rol) + ": " + esc(c.antes) + " → " + esc(c.despues); }).join("; ") + ". La columna <code>probabilidad</code> de la salida es el score de la recomendación de cada mes.</div>" : "") +
       '<div class="banda"><b>⚠ Importes de ganancia:</b> ' + L.n0(D.importes.premio) + " por BAJA+2 enviado y " + L.n0(D.importes.costo) + " por envío (" + esc(D.importes.fuente) + "). Confirmación para C02 pendiente.</div>";
   }
   // Franja de estado del tablero en vivo: último mes publicado, corrida en curso contra 15 min y último respaldo.

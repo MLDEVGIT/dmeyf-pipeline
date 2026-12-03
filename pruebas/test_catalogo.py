@@ -141,3 +141,28 @@ class TestVerificarContraManifiesto(unittest.TestCase):
             (d / "bin" / "b.txt").write_text("modelo b")
             (d / "bin" / "c.txt").write_text("modelo c")
             self.assertEqual(K.verificar(d, str(d / "estrategias_prueba.json")), [])
+
+
+class TestBrazosP01(unittest.TestCase):
+    """peso-de-baja1, tarea 2.2: los brazos de P01 cambian solo el binario; el multiclase es el de cf01."""
+
+    def test_binario_con_pesos_y_multiclase_de_cf01(self):
+        base = K.cargar(K.archivo("cf01"))
+        multi_base = next(e for e in base["estrategias"] if e["objetivo"] == "multiclass")
+        for nombre, w in (("cf01_p03", 0.3), ("cf01_p05", 0.5)):
+            cat = K.cargar(K.archivo(nombre))
+            self.assertEqual(cat["deriva_de"]["catalogo"], "cf01")
+            self.assertEqual(cat["tratamiento"], base["tratamiento"])
+            b = next(e for e in cat["estrategias"] if e["objetivo"] == "binary")
+            self.assertEqual(b["pesos_clase"], {"CONTINUA": 1, "BAJA+1": w, "BAJA+2": 1})
+            self.assertNotIn("P(BAJA+1 ∪ BAJA+2):", b["score"])
+            self.assertIn(f"BAJA+1 a peso {w:g}", b["score"])
+            self.assertTrue(all(m["archivo"].startswith(f"binario_{nombre}_20s/") for m in b["modelos"]))
+            self.assertNotIn("muestreo_continua", b)
+            m = next(e for e in cat["estrategias"] if e["objetivo"] == "multiclass")
+            self.assertEqual(m, multi_base)   # mismos archivos, sha256, corte y score que cf01
+
+    def test_score_con_pesos(self):
+        self.assertEqual(K.score_con_pesos({"CONTINUA": 1, "BAJA+1": 0.3, "BAJA+2": 1}),
+                         "puntaje del objetivo binario con BAJA+1 a peso 0.3, CONTINUA y BAJA+2 a peso 1; "
+                         "ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")

@@ -99,6 +99,37 @@ de siempre, sin subconjunto ni pesos, y los modelos son los mismos byte a byte (
   solo los 3 primeros modelos de cada estrategia y deja `fabrica_cf01_primeros3.json`, sin manifiesto ni subida
   (protocolo M01, `docs/PLAN_PRUEBAS.md` § 25).
 
+## Peso por clase (cambio `peso-de-baja1`)
+
+Una estrategia puede declarar en el manifiesto
+
+```json
+"pesos_clase": {"CONTINUA": 1, "BAJA+1": 0.3, "BAJA+2": 1}
+```
+
+y entonces cada modelo entrena con las filas BAJA+1 a ese peso. Sin el campo, o con todos los pesos en 1, la fábrica
+sigue el camino de siempre y los modelos son los mismos byte a byte (`pruebas/test_fabrica.py`,
+`test_pesos_en_1_o_sin_campo_no_llaman_a_subset_y_dan_la_huella_de_siempre`).
+
+- **Filas y pesos** (`entrenamiento.fabrica.filas_y_pesos`): sin muestreo, todas las filas con peso 1; con muestreo,
+  la muestra de `muestra_continua` (CONTINUA a 1/f). Después, cada peso se multiplica por el de la clase de la fila
+  (1 para la clase que no se nombra). Con los dos campos, una CONTINUA conservada pesa `pesos_clase["CONTINUA"]` × 1/f.
+- **Por qué `subset` también sin muestreo**: el `Dataset` completo de cada objetivo se comparte entre semillas y entre
+  las estrategias del mismo objetivo que se fabrican en la misma corrida. Ponerle el peso a él cambiaría los demás
+  modelos. El modelo entrena sobre `subset(todas las filas).construct()` con `set_weight` después (el orden de la
+  sección anterior), con los mismos bins del completo. Las pruebas leen `get_field("weight")` después de entrenar y
+  comprueban que el peso cambia el modelo.
+- **Qué dice el puntaje**: con BAJA+1 a un peso distinto de 1, el binario deja de ser P(BAJA+1 ∪ BAJA+2). `derivar`
+  reescribe el `score` de la estrategia (`catalogo.score_con_pesos`): «puntaje del objetivo binario con BAJA+1 a peso
+  w, CONTINUA y BAJA+2 a peso 1; ordena clientes, no es P(BAJA+1 ∪ BAJA+2)». El corte por fracción de clientes no
+  depende de la escala; la corrida y el reporte toman el texto del catálogo.
+- **Limitación**: `min_data_in_leaf` cuenta filas, no pesos; con BAJA+1 a 0,3 una hoja de 200 filas puede pesar menos.
+  Con hiperparámetros fijos no se corrige (`min_sum_hessian_in_leaf`, de `busqueda-de-hiperparametros`).
+- **Catálogos**: los brazos de P01, `cf01_p03` y `cf01_p05`, salen de `cf01` con `catalogo derivar`, que declara el
+  peso solo en las estrategias de `objetivos` (el binario) con su propia carpeta (`binario_cf01_p03_20s/…`); el
+  multiclase queda igual que en `cf01`, con los mismos archivos y sha256, y la fábrica lo reanuda sin reentrenar. El
+  manifiesto fabricado resume los pesos de cada estrategia en `fabrica.pesos_clase`.
+
 ## Costo de reentrenar
 
 En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo

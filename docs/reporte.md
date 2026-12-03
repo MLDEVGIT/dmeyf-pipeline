@@ -56,6 +56,16 @@ entorno en la URL, la página abre en `produccion` (si no existe, en el de la co
 de M se reconstruye por la presencia de cada cliente en M+1 y M+2 (`retrospectiva.py`, regla versión 2), así que se
 conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 
+## Qué significa el score
+
+El significado del score de cada estrategia sale del catálogo con que se puntuó cada mes (cambio `peso-de-baja1`): la
+etapa de estrategias guarda en el diagnóstico del mes el `score` del catálogo y su nombre corto
+(`catalogo.score_corto`), que llega a `dim_estrategia` y al encabezado del reporte. Con el catálogo de la clase es
+P(BAJA+1 ∪ BAJA+2) para el binario y P(BAJA+2) para el multiclase, como siempre; con un binario entrenado con pesos por
+clase es «puntaje (BAJA+1 a peso w)», que ordena clientes pero no es una probabilidad. Si el significado cambia de un
+mes a otro (otro catálogo), el encabezado lo muestra con el mes del cambio (`catalogo.cambios_score` en los datos del
+reporte). La columna `probabilidad` de la salida es el score de la recomendación de ese mes.
+
 ## Tablas de lectura
 
 Las escribe la etapa `agregados_y_reporte` después de publicar (las filas del mes M y las del mes M−2, cuya clase

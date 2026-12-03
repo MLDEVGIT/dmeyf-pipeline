@@ -15,6 +15,11 @@ entrena cada modelo con todas las BAJA+1 y BAJA+2 y una fracción f de las CONTI
 `muestra_continua` a partir de la semilla del modelo. El subconjunto sale de `Dataset.subset` del Dataset completo
 (hereda sus bins). Sin el campo, o con f = 1, el camino es el de siempre y los modelos son los mismos.
 
+Peso por clase (cambio peso-de-baja1): una estrategia que declara `pesos_clase` ({"CONTINUA": 1, "BAJA+1": w,
+"BAJA+2": 1}) entrena con todas las filas (o la muestra, si además declara muestreo) en un `Dataset.subset` del
+completo, con el peso de cada fila = peso de su clase (× 1/f si es una CONTINUA conservada). Sin el campo, o con todos
+los pesos en 1, el camino es el de siempre.
+
 Reanudable por modelo: cada modelo se escribe aparte y se renombra al terminar; al relanzar, los modelos que ya
 están no se reentrenan. Un modelo compartido por dos catálogos (ce02 y ce02_b20m10) se entrena una sola vez.
 
@@ -160,6 +165,33 @@ def con_muestreo(r: dict) -> bool:
     return bool(m) and m["fraccion"] < 1
 
 
+def con_pesos_clase(r: dict) -> bool:
+    """¿El renglón declara algún peso por clase distinto de 1? Sin `pesos_clase`, no (camino de siempre)."""
+    return any(float(v) != 1 for v in (r.get("pesos_clase") or {}).values())
+
+
+def filas_y_pesos(r: dict, clase: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
+    """Filas y pesos del modelo del renglón `r`, o None si entrena con todas las filas sin pesos (camino de siempre).
+
+    Con muestreo, la muestra de `muestra_continua` (bajas y una fracción de CONTINUA, CONTINUA con peso 1/f); si no,
+    todas las filas con peso 1. Después, cada peso se multiplica por el de la clase de la fila (`pesos_clase`, 1 para
+    las clases que no nombra)."""
+    if not (con_muestreo(r) or con_pesos_clase(r)):
+        return None
+    if con_muestreo(r):
+        filas, pesos = muestra_continua(clase, r["muestreo"]["fraccion"], r["semilla"], r["muestreo"].get("peso"))
+    else:
+        filas, pesos = np.arange(len(clase)), np.ones(len(clase))
+    pc = r.get("pesos_clase") or {}
+    desconocidas = set(pc) - set(CLASES)
+    if desconocidas:
+        raise ValueError(f"pesos_clase con clases desconocidas: {sorted(desconocidas)}")
+    por_clase = np.array([float(pc.get(k, 1)) for k in sorted(CLASES, key=CLASES.get)])
+    if np.any(por_clase <= 0):
+        raise ValueError(f"pesos_clase tiene que ser positivo: {pc}")
+    return filas, pesos * por_clase[clase[filas]]
+
+
 def plan(cat: dict) -> list[dict]:
     """Un renglón por modelo distinto del catálogo, en el orden del catálogo."""
     out, vistos = [], set()
@@ -170,7 +202,7 @@ def plan(cat: dict) -> list[dict]:
             vistos.add(m["archivo"])
             out.append({"estrategia": e["id"], "objetivo": e["objetivo"], "num_class": e.get("num_class"),
                         "params": e["params"], "rondas": e["rondas"], "semilla": m["semilla"],
-                        "muestreo": e.get("muestreo_continua"),
+                        "muestreo": e.get("muestreo_continua"), "pesos_clase": e.get("pesos_clase"),
                         "archivo": m["archivo"], "sha256_versionado": m["sha256"],
                         "sha256_equipo": m.get("sha256_equipo", m["sha256"])})
     return out
@@ -202,8 +234,9 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
             clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
             t = time.perf_counter()   # con muestreo, el tiempo incluye armar el subconjunto
             ds = datasets[clave]
-            if con_muestreo(r):
-                filas, pesos = muestra_continua(clase, r["muestreo"]["fraccion"], r["semilla"], r["muestreo"].get("peso"))
+            fp = filas_y_pesos(r, clase)
+            if fp is not None:   # muestreo o peso por clase: un subset del Dataset compartido, que no se modifica
+                filas, pesos = fp
                 ds = ds.subset(filas).construct()   # hereda los bins del Dataset completo
                 ds.set_weight(pesos)   # después de construct: antes, LightGBM 4.7 lo descarta al construir el subset
                 info["muestra"] = {"filas": int(len(filas)), "continua": int((clase[filas] == 0).sum()),
@@ -236,6 +269,7 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
                       "tratamiento": cat.get("tratamiento", "ninguno"),
                       "muestreo_continua": {e["id"]: (e.get("muestreo_continua") or {}).get("fraccion", 1)
                                             for e in cat["estrategias"]},
+                      "pesos_clase": {e["id"]: e.get("pesos_clase") for e in cat["estrategias"]},
                       "todos_iguales_al_versionado": all(h["igual_al_versionado"] for h in hechos),
                       "todos_iguales_al_equipo": all(h["igual_al_equipo"] for h in hechos),
                       "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}

@@ -28,6 +28,7 @@ mensual simulado, diagnósticos).
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | `esqueleto-del-pipeline`: catálogo congelado `cf01` (7.7) | — → `cf01` | 199,02 M (corte 2,40 %, 3.163 envíos) | 245,22 M (3.203 envíos) | — | AUC 0,9034 / 0,9039 | 110 s por mes en la VM (202001) | sí | — (es la base) | `cf01_cortes.json`, `t02_tiempos_vm_202001.json`, `docs/tiempos.md` |
 | 1 | `muestreo-de-continua`: M01, f = 0,25 (todas las bajas y el 25 % de CONTINUA con peso 4) | `cf01` → `cf01_m25` | 210,54 M (+11,52 M; corte 2,325 %, 3.064 envíos) | 251,29 M (+6,08 M; 3.102 envíos) | 15 de 20 / 14 de 20 | +0,0022 / +0,0027 | inferencia igual; entrenamiento 2,92× más rápido (63,9 s contra 186,5 s por semilla: 40 modelos en ≈ 21 min contra ≈ 62 min) | sí por la regla de M01 (no pierde; la ganancia a favor es ruido entre muestras, § 26); a la versión de la clase, lo decide el equipo (5.3) | sí | `m01_muestreo.json`, `m01_fidelidad.json` (no fiel: los experimentos comparan con f = 1), `m01_exploratorio_f010.json`, `m01_muestreo_sin_peso.json` |
+| 2 | `peso-de-baja1`: P01, binario con BAJA+1 a 0,5 y a 0,3 (CONTINUA y BAJA+2 a 1) | `cf01` → `cf01_p05` / `cf01_p03` | 0,5: 208,26 M (+9,24 M; corte 2,60 %, 3.427 envíos) · 0,3: 200,75 M (+1,73 M; corte 2,625 %, 3.460 envíos) | 0,5: 239,00 M (−6,21 M; 3.469 envíos) · 0,3: 233,67 M (−11,55 M; 3.503 envíos) | 0,5: 12 de 20 / 9 de 20 · 0,3: 9 de 20 / 5 de 20 | 0,5: −0,0013 / −0,0005 · 0,3: −0,0034 / −0,0030 | ninguno (inferencia igual; entrenar el binario 48,2 s contra 47,0 s) | no: ningún peso cumple la regla del § 27 (los dos pierden en 201909) | — (no adoptado) | `p01_peso_baja1.json` |
 
 ## Orden planeado
 
@@ -42,10 +43,14 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    para fabricar el catálogo final más rápido. El segundo control (C02, tarea 5.4) tampoco decidió: la comparación no
    tiene efecto claro ni con el train completo. La entrada a la versión de la clase quedó postergada (5.3).
 2. `peso-de-baja1` y `limpieza-de-datos-rotos`: los experimentos pueden correr a la vez; se adopta uno y el otro se
-   vuelve a medir encima antes de adoptarlo («en orden, no en paralelo»).
+   vuelve a medir encima antes de adoptarlo («en orden, no en paralelo»). Si mejoran los dos, se adopta primero
+   `peso-de-baja1` (fijado en su design antes de correr).
+   **Resultado de P01 (2-dic, `PLAN_PRUEBAS.md` § 28):** ningún peso de BAJA+1 mejora (0,5 y 0,3 ganan en 201908 y
+   pierden en 201909, sin mayoría de semillas a favor): queda peso 1 y `cf01` sigue de referencia. La limpieza no
+   necesita volver a medirse sobre P01.
 3. `imputacion-de-faltantes` (agregado el 2-dic), sobre la limpieza que haya quedado: va en la misma capa (antes de
    lags y deltas), así que se mide encima de `limpieza-de-datos-rotos` y no a la vez.
-4. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado.
+4. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado (P01: queda 1, § 28).
 5. `variables-de-tendencia-y-evento`.
 6. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.

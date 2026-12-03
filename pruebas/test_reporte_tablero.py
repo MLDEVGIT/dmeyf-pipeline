@@ -278,5 +278,32 @@ class TestDibujo(unittest.TestCase):
             self.assertIn(t, d)
 
 
+@unittest.skipUnless(CHROME, "Chrome no está instalado")
+class TestDibujoCambioDeScore(TestDibujo):
+    """peso-de-baja1, tarea 3.1: un mes con otro catálogo cuyo binario tiene pesos muestra el score del catálogo y el
+    mes en que cambió."""
+    PESO = "puntaje (BAJA+1 a peso 0.3)"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        raiz = Path(cls.tmp.name)
+        ejecucion(raiz)
+        p = raiz / "diagnosticos" / "202003" / "reporte.json"
+        rep = json.loads(p.read_text(encoding="utf-8"))
+        rep["estrategias"][0] = {**rep["estrategias"][0], "score_corto": cls.PESO, "score": "largo"}
+        escribir(p, rep)
+        cls.url = H.generar(raiz).resolve().as_uri()
+
+    def test_banda_y_score_del_catalogo(self):
+        d = self.dom("#v=negocio")
+        self.assertIn("Cambió el significado del score", d)
+        self.assertIn("202003 · binario: P(BAJA+1∪BAJA+2) → " + self.PESO, d)
+        self.assertIn(self.PESO, d)
+
+    test_negocio = test_copia_sin_pestañas_en_vivo = test_meses_sin_target = None
+    test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
+
+
 if __name__ == "__main__":
     unittest.main()
