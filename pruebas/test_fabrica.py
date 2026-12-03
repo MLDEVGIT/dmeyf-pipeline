@@ -380,5 +380,100 @@ class TestMuestreoConLaMuestraChica(unittest.TestCase):
                          [ds.reference.feature_num_bin(j) for j in range(0, 760, 50)])
 
 
+class TestRellenoEnElManifiesto(unittest.TestCase):
+    """imputacion-de-faltantes, tarea 2.2: el manifiesto dice el relleno; uno desconocido falla antes de leer datos."""
+
+    def test_sin_relleno(self):
+        X, clase, nombres = datos()
+        with tempfile.TemporaryDirectory() as d:
+            cat = catalogo()
+            man = F.manifiesto(cat, F.entrenar(F.plan(cat), X, clase, nombres, Path(d), hilos=1), "tc01")
+        self.assertEqual(man["fabrica"]["relleno"], {"metodo": "ninguno"})
+        self.assertNotIn("relleno", man)
+
+    def test_con_relleno(self):
+        X, clase, nombres = datos()
+        relleno = {"metodo": "ultimo_valor_mediana", "variables": ["a", "b"], "excluidas": {"c": 0.99},
+                   "reemplazo": {"a": 1.0}}
+        with tempfile.TemporaryDirectory() as d:
+            cat = {**catalogo(), "relleno": relleno}
+            man = F.manifiesto(cat, F.entrenar(F.plan(cat), X, clase, nombres, Path(d), hilos=1), "tc01")
+        self.assertEqual(man["fabrica"]["relleno"], {"metodo": "ultimo_valor_mediana", "variables": 2,
+                                                     "excluidas": ["c"], "con_reemplazo": 1})
+        self.assertEqual(man["relleno"], relleno)   # el catálogo completo, con variables y reemplazo
+
+    def test_desconocido(self):
+        with self.assertRaisesRegex(ValueError, "mice"):
+            F.resumen_relleno({"metodo": "mice"})
+        with self.assertRaisesRegex(ValueError, "historia cruda"):
+            F.vista_features(None, [201903], "ninguno", relleno={"metodo": "ultimo_valor", "variables": ["a"]})
+
+
+@unittest.skipIf(not MUESTRA, "sin muestra chica (DMEYF_MUESTRA_CONFIG)")
+class TestRellenoConLaMuestraChica(unittest.TestCase):
+    """imputacion-de-faltantes, tarea 2.2: con la muestra chica (201903–201906, 760 variables), sin relleno la matriz
+    es la de antes de este cambio (sql_limpieza como tabla src) y con relleno tiene las variables rellenadas."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib
+        import os
+        from unittest import mock
+
+        from evaluacion import particiones as P
+        from pipeline_competencia02 import calidad
+        from pipeline_competencia02 import catalogo as K
+        from pipeline_competencia02 import config
+        from pipeline_competencia02.features import crear_prev, sql_limpieza, sql_mes, sql_tratada
+        viejo = os.environ.get("DMEYF_CONFIG")
+        os.environ["DMEYF_CONFIG"] = MUESTRA
+        try:
+            importlib.reload(config)
+            rutas = config.RUTAS
+        finally:
+            if viejo is None:
+                os.environ.pop("DMEYF_CONFIG")
+            else:
+                os.environ["DMEYF_CONFIG"] = viejo
+            importlib.reload(config)
+        cls.pred = [c for c, _ in json.loads(K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]]
+
+        def vista_anterior(con, meses, tratamiento, historia=None, limpieza=None, relleno=None):
+            historia = historia or rutas.historico_2019
+            con.execute(f"CREATE TEMP VIEW crudo AS SELECT * FROM read_parquet('{historia.as_posix()}') "
+                        f"WHERE foto_mes <= {max(meses)}")
+            cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in F.KEYS]
+            props = calidad.proporciones_por_mes(con, "crudo", cols)
+            rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
+            con.execute(f"CREATE TEMP VIEW src_tratada AS {sql_tratada('crudo', rotas, tratamiento)}")
+            con.execute(f"CREATE TEMP TABLE src AS {sql_limpieza('src_tratada', limpieza)}")
+            crear_prev(con, "src")
+            con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m)})"
+                                                                        for m in meses))
+            return rotas
+        cls.I1 = {"metodo": "ultimo_valor", "variables": ["Visa_msaldototal", "Master_msaldototal"]}
+        with mock.patch.object(F, "RUTAS", rutas):
+            cls.X, cls.clase = F.cargar_entrenamiento(cls.pred, P.ENTRENAMIENTO, "ultimo_valor")
+            cls.X1, _ = F.cargar_entrenamiento(cls.pred, P.ENTRENAMIENTO, "ultimo_valor", relleno=cls.I1)
+            with mock.patch.object(F, "vista_features", vista_anterior):
+                cls.X0, cls.clase0 = F.cargar_entrenamiento(cls.pred, P.ENTRENAMIENTO, "ultimo_valor")
+
+    def test_sin_relleno_la_matriz_de_antes(self):
+        self.assertTrue(np.array_equal(self.clase, self.clase0))
+        self.assertTrue(np.array_equal(self.X, self.X0, equal_nan=True))
+
+    def test_con_relleno_menos_faltantes_solo_en_las_rellenables(self):
+        for j, c in enumerate(self.pred):
+            n0, n1 = np.isnan(self.X[:, j]).sum(), np.isnan(self.X1[:, j]).sum()
+            base = c.split("_lag")[0].split("_delta")[0]
+            if base in self.I1["variables"] and c == base:
+                self.assertLess(n1, n0, c)
+            elif base not in self.I1["variables"]:
+                self.assertTrue(np.array_equal(self.X[:, j], self.X1[:, j], equal_nan=True), c)
+        observados = ~np.isnan(self.X[:, self.pred.index("Visa_msaldototal")])
+        j = self.pred.index("Visa_msaldototal")
+        self.assertTrue(np.array_equal(self.X[observados, j], self.X1[observados, j]))   # lo observado no cambia
+
+
 if __name__ == "__main__":
     unittest.main()

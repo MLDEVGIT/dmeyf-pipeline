@@ -2867,3 +2867,155 @@ en un solo mes y con una sola corrida (± 4,6 M de ruido entre dos modelos, seg�
 - `imputacion-de-faltantes` (paso 3) se mide sobre `cf01`, sin limpieza.
 - El código queda (`features.sql_limpieza`, `limpieza` en el catálogo, la evidencia del salto en la corrida): un
   catálogo sin el campo no cambia, y sirve si otro cambio quiere declarar una limpieza.
+
+## 31. I01 — relleno de faltantes (protocolo, escrito antes de entrenar)
+
+Rama `agustina/imputacion-de-faltantes` (cambio de OpenSpec `imputacion-de-faltantes`). Relleno
+`features.sql_rellena`, declarado en la raíz del catálogo (`relleno`); fábrica `entrenamiento/fabrica.py` con los
+catálogos `cf01_i1` y `cf01_i2`; evaluación `experimentos/i01_relleno.py` (en dos pasos, como L01) con la regla de
+`evaluacion/regla_mejora.py` (la de P01 y L01); resumen en `resultados/i01_relleno.json`. Este protocolo se commitea
+antes de fabricar ningún brazo.
+
+- **Pregunta:** ¿rellenar los faltantes comunes con el último valor del cliente (y, lo que quede, con la mediana de
+  train) mejora al binario de `cf01` en 201908 y 201909? Antecedente en la propuesta: el grupo Missings (test 201910,
+  que acá está bloqueado) vio +5,46 M (último valor) y +6,60 M (último valor + mediana) con train 201903–201906, en
+  una corrida de configuración incompleta, y +1,28 M / +2,42 M, no significativos, con train 201903–201908.
+- **Qué cambia respecto del vigente (`cf01`):** solo los valores faltantes de las variables originales, antes de lags
+  y deltas, igual en la fábrica y en la corrida:
+  - **I1, último valor** (`cf01_i1`): cada faltante toma el último valor observado del mismo cliente en un mes
+    anterior, sin límite de antigüedad; si no hay, sigue faltante.
+  - **I2, último valor + mediana** (`cf01_i2`): I1 y, lo que quede faltante, la mediana de la variable en 201903–201906
+    (`quantile_disc(0,5)`: un valor que la variable tomó, del mismo tipo), calculada al derivar el catálogo y escrita
+    en él. La corrida no la recalcula.
+- **Qué no se rellena:**
+  - las variables con más del 95 % de faltantes en 201903–201906 (`tmobile_app`, `cmobile_app_trx`,
+    `Master_Finiciomora`, `Visa_Finiciomora`): ahí el faltante dice «no aplica». Quedan 148 rellenables;
+  - las celdas que reemplazó el tratamiento de rotas (una variable en un mes en que está rota) o una limpieza del
+    catálogo (`cf01` no tiene): las decide ese tratamiento, incluido el faltante del cambio de régimen. Tampoco sirven
+    como valor conocido para un faltante posterior;
+  - los lags y deltas: un cliente sin observación previa sigue con lags faltantes.
+- **Qué es idéntico al vigente:** las 760 variables (mismos nombres y tipos); el tratamiento de rotas «último valor»
+  (dos observaciones, sin cambios); sin limpieza (L01 no adoptó, § 30); el target versión 2; train 201903–201906
+  **completo** (f = 1); hiperparámetros, 300 rondas, binado; las 20 + 20 semillas 20261124–20261143; el promedio de
+  probabilidades. Las dos estrategias se reentrenan, porque cambian las variables. Hiperparámetros fijos: no se
+  reoptimizan por brazo (`busqueda-de-hiperparametros` no se adoptó).
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020.
+- **Reutilización de `cf01`:** sin reentrenar, con las tres comprobaciones de M01 (§ 25).
+- **Corte de cada brazo:** el procedimiento de `cf01` (`cf01_cortes.cortar`) sobre sus 20 semillas, por estrategia.
+- **Regla de mejora** (la de P01, § 27, sobre el binario, la estrategia recomendada). Un brazo **mejora** a su
+  referencia si su binario cumple las tres:
+  1. ganancia del ensamble de 20 en su corte **mayor** que la de la referencia en su corte, en 201908 **y** en 201909
+     (`cf01`: 199,02 M y 245,22 M);
+  2. diferencia pareada por semilla (cada una en el corte de su catálogo) positiva en **al menos 15 de 20** semillas
+     en **cada** mes (un empate cuenta como no positivo);
+  3. peor caso de transferencia del corte ≤ el de la referencia + τ del binario de `cf01` (0,0086); contra `cf01`:
+     **0,0200 + 0,0086 = 0,0286**.
+- **Comparaciones declaradas** (para no elegir el mejor de tres por azar):
+  - **Paso 1:** `cf01_i1` contra `cf01`. Si mejora, el ganador provisional es I1; si no, I0 (`cf01`).
+  - **Paso 2:** `cf01_i2` contra el ganador del paso 1 (`cf01_i1` si ganó; si no, `cf01`). Si mejora, se adopta I2; si
+    no, el ganador del paso 1. Con el tope de transferencia de esa referencia + 0,0086.
+  - Ante un empate (ninguno mejora al otro), gana el más simple: I0 antes que I1, I1 antes que I2.
+- **Se informa además**, sin entrar en la regla: el multiclase con las mismas medidas; AUC de BAJA+2; ganancias
+  máximas suavizadas; la ganancia en el corte de la referencia; las celdas rellenadas por mes (201903–201906, 201908
+  y 201909), con último valor y con mediana; la mediana de `entrenar_s` por objetivo; y el tiempo de la etapa
+  `features` con relleno procesando 201912, extrapolado por filas a la historia de 202108 (techo de 600 s).
+- **I3 (Ridge, `IterativeImputer` con `BayesianRidge`):** solo si el ganador del paso 2 no es `cf01`, contra ese
+  ganador, con un protocolo propio que se agrega a esta sección antes de entrenarlo. Si el ganador es `cf01`, no se
+  corre.
+- **Adopción:** un relleno adoptado cambia la referencia de los experimentos siguientes; si entra a la versión de la
+  clase lo decide el equipo, y entonces se repiten cortes, tiempo y ensayo 202001–202006 y se vuelve a congelar.
+
+**Limitaciones conocidas de antemano:**
+- En train el último valor solo puede mirar hasta 201901 y en producción mira años: la proporción de faltantes que
+  encuentra valor crece con la historia. Se informan las celdas rellenadas por mes para verlo.
+- Rellenar le quita al árbol la decisión de a qué lado mandar el faltante; si el faltante significaba «no tiene la
+  tarjeta», se pierde. Por eso el control es el faltante nativo y las variables de faltante casi total quedan afuera.
+- Hiperparámetros fijos: el relleno podría pedir otros (la misma limitación tuvo el grupo).
+- Dos meses de desarrollo y el corte se elige con los mismos meses en que se mide; la transferencia es la medida fuera
+  de muestra. 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar.
+
+## 32. Resultados de I01
+
+Corrido el 3-dic-2026 en `dmeyf-vm-i01` (`n2-highmem-8`, 8 hilos), sobre el protocolo del § 31 (17:57–20:26 UTC).
+Resumen: `resultados/i01_relleno.json` (un bloque por paso, la decisión y el tiempo del cálculo de variables). Las
+cifras de esta sección y de las filas 5 y 6 de `docs/MEJORAS.md` las comprueba `python scripts/verificar_i01.py`.
+
+**Reutilización de `cf01`.** Las tres comprobaciones pasan en los dos pasos: `cf01` no se reentrenó. τ del binario de
+`cf01`: 0,00858.
+
+**Qué rellenó.** De las 148 variables rellenables, por mes (cada celda faltante de una variable de un cliente; las de
+I2 son las mismas, y lo que I1 deja faltante I2 lo toma de la mediana):
+
+| Mes | Celdas faltantes | Último valor (I1 e I2) | % | Mediana (I2) |
+| --- | --- | --- | --- | --- |
+| 201903 | 1.047.005 | 83.340 | 8,0 % | 963.665 |
+| 201904 | 1.055.227 | 111.023 | 10,5 % | 944.204 |
+| 201905 | 1.064.119 | 132.211 | 12,4 % | 931.908 |
+| 201906 | 1.101.345 | 165.419 | 15,0 % | 935.926 |
+| 201908 | 1.125.095 | 193.237 | 17,2 % | 931.858 |
+| 201909 | 1.148.268 | 217.490 | 18,9 % | 930.778 |
+
+El último valor alcanza a pocas celdas: la mayoría de los faltantes son de clientes que nunca tuvieron el dato (por
+ejemplo, sin esa tarjeta), y crece con la historia (8,0 % en 201903, 18,9 % en 201909), como anticipaba la primera
+limitación del § 31. I2, en cambio, reemplaza casi un millón de celdas por mes con la mediana.
+
+### Paso 1: último valor (`cf01_i1` contra `cf01`)
+
+Ensambles de 20 en el corte de cada catálogo (procedimiento de `cf01`):
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_i1` | binario | 2,875 % | 203,80 M (+4,79 M); 3.789 envíos | 239,91 M (−5,31 M); 3.836 envíos | 0,9040 / 0,9024 | 0,0071 |
+| `cf01_i1` | multiclase | 2,925 % | 198,69 M (+1,62 M); 3.855 envíos | 225,97 M (−5,14 M); 3.903 envíos | 0,8982 / 0,9001 | 0,0015 |
+
+| Regla (§ 31) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+4,79 M / −5,31 M) | **no** (11 y 12 de 20; media +2,37 M / −0,03 M) | sí (0,0071, tope 0,0286) | **no mejora** |
+| multiclase (informado) | **no** (+1,62 M / −5,14 M) | **no** (16 y 11 de 20; media +5,36 M / +1,29 M) | sí (0,0015, tope 0,0823) | no mejoraría |
+
+⇒ **I1 no mejora.** El ganador del paso 1 es `cf01`, así que el paso 2 se midió contra `cf01`.
+
+### Paso 2: último valor + mediana (`cf01_i2` contra `cf01`)
+
+| Catálogo | Estrategia | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | binario | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 |
+| `cf01` | multiclase | 2,575 % | 197,06 M; 3.394 envíos | 231,11 M; 3.436 envíos | 0,8965 / 0,8990 | 0,0734 |
+| `cf01_i2` | binario | 3,275 % | 202,51 M (+3,49 M); 4.316 envíos | 239,53 M (−5,69 M); 4.370 envíos | 0,9050 / 0,9042 | 0,0383 |
+| `cf01_i2` | multiclase | 2,625 % | 197,45 M (+0,39 M); 3.460 envíos | 236,97 M (+5,86 M); 3.503 envíos | 0,8997 / 0,8989 | 0,0211 |
+
+| Regla (§ 31) | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia | Resultado |
+| --- | --- | --- | --- | --- |
+| binario (decide) | **no** (+3,49 M / −5,69 M) | **no** (15 y 12 de 20; media +7,89 M / +4,92 M) | **no** (0,0383, tope 0,0286) | **no mejora** |
+| multiclase (informado) | sí (+0,39 M / +5,86 M) | sí (16 y 16 de 20; media +6,21 M / +8,83 M) | sí (0,0211, tope 0,0823) | mejoraría |
+
+⇒ **I2 no mejora.** Queda `cf01`; I3 (Ridge) no se corre (§ 31: solo si el ganador no es `cf01`).
+
+**Tiempo.** Entrenar: mediana por semilla de 49,8 s (binario) y 147,4 s (multiclase) con I1; 48,3 s y 142,6 s con I2
+(`cf01`: ≈ 47 s y ≈ 140 s, `docs/fabrica.md`). Cálculo de variables de 201912 (historia 201901–201911, 1.563.565
+filas, 139.555 clientes): 5,5 s sin relleno, 16,2 s con I1 y 16,1 s con I2; extrapolado a la historia de 202108,
+14,7 s, 43,2 s y 43,0 s, lejos del techo de 600 s.
+
+**Lectura.** El mismo dibujo que P01 (§ 28) y L01 (§ 30): los dos brazos ganan en 201908 (+4,79 M y +3,49 M) y pierden
+en 201909 (−5,31 M y −5,69 M), y ninguno tiene 15 de 20 semillas a favor en los dos meses. I2 tiene la media pareada
+positiva en los dos meses (+7,89 M y +4,92 M, con 15 y 12 semillas a favor), pero su corte sale mucho más alto
+(3,275 % contra 2,40 %) y su transferencia (0,0383) pasa el tope (0,0286): el corte de I2 es menos estable. El
+antecedente del grupo Missings (+5,46 M y +6,60 M con train 201903–201906) no se reproduce con nuestros meses; ellos
+midieron en 201910 con 30 semillas sobre un solo mes, y su versión más parecida a la nuestra tenía la configuración
+incompleta (propuesta, § Why).
+
+**El multiclase de I2 pasaría la regla** (+0,39 M y +5,86 M; 16 y 16 de 20; transferencia 0,0211). Es informado, no
+decide: la estrategia recomendada es el binario, y el multiclase de I2 sigue por debajo del binario de `cf01` en los
+dos meses (197,45 M contra 199,02 M; 236,97 M contra 245,22 M). Queda como dato para `busqueda-de-hiperparametros` y
+para la decisión aparte del rol del multiclase.
+
+**Consecuencias.**
+- No se adopta ningún relleno: `cf01` sigue de referencia, sin `relleno`. `cf01_i1` y `cf01_i2` quedan en el bucket
+  como evidencia (sha256 y cortes en su catálogo). I3 no se corre.
+- Nada que llevar a la versión de la clase ni que volver a medir en orden: el paso 3 de `docs/MEJORAS.md` § Orden
+  planeado termina sin cambios en el catálogo.
+- El código queda (`features.sql_rellena`, `relleno` en el catálogo, las celdas rellenadas en la calidad del mes): un
+  catálogo sin el campo no cambia, y sirve si otro cambio (por ejemplo, con hiperparámetros buscados) quiere volver a
+  medir un relleno.

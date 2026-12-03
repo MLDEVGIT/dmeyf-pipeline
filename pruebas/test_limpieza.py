@@ -193,7 +193,7 @@ class TestSinLimpiezaElEntrenamientoNoCambia(unittest.TestCase):
             importlib.reload(config)
         pred = [c for c, _ in json.loads(K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]]
 
-        def vista_de_main(con, meses, tratamiento, historia=None, limpieza=None):   # la de main, sin limpieza
+        def vista_de_main(con, meses, tratamiento, historia=None, limpieza=None, relleno=None):   # sin limpieza
             historia = historia or rutas.historico_2019
             con.execute(f"CREATE TEMP VIEW crudo AS SELECT * FROM read_parquet('{historia.as_posix()}') "
                         f"WHERE foto_mes <= {max(meses)}")

@@ -130,6 +130,40 @@ sigue el camino de siempre y los modelos son los mismos byte a byte (`pruebas/te
   multiclase queda igual que en `cf01`, con los mismos archivos y sha256, y la fábrica lo reanuda sin reentrenar. El
   manifiesto fabricado resume los pesos de cada estrategia en `fabrica.pesos_clase`.
 
+## Relleno de faltantes (cambio `imputacion-de-faltantes`)
+
+Un catálogo puede declarar en su raíz (no por estrategia: cambia las variables, que son las mismas para las dos)
+
+```json
+"relleno": {"metodo": "ultimo_valor_mediana", "meses_train": [201903, 201904, 201905, 201906],
+            "umbral_excluir": 0.95, "variables": ["active_quarter", "…"],
+            "excluidas": {"tmobile_app": 1.0, "cmobile_app_trx": 1.0, "Master_Finiciomora": 0.994794,
+                          "Visa_Finiciomora": 0.989897},
+            "reemplazo": {"Visa_msaldototal": 10600.56, "ctrx_quarter": 98, "…": "…"}}
+```
+
+y entonces la fábrica entrena, y la corrida puntúa, con los faltantes de `variables` rellenados por
+`features.sql_rellena`, después del tratamiento de rotas y la limpieza y antes de lags y deltas. Sin el campo, las
+variables son las de siempre (`pruebas/test_fabrica.py`, `TestRellenoConLaMuestraChica`).
+
+- **Métodos**: `ultimo_valor` (el último valor observado del cliente en un mes anterior, sin límite de antigüedad; si
+  no hay, faltante) y `ultimo_valor_mediana` (además, lo que quede toma `reemplazo[v]`). Otro método falla antes de
+  leer datos (`features.metodo_relleno`).
+- **De dónde sale lo aprendido**: `catalogo derivar` llama a `catalogo.relleno_de_train`, que lee la historia de 2019
+  solo hasta 201906, aplica la máscara de rotas, `sql_tratada` y `sql_limpieza` como la fábrica, y con
+  `features.aprender_relleno` sobre 201903–201906 deja: `variables` (las de a lo sumo 95 % de faltantes), `excluidas`
+  (con su proporción) y, con mediana, `reemplazo[v]` = `quantile_disc(v, 0,5)`, un valor que la variable tomó, del
+  mismo tipo (int para BIGINT, float para DOUBLE), así la corrida no cambia tipos. Queda escrito en el catálogo
+  versionado: la corrida no recalcula nada.
+- **Por qué quedan afuera las de faltante casi total**: ahí el faltante dice «no aplica» (`tmobile_app` y
+  `cmobile_app_trx` están siempre vacías; las fechas de inicio de mora, casi siempre). `Visa_Finiciomora` sube de
+  97,3 % de faltantes crudos a 99,0 % porque en 201903 y 201906 llega con ≈ 5.000 ceros, la calidad la marca rota y
+  el tratamiento «último valor» los reemplaza.
+- **Manifiesto**: `fabrica.relleno` resume método, cantidad de variables, excluidas y cuántas tienen reemplazo
+  (`entrenamiento.fabrica.resumen_relleno`); el catálogo completo va en `relleno`.
+- **Catálogos**: los brazos de I01, `cf01_i1` (último valor) y `cf01_i2` (+ mediana), salen de `cf01` con `catalogo
+  derivar` y reentrenan las dos estrategias en su propia carpeta. Protocolo en `docs/PLAN_PRUEBAS.md` § 31.
+
 ## Costo de reentrenar
 
 En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo

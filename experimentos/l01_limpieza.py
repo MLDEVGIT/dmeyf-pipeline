@@ -70,8 +70,9 @@ def salto_cierre(historia: Path, limpieza: dict, mes: int = CIERRE_DESARROLLO) -
 
 
 def evaluar_catalogo(man: dict, modelos: Path, pred: list[str], hilos: int) -> tuple[dict, dict, dict, dict]:
-    """(evaluación por estrategia, predicciones, datos, máscara) de un catálogo, con sus variables."""
-    d, rotas = CF.datos(pred, man["tratamiento"], man.get("limpieza"))
+    """(evaluación por estrategia, predicciones, datos, máscara) de un catálogo, con sus variables (su tratamiento,
+    su limpieza y su relleno; I01 la reutiliza)."""
+    d, rotas = CF.datos(pred, man["tratamiento"], man.get("limpieza"), man.get("relleno"))
     meta = {m: (d[m][1], d[m][2]) for m in MESES}
     ens = M.predecir(man, modelos, d, hilos)
     ev = {b: M.evaluar(P_, meta) for b, P_ in ens.items()}

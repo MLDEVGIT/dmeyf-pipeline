@@ -115,3 +115,25 @@ llegan en cero sino con otro valor. Los encontró el autoresearch de la comisió
   datos («Saltos de cierre de trimestre»). La regla salió de cuatro cierres de 2019: si en 2020 el salto deja de
   llegar, se ve ahí.
 - **Si se adopta**: el resultado de cada patrón está en `docs/PLAN_PRUEBAS.md` § 30 y en `docs/MEJORAS.md`.
+
+## Faltantes comunes (cambio `imputacion-de-faltantes`)
+
+Una variable rota y un faltante común son cosas distintas: la rota llega en cero (o con otro valor) en un mes en que
+no debería; el faltante común es el NaN de todos los meses (casi todo de tarjeta: `Master_mconsumospesos` 57,8 %,
+`Visa_msaldototal` 3,8 % en el train). Por defecto el faltante llega tal cual a LightGBM. Un catálogo puede declarar
+un `relleno` (`docs/fabrica.md` § Relleno de faltantes).
+
+- **Orden**: `features.sql_tratada` (variables rotas) → `features.sql_limpieza` → `features.sql_rellena` (faltantes
+  comunes) → lags y deltas. La historia en disco sigue cruda.
+- **Lo que decide otro tratamiento no se toca** (`features.celda_tocada`): una variable en un mes en que está rota, o
+  en un mes en que la limpieza la reemplaza (cierre de trimestre; meses anteriores a un cambio de definición). Si ese
+  tratamiento la dejó faltante (sin valor anterior válido, cambio de régimen, «todavía no se medía así»), el relleno no
+  la completa con un valor más viejo. Esas celdas tampoco sirven como valor conocido para un faltante posterior.
+- **Qué queda afuera**: las variables de más de 95 % de faltantes en train (`tmobile_app`, `cmobile_app_trx`,
+  `Master_Finiciomora`, `Visa_Finiciomora`), y los lags y deltas: un cliente sin observación previa sigue con lags
+  faltantes.
+- **Igual en la fábrica y en la corrida**: las dos llaman a `sql_rellena` con el `relleno` del catálogo
+  (`pruebas/test_relleno.py` compara los dos caminos). En la corrida, `preparar_ejecucion` lo copia a `entorno.json` y
+  la etapa `features` deja en la calidad del mes el método y las celdas del mes: faltantes, rellenadas con el último
+  valor, con el reemplazo y las que quedan (`features.conteo_relleno`).
+

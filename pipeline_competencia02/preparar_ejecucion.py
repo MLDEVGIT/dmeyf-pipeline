@@ -169,7 +169,8 @@ def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | 
                                                   "sha256": sha256(env / "modelos" / "estrategias.json"),
                                                   "estrategias": [e["id"] for e in cat["estrategias"]],
                                                   "tratamiento": cat.get("tratamiento", "ninguno"),
-                                                  "limpieza": cat.get("limpieza")},
+                                                  "limpieza": cat.get("limpieza"),
+                                                  "relleno": cat.get("relleno")},
            "nota": "entorno aislado: la ejecución mensual sólo lee dentro de este directorio; no lee etiquetas"}
     if registro:  # esquema de la base del registro de corridas (registro.py); sin él, el registro queda en archivos
         cfg["registro"] = {"esquema": validar_esquema(registro)}
