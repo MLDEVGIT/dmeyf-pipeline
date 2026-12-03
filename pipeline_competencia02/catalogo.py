@@ -326,7 +326,9 @@ def derivar(nombre: str) -> dict:
 
     - `fraccion` (M01): `muestreo_continua` en cada estrategia;
     - `pesos_clase` (P01): `pesos_clase` y el `score` reescrito en las estrategias de `objetivos`; las demás quedan
-      como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena)."""
+      como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena).
+    - `limpieza` (L01): `limpieza` en el catálogo (listas de `resultados/l01_series.json`); reentrena todas las
+      estrategias."""
     spec = CATALOGOS[nombre]
     base = spec["deriva_de"]
     cat = cargar(archivo(base))

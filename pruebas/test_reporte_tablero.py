@@ -336,5 +336,6 @@ class TestDibujoSaltoDeCierre(TestDibujo):
     test_negocio = test_copia_sin_pestañas_en_vivo = test_meses_sin_target = None
     test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
 
+
 if __name__ == "__main__":
     unittest.main()
