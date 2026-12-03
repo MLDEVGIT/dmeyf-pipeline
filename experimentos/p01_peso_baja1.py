@@ -49,22 +49,33 @@ def solo(man: dict, objetivo: str) -> dict:
     return {**man, "estrategias": [e for e in man["estrategias"] if e["objetivo"] == objetivo]}
 
 
-def elegir(reglas: dict, pesos: dict, regla_entre: dict | None) -> dict:
-    """La elección del § 27. `reglas`: {brazo: regla contra cf01}; `pesos`: {brazo: peso de BAJA+1};
-    `regla_entre`: la regla del brazo de menor peso contra el de mayor peso (solo si mejoran los dos)."""
-    mejoran = sorted((n for n, r in reglas.items() if r["mejora"]), key=lambda n: pesos[n])
+def preferencia_p01(pesos: dict) -> list[str]:
+    """El orden del § 27: primero el cambio más chico (el peso de BAJA+1 más cerca de 1, o sea el mayor)."""
+    return sorted(pesos, key=lambda n: -pesos[n])
+
+
+def elegir(reglas: dict, pesos: dict, regla_entre: dict | None, preferencia: list[str] | None = None,
+           clave: str = "peso_baja1", sin_cambio: float = 1.0) -> dict:
+    """La elección entre dos pesos (§ 27; P03 la usa con su orden, § 33). `reglas`: {brazo: regla contra la
+    referencia}; `pesos`: {brazo: peso}; `preferencia`: los brazos en orden de preferencia, primero el cambio más chico
+    (por defecto, el de P01: preferencia_p01); `regla_entre`: la regla del otro brazo contra el preferido (solo si
+    mejoran los dos). Si mejoran los dos, se adopta el preferido salvo que el otro cumpla la regla contra él. Si mejora
+    uno, ese. Si ninguno, queda `sin_cambio` (el valor de la referencia) en `clave`."""
+    orden = preferencia or preferencia_p01(pesos)
+    mejoran = [n for n in orden if reglas[n]["mejora"]]
     if not mejoran:
-        adopta, motivo = None, "ningún peso mejora: queda peso 1"
+        adopta, motivo = None, f"ningún peso mejora: queda peso {sin_cambio:g}"
     elif len(mejoran) == 1:
         adopta, motivo = mejoran[0], "mejora uno solo"
     else:
-        menor, mayor = mejoran[0], mejoran[-1]
+        primero, otro = mejoran[0], mejoran[-1]
         if regla_entre is None:
-            raise ValueError("mejoran los dos: hace falta la regla del menor peso contra el mayor")
-        adopta = menor if regla_entre["mejora"] else mayor
-        motivo = (f"mejoran los dos; {pesos[menor]:g} cumple la regla contra {pesos[mayor]:g}" if regla_entre["mejora"]
-                  else f"mejoran los dos; {pesos[menor]:g} no cumple la regla contra {pesos[mayor]:g}: el cambio más chico")
-    return {"mejoran": mejoran, "adopta": adopta, "peso_baja1": pesos[adopta] if adopta else 1.0, "motivo": motivo}
+            raise ValueError("mejoran los dos: hace falta la regla del otro peso contra el preferido")
+        adopta = otro if regla_entre["mejora"] else primero
+        motivo = (f"mejoran los dos; {pesos[otro]:g} cumple la regla contra {pesos[primero]:g}" if regla_entre["mejora"]
+                  else f"mejoran los dos; {pesos[otro]:g} no cumple la regla contra {pesos[primero]:g}: el cambio más chico")
+    return {"mejoran": sorted(mejoran, key=lambda n: pesos[n]), "adopta": adopta,
+            clave: pesos[adopta] if adopta else sin_cambio, "motivo": motivo}
 
 
 def tiempo_binario(informe: dict) -> dict:

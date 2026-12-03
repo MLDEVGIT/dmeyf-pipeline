@@ -395,7 +395,7 @@ def baja3_de_tc03() -> dict:
         raise ValueError(f"{RESUMEN_TC03.name}: comprobaciones fallidas o meses distintos de {MESES_BAJA3}")
     return {"meses": list(MESES_BAJA3), "sha256": r["salida"]["sha256"],
             "filas": {m: v["baja3"] for m, v in r["conteo"].items()},
-            "fuente": "resultados/tc03_target_b3.json (experimentos/tc03_target_b3; RUTAS.target_2019_b3)",
+            "fuente": "resultados/tc03_target_b3.json (la genera experimentos/tc03_target_b3)",
             "regla": ("presente en t+1 y en t+2 y ausente en t+3; CONTINUA en la clase ternaria, que no cambia: "
                       "solo para entrenar (evaluacion/target.etiquetar_b3)")}
 

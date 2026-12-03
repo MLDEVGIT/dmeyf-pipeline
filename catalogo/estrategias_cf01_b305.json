@@ -1,7 +1,7 @@
 {
   "version": 1,
   "nombre": "cf01_b305",
-  "creado": "2026-12-03T19:11:26",
+  "creado": "2026-12-03T19:22:47",
   "estado": "BRAZO DE P03, no activo: cf01 con el binario entrenado además con BAJA+3 (se va al tercer mes; solo 201903–201905) como positiva a peso 0.5; el multiclase es el de cf01 (peso-de-baja3, PLAN_PRUEBAS.md § 33)",
   "target_version": 2,
   "origen": {
@@ -175,7 +175,7 @@
           "201904": 656,
           "201905": 585
         },
-        "fuente": "resultados/tc03_target_b3.json (experimentos/tc03_target_b3; RUTAS.target_2019_b3)",
+        "fuente": "resultados/tc03_target_b3.json (la genera experimentos/tc03_target_b3)",
         "regla": "presente en t+1 y en t+2 y ausente en t+3; CONTINUA en la clase ternaria, que no cambia: solo para entrenar (evaluacion/target.etiquetar_b3)"
       },
       "score_corto": "puntaje (BAJA+3 a peso 0.5: incluye bajas al tercer mes, 201903–201905)"

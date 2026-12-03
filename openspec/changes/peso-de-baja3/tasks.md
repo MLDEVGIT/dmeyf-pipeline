@@ -56,7 +56,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 5. Brazos en la VM y evaluación
 
-- [ ] 5.1 Generalizar `elegir` de `experimentos/p01_peso_baja1.py` con el orden de preferencia como argumento y
+- [x] 5.1 Generalizar `elegir` de `experimentos/p01_peso_baja1.py` con el orden de preferencia como argumento y
   escribir `experimentos/p03_peso_baja3.py` (design, decisión 6): comprobaciones de `cf01`, corte, ganancia, pareadas,
   transferencia, AUC, tiempo por semilla, la regla de cada peso, 0,5 contra 0,25, la elección y el diagnóstico de los
   que se van al tercer mes en 201908. Verificar: `pruebas/test_p01.py` sigue pasando; `pruebas/test_p03.py` corre el
