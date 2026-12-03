@@ -27,7 +27,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
   - Hecho (3-dic, crudo local): BAJA+3 = 573 de 125.622 filas en 201903, 656 de 126.116 en 201904 y 585 de 126.763
     en 201905 (0,39, 0,49 y 0,47 por cada BAJA+1 o BAJA+2 del mes); cuatro comprobaciones en verde; sha256
     `f14900f2…0625a` (`resultados/tc03_target_b3.json`). Muestra chica: 20, 28 y 34.
-- [ ] 2.3 Documentar la etiqueta en `docs/` donde se describe el target (la regla, por qué solo para entrenar, los
+- [x] 2.3 Documentar la etiqueta en `docs/` donde se describe el target (la regla, por qué solo para entrenar, los
   meses y cómo se rehace). Verificar: `grep -rn "BAJA+3" docs/` la encuentra y cada función y ruta que nombra existe
 
 ## 3. Fábrica y catálogo con BAJA+3

@@ -519,6 +519,34 @@ guardadas:
 - **Qué se hace con esto.** Por R1 no cambia el corte, que se elige con 2019. Sí motivó revisar la
   estabilidad del corte con 2019 (CE01, abajo).
 
+### BAJA+3: una etiqueta aparte, solo para entrenar (`peso-de-baja3`)
+
+- **Regla.** Un cliente del mes t es BAJA+3 si está en t+1 y en t+2 y falta en t+3. En el target versión 2 es
+  CONTINUA (está en t+2), y es BAJA+2 de t+1. El que falta en t+1, vuelve en t+2 y falta en t+3 no es BAJA+3: sigue
+  siendo CONTINUA, como en la definición del grupo «targets». Necesita t+1, t+2 y t+3.
+- **Solo para entrenar.** No es una cuarta clase ni una versión 3 del target: `VERSION`, `REGLA`, `etiquetar` y
+  `sql_etiquetas` no cambian. La evaluación, la ganancia, los cortes, la corrida mensual y la retrospectiva siguen
+  viendo a esos clientes como CONTINUA. Solo la fábrica la usa, y solo si el catálogo declara `baja3`
+  (`docs/fabrica.md` § Peso por clase).
+- **Código.** `evaluacion/target.py`: `etiquetar_b3` (numpy) y `sql_etiquetas_b3` (DuckDB), dos implementaciones que se
+  contrastan, y `REGLA_B3`.
+- **Meses: solo 201903–201905** (`evaluacion/particiones.MESES_BAJA3`; `comprobar_meses_baja3` rechaza cualquier otro
+  y nombra el mes que necesitaría). La etiqueta de M necesita M+3, que no puede pasar del horizonte que ya alcanza la
+  clase del último mes de train (201906 + 2 = 201908). La de 201906 necesitaría 201909, y esos clientes son los
+  BAJA+1 de 201908, el mes de validación: el modelo aprendería mirando su futuro.
+- **Cómo se rehace.** `python -m experimentos.tc03_target_b3` desde la historia de 2019 (`RUTAS.historico_2019`) y el
+  target versión 2 (`RUTAS.target_2019_v2`). Escribe `RUTAS.target_2019_b3` (variable `DMEYF_TARGET_2019_B3`;
+  `numero_de_cliente`, `foto_mes`, `baja3` para todas las filas de 201903–201905) solo si pasan cuatro comprobaciones:
+  SQL igual a numpy; mismas claves que el target versión 2; toda BAJA+3 es CONTINUA; y cada BAJA+3 de t es BAJA+2 de
+  t+1, y al revés. Con `--actualizar-resumen` reescribe `resultados/tc03_target_b3.json` (sha256 y conteos), que es
+  la huella que copia el catálogo.
+
+| Mes | Filas | BAJA+3 | BAJA+1 y BAJA+2 | BAJA+3 por cada positiva |
+|---|---|---|---|---|
+| 201903 | 125.622 | 573 | 1.473 | 0,39 |
+| 201904 | 126.116 | 656 | 1.351 | 0,49 |
+| 201905 | 126.763 | 585 | 1.233 | 0,47 |
+
 ## Pendientes
 
 0. **Corte del binario corregido (antes del vivo).** CE01 ya se corrió; protocolo y resultados en
