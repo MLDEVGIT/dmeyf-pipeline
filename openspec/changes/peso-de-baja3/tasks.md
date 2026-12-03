@@ -19,11 +19,14 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
   horizonte en `evaluacion/particiones.py` (design, decisiones 1 y 2). Verificar: pruebas en `pruebas/test_target.py`
   con presencias armadas a mano (se va al tercer mes → BAJA+3; falta en t+1, vuelve en t+2, falta en t+3 → no; BAJA+1
   y BAJA+2 → no), las dos implementaciones coinciden, y pedir 201906 da error que nombra 201909
-- [ ] 2.2 Escribir `experimentos/tc03_target_b3.py` y la ruta `RUTAS.target_2019_b3` (`DMEYF_TARGET_2019_B3`) en
+- [x] 2.2 Escribir `experimentos/tc03_target_b3.py` y la ruta `RUTAS.target_2019_b3` (`DMEYF_TARGET_2019_B3`) en
   `pipeline_competencia02/config.py`: genera la etiqueta de 201903–201905 con las cuatro comprobaciones del design
   (decisión 1) y escribe `resultados/tc03_target_b3.json` (sha256, conteos por mes) solo con `--actualizar-resumen`.
   Verificar: corre sobre la muestra chica en `pruebas/test_tc03.py` (comprobaciones en verde, una que falla a propósito
   no publica nada) y sobre el crudo local, con los conteos por mes anotados en la tarea
+  - Hecho (3-dic, crudo local): BAJA+3 = 573 de 125.622 filas en 201903, 656 de 126.116 en 201904 y 585 de 126.763
+    en 201905 (0,39, 0,49 y 0,47 por cada BAJA+1 o BAJA+2 del mes); cuatro comprobaciones en verde; sha256
+    `f14900f2…0625a` (`resultados/tc03_target_b3.json`). Muestra chica: 20, 28 y 34.
 - [ ] 2.3 Documentar la etiqueta en `docs/` donde se describe el target (la regla, por qué solo para entrenar, los
   meses y cómo se rehace). Verificar: `grep -rn "BAJA+3" docs/` la encuentra y cada función y ruta que nombra existe
 

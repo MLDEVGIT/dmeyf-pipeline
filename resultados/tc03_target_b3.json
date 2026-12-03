@@ -1,0 +1,62 @@
+{
+  "experimento": "TC03: etiqueta BAJA+3 (solo para entrenar)",
+  "protocolo": "PLAN_PRUEBAS.md § 33",
+  "inicio": "2026-12-03T19:03:19",
+  "regla": {
+    "BAJA+3": "presente en t+1 y en t+2 y ausente en t+3 (CONTINUA en la regla versión 2; BAJA+2 de t+1)",
+    "horizonte": "necesita t+1, t+2 y t+3",
+    "uso": "solo para entrenar; la clase ternaria no cambia"
+  },
+  "meses": [
+    201903,
+    201904,
+    201905
+  ],
+  "meses_no": {
+    "201906": "su etiqueta necesita 201909, después de 201908 (último mes de train + 2)"
+  },
+  "fuente_presencia": {
+    "archivo": "competencia_02/competencia_02_2019.parquet",
+    "sha256": "27358d434d525fd8ea67cd8a1080874a1ed6d2455efc0ac8d5d5ca99548a312a"
+  },
+  "target_v2": {
+    "archivo": "pipeline_competencia02/target_2019_v2.parquet",
+    "sha256": "f533e499940b9bf1c144d616a63235a36e907ff1dd462b7628634c6b21836da0"
+  },
+  "codigo": {
+    "evaluacion/target.py": "2235f197391af77ae1ffe18a701b2bebf351bc9e14ed4e16c70ffd10685fec42",
+    "experimentos/tc03_target_b3.py": "285f9115e125da35c9faafc85ecd3f92fb08600e14cd70033fc730733f86ea1a"
+  },
+  "conteo": {
+    "201903": {
+      "filas": 125622,
+      "baja3": 573,
+      "baja1_y_baja2": 1473,
+      "baja3_sobre_positivas": 0.389
+    },
+    "201904": {
+      "filas": 126116,
+      "baja3": 656,
+      "baja1_y_baja2": 1351,
+      "baja3_sobre_positivas": 0.4856
+    },
+    "201905": {
+      "filas": 126763,
+      "baja3": 585,
+      "baja1_y_baja2": 1233,
+      "baja3_sobre_positivas": 0.4745
+    }
+  },
+  "checks": {
+    "sql_igual_numpy": true,
+    "mismas_claves_que_el_target_v2_sin_nulos": true,
+    "toda_baja3_es_continua_en_v2": true,
+    "baja3_de_t_es_baja2_de_t_mas_1_y_al_reves": true
+  },
+  "salida": {
+    "archivo": "pipeline_competencia02/target_2019_b3.parquet",
+    "sha256": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a",
+    "filas": 378501
+  },
+  "segundos": 0.8
+}
