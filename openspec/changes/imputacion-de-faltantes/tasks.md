@@ -43,7 +43,7 @@ Rama `agustina/imputacion-de-faltantes`, PR a `main` al cerrar. Las corridas pes
 
 ## 3. Brazos en la VM y evaluación
 
-- [ ] 3.1 Escribir `experimentos/i01_relleno.py` como `l01_limpieza` (`--paso 1`, `--paso 2`, `--siguiente`, con su
+- [x] 3.1 Escribir `experimentos/i01_relleno.py` como `l01_limpieza` (`--paso 1`, `--paso 2`, `--siguiente`, con su
   `evaluar_catalogo`): comprobaciones de `cf01`, datos de cada brazo con su relleno, corte, ganancia del ensamble y por
   semilla, transferencia, AUC, celdas rellenadas por mes, tiempo por semilla, las dos comparaciones declaradas y la
   decisión (design, decisión 6). Verificar: `pruebas/test_i01.py` corre el script sobre la muestra chica y aplica la
