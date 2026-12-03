@@ -15,7 +15,7 @@ Rama `agustina/imputacion-de-faltantes`, PR a `main` al cerrar. Las corridas pes
 
 ## 2. Relleno en la definición de variables
 
-- [ ] 2.1 Agregar `sql_rellena` a `pipeline_competencia02/features.py` (design, decisiones 1 a 4). Verificar:
+- [x] 2.1 Agregar `sql_rellena` a `pipeline_competencia02/features.py` (design, decisiones 1 a 4). Verificar:
   `pruebas/test_relleno.py` con una historia sintética: sin relleno devuelve `src` tal cual; último valor salteando
   meses faltantes (tres o más meses atrás); sin valor anterior queda faltante (I1) o toma el reemplazo (I2); el
   relleno de M no cambia si se agregan meses posteriores; las celdas de un mes roto o tocadas por la limpieza no se

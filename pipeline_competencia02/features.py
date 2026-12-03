@@ -5,7 +5,8 @@ Definición (ver experimento_sampling/README.md, sección 04):
     lag(x, k) OVER (PARTITION BY numero_de_cliente ORDER BY foto_mes), como z402.
   - delta_k = x - lag_k (NULL si alguno es NULL).
   - Se aplican a las 152 variables originales, que también se conservan.
-  - Sin indicadores, imputaciones ni correcciones; sólo observaciones previas.
+  - Sin indicadores, imputaciones ni correcciones; sólo observaciones previas. Las correcciones que declara el
+    catálogo van antes, sobre la fuente: sql_tratada (rotas), sql_limpieza y sql_rellena (faltantes comunes).
 
 Este código se movió sin cambios desde 04_generar_features.py; las
 features publicadas por 04 se generaron con él.
@@ -145,3 +146,139 @@ def sql_limpieza(src: str, limpieza: dict | None) -> str:
         reemplazos.append(f"{expr} AS {q(c)}")
     return (f"SELECT * REPLACE ({', '.join(reemplazos)}) FROM {src} "
             f"WINDOW w AS (PARTITION BY numero_de_cliente ORDER BY foto_mes)")
+
+
+# --------------------------------------------------------------------------
+# Relleno de faltantes comunes (cambio imputacion-de-faltantes, PLAN_PRUEBAS.md § 31): lo declara el catálogo en su raíz
+# (`relleno`) y se aplica sobre la salida de sql_limpieza, antes de lags y deltas. La historia sigue cruda.
+RELLENOS = ("ninguno", "ultimo_valor", "ultimo_valor_mediana")
+UMBRAL_EXCLUIR = 0.95   # más faltantes que esto en train: el faltante dice «no aplica» y la variable no se rellena
+
+
+def metodo_relleno(relleno: dict | None) -> str:
+    m = (relleno or {}).get("metodo", "ninguno")
+    if m not in RELLENOS:
+        raise ValueError(f"relleno desconocido: {m}")
+    return m
+
+
+def _por_variable(rotas: dict | None) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = {}
+    for mes, variables in (rotas or {}).items():
+        for v in variables:
+            out.setdefault(v, []).append(int(mes))
+    return out
+
+
+def celda_tocada(v: str, rotas_v: list[int], limpieza: dict | None) -> str | None:
+    """Condición SQL de las filas en que el tratamiento de rotas o la limpieza reemplazó la columna `v` (None: nunca).
+    Esas celdas no se rellenan ni sirven como valor conocido (spec «Faltantes comunes separados de variables rotas»)."""
+    lim = limpieza or {}
+    conds = []
+    if rotas_v:
+        conds.append(f"foto_mes IN ({', '.join(str(m) for m in sorted(rotas_v))})")
+    if v in set(lim.get("cierre_trimestre") or []):
+        conds.append(f"foto_mes % 100 IN ({', '.join(map(str, MESES_CIERRE))})")
+    if v in (lim.get("cambio_definicion") or {}):
+        conds.append(f"foto_mes < {int(lim['cambio_definicion'][v])}")
+    return " OR ".join(f"({c})" for c in conds) or None
+
+
+def literal(x) -> str:
+    """Valor de reemplazo como literal SQL del tipo de la columna: int para BIGINT, float para DOUBLE."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise ValueError(f"reemplazo no numérico: {x!r}")
+    return str(int(x)) if isinstance(x, int) else f"CAST({float(x)!r} AS DOUBLE)"
+
+
+def _expresiones(v: str, rotas_v: list[int], limpieza: dict | None, reemplazo) -> tuple[str, str, str | None]:
+    """(previo, valor rellenado, celda tocada) de la columna `v`."""
+    tocada = celda_tocada(v, rotas_v, limpieza)
+    fuente = q(v) if tocada is None else f"CASE WHEN {tocada} THEN NULL ELSE {q(v)} END"
+    previo = (f"last_value({fuente} IGNORE NULLS) OVER (PARTITION BY numero_de_cliente ORDER BY foto_mes "
+              f"ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)")
+    partes = [q(v), previo] + ([] if reemplazo is None else [literal(reemplazo)])
+    rellenado = f"COALESCE({', '.join(partes)})"
+    return previo, rellenado, tocada
+
+
+def sql_rellena(src: str, rotas: dict | None, relleno: dict | None, limpieza: dict | None = None) -> str:
+    """SELECT de `src` (la salida de sql_limpieza) con el relleno del catálogo; sin relleno, `SELECT * FROM src`.
+
+    - ultimo_valor: cada faltante de una variable de `relleno["variables"]` toma el último valor observado del mismo
+      cliente en un mes anterior, sin límite de antigüedad; si no hay, sigue faltante. Solo mira meses anteriores.
+    - ultimo_valor_mediana: además, lo que quede faltante toma `relleno["reemplazo"][v]` (la mediana de train escrita
+      en el catálogo; una variable sin reemplazo queda faltante).
+    Las celdas tocadas por el tratamiento de rotas o la limpieza (`celda_tocada`) quedan como están y no sirven de
+    fuente. Las variables fuera de la lista no cambian. Los tipos no cambian (`literal`).
+    """
+    metodo = metodo_relleno(relleno)
+    variables = list((relleno or {}).get("variables") or [])
+    if metodo == "ninguno" or not variables:
+        return f"SELECT * FROM {src}"
+    reemplazo = relleno.get("reemplazo") or {} if metodo == "ultimo_valor_mediana" else {}
+    rv = _por_variable(rotas)
+    reemplazos = []
+    for v in variables:
+        _, rellenado, tocada = _expresiones(v, rv.get(v, []), limpieza, reemplazo.get(v))
+        expr = rellenado if tocada is None else f"CASE WHEN {tocada} THEN {q(v)} ELSE {rellenado} END"
+        reemplazos.append(f"{expr} AS {q(v)}")
+    return f"SELECT * REPLACE ({', '.join(reemplazos)}) FROM {src}"
+
+
+def conteo_relleno(con, src: str, rotas: dict | None, relleno: dict | None, limpieza: dict | None,
+                   meses: list[int]) -> dict:
+    """Por mes de `meses`: celdas faltantes de las variables rellenables (sin las tocadas), cuántas toma el último
+    valor, cuántas el reemplazo y cuántas quedan faltantes. `src` es la entrada de sql_rellena. Vacío sin relleno."""
+    metodo = metodo_relleno(relleno)
+    variables = list((relleno or {}).get("variables") or [])
+    if metodo == "ninguno" or not variables or not meses:
+        return {}
+    reemplazo = relleno.get("reemplazo") or {} if metodo == "ultimo_valor_mediana" else {}
+    rv = _por_variable(rotas)
+    faltan, ultimo, repl = [], [], []
+    for v in variables:
+        previo, _, tocada = _expresiones(v, rv.get(v, []), limpieza, reemplazo.get(v))
+        base = f"{q(v)} IS NULL" + ("" if tocada is None else f" AND NOT ({tocada})")
+        faltan.append(f"({base})::BIGINT")
+        ultimo.append(f"({base} AND {previo} IS NOT NULL)::BIGINT")
+        repl.append(f"({base} AND {previo} IS NULL)::BIGINT" if v in reemplazo else "0")
+    lista = ", ".join(str(int(m)) for m in meses)
+    filas = con.execute(
+        f"SELECT foto_mes, sum(f), sum(u), sum(r) FROM ("
+        f"SELECT foto_mes, {' + '.join(faltan)} AS f, {' + '.join(ultimo)} AS u, {' + '.join(repl)} AS r "
+        f"FROM {src}) WHERE foto_mes IN ({lista}) GROUP BY foto_mes ORDER BY foto_mes").fetchall()
+    out = {}
+    for m, f, u, r in filas:
+        f, u, r = int(f or 0), int(u or 0), int(r or 0)
+        out[str(m)] = {"faltantes": f, "ultimo_valor": u, "reemplazo": r, "quedan": f - u - r}
+    return out
+
+
+def aprender_relleno(con, src: str, cols: list[str], rotas: dict | None, limpieza: dict | None, meses: list[int],
+                     metodo: str, umbral: float = UMBRAL_EXCLUIR) -> dict:
+    """El `relleno` de un catálogo, aprendido solo con `meses` (los de train) de `src` (la salida de sql_limpieza).
+
+    Variables: las de `cols` con a lo sumo `umbral` de faltantes en `meses`; las demás van a `excluidas` con su
+    proporción. Con ultimo_valor_mediana, `reemplazo[v]` = quantile_disc(v, 0,5) sobre los valores observados de `meses`
+    sin las celdas tocadas: un valor que la variable tomó, del mismo tipo. Ningún mes fuera de `meses` interviene."""
+    if metodo_relleno({"metodo": metodo}) == "ninguno":
+        return {"metodo": "ninguno"}
+    lista = ", ".join(str(int(m)) for m in meses)
+    props = con.execute(f"SELECT {', '.join(f'avg(({q(c)} IS NULL)::DOUBLE)' for c in cols)} FROM {src} "
+                        f"WHERE foto_mes IN ({lista})").fetchone()
+    variables = [c for c, p in zip(cols, props) if p <= umbral]
+    out = {"metodo": metodo, "meses_train": [int(m) for m in meses], "umbral_excluir": umbral,
+           "variables": variables,
+           "excluidas": {c: round(float(p), 6) for c, p in zip(cols, props) if p > umbral}}
+    if metodo == "ultimo_valor_mediana":
+        rv = _por_variable(rotas)
+        exprs = []
+        for v in variables:
+            tocada = celda_tocada(v, rv.get(v, []), limpieza)
+            filtro = "" if tocada is None else f" FILTER (WHERE NOT ({tocada}))"
+            exprs.append(f"quantile_disc({q(v)}, 0.5){filtro}")
+        valores = con.execute(f"SELECT {', '.join(exprs)} FROM {src} WHERE foto_mes IN ({lista})").fetchone()
+        out["reemplazo"] = {v: x for v, x in zip(variables, valores) if x is not None}
+        out["reemplazo_de"] = "quantile_disc(0,5) de los valores observados en meses_train, sin celdas tocadas"
+    return out
