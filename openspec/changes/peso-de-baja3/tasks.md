@@ -44,7 +44,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
   derivar --catalogo cf01_b3025` los construye con el sha256 de `resultados/tc03_target_b3.json`;
   `catalogo/estrategias_cf01.json` y los de M01, P01, L01 e I01 no cambian (diff vacío); una prueba comprueba que el
   multiclase del brazo tiene los archivos y sha256 de `cf01` y que el `score` nombra BAJA+3, su peso y sus meses
-- [ ] 3.3 Documentar BAJA+3 en `docs/fabrica.md` (§ Peso por clase: qué declara el catálogo, `set_label` después de
+- [x] 3.3 Documentar BAJA+3 en `docs/fabrica.md` (§ Peso por clase: qué declara el catálogo, `set_label` después de
   `construct`, muestreo, qué dice el `score`, los meses). Verificar: cada función y campo que nombra existe
 
 ## 4. Significado del puntaje en la corrida
