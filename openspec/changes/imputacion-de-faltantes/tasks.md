@@ -21,7 +21,7 @@ Rama `agustina/imputacion-de-faltantes`, PR a `main` al cerrar. Las corridas pes
   relleno de M no cambia si se agregan meses posteriores; las celdas de un mes roto o tocadas por la limpieza no se
   tocan ni sirven de fuente; las variables fuera de la lista no se tocan; los tipos de salida son los de entrada; un
   método desconocido falla
-- [ ] 2.2 Llevar el relleno a la fábrica: `vista_features` y `cargar_entrenamiento` lo aplican después de
+- [x] 2.2 Llevar el relleno a la fábrica: `vista_features` y `cargar_entrenamiento` lo aplican después de
   `sql_limpieza`, `cf01_cortes.datos` también, y el manifiesto y el informe de la fábrica suman `relleno`. Verificar:
   en `pruebas/test_fabrica.py`, un catálogo sin `relleno` da las mismas variables y el mismo sha256 que antes, y uno
   con relleno entrena con las variables rellenadas y lo dice en el manifiesto

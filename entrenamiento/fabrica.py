@@ -20,6 +20,10 @@ Peso por clase (cambio peso-de-baja1): una estrategia que declara `pesos_clase` 
 completo, con el peso de cada fila = peso de su clase (× 1/f si es una CONTINUA conservada). Sin el campo, o con todos
 los pesos en 1, el camino es el de siempre.
 
+Relleno de faltantes (cambio imputacion-de-faltantes): un catálogo que declara `relleno` en su raíz entrena con las
+variables rellenadas por features.sql_rellena, después del tratamiento de rotas y la limpieza, con las variables y el
+reemplazo escritos en el catálogo (los mismos que usa la corrida). Sin el campo, las variables son las de siempre.
+
 Reanudable por modelo: cada modelo se escribe aparte y se renombra al terminar; al relanzar, los modelos que ya
 están no se reentrenan. Un modelo compartido por dos catálogos (ce02 y ce02_b20m10) se entrena una sola vez.
 
@@ -54,7 +58,8 @@ import numpy as np
 from evaluacion import particiones as P
 from pipeline_competencia02 import calidad
 from pipeline_competencia02 import catalogo as K
-from pipeline_competencia02.features import KEYS, crear_prev, sql_limpieza, sql_mes, sql_tratada
+from pipeline_competencia02.features import (KEYS, crear_prev, metodo_relleno, sql_limpieza, sql_mes, sql_rellena,
+                                             sql_tratada)
 from pipeline_competencia02.config import RUTAS, gcloud, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
@@ -85,14 +90,16 @@ def sha256(p: Path) -> str:
 
 
 def vista_features(con, meses: list[int], tratamiento: str, historia: Path | None = None,
-                   limpieza: dict | None = None) -> dict:
+                   limpieza: dict | None = None, relleno: dict | None = None) -> dict:
     """Crea la vista `f` con las features de `meses`. Sin tratamiento, las versionadas (RUTAS.features_2019). Con un
     tratamiento, las calcula desde la historia cruda igual que la corrida mensual: máscara de calidad.py (cada mes
-    contra los anteriores, umbrales de la política), features.sql_tratada y features.sql_limpieza (la limpieza del
-    catálogo) antes de lags y deltas, y sql_mes.
+    contra los anteriores, umbrales de la política), features.sql_tratada, features.sql_limpieza (la limpieza del
+    catálogo) y features.sql_rellena (el relleno de faltantes del catálogo) antes de lags y deltas, y sql_mes.
     Devuelve la máscara usada (mes -> variables rotas)."""
     if tratamiento == "ninguno" and limpieza:
         raise ValueError("la limpieza se aplica sobre la historia cruda: no con las features versionadas sin tratar")
+    if metodo_relleno(relleno) != "ninguno" and tratamiento == "ninguno":
+        raise ValueError("el relleno se aplica sobre la historia cruda: no con las features versionadas sin tratar")
     if tratamiento == "ninguno":
         feats = ", ".join(f"'{(RUTAS.features_2019 / f'features_{m}.parquet').as_posix()}'" for m in meses)
         con.execute(f"CREATE TEMP VIEW f AS SELECT * FROM read_parquet([{feats}])")
@@ -104,21 +111,33 @@ def vista_features(con, meses: list[int], tratamiento: str, historia: Path | Non
     props = calidad.proporciones_por_mes(con, "crudo", cols)
     rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
     con.execute(f"CREATE TEMP VIEW src_tratada AS {sql_tratada('crudo', rotas, tratamiento)}")
-    con.execute(f"CREATE TEMP TABLE src AS {sql_limpieza('src_tratada', limpieza)}")
+    con.execute(f"CREATE TEMP VIEW src_limpia AS {sql_limpieza('src_tratada', limpieza)}")
+    con.execute(f"CREATE TEMP TABLE src AS {sql_rellena('src_limpia', rotas, relleno, limpieza)}")
     crear_prev(con, "src")
     con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m)})"
                                                                 for m in meses))
     return rotas
 
 
+def resumen_relleno(relleno: dict | None) -> dict:
+    """Lo que el manifiesto dice del relleno del catálogo: método, cuántas variables y cuáles quedaron fuera."""
+    metodo = metodo_relleno(relleno)   # un método desconocido falla antes de leer datos
+    if metodo == "ninguno":
+        return {"metodo": "ninguno"}
+    return {"metodo": metodo, "variables": len(relleno.get("variables") or []),
+            "excluidas": sorted(relleno.get("excluidas") or {}),
+            "con_reemplazo": len(relleno.get("reemplazo") or {}) if metodo == "ultimo_valor_mediana" else 0}
+
+
 def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO,
-                         tratamiento: str = "ninguno", limpieza: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+                         tratamiento: str = "ninguno", limpieza: dict | None = None,
+                         relleno: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """X (float64, NULL -> NaN) y clase (0, 1, 2) de los meses (201903–201906), ordenados por mes y cliente."""
     meses = comprobar_meses(meses)
     con = duckdb.connect()
     try:
         tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), meses).df()  # control de meses: antes de leer
-        vista_features(con, list(meses), tratamiento, limpieza=limpieza)
+        vista_features(con, list(meses), tratamiento, limpieza=limpieza, relleno=relleno)
         con.register("tgt_df", tgt)
         con.execute("CREATE TEMP TABLE j AS SELECT f.numero_de_cliente, f.foto_mes, tgt_df.clase_ternaria, "
                     "row_number() OVER (ORDER BY f.foto_mes, f.numero_de_cliente) - 1 AS fila "
@@ -273,6 +292,7 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
     out["fabrica"] = {"catalogo_versionado": mostrar(K.archivo(nombre)),
                       "tratamiento": cat.get("tratamiento", "ninguno"),
                       "limpieza": cat.get("limpieza"),
+                      "relleno": resumen_relleno(cat.get("relleno")),
                       "muestreo_continua": {e["id"]: (e.get("muestreo_continua") or {}).get("fraccion", 1)
                                             for e in cat["estrategias"]},
                       "pesos_clase": {e["id"]: e.get("pesos_clase") for e in cat["estrategias"]},
@@ -332,13 +352,14 @@ def main(argv: list[str] | None = None) -> int:
     rep["muestra"] = a.muestra
     rep["tratamiento"] = cat.get("tratamiento", "ninguno")   # el del catálogo: el mismo que aplicará la corrida
     rep["limpieza"] = cat.get("limpieza")                    # ídem (limpieza-de-datos-rotos)
+    rep["relleno"] = resumen_relleno(cat.get("relleno"))     # ídem (imputacion-de-faltantes); falla si no se conoce
     if rep["entradas"]["target_2019_v2"]["sha256"] != sha_target and not a.muestra:
         raise SystemExit("el target versión 2 no es el del catálogo; rehacerlo con experimentos.tc01_target_2019")
     faltan = sum(not (destino / r["archivo"]).exists() for r in renglones)
     print(f"{a.catalogo}: {len(renglones)} modelos, {faltan} por entrenar, en {destino}", flush=True)
     if faltan:
         t = time.perf_counter()
-        X, clase = cargar_entrenamiento(predictores, meses, rep["tratamiento"], cat.get("limpieza"))
+        X, clase = cargar_entrenamiento(predictores, meses, rep["tratamiento"], cat.get("limpieza"), cat.get("relleno"))
         rep["carga_s"] = round(time.perf_counter() - t, 1)
         rep["clases_train"] = {k: int((clase == v).sum()) for k, v in CLASES.items()}
     else:
