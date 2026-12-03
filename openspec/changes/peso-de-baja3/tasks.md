@@ -6,7 +6,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 1. Protocolo P03 (antes de fabricar)
 
-- [ ] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 33 «P03 — BAJA+3 como positiva en el binario (protocolo, escrito antes de
+- [x] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 33 «P03 — BAJA+3 como positiva en el binario (protocolo, escrito antes de
   entrenar)» con lo del design, decisión 5: la definición de BAJA+3 y sus meses (201903–201905, por qué no 201906), qué
   es idéntico a `cf01`, los brazos 0,25 y 0,5, la reutilización de `cf01` con sus tres comprobaciones, el corte, la
   regla de mejora con el tope 0,0286, la elección entre dos pesos, lo que se informa sin entrar en la regla y las

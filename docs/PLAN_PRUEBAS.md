@@ -3019,3 +3019,72 @@ para la decisión aparte del rol del multiclase.
 - El código queda (`features.sql_rellena`, `relleno` en el catálogo, las celdas rellenadas en la calidad del mes): un
   catálogo sin el campo no cambia, y sirve si otro cambio (por ejemplo, con hiperparámetros buscados) quiere volver a
   medir un relleno.
+
+## 33. P03 — BAJA+3 como positiva en el binario (protocolo, escrito antes de entrenar)
+
+Rama `agustina/peso-de-baja3` (cambio de OpenSpec `peso-de-baja3`). Etiqueta `experimentos/tc03_target_b3.py`; fábrica
+`entrenamiento/fabrica.py` con los catálogos `cf01_b3025` y `cf01_b305`; evaluación `experimentos/p03_peso_baja3.py`
+con la regla de `evaluacion/regla_mejora.py`; resumen en `resultados/p03_peso_baja3.json`. Este protocolo se commitea
+antes de fabricar ningún brazo. Es el paso 4 de `docs/MEJORAS.md` § Orden planeado; la referencia es `cf01` (P01, L01
+e I01 no adoptaron nada: § 28, § 30 y § 32).
+
+- **Pregunta:** ¿el binario que además aprende de los clientes que se van al tercer mes (BAJA+3), a un peso menor que
+  1, gana más que el binario de `cf01` en 201908 y en 201909? Antecedente en la propuesta: el modelo F del grupo
+  «targets» (BAJA+1 y BAJA+3 con pesos buscados por Optuna entre 0 y 1; 20 de 20 semillas en 201910 y 17 de 20 en
+  201909, contra su propio baseline). En contra: autoresearch, −1,74 M en validación 201908 con BAJA+3 positiva (peso
+  no informado, probablemente 1).
+- **Definición de BAJA+3** (solo para entrenar): un cliente del mes t que es CONTINUA en el target versión 2 y está en
+  t+1 y en t+2 y falta en t+3 (o sea, es BAJA+2 de t+1). El que falta en t+1, vuelve en t+2 y falta en t+3 sigue
+  siendo CONTINUA. La clase ternaria no cambia: la evaluación, la ganancia y los cortes cuentan a esos clientes como
+  CONTINUA (no BAJA+2), igual que para `cf01`.
+- **Meses con BAJA+3: solo 201903–201905.** La etiqueta BAJA+3 de M necesita M+3, y el entrenamiento no mira más allá
+  de lo que ya alcanza la clase de su último mes (201906 + 2 = 201908). La de 201906 necesitaría 201909 y, además,
+  esos clientes (presentes en 201907 y 201908, ausentes en 201909) son los BAJA+1 de 201908, que cuentan como
+  negativos en la ganancia de ese mes: el brazo aprendería a subirlos mirando el futuro de la validación. 201906 queda
+  con la clase de siempre; las filas de train son las mismas, solo cambian las etiquetas de 201903–201905.
+- **Qué cambia respecto del vigente (`cf01`):** solo el `Dataset` de entrenamiento del **binario**: las filas BAJA+3
+  de 201903–201905 pasan a positivas con peso w3. CONTINUA, BAJA+1 y BAJA+2 pesan 1. El modelo entrena sobre
+  `Dataset.subset(todas las filas)` del `Dataset` completo, con la etiqueta y el peso puestos después de `construct()`
+  (§ 26 explica por qué el orden; la prueba de la fábrica lee la etiqueta y el peso del `Dataset` usado).
+- **Qué es idéntico al vigente:** las 760 variables; el tratamiento «último valor»; sin limpieza ni relleno; el target
+  versión 2; train 201903–201906 **completo** (f = 1); hiperparámetros (`min_data_in_leaf` 200 incluido), 300 rondas,
+  binado (`max_bin` 255, `data_random_seed` 1); las 20 semillas 20261124–20261143 del binario; BAJA+1 a peso 1; el
+  promedio de probabilidades. El multiclase no cambia: los brazos usan los mismos 20 modelos de `cf01`.
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020.
+- **Brazos:** BAJA+3 a **0,25** (`cf01_b3025`) y a **0,5** (`cf01_b305`), contra el binario de `cf01` (w3 = 0). Con
+  peso 1 la evidencia es en contra (autoresearch) o floja (C2 del grupo, 12 de 20): los brazos quedan en la mitad baja
+  del rango que buscó F.
+- **Reutilización de `cf01`:** sin reentrenar, si pasan las tres comprobaciones de M01 (§ 25): filas, clases y
+  clientes de 201908 y 201909; las predicciones reproducen envíos, ganancia y AUC de `resultados/cf01_cortes.json`;
+  sha256 del manifiesto. Si alguna falla, se reentrena y queda escrito.
+- **Corte de cada brazo:** el procedimiento de `cf01` (`experimentos/cf01_cortes.py`: minimax, τ del brazo, MVE,
+  prueba con ρ = 0,33) sobre sus 20 semillas. La ganancia se mide en ese corte.
+- **Regla de mejora** (la de P01, § 27, sin cambios; cada peso contra w3 = 0, por separado). Un peso **mejora** si
+  cumple las tres:
+  1. la ganancia del ensamble de 20 en su corte es **mayor** que la de `cf01` en su corte (199,02 M y 245,22 M) en
+     201908 **y** en 201909;
+  2. la diferencia pareada por semilla es positiva en **al menos 15 de 20** semillas en **cada** mes (un empate
+     cuenta como no positivo);
+  3. el peor caso de transferencia del corte es ≤ el de `cf01` + τ del binario: **0,0200 + 0,0086 = 0,0286**.
+- **Elección entre dos pesos que mejoran** (fijada ahora): se adopta **0,25** (el cambio más chico) salvo que 0,5
+  cumpla también la regla **contra 0,25** (0,25 en el lugar de `cf01`, con su corte, su transferencia + τ del binario
+  de `cf01`); entonces, 0,5. Si mejora uno solo, ese. Si ninguno, queda w3 = 0 y se registra igual en
+  `docs/MEJORAS.md`.
+- **Se informa además**, sin entrar en la regla: filas BAJA+3 por mes de train y su proporción sobre las positivas;
+  AUC de BAJA+2; las ganancias máximas suavizadas; la ganancia de cada brazo en el corte de `cf01` (2,40 %); el tiempo
+  de entrenar por semilla (mediana de `entrenar_s`); y, como diagnóstico, cuántos de los enviados en 201908 por cada
+  catálogo se irían al tercer mes (BAJA+2 de 201909 que estaban en 201908, que tiene clase), para ver si el brazo sube
+  a esos clientes.
+- **Significado del puntaje:** el binario del brazo deja de ser P(BAJA+1 ∪ BAJA+2); el catálogo lo describe como
+  «puntaje del objetivo binario con BAJA+1 y BAJA+2 a peso 1 y BAJA+3 (se va al tercer mes; solo 201903–201905) a peso
+  w3; ordena clientes». El corte por fracción de clientes no depende de la escala.
+
+**Limitaciones conocidas de antemano:**
+- F nunca se probó con BAJA+1 a peso 1: un «no mejora» acá no descarta la combinación de F (w1 y w3 buscados juntos),
+  que queda para `busqueda-de-hiperparametros`.
+- Los pesos que eligió Optuna para F no están publicados; 0,25 y 0,5 no son los de F.
+- Hiperparámetros fijos; `min_data_in_leaf` cuenta filas, no pesos.
+- El antecedente es del test 201910, que acá está bloqueado; F se definió después de ver ese test.
+- Dos meses de desarrollo y el corte se elige con los mismos meses en que se mide; la transferencia es la medida fuera
+  de muestra. 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar. Se informa la diferencia
+  completa.
