@@ -39,7 +39,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
   `pruebas/test_fabrica.py`: `get_label()` y `get_field("weight")` del `Dataset` entrenado son los esperados (BAJA+3
   positivas a w3, 201906 sin BAJA+3); el modelo con w3 = 0,25 difiere del de w3 = 0; con muestreo se conservan todas
   las BAJA+3; sin `baja3` no se lee el archivo y el sha256 es el de antes; los tres errores salen antes de entrenar
-- [ ] 3.2 Generalizar `derivar`, `score_con_pesos` y `score_corto` en `pipeline_competencia02/catalogo.py` para
+- [x] 3.2 Generalizar `derivar`, `score_con_pesos` y `score_corto` en `pipeline_competencia02/catalogo.py` para
   `baja3` y agregar `cf01_b3025` y `cf01_b305` (design, decisión 3). Verificar: `python -m pipeline_competencia02.catalogo
   derivar --catalogo cf01_b3025` los construye con el sha256 de `resultados/tc03_target_b3.json`;
   `catalogo/estrategias_cf01.json` y los de M01, P01, L01 e I01 no cambian (diff vacío); una prueba comprueba que el

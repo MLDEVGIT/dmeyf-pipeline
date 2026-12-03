@@ -17,6 +17,8 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_ld      catalogo/estrategias_cf01_ld.json     cf01 con el cambio de definición solo. L01, paso 2 si el 1 no se adopta.
   cf01_i1      catalogo/estrategias_cf01_i1.json     cf01 con los faltantes rellenados con el último valor. Brazo de I01.
   cf01_i2      catalogo/estrategias_cf01_i2.json     cf01_i1 y la mediana de train para lo que queda. Brazo de I01.
+  cf01_b3025   catalogo/estrategias_cf01_b3025.json  cf01 con el binario y BAJA+3 (201903–201905) a peso 0,25. Brazo de P03.
+  cf01_b305    catalogo/estrategias_cf01_b305.json   cf01 con el binario y BAJA+3 (201903–201905) a peso 0,5. Brazo de P03.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
@@ -119,6 +121,15 @@ for _w, _sufijo in ((0.3, "cf01_p03"), (0.5, "cf01_p05")):   # P01 (peso-de-baja
         "sufijo": _sufijo, "target_version": 2,
         "estado": (f"BRAZO DE P01, no activo: cf01 con el binario entrenado con BAJA+1 a peso {_w:g} (CONTINUA y BAJA+2 "
                    "a 1); el multiclase es el de cf01 (peso-de-baja1, PLAN_PRUEBAS.md § 27)")}
+RESUMEN_TC03 = RAIZ / "resultados" / "tc03_target_b3.json"   # la etiqueta BAJA+3 (experimentos/tc03_target_b3)
+for _w, _sufijo in ((0.25, "cf01_b3025"), (0.5, "cf01_b305")):   # P03 (peso-de-baja3, PLAN_PRUEBAS.md § 33)
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01",
+        "pesos_clase": {"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1, "BAJA+3": _w}, "baja3": True,
+        "objetivos": ("binary",), "sufijo": _sufijo, "target_version": 2,
+        "estado": (f"BRAZO DE P03, no activo: cf01 con el binario entrenado además con BAJA+3 (se va al tercer mes; "
+                   f"solo 201903–201905) como positiva a peso {_w:g}; el multiclase es el de cf01 (peso-de-baja3, "
+                   "PLAN_PRUEBAS.md § 33)")}
 LISTAS_L01 = RAIZ / "resultados" / "l01_series.json"   # las listas de L01 (PLAN_PRUEBAS.md § 29, punto 6)
 for _sufijo, _patrones, _texto in (("cf01_lt", ("cierre_trimestre",), "cierre de trimestre"),
                                    ("cf01_ltd", ("cierre_trimestre", "cambio_definicion"),
@@ -309,8 +320,25 @@ def construir(e01: Path, nombre: str = "e01") -> dict:
     return cat
 
 
-def score_con_pesos(pesos: dict) -> str:
-    """Significado del puntaje de un binario entrenado con pesos por clase (peso-de-baja1): no es una probabilidad."""
+def texto_meses(meses) -> str:
+    """201903–201905 si son consecutivos; si no, la lista."""
+    meses = sorted(int(m) for m in meses)
+    consecutivos = all((b // 100 * 12 + b % 100) - (a // 100 * 12 + a % 100) == 1 for a, b in zip(meses, meses[1:]))
+    return f"{meses[0]}–{meses[-1]}" if consecutivos and len(meses) > 1 else ", ".join(map(str, meses))
+
+
+def score_con_pesos(pesos: dict, baja3: dict | None = None) -> str:
+    """Significado del puntaje de un binario entrenado con pesos por clase (peso-de-baja1) o con BAJA+3
+    (peso-de-baja3, `baja3` con sus meses): no es una probabilidad."""
+    if "BAJA+3" in pesos:
+        grupos: dict[float, list[str]] = {}
+        for k in ("CONTINUA", "BAJA+1", "BAJA+2"):
+            if k != "CONTINUA" or float(pesos.get(k, 1)) != 1:
+                grupos.setdefault(float(pesos.get(k, 1)), []).append(k)
+        partes = [" y ".join(ks) + f" a peso {w:g}" for w, ks in grupos.items()]
+        return (f"puntaje del objetivo binario con {', '.join(partes)} y BAJA+3 (se va al tercer mes; solo "
+                f"{texto_meses((baja3 or {})['meses'])}) a peso {float(pesos['BAJA+3']):g}; ordena clientes, "
+                "no es P(BAJA+1 ∪ BAJA+2)")
     otros = " y ".join(k for k in ("CONTINUA", "BAJA+2") if float(pesos.get(k, 1)) == 1)
     return (f"puntaje del objetivo binario con BAJA+1 a peso {float(pesos['BAJA+1']):g}"
             + (f", {otros} a peso 1" if otros else "")
@@ -325,6 +353,10 @@ def score_corto(e: dict) -> str:
     if e.get("score_corto"):
         return e["score_corto"]
     pesos = e.get("pesos_clase") or {}
+    if "BAJA+3" in pesos:   # peso-de-baja3: incluye las bajas al tercer mes, aunque su peso sea 1
+        otros = [f"{k} a peso {float(v):g}" for k, v in pesos.items() if k != "BAJA+3" and float(v) != 1]
+        return ("puntaje (" + ", ".join([*otros, f"BAJA+3 a peso {float(pesos['BAJA+3']):g}"])
+                + f": incluye bajas al tercer mes, {texto_meses(e['baja3']['meses'])})")
     if any(float(v) != 1 for v in pesos.values()):
         return "puntaje (" + ", ".join(f"{k} a peso {float(v):g}" for k, v in pesos.items() if float(v) != 1) + ")"
     return "P(BAJA+1∪BAJA+2)" if e.get("columna_score") is None else "P(BAJA+2)"
@@ -355,12 +387,27 @@ def relleno_de_train(metodo: str, tratamiento: str, limpieza: dict | None = None
                                  "tratamiento y la limpieza del catálogo (catalogo.relleno_de_train)"}
 
 
+def baja3_de_tc03() -> dict:
+    """El `baja3` de un brazo de P03: meses, sha256 y filas BAJA+3 por mes de resultados/tc03_target_b3.json."""
+    from evaluacion.particiones import MESES_BAJA3
+    r = json.loads(RESUMEN_TC03.read_text(encoding="utf-8"))
+    if not all(r["checks"].values()) or [int(m) for m in r["meses"]] != list(MESES_BAJA3):
+        raise ValueError(f"{RESUMEN_TC03.name}: comprobaciones fallidas o meses distintos de {MESES_BAJA3}")
+    return {"meses": list(MESES_BAJA3), "sha256": r["salida"]["sha256"],
+            "filas": {m: v["baja3"] for m, v in r["conteo"].items()},
+            "fuente": "resultados/tc03_target_b3.json (experimentos/tc03_target_b3; RUTAS.target_2019_b3)",
+            "regla": ("presente en t+1 y en t+2 y ausente en t+3; CONTINUA en la clase ternaria, que no cambia: "
+                      "solo para entrenar (evaluacion/target.etiquetar_b3)")}
+
+
 def derivar(nombre: str) -> dict:
     """Catálogo de un brazo: el de `deriva_de` con lo que declara su spec, en otra carpeta de modelos.
 
     - `fraccion` (M01): `muestreo_continua` en cada estrategia;
     - `pesos_clase` (P01): `pesos_clase` y el `score` reescrito en las estrategias de `objetivos`; las demás quedan
       como en la base, con los mismos archivos y sha256 (la fábrica las reanuda, no las reentrena).
+    - `baja3` (P03): además de `pesos_clase` con BAJA+3, `baja3` (meses, sha256 y filas de resultados/tc03_target_b3)
+      en las estrategias de `objetivos` (solo el binario), y el `score` que nombra BAJA+3, su peso y sus meses.
     - `limpieza` (L01): `limpieza` en el catálogo (listas de `resultados/l01_series.json`); reentrena todas las
       estrategias.
     - `relleno` (I01): `relleno` en el catálogo, aprendido con el train de 2019 (`relleno_de_train`); reentrena todas
@@ -370,6 +417,7 @@ def derivar(nombre: str) -> dict:
     cat = cargar(archivo(base))
     f = spec.get("fraccion")
     pesos = spec.get("pesos_clase")
+    baja3 = baja3_de_tc03() if spec.get("baja3") else None
     objetivos = spec.get("objetivos")
     cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
                 "deriva_de": {"catalogo": base, "archivo": archivo(base).relative_to(RAIZ).as_posix(),
@@ -392,7 +440,14 @@ def derivar(nombre: str) -> dict:
                                                   "round(f · n_continua) CONTINUA sin reposición en el orden del "
                                                   "entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 "
                                                   "(entrenamiento.fabrica.muestra_continua)")}
-        if pesos is not None:
+        if baja3 is not None:
+            e["candidato"] = (f"{e['candidato']}; BAJA+3 ({texto_meses(baja3['meses'])}) a peso "
+                              f"{float(pesos['BAJA+3']):g}")
+            e["pesos_clase"] = dict(pesos)
+            e["baja3"] = dict(baja3)
+            e["score"] = score_con_pesos(pesos, baja3)
+            e["score_corto"] = score_corto({"pesos_clase": pesos, "baja3": baja3})
+        elif pesos is not None:
             e["candidato"] = f"{e['candidato']}; BAJA+1 a peso {float(pesos['BAJA+1']):g}"
             e["pesos_clase"] = dict(pesos)
             e["score"] = score_con_pesos(pesos)
@@ -401,7 +456,8 @@ def derivar(nombre: str) -> dict:
             e["candidato"] = f"{e['candidato']}; limpieza L01: {', '.join(spec['limpieza'])}"
         if spec.get("relleno"):
             e["candidato"] = f"{e['candidato']}; relleno I01: {spec['relleno']}"
-        evaluador = ("experimentos/m01_muestreo" if f is not None else "experimentos/p01_peso_baja1" if pesos is not None
+        evaluador = ("experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
+                     else "experimentos/p01_peso_baja1" if pesos is not None
                      else "experimentos/i01_relleno" if spec.get("relleno") else "experimentos/l01_limpieza")
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}
@@ -454,6 +510,9 @@ def main(argv=None) -> int:
         for e in cat["estrategias"]:
             print(e["id"], (e.get("muestreo_continua") or {}).get("fraccion", 1), e.get("pesos_clase") or "-",
                   len(e["modelos"]), "modelos")
+            if e.get("baja3"):
+                print(f"  baja3: meses {e['baja3']['meses']}, filas {e['baja3']['filas']}, "
+                      f"sha256 {e['baja3']['sha256'][:12]}…; score: {e['score']}")
         if cat.get("limpieza"):
             print("limpieza:", {k: v for k, v in cat["limpieza"].items() if k != "fuente"})
         if cat.get("relleno"):
