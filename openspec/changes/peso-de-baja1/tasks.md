@@ -48,22 +48,30 @@ Rama `agustina/peso-de-baja1`, PR a `main` al cerrar. Las corridas pesadas van e
   brazo, ganancia del ensamble, pareadas, transferencia, AUC, tiempo por semilla, la regla de mejora de cada peso, la
   comparación 0,3 contra 0,5 y la elección. Verificar: corre sobre la muestra chica en las pruebas
   (`pruebas/test_p01.py`) y aplica la regla a un caso armado a mano en que gana uno solo, los dos y ninguno
-- [ ] 4.2 Escribir `scripts/p01_vm.sh` (cadena desde el crudo, `cf01` del bucket, `derivar` y fábrica de los dos
+- [x] 4.2 Escribir `scripts/p01_vm.sh` (cadena desde el crudo, `cf01` del bucket, `derivar` y fábrica de los dos
   brazos con `--subir`, evaluación, resultados al bucket), pushear la rama, crear la VM y correrlo. Verificar: 20
   modelos binarios por brazo en el bucket con su sha256 en el manifiesto y `resultados/p01_peso_baja1.json` con cada
   condición de la regla por peso; VM borrada y anotada en `docs/nube.md`
+  - Hecho (2-dic, `dmeyf-vm-p01`, 21:58–22:42 UTC): 20 + 20 binarios en el bucket, sha256 y cortes en
+    `catalogo/estrategias_cf01_p0x.json`; las tres comprobaciones de `cf01` pasan; VM borrada y anotada
 
 ## 5. Decisión y registro
 
-- [ ] 5.1 Escribir `docs/PLAN_PRUEBAS.md` § 28 «Resultados de P01» y la fila de `docs/MEJORAS.md` (se adopte o no).
+- [x] 5.1 Escribir `docs/PLAN_PRUEBAS.md` § 28 «Resultados de P01» y la fila de `docs/MEJORAS.md` (se adopte o no).
   Verificar: `python scripts/verificar_p01.py` comprueba que las cifras de la sección y de la fila coinciden con
   `resultados/p01_peso_baja1.json`
-- [ ] 5.2 Coordinar con `limpieza-de-datos-rotos` (design, decisión 6): anotar en `docs/MEJORAS.md` § Orden planeado,
+  - Hecho: `python scripts/verificar_p01.py`: 69 cifras, 0 faltan
+- [x] 5.2 Coordinar con `limpieza-de-datos-rotos` (design, decisión 6): anotar en `docs/MEJORAS.md` § Orden planeado,
   paso 2, el resultado de P01 y, si los dos mejoran, que la limpieza se vuelve a medir sobre el peso adoptado.
   Verificar: la nota existe y cita el § 28
-- [ ] 5.3 Si se adopta un peso: actualizar `peso-de-baja3` (su propuesta parte del peso que haya quedado) y decidir
+  - Hecho: P01 no mejora, así que L01 no se vuelve a medir sobre P01; nota en el paso 2 y en el paso 4
+    (`peso-de-baja3`) del Orden planeado
+- [x] 5.3 Si se adopta un peso: actualizar `peso-de-baja3` (su propuesta parte del peso que haya quedado) y decidir
   con el equipo si entra a la versión de la clase (design, decisión 7). Verificar: la decisión y su motivo quedan en
   esta tarea; si no se adoptó ningún peso, la tarea se marca con esa razón
+  - No corresponde: **no se adoptó ningún peso** (§ 28), así que no hay nada que llevar a la versión de la clase y
+    `cf01` sigue. Igual se anotó en la propuesta de `peso-de-baja3` que sus brazos llevan w1 = 1 y se comparan con
+    `cf01`
 
 ## Workflow follow-up
 

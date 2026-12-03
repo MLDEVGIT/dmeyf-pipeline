@@ -2636,3 +2636,50 @@ ningún brazo. Corre a la vez que L01 (`limpieza-de-datos-rotos`, § 29), contra
   de muestra.
 - 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar. Se informa la diferencia completa.
 - Solo se prueban 0,3 y 0,5; el 0,4 que eligió Optuna en «targets» queda entre los dos.
+
+## 28. Resultados de P01
+
+Corrido el 2-dic-2026 en `dmeyf-vm-p01` (`n2-highmem-8`, 8 hilos), sobre el protocolo del § 27 (21:58–22:42 UTC).
+Resumen: `resultados/p01_peso_baja1.json`; las cifras de esta sección y de la fila 2 de `docs/MEJORAS.md` las comprueba
+`python scripts/verificar_p01.py`.
+
+**Reutilización de `cf01`.** Las tres comprobaciones pasan (filas, clases y clientes; las predicciones reproducen
+`resultados/cf01_cortes.json`; sha256 del manifiesto): el binario de peso 1 no se reentrenó. τ del binario de `cf01`:
+0,00858.
+
+**Binario, ensamble de 20 en el corte de cada brazo** (procedimiento de `cf01`):
+
+| Catálogo | BAJA+1 | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia | En el corte de `cf01` (2,40 %) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | 1 | 2,40 % (MVE) | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 | 199,02 M / 245,22 M |
+| `cf01_p05` | 0,5 | 2,60 % (minimax) | 208,26 M (+9,24 M); 3.427 envíos | 239,00 M (−6,21 M); 3.469 envíos | 0,9021 / 0,9035 | 0,0403 | 196,82 M / 239,72 M |
+| `cf01_p03` | 0,3 | 2,625 % (MVE) | 200,75 M (+1,73 M); 3.460 envíos | 233,67 M (−11,55 M); 3.503 envíos | 0,9001 / 0,9009 | 0,0006 | 200,12 M / 233,12 M |
+
+**Regla de mejora del § 27** (cada peso contra 1):
+
+| Peso | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia ≤ 0,0286 | Resultado |
+| --- | --- | --- | --- | --- |
+| 0,5 | **no** (+9,24 M / −6,21 M) | **no** (12 y 9 de 20; media +3,13 M / −1,04 M) | **no** (0,0403, tope 0,0286) | **no mejora** |
+| 0,3 | **no** (+1,73 M / −11,55 M) | **no** (9 y 5 de 20; media −3,99 M / −6,71 M) | sí (0,0006, tope 0,0286) | **no mejora** |
+
+⇒ **Ningún peso mejora: queda BAJA+1 con peso 1.** Como ninguno mejora, no hubo comparación entre pesos ni
+diagnóstico del multiclase.
+
+**Lectura.** Los dos pesos ganan en 201908 y pierden en 201909, y en ninguno de los dos meses una mayoría clara de
+semillas está a favor: es lo que vio el grupo «targets» con su modelo D (16 de 20 en 201910 pero 4 de 20 en 201909) y
+lo que vio E02 con el multiclase (§ 8: −6,2 M y +5,9 M). El AUC de BAJA+2 baja con el peso (0,3 es el más bajo en los
+dos meses). La señal de autoresearch (+8,06 M en validación 201908) aparece acá solo en 201908 con 0,5 (+9,24 M en su
+corte), y ese brazo es también el de peor transferencia (0,0403): su corte no se sostiene entre meses. Con 0,3 el corte
+transfiere muy bien (0,0006) pero pierde 11,55 M en 201909.
+
+**Tiempo** (informado, no entra en la regla): mediana de entrenar el binario 48,2 s con 0,5 y 48,2 s
+con 0,3, como el de peso 1 en M01 (47,0 s): el peso no cambia el costo. La inferencia es la misma.
+
+**Consecuencias.**
+- El catálogo de referencia sigue siendo `cf01`, con el binario de peso 1. `cf01_p03` y `cf01_p05` quedan en el bucket
+  como evidencia (`catalogo/estrategias_cf01_p0x.json` con sus sha256 y cortes) y no se usan.
+- L01 (§ 29) no necesita volver a medirse sobre P01: si mejora, se adopta sobre `cf01` (§ 29, punto 5).
+- `peso-de-baja3` partía del peso de BAJA+1 que quedara: queda 1, así que su experimento compara BAJA+3 con peso
+  propio contra `cf01` (nota en su propuesta).
+- El código del peso por clase (`pesos_clase` en la fábrica y el significado del score tomado del catálogo) queda: lo
+  usa `peso-de-baja3`.

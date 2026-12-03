@@ -45,116 +45,115 @@
       "rondas": 300,
       "corte": {
         "tipo": "fraccion_clientes",
-        "fraccion": 0.024,
+        "fraccion": 0.02625,
         "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
-        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14) con los modelos de cf01 y las variables tratadas",
-        "minimax": 0.02625,
-        "mve": 0.024,
-        "tau": 0.008582038776493049,
-        "fuente": "resultados/cf01_cortes.json → estrategias.binario.corte_recomendado",
-        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)",
-        "nota": "el corte de cf01 hasta que experimentos/p01_peso_baja1 derive el del brazo con el mismo procedimiento"
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14 y § 27) con los modelos de cf01_p03 y las variables tratadas",
+        "minimax": 0.02875,
+        "mve": 0.02625,
+        "tau": 0.011290854209629782,
+        "fuente": "resultados/p01_peso_baja1.json → catalogos.cf01_p03.binario.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)"
       },
       "modelos": [
         {
           "semilla": 20261124,
           "archivo": "binario_cf01_p03_20s/semilla_20261124.txt",
-          "sha256": null
+          "sha256": "5621e0311c583b684468476e207e7ad88cacbddd3b472db2f3e5d005a2f55939"
         },
         {
           "semilla": 20261125,
           "archivo": "binario_cf01_p03_20s/semilla_20261125.txt",
-          "sha256": null
+          "sha256": "02cdfe17fbc1a7cf9cd9d1c505b2dc805076c918d5cf6d59a3fbe6d103893fc9"
         },
         {
           "semilla": 20261126,
           "archivo": "binario_cf01_p03_20s/semilla_20261126.txt",
-          "sha256": null
+          "sha256": "50f0a5d9aef46f6f56dc9040e79de8152b2a4d38cfe2433a14301d9bef391206"
         },
         {
           "semilla": 20261127,
           "archivo": "binario_cf01_p03_20s/semilla_20261127.txt",
-          "sha256": null
+          "sha256": "b50a2b5e0a1f07dff2080995fce5d9f93ac7b41ce754028d8c43adf931188842"
         },
         {
           "semilla": 20261128,
           "archivo": "binario_cf01_p03_20s/semilla_20261128.txt",
-          "sha256": null
+          "sha256": "478b8b7d845713f5ccfe733c6eed565e9ae58c74e4a1c7bef2825d39b6880d14"
         },
         {
           "semilla": 20261129,
           "archivo": "binario_cf01_p03_20s/semilla_20261129.txt",
-          "sha256": null
+          "sha256": "d9a4e1eb28e3383160d54d83bc4ab5c717cb9d118cd84860de9ffd1c36abe769"
         },
         {
           "semilla": 20261130,
           "archivo": "binario_cf01_p03_20s/semilla_20261130.txt",
-          "sha256": null
+          "sha256": "7b60f1ac414c6969aac5f4dbdcbafb1aa1b779317147e6262378e775cd220606"
         },
         {
           "semilla": 20261131,
           "archivo": "binario_cf01_p03_20s/semilla_20261131.txt",
-          "sha256": null
+          "sha256": "b6975d169db9265a168aab5bb8517f470b24c5b82342e97b66fee963bbb5226a"
         },
         {
           "semilla": 20261132,
           "archivo": "binario_cf01_p03_20s/semilla_20261132.txt",
-          "sha256": null
+          "sha256": "2aeeb6c4d12954b2f7b6257af0a7b2795084a794f23708eff45fe67a1b37f4e0"
         },
         {
           "semilla": 20261133,
           "archivo": "binario_cf01_p03_20s/semilla_20261133.txt",
-          "sha256": null
+          "sha256": "2f07d434a752161f3afc97d705999c29b3b5544ec798c803afb4a627526de0f9"
         },
         {
           "semilla": 20261134,
           "archivo": "binario_cf01_p03_20s/semilla_20261134.txt",
-          "sha256": null
+          "sha256": "6a5c159f51394c8295310ff97302518222de51afeb6ba347bd9a9991d0c2861f"
         },
         {
           "semilla": 20261135,
           "archivo": "binario_cf01_p03_20s/semilla_20261135.txt",
-          "sha256": null
+          "sha256": "bf68ca5e3fe0275676bfbd8bc6dd678e2cbc91b58193b34419d4534042008918"
         },
         {
           "semilla": 20261136,
           "archivo": "binario_cf01_p03_20s/semilla_20261136.txt",
-          "sha256": null
+          "sha256": "d3a31266d99d52be334b68d0d1f5d1e69ed9cf79cf098dcd0a4f7c3197c0fba2"
         },
         {
           "semilla": 20261137,
           "archivo": "binario_cf01_p03_20s/semilla_20261137.txt",
-          "sha256": null
+          "sha256": "6c2528665c8ed845219a72e3cee359094e69117d3685544de0f53576de37e21b"
         },
         {
           "semilla": 20261138,
           "archivo": "binario_cf01_p03_20s/semilla_20261138.txt",
-          "sha256": null
+          "sha256": "a2f293272be877ddba02389d79fd66d9f14cf7a82350b341d47b81f2d9d88e89"
         },
         {
           "semilla": 20261139,
           "archivo": "binario_cf01_p03_20s/semilla_20261139.txt",
-          "sha256": null
+          "sha256": "7247eb6a1f51fd58b59a53de1c6686a3c315b2ac710c80106a4edc7671a6991a"
         },
         {
           "semilla": 20261140,
           "archivo": "binario_cf01_p03_20s/semilla_20261140.txt",
-          "sha256": null
+          "sha256": "37ae4952eb079eeb20af7c003d036e8cdf2f50feb36a78597ac3cd617aacf7ab"
         },
         {
           "semilla": 20261141,
           "archivo": "binario_cf01_p03_20s/semilla_20261141.txt",
-          "sha256": null
+          "sha256": "be0a6c8584c3746984cb6decc598514ddb05c2e60694bea8347656f9ad752be3"
         },
         {
           "semilla": 20261142,
           "archivo": "binario_cf01_p03_20s/semilla_20261142.txt",
-          "sha256": null
+          "sha256": "05c735033ae0e09e513387714b39070ea49b7b78ede137fae4e699d055f0a974"
         },
         {
           "semilla": 20261143,
           "archivo": "binario_cf01_p03_20s/semilla_20261143.txt",
-          "sha256": null
+          "sha256": "62ace5a901c68b6b5a16213d2a1632b8bb04d5e5aaf0b6fe886b913880da0b70"
         }
       ],
       "pesos_clase": {

@@ -61,6 +61,9 @@ nuestros meses, no hechos, por cuatro razones:
   cambios juntos no permitiría saber cuál de los dos sumó (registro de mejoras, «en orden, no en paralelo»).
   - **Si `peso-de-baja1` deja w1 = 1**, el experimento corre igual, con w1 = 1 en todos los brazos. Queda escrito que F
     nunca se probó así, y un resultado negativo no descarta la combinación de F.
+  - **Es el caso (2-dic):** P01 no adoptó ningún peso (`docs/PLAN_PRUEBAS.md` § 28: 0,5 y 0,3 ganan en 201908 y
+    pierden en 201909), así que los brazos de este cambio llevan w1 = 1 y se comparan con `cf01`. El peso por clase ya
+    está en la fábrica (`pesos_clase`, `docs/fabrica.md` § Peso por clase): BAJA+3 necesita además la clase nueva.
   - Probar la combinación de los dos pesos es trabajo de `busqueda-de-hiperparametros`, no un tercer brazo acá.
 - **Pesos buscados con Optuna**, como hizo F: quedan para `busqueda-de-hiperparametros`. Si ese cambio se hace, w1 y w3
   pueden entrar al espacio de búsqueda; Joaquín Aramendía lo sugirió para el peso de BAJA+1 (Zulip, «targets», 17-nov).
