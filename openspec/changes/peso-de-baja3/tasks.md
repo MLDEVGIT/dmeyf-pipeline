@@ -32,7 +32,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 3. Fábrica y catálogo con BAJA+3
 
-- [ ] 3.1 En `entrenamiento/fabrica.py`: `CLASES` con `"BAJA+3": 3`; lectura de la etiqueta y comprobación de su sha256
+- [x] 3.1 En `entrenamiento/fabrica.py`: `CLASES` con `"BAJA+3": 3`; lectura de la etiqueta y comprobación de su sha256
   solo si el catálogo declara `baja3`; `clase_r`, `filas_y_pesos` y `subset(filas).construct()` con `set_label` y
   `set_weight` después; errores en `plan` para `baja3` en el multiclase, en un mes fuera de `MESES_BAJA3` o
   incoherente con `pesos_clase`; `baja3` en el manifiesto (design, decisión 4). Verificar: pruebas en
