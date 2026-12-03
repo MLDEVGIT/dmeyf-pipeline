@@ -2867,3 +2867,69 @@ en un solo mes y con una sola corrida (± 4,6 M de ruido entre dos modelos, seg�
 - `imputacion-de-faltantes` (paso 3) se mide sobre `cf01`, sin limpieza.
 - El código queda (`features.sql_limpieza`, `limpieza` en el catálogo, la evidencia del salto en la corrida): un
   catálogo sin el campo no cambia, y sirve si otro cambio quiere declarar una limpieza.
+
+## 31. I01 — relleno de faltantes (protocolo, escrito antes de entrenar)
+
+Rama `agustina/imputacion-de-faltantes` (cambio de OpenSpec `imputacion-de-faltantes`). Relleno
+`features.sql_rellena`, declarado en la raíz del catálogo (`relleno`); fábrica `entrenamiento/fabrica.py` con los
+catálogos `cf01_i1` y `cf01_i2`; evaluación `experimentos/i01_relleno.py` (en dos pasos, como L01) con la regla de
+`evaluacion/regla_mejora.py` (la de P01 y L01); resumen en `resultados/i01_relleno.json`. Este protocolo se commitea
+antes de fabricar ningún brazo.
+
+- **Pregunta:** ¿rellenar los faltantes comunes con el último valor del cliente (y, lo que quede, con la mediana de
+  train) mejora al binario de `cf01` en 201908 y 201909? Antecedente en la propuesta: el grupo Missings (test 201910,
+  que acá está bloqueado) vio +5,46 M (último valor) y +6,60 M (último valor + mediana) con train 201903–201906, en
+  una corrida de configuración incompleta, y +1,28 M / +2,42 M, no significativos, con train 201903–201908.
+- **Qué cambia respecto del vigente (`cf01`):** solo los valores faltantes de las variables originales, antes de lags
+  y deltas, igual en la fábrica y en la corrida:
+  - **I1, último valor** (`cf01_i1`): cada faltante toma el último valor observado del mismo cliente en un mes
+    anterior, sin límite de antigüedad; si no hay, sigue faltante.
+  - **I2, último valor + mediana** (`cf01_i2`): I1 y, lo que quede faltante, la mediana de la variable en 201903–201906
+    (`quantile_disc(0,5)`: un valor que la variable tomó, del mismo tipo), calculada al derivar el catálogo y escrita
+    en él. La corrida no la recalcula.
+- **Qué no se rellena:**
+  - las variables con más del 95 % de faltantes en 201903–201906 (`tmobile_app`, `cmobile_app_trx`,
+    `Master_Finiciomora`, `Visa_Finiciomora`): ahí el faltante dice «no aplica». Quedan 148 rellenables;
+  - las celdas que reemplazó el tratamiento de rotas (una variable en un mes en que está rota) o una limpieza del
+    catálogo (`cf01` no tiene): las decide ese tratamiento, incluido el faltante del cambio de régimen. Tampoco sirven
+    como valor conocido para un faltante posterior;
+  - los lags y deltas: un cliente sin observación previa sigue con lags faltantes.
+- **Qué es idéntico al vigente:** las 760 variables (mismos nombres y tipos); el tratamiento de rotas «último valor»
+  (dos observaciones, sin cambios); sin limpieza (L01 no adoptó, § 30); el target versión 2; train 201903–201906
+  **completo** (f = 1); hiperparámetros, 300 rondas, binado; las 20 + 20 semillas 20261124–20261143; el promedio de
+  probabilidades. Las dos estrategias se reentrenan, porque cambian las variables. Hiperparámetros fijos: no se
+  reoptimizan por brazo (`busqueda-de-hiperparametros` no se adoptó).
+- **Meses:** desarrollo en 201908 y 201909. 201910 sigue bloqueado (por código). Nada de 2020.
+- **Reutilización de `cf01`:** sin reentrenar, con las tres comprobaciones de M01 (§ 25).
+- **Corte de cada brazo:** el procedimiento de `cf01` (`cf01_cortes.cortar`) sobre sus 20 semillas, por estrategia.
+- **Regla de mejora** (la de P01, § 27, sobre el binario, la estrategia recomendada). Un brazo **mejora** a su
+  referencia si su binario cumple las tres:
+  1. ganancia del ensamble de 20 en su corte **mayor** que la de la referencia en su corte, en 201908 **y** en 201909
+     (`cf01`: 199,02 M y 245,22 M);
+  2. diferencia pareada por semilla (cada una en el corte de su catálogo) positiva en **al menos 15 de 20** semillas
+     en **cada** mes (un empate cuenta como no positivo);
+  3. peor caso de transferencia del corte ≤ el de la referencia + τ del binario de `cf01` (0,0086); contra `cf01`:
+     **0,0200 + 0,0086 = 0,0286**.
+- **Comparaciones declaradas** (para no elegir el mejor de tres por azar):
+  - **Paso 1:** `cf01_i1` contra `cf01`. Si mejora, el ganador provisional es I1; si no, I0 (`cf01`).
+  - **Paso 2:** `cf01_i2` contra el ganador del paso 1 (`cf01_i1` si ganó; si no, `cf01`). Si mejora, se adopta I2; si
+    no, el ganador del paso 1. Con el tope de transferencia de esa referencia + 0,0086.
+  - Ante un empate (ninguno mejora al otro), gana el más simple: I0 antes que I1, I1 antes que I2.
+- **Se informa además**, sin entrar en la regla: el multiclase con las mismas medidas; AUC de BAJA+2; ganancias
+  máximas suavizadas; la ganancia en el corte de la referencia; las celdas rellenadas por mes (201903–201906, 201908
+  y 201909), con último valor y con mediana; la mediana de `entrenar_s` por objetivo; y el tiempo de la etapa
+  `features` con relleno procesando 201912, extrapolado por filas a la historia de 202108 (techo de 600 s).
+- **I3 (Ridge, `IterativeImputer` con `BayesianRidge`):** solo si el ganador del paso 2 no es `cf01`, contra ese
+  ganador, con un protocolo propio que se agrega a esta sección antes de entrenarlo. Si el ganador es `cf01`, no se
+  corre.
+- **Adopción:** un relleno adoptado cambia la referencia de los experimentos siguientes; si entra a la versión de la
+  clase lo decide el equipo, y entonces se repiten cortes, tiempo y ensayo 202001–202006 y se vuelve a congelar.
+
+**Limitaciones conocidas de antemano:**
+- En train el último valor solo puede mirar hasta 201901 y en producción mira años: la proporción de faltantes que
+  encuentra valor crece con la historia. Se informan las celdas rellenadas por mes para verlo.
+- Rellenar le quita al árbol la decisión de a qué lado mandar el faltante; si el faltante significaba «no tiene la
+  tarjeta», se pierde. Por eso el control es el faltante nativo y las variables de faltante casi total quedan afuera.
+- Hiperparámetros fijos: el relleno podría pedir otros (la misma limitación tuvo el grupo).
+- Dos meses de desarrollo y el corte se elige con los mismos meses en que se mide; la transferencia es la medida fuera
+  de muestra. 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar.

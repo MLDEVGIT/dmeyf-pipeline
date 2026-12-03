@@ -6,7 +6,7 @@ Rama `agustina/imputacion-de-faltantes`, PR a `main` al cerrar. Las corridas pes
 
 ## 1. Protocolo I01 (antes de fabricar)
 
-- [ ] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 31 «I01 — relleno de faltantes (protocolo, escrito antes de entrenar)»
+- [x] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 31 «I01 — relleno de faltantes (protocolo, escrito antes de entrenar)»
   con lo del design, decisiones 3 a 7: pregunta, qué cambia y qué es idéntico a `cf01`, qué variables se rellenan y
   cuáles no, la interacción con rotas y limpieza, los brazos I1 e I2, la reutilización de `cf01`, el corte, la regla
   de mejora con el tope de transferencia en cifras, las dos comparaciones declaradas, lo que se informa sin entrar en
