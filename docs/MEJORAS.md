@@ -97,6 +97,32 @@ con los meses posteriores a 202006 sin medir y el tiempo creciendo con los clien
 no se toca: es idéntica byte a byte con y sin el reajuste, esté disponible o no. Llevarlo es pagar ≈ 8 minutos por mes
 por una alternativa de seguimiento, sin evidencia de que rinda más. Promoverlo a recomendada es otro cambio.
 
+## Sección 3 — encima de M25 (R02; `docs/PLAN_PRUEBAS.md` § 39; por medir)
+
+En la Sección 2 cumplieron la regla cinco brazos (§ 36, etapa 2). Por «en orden, no en paralelo», el de mayor S
+(`cf01_m25`, +41,75 M) pasa a ser la **referencia de la medición** y los demás se vuelven a medir encima de él: **las
+diferencias de esta sección son contra `cf01_m25` y no se suman con las de la Sección 2 medidas contra `cf01`.** El
+catálogo de la corrida sigue siendo `cf01` hasta que otro cambio fabrique el nuevo entero.
+
+**Protocolo de esta sección** (§ 39, escrito antes de calcular). El de la Sección 2 con otra referencia: R_d, σ_d y σ_S
+salen de un pool de 60 semillas del binario de `cf01_m25` (20261144–20261203), que incluye el ruido de su sorteo de
+filas (cada modelo sortea sus CONTINUA con su semilla). Misma banda, mismos cuatro pliegues, K = 2.
+
+- **Fila 0:** `cf01_m25` con sus 20 semillas del catálogo contra su pool. Esas semillas son el ensamble elegido por
+  ser el mejor de nueve en R01: es la lectura del efecto de selección (se espera ≥ 0) y la comprobación del
+  instrumento (fuera de ±2·σ_S, nada es adoptable).
+- **Fila 0b:** `cf01_m25_s2`, la misma receta con las 20 semillas nuevas de los brazos (20261224–20261243): el control
+  nulo de esas semillas. La lectura pareada de cada brazo es contra la fila 0b, nunca contra la fila 0.
+- **Brazos declarados**, con esas 20 semillas nuevas: `cf01_m25_p05` (M25 y BAJA+1 a 0,5) y `cf01_m25_b305` (M25 y
+  BAJA+3 a 0,5). `cf01_p03` y `cf01_i2` no se vuelven a medir (lectura de sensibilidad del § 36, posterior al
+  resultado; § 39, punto 4).
+- **Segundo paso, solo si los dos mejoran:** `cf01_m25_p05_b305`, contra el mismo pool; agrega si supera al mejor de
+  los dos por más de 2·σ_S sin perder más de 2·σ_d en ningún pliegue.
+- **Descriptivo:** `cf01` (20 semillas) contra el pool de M25.
+- **Es la tercera lectura de 201908 y 201909 y la segunda de 201906 y 201907**, con brazos elegidos por haber pasado
+  ahí: pasar esta sección no es una confirmación independiente de la Sección 2 (§ 39, limitaciones).
+
+Sin filas todavía: la etapa 1 (σ, referencia y fila 0) se escribe antes de puntuar ningún brazo.
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
