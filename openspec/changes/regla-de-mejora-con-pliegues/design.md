@@ -205,6 +205,37 @@ de `resultados/cf01_cortes.json`. Salida: `resultados/r01_pliegues.json`.
 `scripts/verificar_r01.py`: (a) hoy, que las constantes del § 35 son las del código; (b) cuando exista el JSON, que las
 cifras del § 36 y de la tabla nueva de `docs/MEJORAS.md` son las del JSON.
 
+### 11. Enmiendas de la revisión del PR #37 (antes de cualquier corrida)
+
+Donde este punto contradice las decisiones 5, 7, 9 o 10, vale este.
+
+- **A. Pool disjunto.** Todos los brazos usan las semillas 20261124–20261143, que en el diseño original estaban dentro
+  del pool de 60: el ruido del brazo quedaba correlacionado con parte de la referencia. Ahora el pool son 60 semillas
+  que ningún brazo usa (20261144–20261203), entrenadas en los cuatro pliegues con `--semillas-extra 60` (el manifiesto
+  de `cf01` en cada pliegue tiene 80 modelos: los 20 del catálogo y los 60 del pool). `cf01` con sus 20 se puntúa
+  como un brazo (fila 0, control nulo). Para cada brazo se informa además, fuera de la regla, la diferencia contra
+  `cf01` con las mismas semillas. `potencia` no cambia (el término sigue siendo 20/60). R01 exige que ninguna semilla
+  de un brazo esté en el pool.
+- **B. Brazos no elegibles, declarados.** `experimentos/r01_pliegues.NO_ELEGIBLES` = `cf01_ld` con sus pliegues
+  contaminados (201906 y 201907) y el motivo. La regla se calcula igual; el resultado lleva `elegible` y `adoptable =
+  mejora y elegible`. *Alternativa descartada:* excluir esos pliegues de la suma de `ld` (sería otra regla, con otro σ).
+- **C. Una carpeta por catálogo y pliegue** (`pliegues/<mes>/<catálogo>/`, en la VM y en el bucket): el `rsync` de un
+  catálogo no puede tocar los archivos de otro. Los modelos publicados de 201908 se bajan a una carpeta temporal y
+  `catalogo.copiar_publicados` copia a la carpeta del pliegue **solo** los modelos de ese catálogo y objetivo, cada uno
+  comprobado contra el sha256 del catálogo versionado; nunca un manifiesto del bucket. Si falta uno o no coincide,
+  error (ya no «la fábrica entrena lo que falte»).
+- **D. Integridad al puntuar.** `r01_pliegues.puntajes` comprueba el sha256 de cada archivo de modelo contra el del
+  manifiesto de su carpeta (el manifiesto de la fábrica ya guarda el sha256 de todos, también de las semillas extra).
+  La marca de la carpeta guarda meses, catálogo y sha256 del catálogo versionado, y se escribe para toda variante:
+  relanzar en la carpeta de otro catálogo, con otra ventana o después de cambiar la receta se rechaza.
+- **E. Etapa 1 por pliegue.** `r01_vm.sh referencia-pliegue <mes>` (una VM por pliegue) y `nulo` (baja los cuatro y
+  calcula σ, referencias, potencia y la fila 0).
+- **F. Fallas visibles.** `trap … ERR` escribe `== <hora> FALLO en la línea N (código C)`; `train_de` se asigna a una
+  variable para que su falla corte el script. El script no borra ni apaga la VM.
+- **G. Clase de 201907.** `leer_target` falla si se pide 201907 con un solo archivo, si un mes pedido sale de más de
+  un archivo (el target versión 2 con filas de 201907) o si hay (cliente, mes) repetidos. R01 guarda el sha256 del
+  archivo de 201907.
+
 ## Risks / Trade-offs
 
 - [Los pliegues comparten meses de train y los de 201908 y 201909 ya se miraron] → se informa cada pliegue; el veto;

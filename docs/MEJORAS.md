@@ -41,20 +41,26 @@ Las filas 0 a 7 de arriba se midieron con el protocolo anterior (201908 y 201909
 semillas) y quedan como historia: **sus diferencias no se suman ni se comparan con las de esta sección.** Por qué se
 cambió: § 35 (los efectos que se prueban son de menos de 5 clientes por mes y esa regla no los distingue del ruido).
 
-**Protocolo de esta sección.** Cuatro pliegues dentro de 2019 (train 201903 … d − 2 → validación d, con d = 201906,
-201907, 201908 y 201909); solo el binario; métrica M_d = promedio de la curva de ganancia del ensamble de 20 semillas
-entre el 2,0 % y el 3,5 % de los clientes del mes (sin corte por brazo); referencia R_d = media de M_d sobre ensambles
-de 20 sacados de 60 semillas del binario de `cf01`; ruido σ_d y σ_S = desvío de la diferencia entre dos de esos
+**Protocolo de esta sección** (enmendado el 3-dic tras la revisión del código, antes de correr nada). Cuatro pliegues
+dentro de 2019 (train 201903 … d − 2 → validación d, con d = 201906, 201907, 201908 y 201909); solo el binario; métrica
+M_d = promedio de la curva de ganancia del ensamble de 20 semillas entre el 2,0 % y el 3,5 % de los clientes del mes
+(sin corte por brazo); referencia R_d = media de M_d sobre ensambles de 20 sacados de un pool de 60 semillas del
+binario de `cf01` que ningún brazo usa (20261144–20261203); ruido σ_d y σ_S = desvío de la diferencia entre dos de esos
 ensambles disjuntos (solo ruido de semillas). Un cambio **mejora** si S = Σ_d (M_d − R_d) > 2·σ_S y en ningún pliegue
-M_d − R_d < −2·σ_d. Se anota siempre S con su intervalo S ± 2·σ_S. Octubre bloqueado; nada de 2020. «En orden, no en
-paralelo» y «No sumables» valen igual que arriba.
+M_d − R_d < −2·σ_d. Se anota siempre S con su intervalo S ± 2·σ_S y, como descripción, la suma de las diferencias
+contra `cf01` con las mismas 20 semillas. Octubre bloqueado; nada de 2020. «En orden, no en paralelo» y «No sumables»
+valen igual que arriba.
+
+**Fila 0:** `cf01` con sus 20 semillas del catálogo, puntuado como un brazo contra el pool. Es el control nulo: su S
+debería quedar dentro de ±2·σ_S.
 
 **Los nueve brazos de las filas 1 a 7 se vuelven a puntuar acá** (declarado en el § 35 antes de calcular): todos, y
-ninguno se adopta por su lectura de 201908 y 201909 sola.
+ninguno se adopta por su lectura de 201908 y 201909 sola. **`cf01_ld` no es elegible para adopción** en esta medición:
+sus pliegues de 201906 y 201907 están contaminados (§ 35, punto 6); se informa igual.
 
-| # | Cambio y experimento | Referencia → candidato | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S (suma) e intervalo ± 2·σ_S | Peor pliegue contra −2·σ_d | Mejora | Adoptado | Sumable | Respaldo en `resultados/` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | `regla-de-mejora-con-pliegues`: referencia `cf01` con 60 semillas (R_d, σ_d y σ_S) | — → `cf01` | por medir | por medir | por medir | por medir | por medir | — | — | — | — (es la base) | `r01_pliegues.json` (todavía no existe) |
+| # | Cambio y experimento | Referencia → candidato | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S (suma) e intervalo ± 2·σ_S | Peor pliegue contra −2·σ_d | S contra `cf01` con las mismas semillas (descriptivo) | Mejora | Adoptado | Sumable | Respaldo en `resultados/` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `regla-de-mejora-con-pliegues`: `cf01` con sus 20 semillas contra el pool de 60 (control nulo; R_d, σ_d y σ_S) | pool → `cf01` | por medir | por medir | por medir | por medir | por medir | — | — (es `cf01`) | — | — | — (es la base) | `r01_pliegues.json` (todavía no existe) |
 
 ## Orden planeado
 

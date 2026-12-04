@@ -3156,7 +3156,10 @@ Rama `agustina/regla-de-mejora-con-pliegues` (cambio de OpenSpec `regla-de-mejor
 201907), `entrenamiento/fabrica.py` (`--meses`, `--objetivo`, `--semillas-extra`), `experimentos/r01_pliegues.py`
 (evaluación; resumen en `resultados/r01_pliegues.json`), `scripts/r01_vm.sh`, `scripts/verificar_r01.py`. **Este
 protocolo se commitea antes que el código que mide, y ningún número de la métrica nueva se calcula hasta que el código
-esté revisado.** Reemplaza, para los experimentos que siguen, a la regla de los § 27, 29, 31 y 33
+esté revisado.** **Enmendado el 3-dic después de la revisión del código (PR #37) y antes de cualquier corrida:** el
+pool del ruido nulo pasa a ser de 60 semillas que no usa ningún brazo, `cf01` con sus 20 semillas se puntúa como un
+brazo (fila 0), se agrega la lectura pareada descriptiva, `cf01_ld` queda declarado no elegible y la etapa 1 se
+reparte por pliegue (puntos 4 a 7). Reemplaza, para los experimentos que siguen, a la regla de los § 27, 29, 31 y 33
 (`evaluacion/regla_mejora.py`), que queda como historia junto con sus resultados.
 
 **Por qué se cambia la regla.** Las filas 1 a 7 de `docs/MEJORAS.md` (nueve brazos) se midieron en 201908 y 201909 y
@@ -3203,19 +3206,22 @@ grilla de 0,025 % porque es su límite y no depende de ella. **Limitación:** la
 cortes de todos los brazos cayeron entre 2,325 % y 3,30 %; un brazo con el óptimo fuera de la banda sale perjudicado.
 El corte con el que se envía sigue siendo el del § 13–15: la banda es para medir.
 
-**4. Ruido nulo y referencia.** El binario de `cf01` se entrena con **60 semillas** por pliegue (las 20 del catálogo,
-20261124–20261143, y 40 más, 20261144–20261183) sin cambiar nada más. Se hacen **1.000 sorteos** (generador con
-semilla 20261203): se permutan las 60, las 20 primeras forman el ensamble A y las 20 siguientes el B, **los mismos en
-los cuatro pliegues**, y se calcula M_d de los dos. Entonces:
+**4. Ruido nulo y referencia.** El binario de `cf01` se entrena, sin cambiar nada más, con **60 semillas** por pliegue
+que no usa ningún brazo: 20261144–20261203 (el «pool»). Los brazos, y `cf01` cuando se puntúa como un brazo, usan las
+20 del catálogo, 20261124–20261143. **Por qué separadas** (enmienda de la revisión): todos los brazos comparten esas
+20 semillas; si estuvieran dentro del pool, el ruido de cada brazo estaría correlacionado con una parte de la
+referencia. Ninguna semilla del pool está en el bucket: se entrenan las 60 en los cuatro pliegues. Se hacen
+**1.000 sorteos** (generador con semilla 20261203): se permutan las 60, las 20 primeras forman el ensamble A y las 20
+siguientes el B, **los mismos en los cuatro pliegues**, y se calcula M_d de los dos. Entonces:
 
 - σ_d = desvío de M_d(A) − M_d(B); σ_S = desvío de Σ_d [M_d(A) − M_d(B)];
 - referencia R_d = media de M_d sobre los 2.000 ensambles de **20 semillas** sorteados.
 
-La referencia es esa media y no el ensamble de las 20 semillas del catálogo para que la suerte de un ensamble no se
-reste de todos los brazos; tiene el mismo tamaño de ensamble que un brazo (20), así que no sesga. Si σ₁² es la varianza
-por semillas de un ensamble de 20: σ_nulo² = 2·σ₁², la referencia tiene ≈ σ₁²/3 y, si el brazo tiene el ruido de la
-referencia, el desvío de (brazo − referencia) es ≈ σ_nulo·√(2/3) ≈ 0,82·σ_nulo. **Esto mide solo el ruido de las
-semillas de entrenamiento.** El ruido entre meses no se mide: de eso hablan los pliegues, uno por uno.
+La referencia es esa media y no un ensamble de 20 para que la suerte de un ensamble no se reste de todos los brazos;
+tiene el mismo tamaño de ensamble que un brazo (20), así que no sesga. Si σ₁² es la varianza por semillas de un
+ensamble de 20: σ_nulo² = 2·σ₁², la referencia tiene ≈ σ₁²/3 y, si el brazo tiene el ruido de la referencia y es
+independiente del pool, el desvío de (brazo − referencia) es ≈ σ_nulo·√(2/3) ≈ 0,82·σ_nulo. **Esto mide solo el ruido
+de las semillas de entrenamiento.** El ruido entre meses no se mide: de eso hablan los pliegues, uno por uno.
 
 **5. Regla** (una sola, K = 2). Con Δ_d = M_d(brazo) − R_d y S = Σ_d Δ_d, un brazo **mejora** si
 
@@ -3226,21 +3232,38 @@ Se informan siempre, cumpla o no: Δ_d por pliegue, S y el intervalo S ± 2·σ_
 el cero»), y la media y el desvío de los cuatro Δ_d como descripción. Cada brazo tiene exactamente 20 semillas.
 
 - Por qué 2 sobre σ_nulo: como el desvío de S es ≈ 0,82·σ_S, son 2,45 desvíos. Sin efecto y solo con ruido de semillas,
-  un brazo cumple la condición 1 el 0,7 % de las veces; los nueve brazos juntos, a lo sumo 6,4 %. El margen cubre a un
-  brazo con hasta 5/3 de la varianza de la referencia.
+  un brazo cumple la condición 1 el 0,7 % de las veces; los nueve brazos juntos, a lo sumo 6,4 % (cota de la unión:
+  vale aunque los brazos no sean independientes). El margen cubre a un brazo con hasta 5/3 de la varianza de la
+  referencia.
 - Por qué el veto: ganar en un mes y perder en otro es lo que se vio con la regla anterior, y σ_nulo no lo mide.
 - **Potencia** (solo ruido de semillas, sin el veto), para un efecto verdadero de δ por mes:
   P(mejora) = Φ((4·δ − 2·σ_S) / (σ_S·√(2/3))). **Para δ = +5 M y +10 M: pendiente; se completa en el § 36 con el σ_S
   de la etapa 1, antes de puntuar ningún brazo.**
+- **Control nulo incorporado (fila 0):** `cf01` con sus 20 semillas del catálogo se fabrica en los tres pliegues
+  nuevos y se puntúa igual que un brazo. No cambia nada respecto del pool salvo las semillas, así que su S debería
+  quedar dentro de ±2·σ_S. Si queda afuera, se escribe y **no se adopta ningún brazo** hasta entender por qué.
+- **Segunda lectura, descriptiva (no entra en la regla):** para cada brazo, M_d(brazo) − M_d(`cf01` con las mismas 20
+  semillas), por pliegue y sumada. Por qué las dos: brazo − referencia del pool es la regla, y vale si el ruido del
+  brazo es independiente del pool y de igual varianza. Brazo − `cf01` con las mismas semillas cancela la suerte
+  compartida de esas semillas si la correlación entre el brazo y `cf01` es alta, pero si es baja vuelve a restar un
+  único ensamble de referencia (el defecto de la regla anterior). No se sabe de antemano cuál es el caso; se muestran
+  las dos y decide la primera. **Los nueve brazos siguen acoplados entre sí** por las 20 semillas que comparten: los
+  nueve veredictos no son independientes.
 
 **6. Brazos que se vuelven a puntuar, declarados antes de calcular.** Los nueve de las filas 1 a 7: `cf01_m25`,
 `cf01_p05`, `cf01_p03`, `cf01_lt`, `cf01_ld`, `cf01_i1`, `cf01_i2`, `cf01_b3025` y `cf01_b305`. Todos, no solo el
 prometedor, y sin filtro intermedio (filtrar con 201908 sería elegir con un mes ya mirado). Solo el binario. En
-201908, los modelos del bucket (se comprueba su sha256 contra el catálogo); en los otros tres pliegues se entrenan.
-BAJA+3: meses del catálogo recortados al horizonte (201903; 201903–201904; 201903–201905; 201903–201905: en el pliegue
-de 201909 cabría 201906, pero esa etiqueta no existe y no se agrega). Quedan fuera `cf01_m50`, `cf01_m10` y `cf01_ltd`
-(no son filas del registro).
+201908, los modelos del bucket (cada archivo se comprueba contra el sha256 del catálogo versionado antes de copiarlo);
+en los otros tres pliegues se entrenan. BAJA+3: meses del catálogo recortados al horizonte (201903; 201903–201904;
+201903–201905; 201903–201905: en el pliegue de 201909 cabría 201906, pero esa etiqueta no existe y no se agrega).
+Quedan fuera `cf01_m50`, `cf01_m10` y `cf01_ltd` (no son filas del registro).
 
+- **`cf01_ld` no es elegible para adopción en esta medición** (enmienda de la revisión). Su fecha de cambio de
+  definición (201906) se detectó con datos del mes validado en el pliegue de 201906 y del mes anterior al validado en
+  el de 201907, y en esos dos pliegues el brazo entrena con las dos columnas enteras en NULL mientras la referencia
+  entrena con la definición vieja y se puntúa con la nueva. Se fabrica y se informa en los cuatro pliegues, con los de
+  201906 y 201907 marcados como contaminados en el JSON y en `docs/MEJORAS.md` (lista declarada en
+  `experimentos/r01_pliegues.py`, no un caso especial de la regla); pase o no la regla, no se adopta por esta lectura.
 - **Qué se espera:** que pase, a lo sumo, BAJA+3 a 0,5 (con lecturas menos ruidosas de 201908 y 201909 es positivo en
   todo: máximos suavizados +7,30 M y +3,26 M, t pareada 4,7 y 3,2); posiblemente ninguno. BAJA+1 a 0,3 debería dar
   negativo.
@@ -3251,11 +3274,14 @@ de 201909 cabría 201906, pero esa etiqueta no existe y no se agrega). Quedan fu
   cambio.
 
 **7. Etapas** (`scripts/r01_vm.sh`; `n2-highmem-8`; binario ≈ 47 s por semilla con cuatro meses de train, ≈ 24, 35 y
-59 s con 2, 3 y 5 meses, inferido por filas):
+59 s con 2, 3 y 5 meses, inferido por filas). Cada catálogo tiene su carpeta por pliegue (`pliegues/<mes>/<catálogo>/`,
+en la VM y en el bucket) y la evaluación comprueba el sha256 de cada modelo contra el manifiesto de esa carpeta.
 
-1. **Referencia y ruido nulo:** 1 VM, ≈ 3 h (60 semillas en tres pliegues y 40 en el de 201908). Control: en 201908, la
-   ganancia de las 20 semillas del catálogo en el corte de `cf01` tiene que ser la de `resultados/cf01_cortes.json`.
-   σ_d, σ_S, R_d y la potencia se escriben en el § 36 y se commitean.
+1. **Referencia y ruido nulo:** 4 VMs en paralelo, una por pliegue (`referencia-pliegue <mes>`): las 60 semillas del
+   pool y las 20 de `cf01` (en 201908 las 20 son las del bucket). ≈ 45, 60, 60 y 95 min. Después, en una de ellas,
+   `nulo` (≈ 30 min): σ_d, σ_S, R_d, la potencia y la fila 0. Control: en 201908, la ganancia de las 20 semillas del
+   catálogo en el corte de `cf01` tiene que ser la de `resultados/cf01_cortes.json`. Se escriben en el § 36 y se
+   commitean.
 2. **Los nueve brazos:** 4 VMs en paralelo, ≈ 2 h cada una, y ≈ 1 h de evaluación. El σ recalculado tiene que ser el de
    la etapa 1.
 
@@ -3264,6 +3290,8 @@ de 201909 cabría 201906, pero esa etiqueta no existe y no se agrega). Quedan fu
 - Los pliegues de 201906 y 201907 entrenan con 2 y 3 meses; un cambio puede rendir distinto que con 4 o 5.
 - La suma pesa más los meses con más BAJA+2 (es la ganancia en pesos).
 - El ruido del brazo se supone igual al de la referencia; M25 sortea además las filas y puede tener más.
+- Los brazos comparten sus 20 semillas entre sí y con `cf01`: si esas semillas tienen suerte en un pliegue, los nueve
+  se mueven juntos. La fila 0 y la lectura pareada están para verlo.
 - 60 semillas: el σ estimado tiene un error relativo de ≈ 9 %.
 - Una diferencia que pase la regla sigue siendo de pocos clientes por mes: la regla dice que no es ruido de semillas,
   no que se repita en 2020.

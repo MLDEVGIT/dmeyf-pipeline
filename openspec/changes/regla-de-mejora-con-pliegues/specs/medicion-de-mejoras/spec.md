@@ -57,9 +57,9 @@ elige su corte para la medición.
 - **THEN** el resultado es el promedio de esa curva entre el primer y el último envío de la banda, los dos incluidos
 
 ### Requirement: Ruido medido con una comparación nula
-El ruido de la medición SHALL estimarse con el binario de referencia entrenado con 60 semillas por pliegue, como el
-desvío de la diferencia de la métrica entre dos ensambles disjuntos de 20 semillas sacados al azar, por pliegue y para
-la suma de los pliegues, con un sorteo reproducible. La referencia de cada pliegue SHALL ser la media de la métrica de
+El ruido de la medición SHALL estimarse con el binario de referencia entrenado con 60 semillas por pliegue que ningún
+brazo usa, como el desvío de la diferencia de la métrica entre dos ensambles disjuntos de 20 sacados al azar, por
+pliegue y para la suma, con un sorteo reproducible. La referencia de cada pliegue SHALL ser la media de la métrica de
 esos ensambles de 20. El resultado SHALL decir que ese ruido es solo el de las semillas de entrenamiento.
 
 #### Scenario: Sorteo reproducible
@@ -69,6 +69,46 @@ esos ensambles de 20. El resultado SHALL decir que ese ruido es solo el de las s
 #### Scenario: Semillas insuficientes
 - **WHEN** la referencia tiene menos de 40 semillas en algún pliegue
 - **THEN** la estimación termina con error
+
+#### Scenario: Semilla de un brazo dentro del pool
+- **WHEN** un brazo usa una semilla que está entre las 60 de la referencia
+- **THEN** la medición termina con error y nombra la semilla
+
+### Requirement: Catálogo vigente puntuado como un brazo
+El catálogo vigente con sus propias 20 semillas SHALL puntuarse en los cuatro pliegues igual que un brazo, como control
+de la medición, y para cada brazo SHALL informarse además, fuera de la regla, su diferencia contra ese ensamble por
+pliegue y sumada.
+
+#### Scenario: Control nulo
+- **WHEN** se calcula el resultado
+- **THEN** incluye la suma y el intervalo del catálogo vigente contra la referencia y dice si queda dentro de ±2
+  desvíos
+
+#### Scenario: Lectura pareada de un brazo
+- **WHEN** se puntúa un brazo que usa las mismas semillas que el catálogo vigente
+- **THEN** el resultado trae las dos lecturas y marca cuál decide (la de la referencia)
+
+### Requirement: Brazos no elegibles declarados
+Un brazo cuya definición usó datos de un mes de validación SHALL declararse de antemano, con sus pliegues contaminados
+y el motivo, en una lista del experimento. Se puntúa e informa igual, pero el resultado SHALL marcarlo como no
+adoptable aunque cumpla la regla.
+
+#### Scenario: Brazo declarado que cumple la regla
+- **WHEN** un brazo de la lista cumple las dos condiciones de la regla
+- **THEN** el resultado dice que cumple, que no es elegible, por qué y en qué pliegues, y que no es adoptable
+
+### Requirement: Modelos comprobados al puntuar
+La medición SHALL comprobar la huella de cada archivo de modelo que carga contra la del manifiesto de su pliegue, y la
+clase de 201907 SHALL leerse solo de su archivo: pedirla sin él, encontrarla en dos archivos o encontrar filas
+repetidas SHALL terminar con error.
+
+#### Scenario: Modelo cambiado después de fabricar
+- **WHEN** un archivo de modelo no tiene la huella que dice el manifiesto
+- **THEN** la medición termina con error y nombra el archivo
+
+#### Scenario: Clase de 201907 sin su archivo
+- **WHEN** un experimento pide la clase de 201907 pasando solo el archivo del target versión 2
+- **THEN** termina con error en vez de devolver cero filas
 
 ### Requirement: Regla de mejora con pliegues
 Un brazo SHALL considerarse mejora solo si la suma, en los cuatro pliegues, de su diferencia con la referencia supera

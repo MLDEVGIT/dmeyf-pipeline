@@ -25,6 +25,15 @@ publicado.
 - **WHEN** se fabrica una ventana en una carpeta que ya tiene modelos de ese catálogo entrenados con otra
 - **THEN** la fábrica termina con error antes de entrenar o reanudar, en vez de rotular esos modelos con la ventana nueva
 
+#### Scenario: Carpeta de otro catálogo o receta cambiada
+- **WHEN** se fabrica una variante en una carpeta marcada con otro catálogo, o con el mismo después de que cambió
+- **THEN** la fábrica termina con error antes de entrenar o reanudar
+
+#### Scenario: Modelos publicados copiados a un pliegue
+- **WHEN** se preparan los modelos publicados de un catálogo para el pliegue cuyo train es el publicado
+- **THEN** se copian solo los modelos de ese catálogo y objetivo, cada uno con la huella del catálogo versionado, y
+  ningún manifiesto; si uno falta o no coincide, termina con error
+
 #### Scenario: Catálogo sin variantes
 - **WHEN** se fabrica un catálogo sin pedir otra ventana, objetivo ni semillas adicionales
 - **THEN** los modelos tienen la misma huella que antes de este requisito
