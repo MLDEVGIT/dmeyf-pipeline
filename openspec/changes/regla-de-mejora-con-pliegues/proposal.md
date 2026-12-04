@@ -65,7 +65,7 @@ de `docs/MEJORAS.md` § Orden planeado.
 ## Impact
 
 - Código nuevo: `evaluacion/pliegues.py`, `experimentos/tc04_target_201907.py`, `experimentos/r01_pliegues.py`,
-  `scripts/r01_vm.sh`, `scripts/verificar_r01.py`, `pruebas/test_pliegues.py`, `pruebas/test_tc04.py`.
+  `scripts/r01_vm.sh`, `scripts/verificar_r01.py`, `pruebas/test_pliegues.py`.
 - Código tocado: `evaluacion/particiones.py` (201907 permitido; rutas de la clase), `entrenamiento/fabrica.py`
   (`--objetivo`, `--semillas-extra`, adaptación a la ventana, meses en el manifiesto), `experimentos/cf01_cortes.py`
   (`datos` con meses), `experimentos/tc01_target_2019.py` (meses fijos, para que su archivo no cambie),

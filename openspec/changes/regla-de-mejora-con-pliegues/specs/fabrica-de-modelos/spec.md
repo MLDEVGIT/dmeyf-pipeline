@@ -21,6 +21,10 @@ publicado.
 - **WHEN** se pide subir al bucket un catálogo fabricado con otra ventana, un solo objetivo o semillas adicionales
 - **THEN** la fábrica termina con error antes de entrenar
 
+#### Scenario: Carpeta con modelos de otra ventana
+- **WHEN** se fabrica una ventana en una carpeta que ya tiene modelos de ese catálogo entrenados con otra
+- **THEN** la fábrica termina con error antes de entrenar o reanudar, en vez de rotular esos modelos con la ventana nueva
+
 #### Scenario: Catálogo sin variantes
 - **WHEN** se fabrica un catálogo sin pedir otra ventana, objetivo ni semillas adicionales
 - **THEN** los modelos tienen la misma huella que antes de este requisito

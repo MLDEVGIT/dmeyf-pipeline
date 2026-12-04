@@ -1,7 +1,7 @@
 """TC01 (paso 1) — target de 2019 con la regla versión 2 (evaluacion/target.py), a partir de la presencia de clientes.
 
-Meses: sólo los de entrenamiento y desarrollo (evaluacion.particiones.PERMITIDOS_DESARROLLO: 201903–201906, 201908,
-201909). 201910 no se etiqueta ni se informa (evaluación final reservada). La presencia sale de las claves
+Meses: sólo los de entrenamiento y desarrollo del catálogo de la clase (evaluacion.particiones.ENTRENAMIENTO y
+DESARROLLO: 201903–201906, 201908, 201909; la clase de 201907 la escribe aparte experimentos/tc04_target_201907). 201910 no se etiqueta ni se informa (evaluación final reservada). La presencia sale de las claves
 (numero_de_cliente, foto_mes) del Parquet de 2019; las etiquetas de 201909 usan la presencia en 201910 y 201911.
 
 Solo necesita la historia de 2019 (RUTAS.historico_2019, que arma entrenamiento/legado/02 desde el crudo del curso):
@@ -37,7 +37,7 @@ from evaluacion import particiones as P
 from evaluacion import target as T
 from pipeline_competencia02.config import RAIZ, RUTAS, mostrar
 
-MESES = sorted(P.PERMITIDOS_DESARROLLO)
+MESES = sorted(P.ENTRENAMIENTO + P.DESARROLLO)   # fijos: 201907 va aparte (tc04) para no cambiar este archivo
 RESUMEN = RAIZ / "resultados" / "tc01_target_2019_v2.json"
 
 

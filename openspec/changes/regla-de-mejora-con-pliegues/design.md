@@ -68,6 +68,7 @@ todos los catálogos publicados.
 | «Último valor», limpieza, relleno por cliente | ventanas `PRECEDING`; el cierre de trimestre usa el mes calendario anterior | misma prueba |
 | Relleno aprendido del train (I1, I2) | `fabrica.adaptar_a_meses` lo vuelve a aprender con `catalogo.relleno_de_train(…, meses=train)`; la validación usa el del manifiesto del pliegue | prueba |
 | BAJA+3 con etiqueta más allá del horizonte | `adaptar_a_meses` deja solo los meses con m + 3 ≤ último de train + 2; `cargar_baja3` ya lo comprueba contra el train | prueba |
+| Modelos de otra ventana reanudados en la carpeta del pliegue | `fabrica.comprobar_carpeta` (marca de ventana) | prueba |
 | Bins de LightGBM | el `Dataset` se construye con las filas del train del pliegue | por construcción |
 | 201910 | fuera de `VALIDACION` y de `PERMITIDOS_DESARROLLO` | pruebas |
 
@@ -152,6 +153,10 @@ En `entrenamiento/fabrica.py`:
 - Con otra ventana, `--objetivo` o `--semillas-extra`, `--subir` es un error: no se pisa `catalogo/<nombre>/`. Los
   modelos de los pliegues van a `gs://<bucket>/pliegues/<mes>/` desde el script de la VM.
 - `cargar_entrenamiento` y `cargar_baja3` leen la clase con `particiones.rutas_target`.
+- `comprobar_carpeta`: una carpeta de modelos, una ventana. La fábrica reanuda lo que encuentra sin saber con qué
+  meses se entrenó; con otra ventana deja una marca (`meses_de_train.json`) y rechaza una carpeta con otra marca o
+  una sin marca que ya tenga esos modelos. Sin esto, relanzar en la carpeta equivocada daría un manifiesto que dice
+  los meses del pliegue con modelos de otra ventana (agregado al implementar).
 
 Sin ninguna opción nueva el camino es el de siempre (prueba: misma huella).
 

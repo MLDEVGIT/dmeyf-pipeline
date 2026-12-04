@@ -1,0 +1,116 @@
+"""Regla de mejora con pliegues (docs/PLAN_PRUEBAS.md § 35): los pliegues, la métrica, el ruido nulo y la regla.
+
+Pliegues (origen móvil dentro de 2019). Un mes de train t sirve para evaluar d solo si t + 2 ≤ d, porque la clase de
+t usa la presencia en t+1 y t+2. Cada pliegue entrena desde 201903 hasta d − 2 y valida en d:
+    201903–201904 -> 201906      201903–201905 -> 201907      201903–201906 -> 201908      201903–201907 -> 201909
+201910 queda reservado: no es un mes de validación.
+
+Métrica de un ensamble en un mes (sin corte por brazo):
+    M = promedio de G(k) para k = ⌈0,020·n⌉ … ⌈0,035·n⌉        (G: evaluacion/ganancia.curva)
+o sea, la ganancia promedio si el corte cayera en cualquier envío entre el 2,0 % y el 3,5 % de los clientes.
+
+Ruido nulo: con S semillas de la referencia (60), se sortean muchas veces dos ensambles disjuntos de 20 (A y B, los
+mismos en todos los pliegues) y se mira M(A) − M(B). Su desvío es σ: por pliegue y para la suma de los pliegues. La
+referencia de cada pliegue es la media de M sobre todos esos ensambles de 20. Es solo ruido de semillas, no de meses.
+
+Regla, con Δ_d = M_d(brazo) − referencia_d y S = Σ Δ_d: el brazo mejora si
+    1. S > K·σ_suma          y          2. Δ_d ≥ −K·σ_d en todos los pliegues          (K = 2)
+Se informa siempre S y el intervalo S ± K·σ_suma.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from . import ganancia as G
+from .particiones import mes_mas
+
+PRIMER_MES_TRAIN = 201903
+VALIDACION = (201906, 201907, 201908, 201909)
+BANDA = (0.020, 0.035)      # fracción de clientes: elegida después de ver los cortes de los brazos (2,325 %–3,30 %)
+TAM = 20                    # semillas por ensamble (las de cada brazo)
+POOL = 60                   # semillas de la referencia para el ruido nulo
+SORTEOS = 1000
+SEMILLA_SORTEO = 20261203
+K = 2.0
+
+
+def train_de(d: int) -> tuple[int, ...]:
+    """Meses de train del pliegue que valida en d: de 201903 a d − 2."""
+    ultimo, meses, m = mes_mas(d, -2), [], PRIMER_MES_TRAIN
+    while m <= ultimo:
+        meses.append(m)
+        m = mes_mas(m, 1)
+    return tuple(meses)
+
+
+def comprobar_ventana(train, d: int) -> tuple[int, ...]:
+    """El train, si d es un mes de validación y el train es exactamente el del pliegue. Si no, PermissionError que
+    nombra los meses. Corre antes de leer la clase."""
+    if d not in VALIDACION:
+        raise PermissionError(f"{d} no es un mes de validación de los pliegues {VALIDACION} (201910 está reservado)")
+    if train is None:
+        raise PermissionError(f"pliegue {d}: el manifiesto no dice con qué meses se entrenó")
+    train = tuple(int(m) for m in train)
+    if train != train_de(d):
+        raise PermissionError(f"pliegue {d}: train {train}, y tiene que ser {train_de(d)} (t + 2 ≤ {d})")
+    return train
+
+
+def ganancia_banda(score, es_baja2, clientes, banda=BANDA) -> float:
+    """Promedio de la curva de ganancia entre el primer y el último envío de la banda, los dos incluidos."""
+    g = G.curva(score, es_baja2, clientes)
+    k0, k1 = G.envios(banda[0], len(g)), G.envios(banda[1], len(g))
+    return float(g[k0 - 1:k1].mean())
+
+
+def ruido_nulo(P_: dict, meta: dict, tam: int = TAM, sorteos: int = SORTEOS, semilla: int = SEMILLA_SORTEO) -> dict:
+    """P_[d] = matriz semillas × clientes de la referencia en el pliegue d; meta[d] = (es_baja2, clientes).
+    Devuelve referencia[d], sigma[d] y sigma_suma (ver el encabezado). Mismo sorteo con la misma semilla."""
+    semillas = {len(p) for p in P_.values()}
+    if len(semillas) != 1 or min(semillas) < 2 * tam:
+        raise ValueError(f"la referencia necesita las mismas semillas en todos los pliegues y al menos {2 * tam}: "
+                         f"{sorted(semillas)}")
+    n = semillas.pop()
+    rng = np.random.default_rng(semilla)
+    a, b = {d: [] for d in P_}, {d: [] for d in P_}
+    for _ in range(sorteos):
+        orden = rng.permutation(n)
+        for d in P_:
+            a[d].append(ganancia_banda(P_[d][orden[:tam]].mean(axis=0), *meta[d]))
+            b[d].append(ganancia_banda(P_[d][orden[tam:2 * tam]].mean(axis=0), *meta[d]))
+    dif = {d: np.array(a[d]) - np.array(b[d]) for d in P_}
+    return {"semillas": n, "tam": tam, "sorteos": sorteos, "semilla_sorteo": semilla,
+            "referencia": {d: float(np.mean(a[d] + b[d])) for d in P_},
+            "sigma": {d: float(dif[d].std(ddof=1)) for d in P_},
+            "sigma_suma": float(sum(dif.values()).std(ddof=1))}
+
+
+def regla(brazo: dict, nulo: dict, k: float = K) -> dict:
+    """brazo[d] = métrica del ensamble del brazo en el pliegue d; nulo = lo que devuelve ruido_nulo."""
+    if set(brazo) != set(nulo["referencia"]):
+        raise ValueError(f"pliegues distintos: {sorted(brazo)} contra {sorted(nulo['referencia'])}")
+    dif = {d: brazo[d] - nulo["referencia"][d] for d in sorted(brazo)}
+    suma, margen = sum(dif.values()), k * nulo["sigma_suma"]
+    vetan = [d for d in dif if dif[d] < -k * nulo["sigma"][d]]
+    d_ = np.array(list(dif.values()))
+    return {"diferencia": dif, "suma": suma, "intervalo": [suma - margen, suma + margen], "k": k,
+            "1_suma_mayor_que_k_sigma": bool(suma > margen),
+            "2_ningun_pliegue_pierde_mas_que_k_sigma": not vetan, "pliegues_que_vetan": vetan,
+            "descriptivo": {"pliegues_a_favor": int((d_ > 0).sum()), "media": float(d_.mean()),
+                            "desvio_entre_pliegues": float(d_.std(ddof=1)) if len(d_) > 1 else None},
+            "mejora": bool(suma > margen and not vetan)}
+
+
+def potencia(efecto: float, sigma_suma: float, pliegues: int = len(VALIDACION), k: float = K, tam: int = TAM,
+             pool: int = POOL) -> float:
+    """P(S > k·σ_suma) si el efecto verdadero es `efecto` por pliegue, solo con ruido de semillas y sin el veto.
+
+    S = pliegues·efecto + ruido, y el desvío del ruido es σ_suma·√((1 + tam/pool)/2): σ_suma² son dos ensambles de
+    20 (2·σ₁²) y brazo − referencia tiene σ₁² (el brazo) + σ₁²·tam/pool (la media de la referencia)."""
+    if sigma_suma <= 0:
+        raise ValueError("σ de la suma = 0: las semillas no cambian la métrica y no hay ruido que medir")
+    desvio = sigma_suma * math.sqrt((1 + tam / pool) / 2)
+    z = (pliegues * efecto - k * sigma_suma) / desvio
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
