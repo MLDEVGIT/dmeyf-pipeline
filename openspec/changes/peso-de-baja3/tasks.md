@@ -61,7 +61,7 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
   transferencia, AUC, tiempo por semilla, la regla de cada peso, 0,5 contra 0,25, la elección y el diagnóstico de los
   que se van al tercer mes en 201908. Verificar: `pruebas/test_p01.py` sigue pasando; `pruebas/test_p03.py` corre el
   script sobre la muestra chica y aplica la elección a casos armados a mano (gana uno, los dos, ninguno)
-- [ ] 5.2 Escribir `scripts/p03_vm.sh` (cadena desde el crudo con `tc03`, `cf01` del bucket, `derivar` y fábrica de los
+- [x] 5.2 Escribir `scripts/p03_vm.sh` (cadena desde el crudo con `tc03`, `cf01` del bucket, `derivar` y fábrica de los
   dos brazos con `--subir`, evaluación con `--actualizar`, resultados al bucket), pushear la rama, crear la VM y
   correrlo. Verificar: 20 binarios por brazo en el bucket con su sha256 en el manifiesto, `baja3` en el manifiesto con
   el sha256 de `tc03`, y `resultados/p03_peso_baja3.json` con cada condición de la regla por peso; VM borrada y

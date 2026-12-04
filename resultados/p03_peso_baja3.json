@@ -1,0 +1,562 @@
+{
+ "experimento": "p03_peso_baja3",
+ "protocolo": "PLAN_PRUEBAS.md § 33",
+ "inicio_utc": "2026-12-03T23:10:19",
+ "tratamiento": "ultimo_valor",
+ "mascara": {
+  "201903": [
+   "Visa_Finiciomora"
+  ],
+  "201904": [
+   "ctarjeta_visa_debitos_automaticos",
+   "mttarjeta_visa_debitos_automaticos"
+  ],
+  "201905": [
+   "ccomisiones_otras",
+   "mactivos_margen",
+   "mcomisiones",
+   "mcomisiones_otras",
+   "mpasivos_margen",
+   "mrentabilidad",
+   "mrentabilidad_annual"
+  ],
+  "201906": [
+   "Visa_Finiciomora"
+  ],
+  "201907": [
+   "Master_fultimo_cierre",
+   "Visa_fultimo_cierre"
+  ],
+  "201909": [
+   "Visa_Finiciomora"
+  ]
+ },
+ "meses": [
+  "201908",
+  "201909"
+ ],
+ "tau": 0.008582038776493049,
+ "reutilizacion_cf01": {
+  "1_filas_clases_clientes": {
+   "ok": true,
+   "por_mes": {
+    "201908": {
+     "filas": 131775,
+     "clases": {
+      "CONTINUA": 130585,
+      "BAJA+1": 647,
+      "BAJA+2": 543
+     },
+     "clientes_sha256": "c0fefeafa297c319ffcf7a0701ce2c088934c0f7f6f4264a6d5bbf2a291d59c5"
+    },
+    "201909": {
+     "filas": 133419,
+     "clases": {
+      "CONTINUA": 132256,
+      "BAJA+1": 548,
+      "BAJA+2": 615
+     },
+     "clientes_sha256": "7cb94590f3bd540bde424e687893dfe831dc4b757bbe978872397c3ca96aa12a"
+    }
+   },
+   "referencia": "resultados/tc01_target_2019_v2.json → conteo_v2"
+  },
+  "2_reproduce_cf01_cortes": {
+   "ok": true,
+   "diferencias": {}
+  },
+  "3_sha256_del_manifiesto": {
+   "ok": true,
+   "distintos": []
+  },
+  "reutiliza": true
+ },
+ "catalogos": {
+  "cf01": {
+   "peso_baja3": 0.0,
+   "binario": {
+    "semillas": 20,
+    "corte_minimax": 0.02625,
+    "tau": 0.008582038776493049,
+    "corte_mve": 0.024,
+    "arrepentimiento_rho_0_33": {
+     "minimax": {
+      "201908": 0.016567203560391652,
+      "201909": 0.03867037611835966
+     },
+     "mve": {
+      "201908": 0.0008434853656245078,
+      "201909": 0.00792699183190304
+     }
+    },
+    "procedimiento": "MVE",
+    "corte_recomendado": 0.024,
+    "por_mes": {
+     "201908": {
+      "envios": 3163,
+      "ganancia": 199017500.0,
+      "max_suavizada": 200627539.92015967,
+      "auc_baja2": 0.90341,
+      "por_semilla": [
+       178117500.0,
+       179217500.0,
+       182517500.0,
+       177017500.0,
+       182517500.0,
+       179217500.0,
+       190217500.0,
+       189117500.0,
+       180317500.0,
+       203417500.0,
+       169317500.0,
+       192417500.0,
+       177017500.0,
+       188017500.0,
+       180317500.0,
+       179217500.0,
+       189117500.0,
+       185817500.0,
+       173717500.0,
+       167117500.0
+      ]
+     },
+     "201909": {
+      "envios": 3203,
+      "ganancia": 245217500.0,
+      "max_suavizada": 243622005.98802397,
+      "auc_baja2": 0.90393,
+      "por_semilla": [
+       218817500.0,
+       225417500.0,
+       223217500.0,
+       219917500.0,
+       225417500.0,
+       218817500.0,
+       243017500.0,
+       213317500.0,
+       226517500.0,
+       229817500.0,
+       222117500.0,
+       233117500.0,
+       230917500.0,
+       227617500.0,
+       237517500.0,
+       230917500.0,
+       226517500.0,
+       235317500.0,
+       208917500.0,
+       205617500.0
+      ]
+     }
+    },
+    "transferencia": {
+     "201908->201909": {
+      "fraccion": 0.03,
+      "envios": 4003,
+      "ganancia": 238617500,
+      "arrepentimiento": 0.018153818423513268
+     },
+     "201909->201908": {
+      "fraccion": 0.02375,
+      "envios": 3130,
+      "ganancia": 196625000,
+      "arrepentimiento": 0.020048595525829938
+     }
+    },
+    "transferencia_peor_caso": 0.020048595525829938,
+    "ganancia_en_corte_del_vigente": {
+     "201908": 199017500.0,
+     "201909": 245217500.0
+    },
+    "tercer_mes_201908": {
+     "fraccion": 0.024,
+     "enviados": 3163,
+     "se_van_al_tercer_mes": 217,
+     "en_el_mes": 611,
+     "son_continua": true
+    }
+   }
+  },
+  "cf01_b3025": {
+   "peso_baja3": 0.25,
+   "binario": {
+    "semillas": 20,
+    "corte_minimax": 0.034,
+    "tau": 0.005933321809829202,
+    "corte_mve": 0.033,
+    "arrepentimiento_rho_0_33": {
+     "minimax": {
+      "201908": 0.09095158596274511,
+      "201909": 0.08460238122368213
+     },
+     "mve": {
+      "201908": 0.08686193079248195,
+      "201909": 0.07262530562423286
+     }
+    },
+    "procedimiento": "MVE",
+    "corte_recomendado": 0.033,
+    "por_mes": {
+     "201908": {
+      "envios": 4349,
+      "ganancia": 201602500.0,
+      "max_suavizada": 206433223.5528942,
+      "auc_baja2": 0.9054,
+      "por_semilla": [
+       189502500.0,
+       197202500.0,
+       209302500.0,
+       191702500.0,
+       187302500.0,
+       185102500.0,
+       191702500.0,
+       190602500.0,
+       199402500.0,
+       185102500.0,
+       187302500.0,
+       193902500.0,
+       187302500.0,
+       197202500.0,
+       197202500.0,
+       197202500.0,
+       197202500.0,
+       199402500.0,
+       191702500.0,
+       189502500.0
+      ]
+     },
+     "201909": {
+      "envios": 4403,
+      "ganancia": 243017500.0,
+      "max_suavizada": 245255538.92215568,
+      "auc_baja2": 0.90443,
+      "por_semilla": [
+       223217500.0,
+       226517500.0,
+       232017500.0,
+       235317500.0,
+       224317500.0,
+       218817500.0,
+       233117500.0,
+       225417500.0,
+       233117500.0,
+       221017500.0,
+       230917500.0,
+       227617500.0,
+       234217500.0,
+       235317500.0,
+       235317500.0,
+       243017500.0,
+       224317500.0,
+       227617500.0,
+       217717500.0,
+       224317500.0
+      ]
+     }
+    },
+    "transferencia": {
+     "201908->201909": {
+      "fraccion": 0.03625,
+      "envios": 4837,
+      "ganancia": 238782500,
+      "arrepentimiento": 0.024701048094160627
+     },
+     "201909->201908": {
+      "fraccion": 0.03,
+      "envios": 3954,
+      "ganancia": 200365000,
+      "arrepentimiento": 0.025875084223250244
+     }
+    },
+    "transferencia_peor_caso": 0.025875084223250244,
+    "ganancia_en_corte_del_vigente": {
+     "201908": 197917500.0,
+     "201909": 233117500.0
+    },
+    "tercer_mes_201908": {
+     "fraccion": 0.033,
+     "enviados": 4349,
+     "se_van_al_tercer_mes": 268,
+     "en_el_mes": 611,
+     "son_continua": true
+    }
+   },
+   "baja3": {
+    "por_mes": {
+     "201903": {
+      "baja3": 573,
+      "baja1_y_baja2": 1473,
+      "baja3_sobre_positivas": 0.389
+     },
+     "201904": {
+      "baja3": 656,
+      "baja1_y_baja2": 1351,
+      "baja3_sobre_positivas": 0.4856
+     },
+     "201905": {
+      "baja3": 585,
+      "baja1_y_baja2": 1233,
+      "baja3_sobre_positivas": 0.4745
+     }
+    },
+    "sha256_tc03": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a",
+    "leido_por_la_fabrica": {
+     "meses": [
+      201903,
+      201904,
+      201905
+     ],
+     "filas": {
+      "201903": 573,
+      "201904": 656,
+      "201905": 585
+     },
+     "archivo": "pipeline_competencia02/target_2019_b3.parquet",
+     "sha256_leido": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a",
+     "sha256_catalogo": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a"
+    }
+   },
+   "tiempo": {
+    "mediana_binario_s": 48.3,
+    "modelos": 20,
+    "maquina": {
+     "plataforma": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+     "python": "3.12.13",
+     "lightgbm": "4.7.0",
+     "duckdb": "1.5.5",
+     "numpy": "2.5.2",
+     "cpu": 8
+    },
+    "hilos": 8
+   }
+  },
+  "cf01_b305": {
+   "peso_baja3": 0.5,
+   "binario": {
+    "semillas": 20,
+    "corte_minimax": 0.0345,
+    "tau": 0.00492342323110725,
+    "corte_mve": 0.02775,
+    "arrepentimiento_rho_0_33": {
+     "minimax": {
+      "201908": 0.11249537538112542,
+      "201909": 0.1116404717857975
+     },
+     "mve": {
+      "201908": 0.04589558989853437,
+      "201909": 0.043784466303655734
+     }
+    },
+    "procedimiento": "MVE",
+    "corte_recomendado": 0.02775,
+    "por_mes": {
+     "201908": {
+      "envios": 3657,
+      "ganancia": 203032500.0,
+      "max_suavizada": 207930189.62075847,
+      "auc_baja2": 0.90614,
+      "por_semilla": [
+       187632500.0,
+       193132500.0,
+       197532500.0,
+       196432500.0,
+       199732500.0,
+       186532500.0,
+       183232500.0,
+       186532500.0,
+       197532500.0,
+       192032500.0,
+       178832500.0,
+       194232500.0,
+       195332500.0,
+       187632500.0,
+       198632500.0,
+       189832500.0,
+       199732500.0,
+       197532500.0,
+       189832500.0,
+       194232500.0
+      ]
+     },
+     "201909": {
+      "envios": 3703,
+      "ganancia": 243567500.0,
+      "max_suavizada": 246878807.38522953,
+      "auc_baja2": 0.90557,
+      "por_semilla": [
+       232567500.0,
+       231467500.0,
+       245767500.0,
+       230367500.0,
+       234767500.0,
+       223767500.0,
+       238067500.0,
+       236967500.0,
+       230367500.0,
+       229267500.0,
+       232567500.0,
+       228167500.0,
+       230367500.0,
+       239167500.0,
+       227067500.0,
+       236967500.0,
+       225967500.0,
+       233667500.0,
+       232567500.0,
+       228167500.0
+      ]
+     }
+    },
+    "transferencia": {
+     "201908->201909": {
+      "fraccion": 0.03775,
+      "envios": 5037,
+      "ganancia": 240982500,
+      "arrepentimiento": 0.020228193049621312
+     },
+     "201909->201908": {
+      "fraccion": 0.03,
+      "envios": 3954,
+      "ganancia": 202565000,
+      "arrepentimiento": 0.019129328345797725
+     }
+    },
+    "transferencia_peor_caso": 0.020228193049621312,
+    "ganancia_en_corte_del_vigente": {
+     "201908": 197917500.0,
+     "201909": 244117500.0
+    },
+    "tercer_mes_201908": {
+     "fraccion": 0.02775,
+     "enviados": 3657,
+     "se_van_al_tercer_mes": 248,
+     "en_el_mes": 611,
+     "son_continua": true
+    }
+   },
+   "baja3": {
+    "por_mes": {
+     "201903": {
+      "baja3": 573,
+      "baja1_y_baja2": 1473,
+      "baja3_sobre_positivas": 0.389
+     },
+     "201904": {
+      "baja3": 656,
+      "baja1_y_baja2": 1351,
+      "baja3_sobre_positivas": 0.4856
+     },
+     "201905": {
+      "baja3": 585,
+      "baja1_y_baja2": 1233,
+      "baja3_sobre_positivas": 0.4745
+     }
+    },
+    "sha256_tc03": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a",
+    "leido_por_la_fabrica": {
+     "meses": [
+      201903,
+      201904,
+      201905
+     ],
+     "filas": {
+      "201903": 573,
+      "201904": 656,
+      "201905": 585
+     },
+     "archivo": "pipeline_competencia02/target_2019_b3.parquet",
+     "sha256_leido": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a",
+     "sha256_catalogo": "f14900f2ac609c44e74df986b96922ae3f77bb1879d270a0c88219b21e30625a"
+    }
+   },
+   "tiempo": {
+    "mediana_binario_s": 48.2,
+    "modelos": 20,
+    "maquina": {
+     "plataforma": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+     "python": "3.12.13",
+     "lightgbm": "4.7.0",
+     "duckdb": "1.5.5",
+     "numpy": "2.5.2",
+     "cpu": 8
+    },
+    "hilos": 8
+   }
+  }
+ },
+ "regla": {
+  "cf01_b3025": {
+   "1_ensamble_mayor_en_cada_mes": {
+    "cumple": false,
+    "diferencia": {
+     "201908": 2585000.0,
+     "201909": -2200000.0
+    }
+   },
+   "2_semillas_a_favor_en_cada_mes": {
+    "cumple": false,
+    "minimo": 15,
+    "por_mes": {
+     "201908": {
+      "positivas": 19,
+      "de": 20,
+      "media": 11055000.0
+     },
+     "201909": {
+      "positivas": 12,
+      "de": 20,
+      "media": 3520000.0
+     }
+    }
+   },
+   "3_transferencia": {
+    "cumple": true,
+    "brazo": 0.025875084223250244,
+    "referencia": 0.020048595525829938,
+    "tau": 0.008582038776493049,
+    "tope": 0.028630634302322988
+   },
+   "mejora": false
+  },
+  "cf01_b305": {
+   "1_ensamble_mayor_en_cada_mes": {
+    "cumple": false,
+    "diferencia": {
+     "201908": 4015000.0,
+     "201909": -1650000.0
+    }
+   },
+   "2_semillas_a_favor_en_cada_mes": {
+    "cumple": false,
+    "minimo": 15,
+    "por_mes": {
+     "201908": {
+      "positivas": 16,
+      "de": 20,
+      "media": 10120000.0
+     },
+     "201909": {
+      "positivas": 13,
+      "de": 20,
+      "media": 7260000.0
+     }
+    }
+   },
+   "3_transferencia": {
+    "cumple": true,
+    "brazo": 0.020228193049621312,
+    "referencia": 0.020048595525829938,
+    "tau": 0.008582038776493049,
+    "tope": 0.028630634302322988
+   },
+   "mejora": false
+  }
+ },
+ "decision": {
+  "mejoran": [],
+  "adopta": null,
+  "peso_baja3": 0.0,
+  "motivo": "ningún peso mejora: queda peso 0"
+ },
+ "segundos": 187.5
+}
