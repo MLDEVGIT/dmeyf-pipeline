@@ -69,15 +69,19 @@ Rama `agustina/peso-de-baja3`, PR a `main` al cerrar. Las corridas pesadas van e
 
 ## 6. Decisión y registro
 
-- [ ] 6.1 Escribir `docs/PLAN_PRUEBAS.md` § 34 «Resultados de P03» y la fila de `docs/MEJORAS.md` (se adopte o no).
+- [x] 6.1 Escribir `docs/PLAN_PRUEBAS.md` § 34 «Resultados de P03» y la fila de `docs/MEJORAS.md` (se adopte o no).
   Verificar: `python scripts/verificar_p03.py` comprueba que las cifras de la sección y de la fila coinciden con
   `resultados/p03_peso_baja3.json`
-- [ ] 6.2 Anotar el resultado en el paso 4 de `docs/MEJORAS.md` § Orden planeado y, si se adopta un peso, en las
+- [x] 6.2 Anotar el resultado en el paso 4 de `docs/MEJORAS.md` § Orden planeado y, si se adopta un peso, en las
   propuestas de `reajuste-mensual` (último mes con BAJA+3 en M−3) y `busqueda-de-hiperparametros` (w3 en el espacio de
   búsqueda) (design, decisión 7). Verificar: las notas existen y citan el § 34
-- [ ] 6.3 Si se adopta un peso, decidir con el equipo si entra a la versión de la clase (repetir cortes, tiempo y
+  - Nota en el paso 4 del Orden planeado. Como no se adoptó ningún peso, las notas en `reajuste-mensual` y
+    `busqueda-de-hiperparametros` no corresponden; el § 34 deja a w1 y w3 juntos como candidatos para la búsqueda.
+- [x] 6.3 Si se adopta un peso, decidir con el equipo si entra a la versión de la clase (repetir cortes, tiempo y
   ensayo, volver a congelar). Verificar: la decisión y su motivo quedan en esta tarea; si no se adoptó, la tarea se
   marca con esa razón
+  - No se adoptó ningún peso (`docs/PLAN_PRUEBAS.md` § 34: 0,25 y 0,5 ganan en 201908 y pierden en 201909, sin 15 de
+    20 semillas a favor en 201909): no hay nada que llevar a la versión de la clase y `cf01` sigue congelado.
 
 ## Workflow follow-up
 

@@ -3088,3 +3088,57 @@ e I01 no adoptaron nada: § 28, § 30 y § 32).
 - Dos meses de desarrollo y el corte se elige con los mismos meses en que se mide; la transferencia es la medida fuera
   de muestra. 15 de 20 en cada mes es exigente: un efecto chico y real puede no pasar. Se informa la diferencia
   completa.
+
+## 34. Resultados de P03
+
+Corrido el 3-dic-2026 en `dmeyf-vm-p03` (`n2-highmem-8`, 8 hilos), sobre el protocolo del § 33 (22:26–23:10 UTC).
+Resumen: `resultados/p03_peso_baja3.json`; las cifras de esta sección y de la fila 7 de `docs/MEJORAS.md` las comprueba
+`python scripts/verificar_p03.py`.
+
+**Etiqueta y reutilización de `cf01`.** La etiqueta BAJA+3 rehecha en la VM desde el crudo tiene el sha256 del
+catálogo (`f14900f2…`, `resultados/tc03_target_b3.json`), y la fábrica la leyó con 573, 656 y 585 filas BAJA+3 en
+201903, 201904 y 201905 (0,39, 0,49 y 0,47 por cada BAJA+1 o BAJA+2 del mes). Las tres comprobaciones de `cf01` pasan:
+el binario de referencia no se reentrenó. τ del binario de `cf01`: 0,00858.
+
+**Binario, ensamble de 20 en el corte de cada brazo** (procedimiento de `cf01`; en los tres el corte sale por MVE):
+
+| Catálogo | BAJA+3 | Corte | 201908 | 201909 | AUC BAJA+2 | Transferencia | En el corte de `cf01` (2,40 %) | Máx. suavizada |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01` | 0 | 2,40 % | 199,02 M; 3.163 envíos | 245,22 M; 3.203 envíos | 0,9034 / 0,9039 | 0,0200 | 199,02 M / 245,22 M | 200,63 M / 243,62 M |
+| `cf01_b3025` | 0,25 | 3,30 % | 201,60 M (+2,58 M); 4.349 envíos | 243,02 M (−2,20 M); 4.403 envíos | 0,9054 / 0,9044 | 0,0259 | 197,92 M / 233,12 M | 206,43 M / 245,26 M |
+| `cf01_b305` | 0,5 | 2,775 % | 203,03 M (+4,01 M); 3.657 envíos | 243,57 M (−1,65 M); 3.703 envíos | 0,9061 / 0,9056 | 0,0202 | 197,92 M / 244,12 M | 207,93 M / 246,88 M |
+
+**Regla de mejora del § 33** (cada peso contra w3 = 0):
+
+| Peso | 1. Ensamble mayor en los dos meses | 2. ≥ 15 de 20 semillas en cada mes | 3. Transferencia ≤ 0,0286 | Resultado |
+| --- | --- | --- | --- | --- |
+| 0,25 | **no** (+2,58 M / −2,20 M) | **no** (19 y 12 de 20; media +11,05 M / +3,52 M) | sí (0,0259) | **no mejora** |
+| 0,5 | **no** (+4,01 M / −1,65 M) | **no** (16 y 13 de 20; media +10,12 M / +7,26 M) | sí (0,0202) | **no mejora** |
+
+⇒ **Ningún peso mejora: queda w3 = 0** (sin BAJA+3). Como ninguno mejora, no hubo comparación entre pesos.
+
+**Los que se van al tercer mes en 201908** (diagnóstico: BAJA+2 de 201909 que estaban en 201908, que ahí cuentan como
+CONTINUA; son 611): `cf01` envía 217 de ellos en sus 3.163 envíos; 0,25, 268 en 4.349; 0,5, 248 en 3.657. El brazo
+sube a esos clientes: con 0,5, 31 más con 494 envíos más.
+
+**Lectura.** Es el experimento que más cerca quedó de la regla, y por un margen chico sigue sin pasar. Los dos brazos
+ganan en 201908 y pierden poco en 201909 (−2,20 M y −1,65 M, contra −6,21 M de P01 con 0,5 y −5,31 M de I01), la media
+pareada por semilla es positiva en los dos meses (con 0,5, +10,12 M y +7,26 M), el AUC de BAJA+2 sube en los dos meses
+y la ganancia máxima suavizada también. Pero en 201909 solo 12 y 13 de 20 semillas quedan a favor y el ensamble de 20
+en su corte pierde: el corte de cada brazo (3,30 % y 2,775 %) se elige con los dos meses y en 201909 no llega al de
+`cf01`. Con 0,25 el corte se corre a 3,30 % y en el corte de `cf01` pierde 12,10 M en 201909; con 0,5 el corte es más
+estable (transferencia 0,0202, como `cf01`). Es lo que anticipaba el antecedente: el modelo F del grupo «targets» ganó
+en 201910 en 20 de 20 semillas y «cayó» en 201909 (17 de 20); acá, en nuestro 201909, la caída alcanza para no pasar.
+
+**Tiempo** (informado, no entra en la regla): mediana de entrenar el binario 48,3 s con 0,25 y 48,2 s con 0,5, como
+`cf01` (≈ 47 s): BAJA+3 no cambia el costo. La inferencia es la misma.
+
+**Consecuencias.**
+- El catálogo de referencia sigue siendo `cf01`, sin BAJA+3. `cf01_b3025` y `cf01_b305` quedan en el bucket como
+  evidencia (`catalogo/estrategias_cf01_b3*.json` con sus sha256 y cortes) y no se usan. Nada que llevar a la versión
+  de la clase.
+- Un «no mejora» acá no descarta la combinación del modelo F (w1 y w3 buscados juntos con Optuna, con sus
+  hiperparámetros; § 33, limitaciones). La señal es la más consistente de los experimentos hasta ahora (media pareada
+  y AUC a favor en los dos meses), así que vale como candidata para el espacio de búsqueda de
+  `busqueda-de-hiperparametros`.
+- El código queda (`tc03`, `baja3` en la fábrica y en el catálogo): un catálogo sin el campo no cambia.
