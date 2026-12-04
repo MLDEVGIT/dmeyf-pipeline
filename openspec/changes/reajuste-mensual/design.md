@@ -327,6 +327,16 @@ salida (`a01_reajuste_ruido.json` y `a01_reajuste.json`) y `--puntajes` para que
 `--solo-ruido` (se invalida si cambia el sha256 de algún modelo). La condición de tiempo del veredicto «alternativa»
 no la puede cerrar el script: queda anotada como pendiente de la tarea 8.2.
 
+**I16. Resultado de A01 y qué cambia (4-dic).** S = −2,01 M ± 6,54 M con 7 semillas: 2019 no da evidencia de
+ganancia para el reajuste como está especificado; entra como alternativa (falta el tiempo) y no tiene evidencia para
+recomendada (`PLAN_PRUEBAS.md` § 37). El alcance del cambio no cambia. El costo de las pocas semillas (C) es lo que
+más pesa; un reajuste con una receta más rápida (muestreo) sería otra medición y otro cambio.
+
+**I17. Grupo 8 preparado.** `scripts/reajuste_vm.sh` (equivalencia, tiempo, ensayo). La equivalencia no corre el
+pipeline de 201909: prepara una carpeta con historia hasta 201908, toma 201909 de la historia de 2019 como «mes que
+llega» y llama a `reajuste.entrenar`, que es el mismo código del hijo; compara sha256 con el pliegue y, si difieren,
+puntajes. El hijo anota su pico de memoria en `reajuste.json` (`pico_memoria_mb`).
+
 **I10. Pruebas con datos sintéticos.** No hay dataset ni muestra chica en la máquina donde se implementó:
 `pruebas/sinteticos_reajuste.py` arma una historia chica (clientes que entran, se van y vuelven; una variable rota) y
 la carpeta se prepara y se corre con los comandos reales. La prueba con la muestra chica

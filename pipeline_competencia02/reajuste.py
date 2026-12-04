@@ -93,6 +93,16 @@ def seguir(padre: int, limite: float | None) -> None:
         raise Interrumpido(SALIDA_PLAZO, "venció la hora límite del reajuste: se deja de entrenar")
 
 
+def pico_memoria_mb() -> int | None:
+    """Pico de memoria residente de este proceso (Linux lo da en KB y macOS en bytes); None en Windows."""
+    try:
+        import resource
+    except ImportError:
+        return None
+    pico = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return round(pico / 2**20) if platform.system() == "Darwin" else round(pico / 2**10)
+
+
 def estrategia(cat: dict) -> dict | None:
     """La estrategia de reajuste del catálogo, o None (catalogo.validar admite a lo sumo una)."""
     return next((e for e in cat["estrategias"] if K.es_reajuste(e)), None)
@@ -373,6 +383,7 @@ def entrenar(raiz: Path, mes: int, actual: Path, hilos: int = HILOS, limite: flo
                "semillas": list(receta["semillas"]), "rondas": receta["rondas"], "modelos": modelos,
                "catalogo_sha256": huella, "entrada_sha256": entrada_sha256,
                "hilos": hilos, "carga_s": carga_s, "segundos": round(time.perf_counter() - t0, 1),
+               "pico_memoria_mb": pico_memoria_mb(),   # del proceso que entrenó (la matriz de la ventana y el Dataset)
                "entorno": {"plataforma": platform.platform(), "python": platform.python_version(),
                            "lightgbm": lgb.__version__, "numpy": np.__version__, "duckdb": duckdb.__version__}}
         escribir_atomico(trabajo / MANIFIESTO, man)

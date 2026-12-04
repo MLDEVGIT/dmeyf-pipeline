@@ -906,6 +906,94 @@ class TestMuestraConReajuste(unittest.TestCase):
                 shutil.rmtree(entornos / nombre, ignore_errors=True)
 
 
+def script(nombre: str):
+    """Un módulo de scripts/ (no es un paquete)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(nombre, Path(__file__).resolve().parents[1] / "scripts" / f"{nombre}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestEquivalenciaConElPliegue(unittest.TestCase):
+    """scripts/equivalencia_reajuste.py (tarea 8.1) con datos sintéticos: el reajuste de 201909 contra un «pliegue»
+    fabricado con la fábrica sobre las mismas filas."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.EQ = script("equivalencia_reajuste")
+
+    def pliegue(self, env: Path, actual: Path, destino: Path, rondas: int) -> Path:
+        X, y, _, _ = cargar(env, actual, mes=201909)
+        cat = {"estrategias": [{"id": "bin", "objetivo": "binary", "num_class": None, "params": S.PARAMS,
+                                "rondas": rondas, "modelos": [{"semilla": s, "archivo": f"bin/semilla_{s}.txt",
+                                                               "sha256": None} for s in [*S.SEMILLAS, 99]]}]}
+        with mock.patch("builtins.print"):
+            hechos = F.entrenar(F.plan(cat), X, y, S.PREDICTORES, destino, 1)
+        for m, h in zip(cat["estrategias"][0]["modelos"], hechos):
+            m["sha256"] = h["sha256"]
+        (destino / "estrategias_cf01.json").write_text(json.dumps(
+            {**cat, "fabrica": {"meses": [201903, 201904, 201905, 201906, 201907]}}), encoding="utf-8")
+        return destino
+
+    def test_mismas_huellas_que_el_pliegue(self):
+        env = S.preparar(D, "equivalencia_ok", "rj", hasta=201908)
+        self.assertEqual(sorted(p.stem for p in (env / "features").iterdir()),
+                         [str(m) for m in range(201903, 201909)])
+        actual = self.EQ.mes_tipado(env, 201909, D.historico_2019)
+        pliegue = self.pliegue(env, actual, Path(TMP.name) / "pliegue_ok", S.RONDAS)
+        with mock.patch("builtins.print"):
+            r = self.EQ.comparar(env, 201909, actual, pliegue, "cf01", hilos=1)
+        self.assertTrue(r["todos_iguales"] and r["misma_ventana"], r)
+        self.assertEqual(r["ventana_reajuste"], [201903, 201904, 201905, 201906, 201907])
+        self.assertEqual((r["diferencia_maxima_de_puntaje"], r["diferencia_maxima_del_ensamble"]), (0.0, 0.0))
+        self.assertEqual([m["semilla"] for m in r["modelos"]], S.SEMILLAS)
+        self.assertEqual(r["puntuado_con"], f"features/201908.parquet ({D.filas[201908]} clientes)")
+        self.assertEqual(r["pico_memoria_mb"], R.guardado(env, 201909)["pico_memoria_mb"])
+        self.assertGreater(r["pico_memoria_mb"], 0)
+
+    def test_modelos_distintos_informa_la_diferencia_de_puntaje(self):
+        env = S.preparar(D, "equivalencia_no", "rj", hasta=201908)
+        actual = self.EQ.mes_tipado(env, 201909, D.historico_2019)
+        pliegue = self.pliegue(env, actual, Path(TMP.name) / "pliegue_no", S.RONDAS + 5)
+        with mock.patch("builtins.print"):
+            r = self.EQ.comparar(env, 201909, actual, pliegue, "cf01", hilos=1)
+        self.assertFalse(r["todos_iguales"])
+        self.assertGreater(r["diferencia_maxima_de_puntaje"], 0)
+        self.assertGreater(r["diferencia_maxima_del_ensamble"], 0)
+        self.assertTrue(r["misma_ventana"])
+
+
+class TestMedirPico(unittest.TestCase):
+    def test_tiempo_pico_y_codigo_del_comando(self):
+        import sys
+        MP = script("medir_pico")
+        salida = Path(TMP.name) / "pico.json"
+        with mock.patch("builtins.print"):
+            rc = MP.main(["--salida", str(salida), "--nombre", "prueba", "--", sys.executable, "-c",
+                          "import sys; x = bytearray(50 * 2**20); sys.exit(3)"])
+        r = json.loads(salida.read_text(encoding="utf-8"))
+        self.assertEqual((rc, r["codigo"], r["nombre"]), (3, 3, "prueba"))
+        self.assertGreater(r["pico_memoria_mb"], 40)
+        self.assertGreaterEqual(r["segundos"], 0)
+
+
+class TestScriptDeLaVM(unittest.TestCase):
+    def test_reajuste_vm(self):
+        import subprocess
+        raiz = Path(__file__).resolve().parents[1]
+        texto = (raiz / "scripts" / "reajuste_vm.sh").read_text(encoding="utf-8")
+        for t in ("set -Eeuo pipefail", "FALLO en la línea", 'paso "fin"', "NO CORRER antes", "equivalencia_reajuste.py",
+                  "control_de_tiempo.py --catalogo $CATALOGO --mes $mes --limite 900", "medir_pico.py",
+                  '"$BUCKET/reajuste/reajuste_equivalencia.json"', '"$BUCKET/reajuste/reajuste_tiempo.json"',
+                  '"$BUCKET/reajuste/reajuste_ensayo.json"', "--desde 202001 --hasta 202006"):
+            self.assertIn(t, texto)
+        self.assertNotIn("--medicion", texto)   # ningún mes reservado (desde 202007 solo con una medición eventual)
+        self.assertEqual(subprocess.run(["bash", "-n", str(raiz / "scripts" / "reajuste_vm.sh")]).returncode, 0)
+        r = subprocess.run(["bash", str(raiz / "scripts" / "reajuste_vm.sh"), "otra"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)   # una acción desconocida no hace nada
+
+
 class TestPreparacionRechazaReajusteRecomendada(unittest.TestCase):
     def test_se_rechaza_antes_de_copiar_modelos(self):
         cat = json.loads((D.modelos / "estrategias_rj.json").read_text(encoding="utf-8"))

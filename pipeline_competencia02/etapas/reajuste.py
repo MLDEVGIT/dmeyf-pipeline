@@ -128,7 +128,8 @@ def correr(ctx) -> dict:
         info["plazo"] = plazo
     if res["disponible"]:
         info.update({"ventana": res["ventana"], "semillas": len(res["modelos"]), "filas": res["filas"],
-                     "positivos": res["positivos"], "segundos": res["segundos"]})
+                     "positivos": res["positivos"], "segundos": res["segundos"],
+                     "pico_memoria_mb": res.get("pico_memoria_mb")})
         log.info("[reajuste] %s disponible (%s): ventana %s–%s, %d semillas, %s s", e["id"], origen,
                  res["ventana"][0], res["ventana"][-1], len(res["modelos"]), res["segundos"])
     else:

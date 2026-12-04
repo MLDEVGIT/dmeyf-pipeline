@@ -48,13 +48,17 @@ del ruido sea anterior al de las diferencias). Comandos de la VM en el encabezad
 
 - [ ] 3.4 Revisión del código de 3.1–3.3 (`/code-review`) y correcciones. Verificación: los hallazgos están resueltos
   o anotados, y las pruebas pasan.
-- [ ] 3.5 **[VM]** `scripts/a01_vm.sh ruido`: escribir en `PLAN_PRUEBAS.md` el ee de cada par y de S, y δ₅₀, δ₈₀ y δ₉₀
+- [x] 3.5 **[VM]** `scripts/a01_vm.sh ruido`: escribir en `PLAN_PRUEBAS.md` el ee de cada par y de S, y δ₅₀, δ₈₀ y δ₉₀
   en millones, y decir si la medición tiene potencia para 5 M por mes (si no, queda escrito que el resultado será
   descriptivo, o se decide ahí agrandar el pool). Verificación: commit con esos números, anterior al de la tarea 3.6.
-- [ ] 3.6 **[VM]** `scripts/a01_vm.sh medir`: sección de resultados en `PLAN_PRUEBAS.md` (los seis pares, V, C, S, la
+- [x] 3.6 **[VM]** `scripts/a01_vm.sh medir`: sección de resultados en `PLAN_PRUEBAS.md` (los seis pares, V, C, S, la
   réplica, los controles, los dos veredictos, las salvedades del protocolo) y la fila de `docs/MEJORAS.md` con
   estimación ± 2·ee y `sumable = no`. Verificación: `resultados/a01_reajuste.json` commiteado; la diagonal reproduce
   la referencia de `r01_pliegues.json`; el commit es anterior a cualquier corrida del ensayo con `cf01_rj`.
+
+Nota de 3.5–3.6 (4-dic): ruido y resultados en `PLAN_PRUEBAS.md` § 37 («Ruido de A01», commiteado antes, y
+«Resultados de A01»). S = −2,01 M ± 6,54 M con s₀ = 7: sin evidencia de ganancia; entra como alternativa (falta el
+tiempo, 8.2); sin evidencia para recomendada. `scripts/verificar_a01.py`: 0 faltan.
 
 ## 4. Receta en el catálogo
 
@@ -112,6 +116,12 @@ Antes de 8.1, en la VM (notas de la revisión de los grupos 4 a 6):
   hijo del reajuste en el primer mes (X de cinco meses más el Dataset). Van a `docs/tiempos.md`.
 - Volver a correr `scripts/matriz_de_fallas.py` y regenerar `resultados/p01_matriz_de_fallas_muestra.json`: la lista
   de etapas tiene una más (`reajuste`) y el archivo versionado es anterior. No se pudo rehacer sin datos.
+
+Preparado y sin correr (4-dic): `scripts/reajuste_vm.sh` hace el grupo 8 en una sola VM nueva, una acción por vez:
+`equivalencia` (8.1, con `scripts/equivalencia_reajuste.py`), `tiempo` (8.2: `scripts/medir_pico.py` alrededor de
+`preparar_ejecucion` y de `control_de_tiempo.py` en 202001 y 202006; el pico de memoria del hijo queda en
+`reajuste.json` y en el reporte del mes) y `ensayo` (8.3: la secuencia con `cf01_rj` y con `cf01`, y el sha256 de las
+seis salidas). Los resultados van a `gs://<bucket>/reajuste/`. Comandos en el encabezado del script.
 
 - [ ] 8.1 **[VM]** Equivalencia con el pliegue: reajustar 201909 con la historia de 2019 y comparar con las primeras
   s₀ semillas de `pliegues/201909/cf01/`. Verificación: mismos sha256, o la diferencia máxima de puntaje escrita en
