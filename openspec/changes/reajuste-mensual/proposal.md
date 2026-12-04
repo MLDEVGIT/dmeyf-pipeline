@@ -2,46 +2,48 @@
 
 ## Why
 
-La consigna permite reentrenar dentro del pipeline si entra en el tiempo, y un modelo entrenado solo con 2019 envejece:
-en la clase se procesan 202007–202009. El plan original de `esqueleto-del-pipeline` tenía una segunda estrategia que se
-reentrena cada mes con las clases que van madurando. Se sacó de ese cambio porque, con los tiempos de entonces, la
-inferencia ocupaba el 80 % del mes (notebook, `docs/INTEGRACION.md`). Con `cf01` en la VM el mes tarda 110–137 s de los
-900 (`docs/tiempos.md`). Es además una de las pocas ideas del plan que se aleja de la receta del baseline, que es lo
-que mide el criterio de exploración.
+La consigna permite reentrenar dentro del pipeline si entra en el tiempo (F1), y un modelo entrenado solo con
+201903–201906 envejece: en la clase se procesan 202007–202009, trece a quince meses después de su último mes de train.
+El plan original de `esqueleto-del-pipeline` tenía una estrategia que se reentrena cada mes con las clases que van
+madurando; se sacó porque, con los tiempos de entonces, la inferencia ocupaba el 80 % del mes. Hoy `cf01` tarda
+110–137 s por mes en la VM (`docs/tiempos.md`) y el único límite es el de la consigna, 900 s (`sin-techo-propio`):
+quedan unos 760 s. Es además una de las pocas ideas del plan que se aleja de la receta del baseline.
 
 ## What Changes
 
-- Una estrategia **`reajuste`**: mismos hiperparámetros que la estática, reentrenada cada mes con una ventana que
-  termina en M−2, con todas las bajas y una fracción de CONTINUA con peso compensado (en Sampling_1, conservar todas las
-  bajas y la mitad de CONTINUA con peso 2 no perdió; acá es hipótesis a medir) y pocas semillas.
-- **Depende de** `muestreo-de-continua`, que fija la receta de muestreo, y de `n-estrategias`, que hace el cambio
-  a N estrategias. Si `peso-de-baja3` se adopta, el último mes etiquetado de la ventana es M−3, no M−2, y la receta lo
-  tiene que decir.
-- **Presupuesto de tiempo propio**: si el reajuste lo excede, se interrumpe limpio, la estrategia queda marcada como no
-  disponible para el mes y la corrida termina con las demás.
-- La fábrica fija la **receta** (hiperparámetros, ventana de meses, fracción de CONTINUA y su peso, cantidad de
-  semillas) y la ensaya sobre 2019 midiendo el tiempo en la VM; en producción no se busca nada.
-- En el catálogo entra como una tercera estrategia, alternativa (necesita el cambio a N estrategias, que hace
-  `n-estrategias`); pasa a recomendada solo con evidencia de 2019
-  (simulando la llegada de los meses dentro de 2019).
-- **Registro de la mejora**: la comparación simulada en 2019 contra la estática es una fila del registro común de
-  mejoras (`docs/MEJORAS.md`, definido en la tarea 7.9 de `esqueleto-del-pipeline`), con el tiempo de reentrenamiento medido en la VM y
-  `sumable = no` (es una simulación, no el catálogo con un cambio más).
-- Antes de implementarla hay que medir cuánto tarda entrenar una semilla con la ventana elegida en una `n2-highmem-8`:
-  es la condición para que el cambio exista.
+- Una estrategia **`reajuste`**, alternativa: el binario de `cf01` (mismos hiperparámetros y rondas, sin búsqueda)
+  reentrenado en cada corrida con los últimos meses que ya tienen clase (hasta M−2), con pocas semillas.
+- **Solo alternativa en este cambio.** La salida publicada sigue siendo la de la recomendada estática, idéntica byte a
+  byte con o sin el reajuste. Que pase a recomendada es otra decisión, en otro cambio (choca con «Misma recomendada
+  todos los meses» y «Resultados reproducibles»); acá solo se deja escrita la evidencia de 2019.
+- **Receta fija en el catálogo** (hiperparámetros, rondas, semillas, ventana, plazo, corte heredado del binario
+  estático): la corrida la aplica sin elegir nada. **Sin muestreo de CONTINUA por defecto**: los brazos de muestreo
+  (`cf01_m25`) no pasaron la regla anterior y se están volviendo a puntuar con la nueva; la receta no depende de eso.
+- **Ventana**: de 201903 a M−2 mientras son cinco meses o menos; después, los últimos cinco (M−6…M−2). Cinco es la
+  ventana más larga que 2019 permite medir (201903–201907 → 201909); sin tope, el tiempo por semilla crece con cada mes.
+- **Plazo con interrupción limpia**: el reajuste corre en un proceso hijo con un plazo; si no terminó (o falló), se lo
+  corta, la estrategia queda «no disponible» ese mes y la corrida termina con las demás.
+- **Excepción explícita a la regla de meses**: el candado de la fábrica (201912) sigue rigiendo para definir
+  catálogos; la corrida puede entrenar con meses posteriores solo aplicando la receta (F1, decisión del 2-dic en
+  `docs/CONSIGNA.md`). El ensayo sigue sin definir nada: la receta no cambia por lo que muestre.
+- **Variables de los meses de la ventana guardadas**: cada corrida conserva las del mes; la preparación de la carpeta
+  calcula las de los meses anteriores que una ventana puede necesitar.
+- **Medición en 2019 sin entrenar nada nuevo (A01)**: los pliegues de la regla de mejora (`PLAN_PRUEBAS.md` § 35) son
+  un reentrenamiento con ventana creciente. Un modelo entrenado hasta t y puntuado en un mes d posterior es «el
+  estático»; el modelo del pliegue de d (train hasta d−2) es «el reajuste». La etapa 1 de R01 deja 80 semillas de la
+  receta de `cf01` en cada pliegue, así que la comparación solo puntúa. El protocolo (design.md § Protocolo A01) queda
+  escrito y commiteado antes de ver ningún número; cada resultado se informa como estimación ± ruido, con sus salvedades.
+- **Tiempo**: antes de implementar la etapa se fija la cantidad de semillas con el tiempo por semilla medido en la VM
+  (los modelos de los pliegues), y después se mide el mes más largo con `scripts/control_de_tiempo.py --limite 900`.
 
-- **Evidencia del grupo Meses del lunes (video del 23-nov-2026, test 201910, 5 semillas; hipótesis, no hechos)**: los
-  cuatro meses del baseline con pesos que bajan 25 % por mes de antigüedad (1; 0,75; 0,5; 0,25) dieron una ganancia
-  «ligeramente menor», solapada con el baseline, con un reentrenamiento unas 8 veces más rápido (0,7 min por semilla).
-  Seis meses dieron la misma mediana, con un máximo más alto (295,4 M; «unos 5 millones más de ganancia máxima»), y
-  tardaron 48 min; un solo mes perdió unos 14 M. Pero el profesor (Alejandro Bolaños) la llamó «una conclusión
-  equivocada» y pidió discutirla en la clase del 30-nov-2026. En `docs/` no quedó registrado qué se concluyó (ver
-  «Decisiones pendientes»). La ventana corta con pesos por recencia es solo un candidato a revisar para la receta. Features Históricos midió que entrenar con una ventana creciente hasta t−2 le gana a la ventana fija
-  201903–201906 por unos 5,8 M por mes. Es otro argumento para que el modelo se reajuste.
+**Depende de** `n-estrategias` (mergeado, PR #38: el catálogo admite N estrategias) y de
+`regla-de-mejora-con-pliegues` (PR #37: `evaluacion/pliegues.py` y los modelos de `gs://<bucket>/pliegues/<d>/cf01/`).
+Ya no depende de `muestreo-de-continua` ni de `modelo-de-respaldo`. `peso-de-baja3` no se adoptó: la ventana termina
+en M−2.
 
-Tareas del plan original que vienen acá, con la numeración de esa versión (hoy esos números son otras tareas): 6.4
-(receta y ensayo sobre 2019 con el tiempo) y 7.2 (reajuste con presupuesto e interrupción limpia; prueba con
-presupuesto mínimo).
+**Antecedentes, como hipótesis y no como hechos**: el grupo Meses del lunes (video del 23-nov) probó ventanas cortas
+con pesos por antigüedad, y el profesor llamó a su conclusión «equivocada»; Features Históricos midió que la ventana
+creciente hasta t−2 le gana a la fija 201903–201906 por unos 5,8 M por mes. Ninguno entra en la receta sin medirse acá.
 
 ## Capabilities
 
@@ -51,45 +53,25 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `fabrica-de-modelos`: se agrega la receta de la estrategia de reajuste.
-- `corrida-mensual`: se agrega el reentrenamiento con presupuesto de tiempo.
-- `historia-y-features`: la corrida guarda las features de los meses de la ventana, no solo las del mes.
-
-Las capacidades están en `openspec/specs/<nombre>/`; los requisitos que `esqueleto-del-pipeline` tenía sobre el
-reajuste están en `specs/` de este cambio, tal como estaban. El delta de `historia-y-features` se escribe al encarar
-el cambio.
+- `corrida-mensual`: el reajuste con receta fija y plazo; una alternativa puede no estar disponible un mes; la salida
+  no depende del reajuste; el reajuste es repetible en el mismo entorno.
+- `fabrica-de-modelos`: la receta de reajuste en el catálogo y la excepción explícita al candado de meses.
+- `historia-y-features`: las variables de los meses de la ventana quedan guardadas, y la etiqueta para reentrenar sale
+  de la regla única de clases.
+- `ensayo-y-meses-reservados`: el ensayo no define nada, tampoco la receta del reajuste.
+- `reporte-de-seguimiento`: una estrategia no disponible en un mes se ve como tal.
+- `medicion-de-mejoras` (la crea `regla-de-mejora-con-pliegues`): la comparación entre el reajuste y el estático con
+  los modelos de los pliegues.
 
 ## Impact
 
-- **Código**: una etapa nueva en la corrida mensual, entre las features y las estrategias; la receta en el catálogo.
-- **Tiempo**: es el riesgo principal; el límite de 15 minutos no se negocia.
-- **Datos**: la corrida necesita guardar las features de los meses de la ventana, no solo las del mes.
-
-## Decisiones pendientes
-
-- **Reentrenar con meses de 2020 contra la regla de meses** (resuelto en lo de fondo el 2-dic; ver la última
-  viñeta). El reajuste entrena en producción con clases de 2020
-  (hasta M−2). Eso choca con CLAUDE.md § «Meses» («las estrategias y los modelos se definen solo con 201901–201912»),
-  con el candado de `entrenamiento/fabrica.py` (`ULTIMO_MES_PERMITIDO = 201912`; requisito «Meses permitidos para
-  definir modelos» de `openspec/specs/fabrica-de-modelos/spec.md`, escenario «Intento de usar 2020») y, leído
-  estricto, con «El ensayo no define nada» (`openspec/specs/ensayo-y-meses-reservados/spec.md`). Opciones: una
-  excepción explícita para el reentrenamiento de la corrida (aplica una receta fija, no elige nada); que la decisión
-  sobre F6 cambie la regla; o descartar el cambio.
-- **Si el reajuste pasa a recomendada.** Choca con tres requisitos de `openspec/specs/corrida-mensual/spec.md`:
-  «Misma recomendada todos los meses» (qué publica la salida si el reajuste no entra en su presupuesto, cuando el
-  escenario ADDED dice que la corrida termina con las demás); «Resultados reproducibles» (salida idéntica byte a byte
-  en dos entornos, cuando el sha256 de un modelo reentrenado depende de la máquina: `scripts/comparar_fabrica.py`); y
-  «Límite de tiempo», escenario «Catálogo elegido con margen» (lo reemplaza «Catálogo elegido contra el límite» de
-  `sin-techo-propio`: el límite es 900 s, sin techo propio), que no cuenta el reentrenamiento.
-  Opciones: dejar el reajuste solo como alternativa, o declarar esos requisitos como MODIFIED.
-- **Ventana de la receta.** En `docs/` no quedó registrado qué se concluyó en la clase del 30-nov sobre entrenar con
-  ventanas cortas o largas. 201911 y 201912 no se etiquetan con 2020 (decisión del 2-dic).
-- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
-  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
-  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
-  3), sin elegir ni ajustar nada con eso.
-  Para este cambio en particular: reentrenar **dentro del pipeline** con los meses que llegan está permitido por F1
-  («Se puede reentrenar dentro del pipeline mes a mes»). La receta (hiperparámetros, ventana, muestreo, semillas) se
-  define con 2019 y la corrida solo la aplica. Lo que falta es escribirlo en la spec: el candado de la fábrica
-  (`ULTIMO_MES_PERMITIDO`, «Meses permitidos para definir modelos») es para definir el catálogo, y el reajuste
-  necesita una excepción explícita para entrenar en la corrida.
+- **Código**: una etapa nueva (`reajuste`) entre `verificar_features` e `inferencia`; un módulo de entrenamiento que
+  comparte con la fábrica el armado del Dataset y los parámetros; `preparar_ejecucion`; `catalogo.validar`; inferencia,
+  estado del mes, agregados, reporte y tablero admiten una estrategia sin puntajes en un mes; un experimento
+  (`experimentos/a01_reajuste.py`) y su script de VM. La política de incidentes suma una regla (versión 9).
+- **Tiempo**: es el riesgo principal. El reajuste gasta la mayor parte de lo que sobra del mes; el plazo garantiza que
+  nunca le cueste la salida a la corrida.
+- **Catálogo**: uno nuevo, `cf01_rj` = `cf01` (mismos archivos y huellas) más la receta. Usarlo en la clase obliga a
+  repetir tiempo y ensayo; los cortes y la salida no cambian.
+- **Datos**: la carpeta de ejecución guarda las variables de los últimos meses y los modelos reajustados de cada mes
+  (nada de eso entra al repo).
