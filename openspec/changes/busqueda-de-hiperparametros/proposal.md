@@ -42,6 +42,9 @@ medir.
   BAJA+3, queda fijo en la referencia.
 - **El estudio es reanudable**: interrumpirlo y retomarlo no repite pruebas terminadas.
 - **La región de Abregú** (hojas chicas con `min_data_in_leaf` alto, lr 0,042) entra como una prueba inicial.
+- **Resultado de `variables-de-tendencia-y-evento` (4-dic, `docs/PLAN_PRUEBAS.md` § 38):** ningún bloque de
+  variables mejoró; el catálogo vigente sobre el que busca este cambio sigue siendo `cf01`, con las 760 variables, su
+  pool y su σ.
 - **Relación con `variables-de-tendencia-y-evento`**: la búsqueda corre después de la decisión de ese cambio y sobre
   el catálogo vigente que deje. Si los dos se midieron contra la misma referencia y los dos pasan, primero se adoptan
   las variables y la configuración se vuelve a medir encima, sin repetir la búsqueda.

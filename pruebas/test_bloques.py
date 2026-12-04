@@ -587,5 +587,67 @@ class TestElEvaluadorCompruebaLasVariables(unittest.TestCase):
             self.assertAlmostEqual(PL.potencia(efecto, s), esperada, places=2)
 
 
+class TestResultadosDeV01(unittest.TestCase):
+    """Las cifras de «Resultados de V01» (PLAN_PRUEBAS § 38) y de las filas de MEJORAS son las de
+    resultados/v01_variables.json (hace de scripts/verificar_v01.py)."""
+    MESES = ("201906", "201907", "201908", "201909")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = json.loads((K.RAIZ / "resultados" / "v01_variables.json").read_text(encoding="utf-8"))
+        plan = (K.RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8")
+        cls.texto = plan.split("### Resultados de V01")[1]
+        cls.mejoras = (K.RAIZ / "docs" / "MEJORAS.md").read_text(encoding="utf-8")
+
+    @staticmethod
+    def M(x):
+        return ("+" if x >= 0 else "−") + f"{abs(x) / 1e6:.2f}".replace(".", ",") + " M"
+
+    def test_es_el_experimento_del_protocolo_y_los_controles_pasaron(self):
+        r = self.r
+        self.assertEqual((r["experimento"], r["protocolo"]), ("v01_variables", "PLAN_PRUEBAS.md § 38"))
+        self.assertEqual(set(r["brazos"]), {"cf01_vt", "cf01_vr", "cf01_ve"})
+        c = r["controles"]
+        self.assertTrue(c["reproduce_cf01_cortes"]["ok"] and c["semillas_del_protocolo"]
+                        and c["nulo_igual_a_la_etapa_1"]["ok"] and c["modelos_publicados"]["cf01"])
+        etapa1 = json.loads((K.RAIZ / "resultados" / "r01_pliegues_etapa1.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["nulo"], etapa1["nulo"])
+        self.assertEqual(r["vigente_como_brazo"]["suma"], etapa1["vigente_como_brazo"]["suma"])
+
+    def test_cifras_del_texto_y_de_las_filas(self):
+        nulo = self.r["nulo"]
+        for nombre, b in self.r["brazos"].items():
+            fila = next(x for x in self.texto.splitlines() if x.startswith(f"| `{nombre}`"))
+            registro = next(x for x in self.mejoras.splitlines() if f"`cf01` → `{nombre}`" in x)
+            for m in self.MESES:
+                self.assertIn(self.M(b["diferencia"][m]), fila)
+                self.assertIn(self.M(b["diferencia"][m]), registro)
+                razon = b["diferencia"][m] / nulo["sigma"][m]
+                self.assertIn(("+" if razon >= 0 else "−") + f"{abs(razon):.2f}".replace(".", ",") + " σ_d", fila)
+            for x in (b["suma"], *b["intervalo"], b["contra_vigente_mismas_semillas"]["suma"]):
+                self.assertIn(self.M(x), fila)
+                self.assertIn(self.M(x), registro)
+            self.assertAlmostEqual(b["suma"], sum(b["diferencia"].values()), places=3)
+            self.assertFalse(b["mejora"])
+            self.assertIn("| **no** |", fila)
+            self.assertIn("| no | no |", registro)
+            vetan = [m for m in self.MESES if b["diferencia"][m] < -2 * nulo["sigma"][m]]
+            self.assertEqual([str(m) for m in b["pliegues_que_vetan"]], vetan)
+        self.assertEqual(self.r["brazos"]["cf01_vr"]["pliegues_que_vetan"], [201908])
+        self.assertIn(self.M(2 * nulo["sigma_suma"])[1:], self.texto)   # el umbral
+
+    def test_lo_que_dice_la_lectura(self):
+        """«A menos de un tercio de σ_S», «una sola de 12 lecturas pasa de 2 σ_d» y «cf01_ve dentro de ±1 σ_d»."""
+        nulo = self.r["nulo"]
+        razones = {(n, m): b["diferencia"][m] / nulo["sigma"][m] for n, b in self.r["brazos"].items()
+                   for m in self.MESES}
+        self.assertEqual([k for k, v in razones.items() if abs(v) > 2], [("cf01_vr", "201908")])
+        self.assertTrue(all(abs(v) < 1 for (n, _), v in razones.items() if n == "cf01_ve"))
+        for b in self.r["brazos"].values():
+            self.assertLess(abs(b["suma"]) / nulo["sigma_suma"], 1 / 3)
+            self.assertLess(b["intervalo"][1] / 4, 3.01e6)    # «hasta ≈ 2,5 a 3 M por mes»
+            self.assertGreater(b["intervalo"][1] / 4, 2.4e6)
+
+
 if __name__ == "__main__":
     unittest.main()

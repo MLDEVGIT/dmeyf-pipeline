@@ -3615,3 +3615,74 @@ brazos, en la primera VM: `scripts/r01_vm.sh humo cf01_vt` (una semilla en una c
 - Más columnas con `feature_fraction` 0,5: cada árbol sortea entre más variables; un bloque inútil puede restar por
   dilución. Es parte de lo que mide el brazo.
 - El multiclase no se mide: si se adopta un bloque, lo lleva sin medición propia.
+
+### Resultados de V01 (4-dic)
+
+Respaldo: `resultados/v01_variables.json` (experimento `v01_variables`, protocolo «PLAN_PRUEBAS.md § 38»; evaluación
+iniciada 2026-12-04T17:04:15 UTC, 685,6 s). Todas las cifras de esta sección salen de ese archivo
+(`pruebas/test_bloques.py` lo comprueba). Corrida: el humo en una `n2-highmem-8` nueva pasó (912 variables, 32,0 s por
+semilla en el pliegue de dos meses, puntajes entre 0 y 1); después, tres VMs nuevas, una por brazo, y la evaluación en
+la de `cf01_vt`. 20 modelos por brazo y pliegue en el bucket. Tiempo de la fábrica por semilla: `cf01_vt` ≈ 32,5, 46,
+58 y 71 s con 2, 3, 4 y 5 meses de train (contra 26, 38, 47 y 57 de `cf01`); `cf01_vr` ≈ 54 y 64 s con 4 y 5 meses;
+`cf01_ve` 25,8, 36,4 y 58,1 s con 2, 3 y 5 meses.
+
+**Controles (los del punto 11): cumplidos.** Los modelos publicados de `cf01` son los del catálogo versionado; en
+201908 sus 20 semillas reproducen `resultados/cf01_cortes.json` (3.163 envíos,
+199.017.500); las semillas son las del protocolo; el ruido nulo y la referencia
+recalculados son los de la etapa 1 (σ_S = 5,72 M). La fila 0 (`cf01` con sus 20 semillas) da S = +0,07 M.
+Los brazos no tienen modelos publicados (se fabricaron los cuatro pliegues), así que ese control no les aplica.
+
+Umbral: S > 11,45 M; veto si algún pliegue cae por debajo de −6,96 M, −4,86 M, −6,21 M, −5,84 M.
+
+| Brazo (bloque, variables) | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Intervalo S ± 2·σ_S | Pliegues que vetan | S contra `cf01` con las mismas semillas (descriptivo) | Mejora |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01_vt` (tendencia, 912) | −3,60 M (−1,03 σ_d) | +1,06 M (+0,44 σ_d) | −1,06 M (−0,34 σ_d) | +4,18 M (+1,43 σ_d) | **+0,58 M** (+0,10 σ_S) | −10,87 M a +12,03 M | ninguno | +0,52 M | **no** |
+| `cf01_vr` (razones del mes, 830) | +3,74 M (+1,08 σ_d) | +1,03 M (+0,43 σ_d) | −7,17 M (−2,31 σ_d) | +0,78 M (+0,27 σ_d) | **−1,62 M** (−0,28 σ_S) | −13,07 M a +9,83 M | 201908 | −1,68 M | **no** |
+| `cf01_ve` (evento, 777) | +0,69 M (+0,20 σ_d) | +0,88 M (+0,36 σ_d) | −0,56 M (−0,18 σ_d) | −2,18 M (−0,75 σ_d) | **−1,17 M** (−0,20 σ_S) | −12,61 M a +10,28 M | ninguno | −1,23 M | **no** |
+
+**Ningún brazo mejora.** Ninguna suma se acerca al umbral: las tres quedan a menos de un tercio de σ_S del cero
+(+0,10 σ_S, −0,28 σ_S, −0,20 σ_S), igual que la fila 0.
+
+- **Es un negativo informativo para efectos grandes.** La regla tenía 97 % de potencia para +5 M por mes y 80 % para
+  +3,84 M (§ 36 y punto 7): un efecto de ese tamaño en cualquiera de los tres bloques habría pasado casi seguro.
+- **Qué no excluye.** Los intervalos S ± 2·σ_S llegan hasta +12,03 M (`cf01_vt`), +9,83 M
+  (`cf01_vr`) y +10,28 M (`cf01_ve`), o sea hasta ≈ +3,01 M, +2,46 M y +2,57 M
+  por mes: un efecto verdadero de 2 a 3 M por mes o menor no queda descartado (para +2 M la potencia era 23 %).
+  Tampoco queda descartado un efecto negativo de ese tamaño.
+- **`cf01_vr` queda vetado por 201908** (−7,17 M, −2,31 σ_d, contra el
+  límite de −6,21 M). Es la única de las 12 lecturas (3 brazos × 4 pliegues) que pasa de 2 σ_d en valor absoluto;
+  los otros tres pliegues de ese brazo son positivos. Se informa y no se interpreta: con 12 lecturas, una a ese
+  nivel no alcanza para decir que el bloque daña ese mes. Con o sin el veto, el brazo no pasa (S negativa).
+- **`cf01_vt`:** dos pliegues a favor y dos en contra; el más bajo es 201906 (−3,60 M,
+  −1,03 σ_d) y el más alto 201909 (+4,18 M,
+  +1,43 σ_d). 201906 es el pliegue en que la mitad del train (201903) tiene la tendencia
+  de 3 puntos (limitación escrita de antemano); una lectura de un pliegue dentro de 2 σ_d no permite atribuirle la
+  diferencia.
+- **`cf01_ve`:** los cuatro pliegues dentro de ±1 σ_d (+0,20, +0,36, −0,18, −0,75).
+- **Lectura pareada (descriptiva):** contra `cf01` con las mismas 20 semillas las sumas son
+  +0,52 M, −1,68 M, −1,23 M: el mismo cuadro.
+
+**Contra lo que se esperaba (punto 9).** Se esperaba que pasara, a lo sumo, tendencia, y que razones y evento
+quedaran dentro del ruido. Razones y evento salieron como se esperaba; tendencia, que era la candidata, tampoco pasa.
+La evidencia previa a favor de la tendencia (postmortem de la 1; Features Históricos) no se reproduce acá sobre las 760
+variables de `cf01`.
+
+**Decisión.** No se adopta ningún brazo de V01: los bloques no cambian el catálogo vigente ni la referencia. V01 se
+midió contra `cf01`; la etapa 2 de R01 (§ 36, integrada a `main` mientras se medía V01) encontró cinco brazos viejos
+que cumplen la regla y todavía no adoptó ninguno, así que la referencia sigue siendo `cf01`, con su pool y su σ. Si
+más adelante se adopta alguno de esos, lo medido acá vale sobre `cf01` y no sobre el catálogo nuevo. No se mide el tiempo del mes con ningún brazo ni se fabrica una referencia nueva (punto
+10: solo si alguno cumplía). No se prueba ninguna variante de las listas (punto 8). Los tres bloques quedan en el
+código como opción que un catálogo puede declarar (`variables.bloques`); `cf01` no los declara y no cambia.
+
+**Qué no se concluye.**
+- Que ninguna variable nueva pueda ayudar: se midieron estos tres bloques, con estas listas y esta ventana, sumados
+  a las 760 de `cf01` y con sus hiperparámetros (300 rondas, `feature_fraction` 0,5). Otros bloques, o los mismos con
+  otros hiperparámetros, no se midieron.
+- Que los bloques no tengan ningún efecto: efectos de menos de ≈ 2 a 3 M por mes quedan dentro de lo que la regla no
+  distingue.
+- Nada sobre el multiclase ni sobre 2020.
+
+**Límites de esta lectura** (los de los § 35 y § 36): σ mide solo el ruido de las semillas de entrenamiento, no el de
+los meses; los cuatro pliegues comparten meses de train y dos ya se habían mirado; los tres brazos comparten sus 20
+semillas entre sí y con la fila 0 de `cf01` (S = +0,07 M), así que los tres veredictos no son independientes; con 60
+semillas en el pool, σ tiene un error relativo de ≈ 9 %.

@@ -248,7 +248,8 @@ Sin ninguna de las tres opciones, la fábrica hace lo de siempre y los modelos t
 
 ## Bloques de variables (cambio `variables-de-tendencia-y-evento`)
 
-Protocolo: `docs/PLAN_PRUEBAS.md` § 38 (V01). Un catálogo puede declarar en su raíz `"variables": {"bloques": [...]}`;
+Protocolo y resultados: `docs/PLAN_PRUEBAS.md` § 38 (V01). **Ningún bloque mejoró con la regla de pliegues (4-dic):
+ningún catálogo en uso los declara y `cf01` no cambió.** Quedan en el código como opción. Un catálogo puede declarar en su raíz `"variables": {"bloques": [...]}`;
 sin el campo, las variables son las 760 de siempre y los modelos no cambian. Los bloques están en
 `pipeline_competencia02/features.py` y los usan igual la fábrica (`vista_features`), la medición
 (`experimentos/cf01_cortes.datos`, `experimentos/r01_pliegues.py`) y la corrida mensual (`etapas/features.py`).

@@ -101,45 +101,71 @@ Notas de los grupos 2 a 4 (4-dic):
 - [ ] 5.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 3 y 4 (`/code-review` y
   un integrante). Verificar: los hallazgos están resueltos o respondidos en el PR, y las pruebas de GitHub Actions
   pasan en el commit que va a correr la VM
-- [ ] 5.2 Comprobar que el protocolo V01 commiteado coincide con el código (listas de columnas, `VENTANA`, nombres de
+- [x] 5.2 Comprobar que el protocolo V01 commiteado coincide con el código (listas de columnas, `VENTANA`, nombres de
   los brazos). Verificar: `scripts/verificar_v01.py` compara las listas del protocolo con las de `features.py`
+
+Notas del grupo 5 (4-dic):
+- 5.1 sigue abierta: la revisión del código se hizo (dos rondas del orquestador; las enmiendas están en la nota del
+  grupo 4) y la rama se pusheó para las VMs, pero el PR y las pruebas de GitHub Actions no se comprobaron desde este
+  worktree. Se tilda al abrir el PR a `main`.
+- 5.2: lo comprueba `pruebas/test_bloques.py` (`test_listas_del_protocolo`): las 14 razones, las 8 variables de evento,
+  la ventana y los nombres de los brazos del código están en el § 38.
 
 ## 6. Brazos en la VM y evaluación
 
-- [ ] 6.0 Humo en una VM nueva: `scripts/r01_vm.sh humo cf01_vt`. Verificar: el log termina en «fin» y la línea
+- [x] 6.0 Humo en una VM nueva: `scripts/r01_vm.sh humo cf01_vt`. Verificar: el log termina en «fin» y la línea
   JSON dice 912 variables, los segundos por semilla y `puntajes_entre_0_y_1: true`; la VM se borra
-- [ ] 6.1 Crear 3 VMs (una por brazo) desde el commit revisado y correr `scripts/r01_vm.sh brazos <brazo>`; anotar el
+- [x] 6.1 Crear 3 VMs (una por brazo) desde el commit revisado y correr `scripts/r01_vm.sh brazos <brazo>`; anotar el
   tiempo de calcular las variables de un mes y el de entrenar por semilla. Verificar: 20 binarios por brazo y pliegue
   en `gs://…/pliegues/<mes>/<brazo>/` con su manifiesto (meses del pliegue, bloques, huella); logs sin «FALLO»
-- [ ] 6.2 Correr `R01_NOMBRE=v01_variables R01_PROTOCOLO="PLAN_PRUEBAS.md § 38" scripts/r01_vm.sh evaluar cf01_vt
+- [x] 6.2 Correr `R01_NOMBRE=v01_variables R01_PROTOCOLO="PLAN_PRUEBAS.md § 38" scripts/r01_vm.sh evaluar cf01_vt
   cf01_vr cf01_ve` (salida `resultados/v01_variables.json`).
   Verificar: el σ recalculado es el del § 36; cada brazo tiene Δ_d, S, intervalo, las dos condiciones y la lectura
   pareada contra `cf01`
-- [ ] 6.3 Borrar las VMs y anotar el gasto en `docs/nube.md`. Verificar: `gcloud compute instances list` no las
+- [x] 6.3 Borrar las VMs y anotar el gasto en `docs/nube.md`. Verificar: `gcloud compute instances list` no las
   muestra
+
+Notas del grupo 6 (4-dic; las VMs las corrió el orquestador, que informó horarios, tiempos y el borrado):
+- 6.0: humo en una VM nueva, ≈ 14:38–14:52 UTC: 912 variables, 32,0 s por semilla, puntajes entre 0 y 1.
+- 6.1: `cf01_vt` y `cf01_vr` ≈ 14:53–16:17 UTC, `cf01_ve` ≈ 15:43–16:50 UTC; 20 modelos por brazo y pliegue en el
+  bucket. Segundos por semilla: `cf01_vt` 32,5 / ≈ 46 / 58 / 71; `cf01_vr` ≈ 54 y 64 (4 y 5 meses); `cf01_ve` 25,8 /
+  36,4 / – / 58,1. El tiempo de calcular las variables de un mes no se anotó aparte.
+- 6.2: evaluación en la VM de `cf01_vt`, 16:52–≈ 17:08 UTC; `resultados/v01_variables.json` con el control «ruido nulo
+  igual al de la etapa 1» cumplido.
+- 6.3: las cuatro VMs borradas; filas en `docs/nube.md` (≈ 5 h de VM).
 
 ## 7. Resultados y decisión
 
-- [ ] 7.1 Escribir en `docs/PLAN_PRUEBAS.md` «Resultados de V01» y una fila por brazo en `docs/MEJORAS.md` (sección
+- [x] 7.1 Escribir en `docs/PLAN_PRUEBAS.md` «Resultados de V01» y una fila por brazo en `docs/MEJORAS.md` (sección
   del protocolo de pliegues), se adopte o no. Verificar: `scripts/verificar_v01.py` comprueba que las cifras del texto
   y de las filas son las de `resultados/v01_variables.json`
-- [ ] 7.2 Anotar el resultado en el paso 5 de `docs/MEJORAS.md` § Orden planeado y en la propuesta de
+- [x] 7.2 Anotar el resultado en el paso 5 de `docs/MEJORAS.md` § Orden planeado y en la propuesta de
   `busqueda-de-hiperparametros` (cuál es el catálogo vigente sobre el que busca). Verificar: las notas citan la
   sección de resultados
 
 ## 8. Solo si algún brazo cumple la regla
 
-- [ ] 8.1 Si cumple más de uno: fabricar la referencia del de mayor S (8.3) y medir encima cada uno de los otros como
+- [x] 8.1 Si cumple más de uno: fabricar la referencia del de mayor S (8.3) y medir encima cada uno de los otros como
   brazo combinado, con el mismo protocolo. Verificar: las filas de `docs/MEJORAS.md` dicen contra qué referencia se
   midió cada una; si cumple uno solo o ninguno, la tarea se marca con esa razón
-- [ ] 8.2 Fabricar el catálogo completo del brazo (20 + 20, train 201903–201906) y correr
+- [x] 8.2 Fabricar el catálogo completo del brazo (20 + 20, train 201903–201906) y correr
   `scripts/control_de_tiempo.py --catalogo <brazo> --limite 900` en 202001 y 202006 en una `n2-highmem-8`. Verificar:
   `sobra_s` de los dos meses queda en `docs/tiempos.md`; si no entra en 900 s, el brazo no se adopta
-- [ ] 8.3 Fabricar la referencia nueva (pool de 60 semillas en los cuatro pliegues) y recalcular σ, R_d y la fila 0.
+- [x] 8.3 Fabricar la referencia nueva (pool de 60 semillas en los cuatro pliegues) y recalcular σ, R_d y la fila 0.
   Verificar: una sección de `docs/PLAN_PRUEBAS.md` con los números nuevos y una sección nueva en `docs/MEJORAS.md`
   cuya fila 0 es el catálogo adoptado
-- [ ] 8.4 Decidir con el equipo si el catálogo adoptado entra a la versión de la clase (cortes, ensayo y congelado:
+- [x] 8.4 Decidir con el equipo si el catálogo adoptado entra a la versión de la clase (cortes, ensayo y congelado:
   otro cambio). Verificar: la decisión y su motivo quedan en esta tarea
+
+Notas de los grupos 7 y 8 (4-dic):
+- 7.1: los resultados están dentro del § 38 («Resultados de V01»), no en una sección numerada aparte; las filas de
+  `docs/MEJORAS.md` son V01-1 a V01-3 de la Sección 2. No hay `scripts/verificar_v01.py`: las cifras las comprueba
+  `pruebas/test_bloques.py` (`TestResultadosDeV01`) contra `resultados/v01_variables.json`.
+- 7.2: nota en el paso 5 del Orden planeado y en la propuesta de `busqueda-de-hiperparametros` (la referencia sigue
+  siendo `cf01`).
+- 8.1 a 8.4: no corresponden. **Ningún brazo cumple la regla** (S = +0,58, −1,62 y −1,17 M contra un umbral de 11,45 M):
+  no se adopta nada, no se fabrica ningún catálogo completo, no se mide el tiempo del mes y no hay referencia nueva.
+  `cf01` sigue congelado y los bloques quedan en el código como opción del catálogo.
 
 ## Workflow follow-up
 
