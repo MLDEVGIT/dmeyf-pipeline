@@ -170,8 +170,11 @@ for _bloque, _sufijo in (("tendencia", "cf01_vt"), ("razones", "cf01_vr"), ("eve
         "sufijo": _sufijo, "target_version": 2,
         "estado": (f"BRAZO DE V01, no activo: cf01 reentrenado con el bloque de variables «{_bloque}» "
                    "(variables-de-tendencia-y-evento, PLAN_PRUEBAS.md § 38)")}
-# Reajuste mensual (cambio reajuste-mensual, design decisiones 2 a 6). Las dos cantidades que fija el tiempo son
-# PROVISORIAS hasta medirlas en la VM (tareas 2.1 y 8.2) y se cambian sin tocar código: `derivar --semillas N --plazo S`.
+# Reajuste mensual (cambio reajuste-mensual, design decisiones 2 a 6). Las dos cantidades que fija el tiempo se
+# cambian sin tocar código: `derivar --semillas N --plazo S`. Se eligieron antes de medir, con la cuenta de abajo, y
+# la medición en la VM del 4-dic las sostuvo (docs/tiempos.md: mes de 564 a 610 s en 202001–202006, 7 semillas
+# disponibles los seis meses). El catálogo versionado no se regeneró después de medir: su texto `receta.tiempo` sigue
+# diciendo «PROVISORIO», porque cambiarlo cambia la huella del catálogo que se midió.
 #   semillas = min(20, ⌊(0,75·(plazo − T_antes) − f) / t₅⌋), con T_antes ≈ 45 s, f ≈ 60 s y t₅ ≈ 57 s por semilla con
 #              cinco meses (una lectura de la etapa 1 de R01, sin promediar): ⌊(0,75·635 − 60) / 57,2⌋ = 7
 #   plazo    = 900 − T_después − 120 ≈ 680 s desde el inicio del comando

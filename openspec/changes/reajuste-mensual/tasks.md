@@ -46,7 +46,7 @@ Nota de 3.1–3.3 (4-dic): probado con datos sintéticos (`pruebas/test_a01.py`)
 salida de `--solo-ruido` es `resultados/a01_reajuste_ruido.json` (aparte de `a01_reajuste.json`, para que el commit
 del ruido sea anterior al de las diferencias). Comandos de la VM en el encabezado de `scripts/a01_vm.sh`.
 
-- [ ] 3.4 Revisión del código de 3.1–3.3 (`/code-review`) y correcciones. Verificación: los hallazgos están resueltos
+- [x] 3.4 Revisión del código de 3.1–3.3 (`/code-review`) y correcciones. Verificación: los hallazgos están resueltos
   o anotados, y las pruebas pasan.
 - [x] 3.5 **[VM]** `scripts/a01_vm.sh ruido`: escribir en `PLAN_PRUEBAS.md` el ee de cada par y de S, y δ₅₀, δ₈₀ y δ₉₀
   en millones, y decir si la medición tiene potencia para 5 M por mes (si no, queda escrito que el resultado será
@@ -105,7 +105,7 @@ prueba con la muestra chica (`pruebas.test_reajuste.TestMuestraConReajuste`) est
 
 ## 7. Revisión antes de la VM
 
-- [ ] 7.1 Revisión del código de los grupos 4 a 6 (`/code-review`), correcciones, rama pusheada y PR abierto.
+- [x] 7.1 Revisión del código de los grupos 4 a 6 (`/code-review`), correcciones, rama pusheada y PR abierto.
   Verificación: pruebas en verde en GitHub Actions; ninguna tarea del grupo 8 se lanzó antes.
 
 ## 8. VM: equivalencia, tiempo y ensayo
@@ -123,16 +123,28 @@ Preparado y sin correr (4-dic): `scripts/reajuste_vm.sh` hace el grupo 8 en una 
 `reajuste.json` y en el reporte del mes) y `ensayo` (8.3: la secuencia con `cf01_rj` y con `cf01`, y el sha256 de las
 seis salidas). Los resultados van a `gs://<bucket>/reajuste/`. Comandos en el encabezado del script.
 
-- [ ] 8.1 **[VM]** Equivalencia con el pliegue: reajustar 201909 con la historia de 2019 y comparar con las primeras
+- [x] 8.1 **[VM]** Equivalencia con el pliegue: reajustar 201909 con la historia de 2019 y comparar con las primeras
   s₀ semillas de `pliegues/201909/cf01/`. Verificación: mismos sha256, o la diferencia máxima de puntaje escrita en
   `docs/INTEGRACION.md`.
-- [ ] 8.2 **[VM]** `scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900` en 202001 y 202006: tiempo de la
+- [x] 8.2 **[VM]** `scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900` en 202001 y 202006: tiempo de la
   etapa, del mes y `sobra_s` en `docs/tiempos.md`; fijar `plazo_s` definitivo (900 − T_después − 120) en `cf01_rj`. Si
   el tiempo obliga a bajar s₀, la lectura principal de A01 pasa a la fila de ese s y se anota. Verificación: el mes
   más largo tarda menos de 900 s con el reajuste disponible.
-- [ ] 8.3 **[VM]** Ensayo 202001–202006 con `cf01_rj` en un entorno de ensayo. Verificación: seis corridas
+- [x] 8.3 **[VM]** Ensayo 202001–202006 con `cf01_rj` en un entorno de ensayo. Verificación: seis corridas
   completadas; las seis salidas tienen el sha256 de las de `cf01`; el reajuste estuvo disponible los seis meses (o
   queda escrito cuál no y por qué); el reporte muestra las tres estrategias.
+Resultado del grupo 8 (4-dic, `dmeyf-vm-rj`, rama en a13622f; `resultados/reajuste_*.json`, `docs/tiempos.md`):
+8.1 los siete modelos del reajuste de 201909 tienen el sha256 de los del pliegue; 8.2 el mes tarda 564,2 s (202001) y
+608,4 s (202006) con el reajuste disponible, 7 semillas se sostienen en el borde de la regla del 75 % y el plazo
+queda en 680 s (el catálogo no se regeneró: es el que se midió); 8.3 seis meses completados, seis salidas idénticas a
+las de `cf01`, reajuste disponible los seis, mes más largo 609,5 s. Quedó sin hacer: rehacer la matriz de fallas con
+la muestra, y la medición de 3.4/7.1 quedó registrada en el PR #39 (revisión y enmiendas, design I11–I14).
+
+8.4 queda abierta **para el equipo**: si `cf01_rj` pasa a ser el catálogo de la clase. Los documentos ya están
+cerrados (fila de A01 en `docs/MEJORAS.md` con el tiempo y el veredicto, y el resumen «Para el equipo» debajo): 2019
+no muestra ganancia (A01), en la VM entra en el tiempo, y la salida de la recomendada no se toca. La promoción a
+recomendada es otro cambio.
+
 - [ ] 8.4 Cerrar los documentos: fila de `docs/MEJORAS.md` con el tiempo medido y el veredicto de alternativa; en
   `docs/TAREAS.md` o `MEJORAS.md`, la pregunta al equipo de si `cf01_rj` pasa a ser el catálogo de la clase, y que la
   promoción a recomendada es otro cambio. Verificación: `openspec validate reajuste-mensual --strict` pasa.

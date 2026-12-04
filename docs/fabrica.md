@@ -311,12 +311,12 @@ modelos de `cf01`) y, al final, `reajuste_cf01`. Cada campo y su fuente (tambié
 | Campo | Valor en `cf01_rj` | De dónde sale |
 | --- | --- | --- |
 | `params`, `rondas` | los de `binario_cf01_20s`, 300 rondas | el binario de `cf01`, sin búsqueda (design, decisión 1) |
-| `semillas` | las primeras 7 de `binario_cf01_20s` | la cantidad la fija el tiempo, nunca la ganancia: `min(20, ⌊(0,75·(plazo − T_antes) − f) / t₅⌋)` (decisión 3). **Provisorio** hasta las tareas 2.1 y 8.2 |
+| `semillas` | las primeras 7 de `binario_cf01_20s` | la cantidad la fija el tiempo, nunca la ganancia: `min(20, ⌊(0,75·(plazo − T_antes) − f) / t₅⌋)` (decisión 3). Medido en la VM el 4-dic: 7 se sostienen, en el borde de la regla del 75 % (`docs/tiempos.md`) |
 | `ventana` | `primer_mes` 201903, `max_meses` 5, `ultimo` «M-2» | de 201903 a M−2 mientras son cinco meses o menos; después los últimos cinco. Cinco es la ventana más larga que 2019 permite medir (decisión 2) |
 | `muestreo_continua` | `null` | todas las filas con peso 1: los brazos de muestreo no pasaron la regla y la receta no depende de ellos (decisión 7) |
-| `plazo_s` | 680 | segundos desde el inicio del comando: `900 − T_después − 120` (decisión 4). **Provisorio** hasta la tarea 8.2 |
+| `plazo_s` | 680 | segundos desde el inicio del comando: `900 − T_después − 120` (decisión 4). Con T_después medido (≈ 90 s) daría 690; se deja 680 |
 | `medido_en` | `PLAN_PRUEBAS.md` § A01 y `docs/tiempos.md` | la medición de 2019 (ganancia) y la de tiempo en la VM |
-| `tiempo` | segundos por semilla con cinco meses y lo fijo | lecturas de la etapa 1 de R01, marcadas como provisorias en el propio catálogo |
+| `tiempo` | segundos por semilla con cinco meses y lo fijo | las lecturas previas a la medición (etapa 1 de R01; el catálogo las llama «PROVISORIO»). **No se regeneró el catálogo** después de medir: cambiar ese texto cambia su huella, y el catálogo versionado es exactamente el que se midió en la VM. Los valores medidos están en `docs/tiempos.md`; con `fijo_s` = 60 el mínimo para lanzar es más exigente que con lo medido (≈ 25 s), que es el lado prudente |
 | `corte` | 2,4 % de los clientes, `heredado_de: binario_cf01_20s` | el del binario estático; **no se volvió a derivar** para un ensamble de 7 semillas con otra ventana. Alcanza para una alternativa; una promoción tiene que derivarlo |
 
 Por qué no hay muestreo: `cf01_m25` no pasó la regla anterior y se está volviendo a puntuar con la del § 35; usarlo acá

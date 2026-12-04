@@ -337,6 +337,15 @@ pipeline de 201909: prepara una carpeta con historia hasta 201908, toma 201909 d
 llega» y llama a `reajuste.entrenar`, que es el mismo código del hijo; compara sha256 con el pliegue y, si difieren,
 puntajes. El hijo anota su pico de memoria en `reajuste.json` (`pico_memoria_mb`).
 
+**I18. Después de medir (4-dic): 7 semillas y 680 s quedan; el catálogo no se regenera.** Con los términos medidos
+(T_antes ≈ 31 s, lo fijo ≈ 25 s, T_después ≈ 90 s, 58 s por semilla con la ventana de 201909 y más con ventanas más
+grandes) la fórmula de la decisión 3 da 7 en los seis meses del ensayo, justo en el borde (la etapa usó hasta el
+75 % de lo que quedaba del plazo), y `900 − T_después − 120` da 690: se deja 680. `catalogo/estrategias_cf01_rj.json`
+no se tocó: su `receta.tiempo` sigue con las lecturas previas y la palabra «PROVISORIO», porque cualquier cambio de
+texto cambia la huella y el catálogo versionado es exactamente el que corrió en la VM (equivalencia, tiempo y
+ensayo). Lo medido está en `docs/tiempos.md`. El tiempo crece con las filas de la ventana; más allá de 202006 no hay
+medición, y si no entra en el plazo la alternativa queda no disponible.
+
 **I10. Pruebas con datos sintéticos.** No hay dataset ni muestra chica en la máquina donde se implementó:
 `pruebas/sinteticos_reajuste.py` arma una historia chica (clientes que entran, se van y vuelven; una variable rota) y
 la carpeta se prepara y se corre con los comandos reales. La prueba con la muestra chica

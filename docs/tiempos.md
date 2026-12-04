@@ -82,9 +82,9 @@ terminar cada mes.
 
 ## Reajuste mensual: tiempo por semilla y cantidad de semillas (`reajuste-mensual`, tareas 2.1 y 2.2)
 
-Escrito el 4-dic sin ninguna ganancia a la vista. **Provisorio**: los segundos por semilla son los de la fábrica en la
-etapa 1 de R01 (`docs/PLAN_PRUEBAS.md` § 36), una `n2-highmem-8` por pliegue; lo fijo y el resto del mes son
-estimaciones hasta `scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900` (tarea 8.2).
+Escrito el 4-dic sin ninguna ganancia a la vista, **antes de medir en la VM** (lo medido está en la sección
+siguiente y es lo que vale): los segundos por semilla son los de la fábrica en la etapa 1 de R01
+(`docs/PLAN_PRUEBAS.md` § 36), una `n2-highmem-8` por pliegue; lo fijo y el resto del mes eran estimaciones.
 
 | Meses de train | Pliegue (validación) | Segundos por semilla del binario | De dónde sale |
 | --- | --- | --- | --- |
@@ -106,9 +106,88 @@ una estimación**.
 | T_antes (hasta tener las variables) | 45 s | estimado de `cf01` (arriba) |
 | f (lo fijo del reajuste) | 60 s | estimado |
 | plazo | 680 s = 900 − 100 − 120 | estimado (T_después ≈ 100 s por medir) |
-| **s₀** | **7** | provisorio; es el de `catalogo/estrategias_cf01_rj.json` |
-| Mes completo estimado | 45 + 60 + 7·57 + 100 ≈ 604 s | por medir (8.2) |
+| **s₀** | **7** | el de `catalogo/estrategias_cf01_rj.json`; confirmado por la medición (abajo) |
+| Mes completo estimado | 45 + 60 + 7·57 + 100 ≈ 604 s | medido: 564 a 610 s (abajo) |
 
 **Viabilidad (2.2): se sigue.** El mínimo es 5 semillas. Con estos números s₀ = 7, y s₀ ≥ 5 se sostiene mientras lo
 fijo no pase de 191 s o, con f = 60 s, mientras la semilla no pase de 83 s. Si la medición de la VM diera menos de 5,
 el cambio se detiene (sin muestreo: es otra decisión).
+
+Lo de arriba es lo que se escribió **antes de medir** y queda como estaba. Lo medido, abajo.
+
+## Reajuste mensual: tiempo y memoria medidos en la VM (`reajuste-mensual`, tareas 8.1 a 8.3; 4-dic)
+
+Una `n2-highmem-8` nueva (`dmeyf-vm-rj`), rama `agustina/reajuste-mensual` en a13622f, `scripts/reajuste_vm.sh`
+(`equivalencia`, `tiempo` y `ensayo`, en ese orden; corrió como estaba escrito). Respaldo:
+`resultados/reajuste_equivalencia.json`, `reajuste_tiempo.json` y `reajuste_ensayo.json`. Catálogo `cf01_rj` tal cual
+está versionado: 7 semillas, plazo de 680 s. **No se calculó ninguna ganancia con 2020.**
+
+**Equivalencia con el pliegue (8.1).** El reajuste de 201909 (ventana 201903–201907, 636.724 filas, 6.558 positivos)
+dio **los mismos siete modelos que el pliegue de 201909 de `cf01`: mismo sha256 en las siete semillas**, diferencia de
+puntaje 0,0. Tardó 430,1 s: 15,4 s de carga y entre 57,9 y 58,7 s por semilla (407,3 s las siete); lo fijo del proceso
+es entonces ≈ 23 s. Pico de memoria del proceso: 6.376 MB.
+
+**Preparar la carpeta (fuera del tiempo del mes).** `preparar_ejecucion --catalogo cf01_rj --hasta 201912`: 65,2 s en
+total, de los cuales 50,3 s son `guardar_variables` (201907–201912); pico de memoria 5.240 MB.
+
+**Un mes en carpeta nueva (8.2, `scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900`).**
+
+| Mes | Total del mes | Sobra de 900 s | Reajuste (proceso hijo) | Filas de la ventana | Pico de memoria del hijo | ¿Disponible? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 202001 | 564,2 s | 335,8 s | 445,5 s | 668.203 | 6.699 MB | sí, 7 semillas |
+| 202006 | 608,4 s | 291,6 s | 477,7 s | 725.812 | 7.218 MB | sí, 7 semillas |
+
+En estas dos corridas el plazo se calculó con el valor por defecto de las etapas siguientes (`despues_medido: false`,
+100 s): `control_de_tiempo` prepara una carpeta nueva cada vez y `reajuste.plazo_efectivo` solo mide desde el segundo
+mes de una carpeta.
+
+**Ensayo 202001–202006 en una carpeta (8.3).** Las **seis salidas `churn_<mes>.csv` son idénticas byte a byte a las de
+`cf01`** corrido en otra carpeta; el reajuste estuvo disponible los seis meses, con 7 semillas.
+
+| Mes | Ventana | Filas | Reajuste, hijo (s) | Etapa `reajuste` (s) | ms por fila | Pico del hijo (MB) | Total del mes (s) | Sobra (s) | Etapas siguientes que usó el plazo (s) | ¿Disponible? |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 202001 | 201907–201911 | 668.203 | 447,3 | 449,2 | 0,669 | 6.602 | 564,2 | 335,8 | 100 (sin medir) | sí |
+| 202002 | 201908–201912 | 677.905 | 454,0 | 455,9 | 0,670 | 6.694 | 572,8 | 327,2 | 85,3 | sí |
+| 202003 | 201909–202001 | 689.059 | 457,1 | 459,0 | 0,663 | 6.812 | 578,6 | 321,4 | 86,5 | sí |
+| 202004 | 201910–202002 | 701.824 | 479,7 | 481,6 | 0,684 | 7.050 | 602,9 | 297,1 | 88,6 | sí |
+| 202005 | 201911–202003 | 714.504 | 485,7 | 487,6 | 0,680 | 7.083 | 609,5 | 290,5 | 89,9 | sí |
+| 202006 | 201912–202004 | 725.812 | 478,3 | 480,2 | 0,659 | 7.193 | 607,9 | 292,1 | 89,9 | sí |
+
+- **El mes más largo: 609,5 s (202005); sobran 290,5 s.** Con `cf01` el mes tarda 110–137 s: el reajuste cuesta
+  ≈ 450 a 490 s por mes.
+- **Etapas siguientes («después»), medido en la carpeta:** 85,3 s en 202001 y hasta 89,9 s (el mayor que usó el plazo
+  desde 202002). El valor por defecto era 100 s. Lo anterior al reajuste (total − etapa − después) da ≈ 30 a 32 s.
+- **El tiempo del reajuste sigue a las filas de la ventana:** 0,66 a 0,68 ms por fila con 7 semillas. De 202001 a
+  202006 la ventana creció 57.609 filas y el reajuste tardó ≈ 31 s más.
+
+**s₀ con los términos medidos.** La fórmula era s₀ = min(20, ⌊(0,75·(plazo − T_antes) − f) / t₅⌋), o sea: el reajuste
+entero tiene que entrar en el 75 % de lo que queda del plazo. Con T_antes ≈ 31 s, eso es 0,75·(680 − 31) = 486,8 s.
+
+| Término | Estimado antes | Medido |
+| --- | --- | --- |
+| t₅ (segundos por semilla, cinco meses) | 57 | 57,9 a 58,7 con la ventana de 201909 (636.724 filas); crece con las filas |
+| f (lo fijo del reajuste) | 60 | ≈ 23 (15,4 de carga) más ≈ 2 de arranque del proceso |
+| T_antes | 45 | ≈ 30 a 32 |
+| T_después | 100 | 85,3 a 89,9 |
+| plazo = 900 − T_después − 120 | 680 | 690 con T_después = 90; **se deja 680**, diez segundos más prudente |
+| Reajuste entero con 7 semillas (etapa) | ≈ 459 (60 + 7·57) | 449,2 a 487,6 |
+
+**7 semillas se sostienen, en el borde de la regla del 75 %.** La etapa usó entre el 69 % y el 75 % de lo que quedaba
+del plazo: 449,2 s en 202001 y 487,6 s en 202005, que ya pasa por menos de un segundo los 486,8 s de la regla. Dicho
+con la fórmula: da 7 en los seis meses del ensayo y daría 6 en cuanto la ventana pase de ≈ 715 mil filas de manera
+sostenida. Lo que la regla protege es la reserva del 25 %, no el plazo: en el peor mes medido el reajuste terminó
+≈ 161 s antes del plazo (31 + 487,6 = 519 s contra 680). Si el equipo quiere recuperar la reserva para la clase, es
+`catalogo derivar --catalogo cf01_rj --semillas 6` (otra huella de catálogo, y repetir tiempo y ensayo); A01 midió
+también 5 semillas (más costo de semillas) y no midió 6.
+
+**Tendencia del margen, sin maquillar.** El reajuste tardó ≈ 32 s más en 202006 que en 202001 porque la ventana tiene
+más filas, y el total del mes pasó de 564 a ≈ 608 s. Los meses posteriores a 202006 **no están medidos**. Extrapolación
+simple, que es solo eso: a ≈ 0,67 ms por fila y si la ventana siguiera creciendo como en el ensayo (≈ 11.500 filas por
+mes), en los meses de la clase (202007–202009) el reajuste tardaría ≈ 490 a 510 s y el mes ≈ 615 a 635 s, y en 202108
+≈ 595 s y ≈ 715 s. El plazo se alcanzaría con una ventana de ≈ 970 mil filas. La cantidad de clientes de 2021 no se
+miró: si crece más rápido, llega antes. **Si el reajuste no termina dentro del plazo, esa alternativa queda «no
+disponible» ese mes y la salida, que es la de la recomendada, no cambia.** La memoria también sube con las filas
+(6,6 a 7,2 GB el proceso hijo; la VM tiene 64 GB).
+
+**No se rehízo** `resultados/p01_matriz_de_fallas_muestra.json` (la lista de etapas tiene una más, `reajuste`): queda
+anotado en las tareas del cambio.

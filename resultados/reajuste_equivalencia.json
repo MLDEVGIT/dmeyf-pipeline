@@ -1,0 +1,117 @@
+{
+ "mes": 201909,
+ "ventana_reajuste": [
+  201903,
+  201904,
+  201905,
+  201906,
+  201907
+ ],
+ "train_pliegue": [
+  201903,
+  201904,
+  201905,
+  201906,
+  201907
+ ],
+ "misma_ventana": true,
+ "filas": 636724,
+ "positivos": 6558,
+ "hilos": 8,
+ "entorno": {
+  "plataforma": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+  "python": "3.12.13",
+  "lightgbm": "4.7.0",
+  "numpy": "2.5.2",
+  "duckdb": "1.5.5"
+ },
+ "reajuste_s": 430.1,
+ "carga_s": 15.4,
+ "pico_memoria_mb": 6376,
+ "entrenar_s": [
+  58.1,
+  58.0,
+  58.1,
+  58.7,
+  57.9,
+  58.6,
+  57.9
+ ],
+ "modelos": [
+  {
+   "semilla": 20261124,
+   "sha256_reajuste": "d1ccdcdad8c1872991eb78626f66e80b74bb343ff2fa7714476d9c7f1c088610",
+   "sha256_pliegue": "d1ccdcdad8c1872991eb78626f66e80b74bb343ff2fa7714476d9c7f1c088610",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  },
+  {
+   "semilla": 20261125,
+   "sha256_reajuste": "d5e6e0e0ee74a1549bff5489588d4852c2d8f79d94fd160a609d473de0cc43a9",
+   "sha256_pliegue": "d5e6e0e0ee74a1549bff5489588d4852c2d8f79d94fd160a609d473de0cc43a9",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  },
+  {
+   "semilla": 20261126,
+   "sha256_reajuste": "10b9a38d8738f3f90836b5e7e63f0aa7c013445b7897b432446bdc95112f5475",
+   "sha256_pliegue": "10b9a38d8738f3f90836b5e7e63f0aa7c013445b7897b432446bdc95112f5475",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  },
+  {
+   "semilla": 20261127,
+   "sha256_reajuste": "b6bfa3613816dc910efe7a94f7229c5d893b10bc5da517c9d6c4422b49ebb399",
+   "sha256_pliegue": "b6bfa3613816dc910efe7a94f7229c5d893b10bc5da517c9d6c4422b49ebb399",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  },
+  {
+   "semilla": 20261128,
+   "sha256_reajuste": "5f9eea0a4dd92a00cfd229906778289ac452d4c7409f3516ade6bc77062a9f67",
+   "sha256_pliegue": "5f9eea0a4dd92a00cfd229906778289ac452d4c7409f3516ade6bc77062a9f67",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  },
+  {
+   "semilla": 20261129,
+   "sha256_reajuste": "5cf7a0acb4775a7d7908a7d8611fd7f901095f7743b2d8f05322e6b0d237d409",
+   "sha256_pliegue": "5cf7a0acb4775a7d7908a7d8611fd7f901095f7743b2d8f05322e6b0d237d409",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  },
+  {
+   "semilla": 20261130,
+   "sha256_reajuste": "714b0c12904e3dba1c0e58ddce00d5b65e57eacb5aebd1df6755513f996420ef",
+   "sha256_pliegue": "714b0c12904e3dba1c0e58ddce00d5b65e57eacb5aebd1df6755513f996420ef",
+   "igual": true,
+   "diferencia_maxima_de_puntaje": 0.0
+  }
+ ],
+ "todos_iguales": true,
+ "diferencia_maxima_de_puntaje": 0.0,
+ "diferencia_maxima_del_ensamble": 0.0,
+ "puntuado_con": "features/201908.parquet (131775 clientes)",
+ "carpeta": "pipeline_competencia02/entornos/equivalencia_201909_20261204T173217",
+ "preparar_s": 67.7,
+ "guardar_variables": {
+  "meses": [
+   201903,
+   201904,
+   201905,
+   201906,
+   201907,
+   201908
+  ],
+  "filas": {
+   "201903": 125622,
+   "201904": 126116,
+   "201905": 126763,
+   "201906": 128370,
+   "201907": 129853,
+   "201908": 131775
+  },
+  "historia_hasta": 201908,
+  "segundos": 43.7
+ }
+}

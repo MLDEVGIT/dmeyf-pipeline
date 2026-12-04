@@ -601,8 +601,10 @@ mes que se procesa: positivo = BAJA+1 o BAJA+2 = el cliente de t no está en t+2
 de M, por eso la ventana termina ahí. No se lee ningún archivo de clase.
 
 **Modelos.** Las mismas funciones que la fábrica (`entrenamiento.fabrica.matriz`, `dataset_binado`, `parametros`):
-con las mismas filas, la misma etiqueta y la misma receta dan el mismo modelo (probado con datos sintéticos; contra el
-pliegue de 201909 en la VM, tarea 8.1: **pendiente**). Entre máquinas no se exige la misma huella.
+con las mismas filas, la misma etiqueta y la misma receta dan el mismo modelo. Probado con datos sintéticos y, en la
+VM (4-dic, tarea 8.1, `resultados/reajuste_equivalencia.json`), contra el pliegue de 201909 de `cf01`: **las siete
+semillas con el mismo sha256**, diferencia de puntaje 0,0 (636.724 filas, 430,1 s, pico de 6.376 MB). Entre máquinas
+no se exige la misma huella.
 
 **En el diagnóstico del mes** (`reporte.json`):
 
@@ -623,11 +625,12 @@ pliegue de 201909 en la VM, tarea 8.1: **pendiente**). Entre máquinas no se exi
 - El motivo que se publica es un texto corto armado por el código (sin rutas ni datos); el final de la salida del hijo
   queda en `modelos_reajuste/<M>/reajuste.json` (`detalle`) y en `registro/log_<ejecución>_reajuste.txt`.
 
-**Tiempo.** Es el riesgo principal y **todavía no está medido**: las semillas (7) y el plazo (680 s) de `cf01_rj` son
-provisorios (design, decisiones 3 y 4, con una lectura de ≈ 57 s por semilla con cinco meses). Se fijan con
-`scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900` en 202001 y 202006 (tarea 8.2), que informa además
-cuánto tardó la etapa y si el reajuste quedó disponible. Si el reajuste no entra, el mes tarda a lo sumo
-`plazo + T_después`.
+**Tiempo y memoria (medidos el 4-dic en una `n2-highmem-8`; `docs/tiempos.md` § Reajuste mensual: tiempo y memoria
+medidos).** Con 7 semillas y plazo de 680 s el mes tarda 564 a 610 s en el ensayo 202001–202006 (sobran 290 s o
+más); el reajuste, 449 a 488 s, con un pico de 6,6 a 7,2 GB en el proceso hijo, y estuvo disponible los seis meses.
+Las seis salidas son idénticas byte a byte a las de `cf01`. El tiempo crece con las filas de la ventana (≈ 0,67 ms por
+fila): los meses posteriores a 202006 no están medidos. Si el reajuste no entra, el mes tarda a lo sumo
+`plazo + T_después` y la alternativa queda no disponible; la salida no cambia.
 
 ## Pendientes
 

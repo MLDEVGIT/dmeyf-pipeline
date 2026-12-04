@@ -88,7 +88,14 @@ de un pliegue anterior), sin entrenar nada. Se informa como estimación ± 2·ee
 
 | Medición | Qué compara | S = D(a) + D(c) + D(f) ± 2·ee | V_S (efecto de la ventana, a igual tamaño) | Costo de usar s₀ semillas | δ₈₀ (efecto detectable) | ¿Entra como alternativa? | ¿Evidencia para recomendada? | Sumable | Respaldo |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A01 | reajuste de s₀ = 7 semillas contra estático de 20, un mes de atraso, en 201907, 201908 y 201909 (pares a, c y f) | −2,01 M ± 6,54 M: no se distingue de cero. Por par: a −3,78 M ± 3,97 M; c +4,46 M ± 3,09 M; f −2,69 M ± 2,65 M | +4,58 M ± 6,59 M: no se distingue de cero | −1,63 M, −2,65 M y −2,31 M por mes | 3,10 M por mes (con potencia para 5 M) | sí por A01 (V_S > −2·ee, s₀ ≥ 5); **falta el tiempo** (tarea 8.2) | **no**: S no supera 2·ee, D(f) < 0 y el par f pierde más de 2·ee | no | `resultados/a01_reajuste.json`, `a01_reajuste_ruido.json`; PLAN_PRUEBAS § 37 |
+| A01 | reajuste de s₀ = 7 semillas contra estático de 20, un mes de atraso, en 201907, 201908 y 201909 (pares a, c y f) | −2,01 M ± 6,54 M: no se distingue de cero. Por par: a −3,78 M ± 3,97 M; c +4,46 M ± 3,09 M; f −2,69 M ± 2,65 M | +4,58 M ± 6,59 M: no se distingue de cero | −1,63 M, −2,65 M y −2,31 M por mes | 3,10 M por mes (con potencia para 5 M) | **sí**: por A01 (V_S > −2·ee, s₀ ≥ 5) y por el tiempo medido en la VM el 4-dic (ensayo 202001–202006: mes más largo 609,5 s de 900; reajuste de 449,2 a 487,6 s, disponible los seis meses; salidas idénticas a las de `cf01`; `docs/tiempos.md`) | **no**: S no supera 2·ee, D(f) < 0 y el par f pierde más de 2·ee | no | `resultados/a01_reajuste.json`, `a01_reajuste_ruido.json`, `reajuste_equivalencia.json`, `reajuste_tiempo.json`, `reajuste_ensayo.json`; PLAN_PRUEBAS § 37 |
+
+**Para el equipo (tarea 8.4 de `reajuste-mensual`, sin decidir): ¿`cf01_rj` va a la clase?** Lo que hay: (1) 2019 no
+muestra ganancia del reajuste como está especificado (A01: S = −2,01 M ± 6,54 M; el par con la forma de producción,
+−2,69 M ± 2,65 M); (2) en la VM entra en el tiempo (564 a 610 s por mes en 202001–202006, contra 110–137 s de `cf01`),
+con los meses posteriores a 202006 sin medir y el tiempo creciendo con los clientes; (3) la salida de la recomendada
+no se toca: es idéntica byte a byte con y sin el reajuste, esté disponible o no. Llevarlo es pagar ≈ 8 minutos por mes
+por una alternativa de seguimiento, sin evidencia de que rinda más. Promoverlo a recomendada es otro cambio.
 
 ## Orden planeado
 

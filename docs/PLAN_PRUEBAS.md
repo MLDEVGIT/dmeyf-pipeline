@@ -3743,6 +3743,13 @@ podría pagar ≈ 20 semillas en el mismo tiempo y quitar C. **Nada de eso está
 el muestreo agrega un ruido propio (una muestra por semilla) que el σ del pool no incluye; y sus pliegues tienen 20
 semillas, no 80. Sería **otra medición, declarada antes**, y otro cambio: no es parte de este.
 
+**Condición de tiempo del veredicto «alternativa» (4-dic, después de la medición de arriba; tareas 8.1 a 8.3).**
+Cumplida en lo medido: con `cf01_rj` (7 semillas, plazo de 680 s) el mes más largo del ensayo 202001–202006 en una
+`n2-highmem-8` tardó 609,5 s (límite 900 s), el reajuste estuvo disponible los seis meses y las seis salidas son
+idénticas byte a byte a las de `cf01`; el reajuste de 201909 dio los mismos sha256 que el pliegue de 201909. Detalle
+y límites (los meses posteriores a 202006 no están medidos) en `docs/tiempos.md`. **Veredicto completo: el reajuste
+entra como alternativa; no tiene evidencia para ser recomendada.** En 2020 no se calculó ninguna ganancia.
+
 ## 38. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
 
 Rama `agustina/variables-de-tendencia-y-evento` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su
