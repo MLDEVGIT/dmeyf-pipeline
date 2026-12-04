@@ -55,7 +55,7 @@ decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5)
 | 9-dic 23:59 | Cierre de la Última Competencia (F4) |
 | 10-dic | Corrida en clase y examen individual: son el mismo encuentro (F5) |
 
-**Tiempo (decisión del 2-dic):** el techo propio es 600 s por mes de los 900 de la consigna (antes, la mitad: 450 s); "aprovechar los 15 minutos" lo pidieron los profesores en vivo.
+**Tiempo (decisión del 3-dic):** el límite es 900 s por mes, el de la consigna, sin techo propio (el techo de 600 s rigió del 2 al 3-dic; antes, la mitad: 450 s); "aprovechar los 15 minutos" lo pidieron los profesores en vivo.
 | 13-dic | Video a Michelina Porto |
 
 ## Cuándo se conoce cada cosa

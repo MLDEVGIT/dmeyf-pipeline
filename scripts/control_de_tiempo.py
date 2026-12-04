@@ -1,8 +1,8 @@
-"""Control de tiempo (tarea 6.11): procesa un mes completo en una carpeta nueva y falla si tarda más que el techo
-propio (600 s desde el 2-dic; antes, la mitad de los 15 minutos: 450 s). Pensado para la VM, con el catálogo de la
+"""Control de tiempo (tarea 6.11): procesa un mes completo en una carpeta nueva y falla si tarda más que el límite
+de la consigna (900 s por mes) e informa cuántos segundos sobran. Pensado para la VM, con el catálogo de la
 clase. Para comparar el mes 6 con el mes 1 del ensayo, mirar `tiempos_internos` de la secuencia (docs/tiempos.md).
 
-Uso: python scripts/control_de_tiempo.py --catalogo <estrategias_cf01.json> [--mes 202001] [--margen 600]
+Uso: python scripts/control_de_tiempo.py --catalogo <estrategias_cf01.json> [--mes 202001] [--limite 900]
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--catalogo", required=True)
     ap.add_argument("--mes", type=int, default=202001)
-    ap.add_argument("--margen", type=float, default=600.0, help="techo propio en segundos (600)")
+    ap.add_argument("--limite", type=float, default=900.0, help="límite de la consigna en segundos (900)")
     a = ap.parse_args(argv)
     nombre = f"control_tiempo_{a.mes}_{time.strftime('%Y%m%dT%H%M%S')}"
     subprocess.run([sys.executable, "-m", "pipeline_competencia02.preparar_ejecucion", "--nombre", nombre, "--hasta",
@@ -36,8 +36,9 @@ def main(argv=None) -> int:
                         stdout=subprocess.DEVNULL).returncode
     pared = round(time.perf_counter() - t, 1)
     rep = json.loads((env / "diagnosticos" / str(a.mes) / "reporte.json").read_text(encoding="utf-8"))
-    ok = rc == 0 and pared <= a.margen
-    print(json.dumps({"mes": a.mes, "codigo": rc, "pared_s": pared, "margen_s": a.margen,
+    ok = rc == 0 and pared <= a.limite
+    print(json.dumps({"mes": a.mes, "codigo": rc, "pared_s": pared, "limite_s": a.limite,
+                      "sobra_s": round(a.limite - pared, 1),
                       "hasta_publicar_s": rep["tiempos"]["total_hasta_publicacion_s"], "ok": ok}, ensure_ascii=False))
     return 0 if ok else 1
 

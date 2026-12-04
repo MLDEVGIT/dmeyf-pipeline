@@ -38,13 +38,13 @@ mes siguiente. La pestaña Corridas lo muestra completado y con su duración en 
 | --- | --- | --- |
 | Encabezado: ejecución, catálogo, estrategias y modelos, importes | R | sí |
 | Franja de estado: último mes publicado, corrida en curso contra 15 min, último respaldo (en rojo si falló) | E | no |
-| **Corridas:** lista, etapas desplegables (siguen abiertas al refrescar), eventos, barra de 15 min con el margen, intentos | E | no (pestaña oculta) |
+| **Corridas:** lista, etapas desplegables (siguen abiertas al refrescar), eventos, barra de 15 min, intentos | E | no (pestaña oculta) |
 | **Negocio:** tarjetas, evolución, curva de ganancia, disponibilidad de etiquetas | R | sí |
 | Negocio · Mediciones eventuales | E | «solo en el tablero en vivo» |
 | **Modelo y datos:** alertas, scores, distribución, ceros y faltantes, clientes, coincidencia, deriva | R | sí |
 | Modelo y datos · Catálogo de cada mes, con el cambio marcado | R | sí |
 | Modelo y datos · Variables más importantes por catálogo, asignadas a los meses por la huella; en negrita, las nuevas | E | «solo en el tablero en vivo» |
-| **Operación:** tarjetas, tiempo por etapa con 900 s y 600 s, memoria, versiones | R | sí |
+| **Operación:** tarjetas, tiempo por etapa con el límite de 900 s, memoria, versiones | R | sí |
 | Operación · Corridas mensuales: estado y commit; Respaldos | E | «solo en el tablero en vivo» |
 | **Avisos:** cantidad por regla y mes; lista filtrable por mes, etapa, nivel y regla | E | no (pestaña oculta) |
 

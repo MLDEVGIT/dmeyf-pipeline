@@ -178,8 +178,6 @@
     });
     o.push('<line class="lim" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(D.limites.limite_s).toFixed(1) + '" y2="' + Y(D.limites.limite_s).toFixed(1) + '"/>' +
            '<text class="lim-t" x="' + (W - mr + 6) + '" y="' + (Y(D.limites.limite_s) + 4).toFixed(1) + '">límite ' + D.limites.limite_s + " s</text>" +
-           '<line class="mar" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(D.limites.margen_s).toFixed(1) + '" y2="' + Y(D.limites.margen_s).toFixed(1) + '"/>' +
-           '<text class="mar-t" x="' + (W - mr + 6) + '" y="' + (Y(D.limites.margen_s) + 4).toFixed(1) + '">margen ' + D.limites.margen_s + " s</text>" +
            '<line class="base" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (H - mb) + '" y2="' + (H - mb) + '"/></svg>');
     return o.join("");
   }
@@ -259,7 +257,7 @@
     var c = L.corridaEnCurso(E.corridas), r = L.ultimoRespaldo(E.respaldos);
     var pct = c ? Math.min(100, 100 * c.duracion_s / E.limite_s) : 0;
     return '<div class="franja"><span>Último mes publicado: <b>' + (E.publicado ? L.mesTxt(E.publicado) : "—") + "</b></span>" +
-      "<span>Corrida en curso: " + (c ? "<b>" + L.mesTxt(c.mes) + "</b> · " + seg(c.duracion_s) + ' de 15 min <span class="barra mini"><span class="' + (c.duracion_s > E.margen_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></span>' : "<b>ninguna</b>") + "</span>" +
+      "<span>Corrida en curso: " + (c ? "<b>" + L.mesTxt(c.mes) + "</b> · " + seg(c.duracion_s) + ' de 15 min <span class="barra mini"><span class="' + (c.duracion_s > E.limite_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></span>' : "<b>ninguna</b>") + "</span>" +
       "<span" + (r && r.fallo ? ' class="mal"' : "") + ">Último respaldo: <b>" + (r ? L.mesTxt(r.mes) + " · " + (r.fallo ? "FALLÓ" : esc(r.estado)) : "—") + "</b></span></div>";
   }
   function pestañas() {
@@ -427,24 +425,23 @@
     var lim = D.limites, r = L.resumenOperacion(meses, lim);
     var o = [];
     if (r.sobreLimite.length) o.push('<div class="banda crit">⚠ <b>Sobre el límite de ' + lim.limite_s + " s:</b> " + r.sobreLimite.map(L.mesTxt).join(", ") + "</div>");
-    if (r.sobreMargen.length) o.push('<div class="banda">⚠ <b>Sobre el margen interno de ' + lim.margen_s + " s:</b> " + r.sobreMargen.map(L.mesTxt).join(", ") + "</div>");
     if (r.recuperados.length || r.rechazos) o.push('<div class="banda">↻ <b>Reintentos:</b> ' + (r.recuperados.length ? "recuperados " + r.recuperados.map(L.mesTxt).join(", ") + "; " : "") + r.rechazos + " intentos rechazados o fallidos</div>");
     o.push(chipsAlertas(meses));
-    var est = r.tmax === null ? "" : r.tmax > lim.limite_s ? "⚠ sobre el límite" : r.tmax > lim.margen_s ? "⚠ sobre el margen" : "✓ dentro del margen";
+    var est = r.tmax === null ? "" : r.tmax > lim.limite_s ? "⚠ sobre el límite" : "✓ dentro del límite";
     o.push('<div class="tarjetas"><div class="card"><div class="t">Meses completados</div><div class="kpi"><div><b>' + r.meses + "</b><small>de " + D.meses.length + " procesados</small></div></div></div>" +
       '<div class="card"><div class="t"><span>Tiempo máximo por mes</span>' + ayuda("Reloj del proceso mensual: desde la copia de la entrada hasta la salida y el reporte. El arranque del intérprete se mide aparte, en el ensayo secuencial.") + '</div><div class="kpi"><div><b>' + (r.tmax === null ? "—" : L.n0(r.tmax) + " s") + "</b><small>" + est + "</small></div></div></div>" +
-      '<div class="card"><div class="t">Meses sobre ' + lim.margen_s + " / " + lim.limite_s + ' s</div><div class="kpi"><div><b>' + r.sobreMargen.length + " / " + r.sobreLimite.length + "</b><small>margen interno / límite</small></div></div></div>" +
+      '<div class="card"><div class="t">Meses sobre ' + lim.limite_s + ' s</div><div class="kpi"><div><b>' + r.sobreLimite.length + "</b><small>de " + r.meses + " completados</small></div></div></div>" +
       '<div class="card"><div class="t">Intentos</div><div class="kpi"><div><b>' + r.intentos + "</b><small>" + r.recuperados.length + " recuperados · " + r.rechazos + " rechazados o fallidos</small></div></div></div></div>");
     var chipsE = D.etapas.map(function (e, i) { return '<button class="toggle" data-accion="etapa" data-valor="' + esc(e.clave) + '" aria-pressed="' + !U.ocultas[e.clave] + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s' + (i + 1) + ')"></i> ' + esc(e.nombre) + "</button>"; }).join(" ");
-    o.push('<div class="panel" style="margin-top:12px"><div class="t"><h2>Tiempo por mes y por etapa</h2>' + ayuda("Barras: etapas seleccionadas. Línea roja: límite de la consigna (" + lim.limite_s + " s). Línea punteada: margen interno (" + lim.margen_s + " s), para absorber una máquina más lenta.") + "</div>" +
-      '<div class="ctl">' + chipsE + "</div>" + leyenda([{ nombre: "límite de la consigna " + lim.limite_s + " s", cls: "linea-lim" }, { nombre: "margen interno " + lim.margen_s + " s", cls: "linea-mar" }]) +
+    o.push('<div class="panel" style="margin-top:12px"><div class="t"><h2>Tiempo por mes y por etapa</h2>' + ayuda("Barras: etapas seleccionadas. Línea roja: límite de la consigna (" + lim.limite_s + " s).") + "</div>" +
+      '<div class="ctl">' + chipsE + "</div>" + leyenda([{ nombre: "límite de la consigna " + lim.limite_s + " s", cls: "linea-lim" }]) +
       barrasTiempo(meses) + (meses.some(function (m) { return m.total_s === null || m.total_s === undefined; }) ? '<div class="nota">↻ mes recuperado: suma de las etapas del intento que publicó; su tiempo total no se registró.</div>' : "") +
       '<details class="mas"><summary>Tabla de tiempos y estado</summary>' +
       tabla(["Mes", "Estado", "Intentos", "Rechazos", "Calidad"].concat(D.etapas.map(function (e) { return esc(e.nombre); })).concat(["Total (s)", "Respecto de los límites"]), meses.map(function (m) {
         var t = m.total_s;
         return [td(L.mesTxt(m.mes)), td(m.recuperado ? "↻ recuperado" : "completado"), td(esc((m.intentos || []).join(" → ") || "—")), td(String(m.rechazos), true), td(m.calidad === "con_alertas" ? "⚠ con alertas" : "sin alertas")]
           .concat(D.etapas.map(function (e) { var v = m.etapas[e.clave]; return v === null || v === undefined ? tdp("—") : td(L.nd(v, 1), true); }))
-          .concat([t === null || t === undefined ? tdp("no disponible") : td(L.nd(t, 1), true), td(t === null || t === undefined ? "—" : t > lim.limite_s ? "⚠ sobre el límite" : t > lim.margen_s ? "⚠ sobre el margen" : "✓ dentro")]);
+          .concat([t === null || t === undefined ? tdp("no disponible") : td(L.nd(t, 1), true), td(t === null || t === undefined ? "—" : t > lim.limite_s ? "⚠ sobre el límite" : "✓ dentro del límite")]);
       })) + "</details></div>");
     var dM = L.MET_MEMORIA[U.metMem];
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Memoria</h2><div class="ctl">' + sel("metMem", L.MET_MEMORIA, U.metMem, "Medida") + ayuda("Del proceso mensual, según el sistema operativo.") + "</div></div>" +
@@ -540,8 +537,8 @@
           (x.error ? '<pre class="error">' + esc(x.error) + "\n" + esc(x.traza || "") + "</pre>" : "") + "</details>";
       }).join("");
       detalle = "<div><b>" + (c.mes ? L.mesTxt(c.mes) : esc(c.tipo)) + " · corrida #" + c.id + '</b> <span class="sub">' + esc(c.estado) + " · intento " + (n > 1 ? "de " + n : "único") + "</span></div>" +
-        '<div class="barra" title="' + seg(c.duracion_s) + ' de 15 min"><span class="' + (c.duracion_s > E.margen_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></div>' +
-        '<div class="sub">' + seg(c.duracion_s) + " de 15 min (margen interno " + seg(E.margen_s) + ")</div>" + (etapas || vacio("Sin etapas todavía."));
+        '<div class="barra" title="' + seg(c.duracion_s) + ' de 15 min"><span class="' + (c.duracion_s > E.limite_s ? "mal" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></div>' +
+        '<div class="sub">' + seg(c.duracion_s) + " de 15 min</div>" + (etapas || vacio("Sin etapas todavía."));
     }
     return '<div class="corridas"><div class="panel lista-corridas">' + (lista || vacio("Sin corridas en este entorno.")) + '</div><div class="panel">' + detalle + "</div></div>";
   }

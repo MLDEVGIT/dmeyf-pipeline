@@ -178,7 +178,7 @@
     rss_mb: { nombre: "Memoria residente al final", unidad: " MB" }
   };
   function resumenOperacion(meses, lim) {
-    var r = { meses: meses.length, recuperados: [], intentos: 0, rechazos: 0, tmax: null, sobreMargen: [], sobreLimite: [],
+    var r = { meses: meses.length, recuperados: [], intentos: 0, rechazos: 0, tmax: null, sobreLimite: [],
               sinTiempo: [] };
     meses.forEach(function (m) {
       if (m.recuperado) r.recuperados.push(m.mes);
@@ -187,7 +187,6 @@
       if (m.total_s === null || m.total_s === undefined) { r.sinTiempo.push(m.mes); return; }
       r.tmax = r.tmax === null ? m.total_s : Math.max(r.tmax, m.total_s);
       if (m.total_s > lim.limite_s) r.sobreLimite.push(m.mes);
-      else if (m.total_s > lim.margen_s) r.sobreMargen.push(m.mes);
     });
     return r;
   }
