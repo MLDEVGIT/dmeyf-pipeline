@@ -29,19 +29,23 @@ imprime `scripts/a01_vm.sh`) y todo lo que mide la tarea 8.2.
 
 ## 3. Medición A01 en 2019
 
-- [ ] 3.1 En `evaluacion/pliegues.py`, el candado de un par: `comprobar_par(train, d)` acepta solo un train
+- [x] 3.1 En `evaluacion/pliegues.py`, el candado de un par: `comprobar_par(train, d)` acepta solo un train
   201903…t con t + 2 ≤ d y d ∈ {201907, 201908, 201909}, y falla antes de leer la clase. Pruebas: los seis pares y la
   diagonal pasan; train con d−1, d = 201906, d = 201910 y manifiesto sin meses fallan.
-- [ ] 3.2 `experimentos/a01_reajuste.py`: puntúa las nueve celdas (t, d) con las 80 semillas de cada F_t, comprueba el
+- [x] 3.2 `experimentos/a01_reajuste.py`: puntúa las nueve celdas (t, d) con las 80 semillas de cada F_t, comprueba el
   sha256 de cada modelo, y calcula σ₁, ee, E, R_s, D, V, C, S, la réplica con las semillas del catálogo y los dos
   veredictos, para s₀ y la grilla {3, 5, 7, 10, 15, 20}; modo `--solo-ruido` que no calcula ninguna media; salida en
   `resultados/a01_reajuste.json`, cada número con su ± 2·ee. Pruebas con puntajes sintéticos: un efecto conocido se
   recupera dentro de 2·ee; sin efecto, S queda dentro de ±2·ee; `--solo-ruido` no escribe medias ni diferencias; el
   sorteo es reproducible; medición sin potencia → no declara evidencia.
-- [ ] 3.3 `scripts/a01_vm.sh` (baja `pliegues/<d>/cf01/`, arma la historia y las clases de 2019 como `r01_vm.sh`,
+- [x] 3.3 `scripts/a01_vm.sh` (baja `pliegues/<d>/cf01/`, arma la historia y las clases de 2019 como `r01_vm.sh`,
   acciones `ruido` y `medir`, encabezado «no correr antes de la revisión») y `scripts/verificar_a01.py`, que comprueba
   que la banda, K, los tamaños, la semilla del sorteo, los pares y el efecto plausible del protocolo escrito son los
   del código. Verificación: `python scripts/verificar_a01.py` termina en 0 y entra en las pruebas.
+Nota de 3.1–3.3 (4-dic): probado con datos sintéticos (`pruebas/test_a01.py`); nada corrió sobre datos reales. La
+salida de `--solo-ruido` es `resultados/a01_reajuste_ruido.json` (aparte de `a01_reajuste.json`, para que el commit
+del ruido sea anterior al de las diferencias). Comandos de la VM en el encabezado de `scripts/a01_vm.sh`.
+
 - [ ] 3.4 Revisión del código de 3.1–3.3 (`/code-review`) y correcciones. Verificación: los hallazgos están resueltos
   o anotados, y las pruebas pasan.
 - [ ] 3.5 **[VM]** `scripts/a01_vm.sh ruido`: escribir en `PLAN_PRUEBAS.md` el ee de cada par y de S, y δ₅₀, δ₈₀ y δ₉₀

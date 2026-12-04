@@ -316,6 +316,17 @@ de la que se hereda el corte (el reajuste es ese modelo, sin búsqueda); `primer
 `max_meses` entre 1 y 12. `cargar` rechaza un `--actual` que no traiga solo el mes que se procesa. `origen` distingue
 `entrenado`, `guardado`, `fallido` y `no_intentado`.
 
+**I15. A01 en código (tareas 3.1 a 3.3).** `pliegues.comprobar_par` acepta, para d ∈ {201907, 201908, 201909}, el
+train de un pliegue que valide en un mes ≤ d (o sea 201903…t con t + 2 ≤ d); `comprobar_ventana` de R01 no cambia.
+`experimentos/a01_reajuste.py` reusa de R01 la lectura del manifiesto y la comprobación de sha256
+(`r01_pliegues.verificar_modelos`, extraída sin cambiarla) y `cf01_cortes.datos` para las variables y la clase de
+cada mes (la de 201907, de su archivo aparte). Los candados de las nueve celdas corren antes de leer ninguna clase.
+Lo que el protocolo no detallaba quedó escrito en el § 37 antes del código: posiciones de cada ensamble en la
+permutación, la suma de pares sorteo por sorteo y el control de la diagonal con el sorteo de R01. Dos archivos de
+salida (`a01_reajuste_ruido.json` y `a01_reajuste.json`) y `--puntajes` para que la medición reuse lo que puntuó
+`--solo-ruido` (se invalida si cambia el sha256 de algún modelo). La condición de tiempo del veredicto «alternativa»
+no la puede cerrar el script: queda anotada como pendiente de la tarea 8.2.
+
 **I10. Pruebas con datos sintéticos.** No hay dataset ni muestra chica en la máquina donde se implementó:
 `pruebas/sinteticos_reajuste.py` arma una historia chica (clientes que entran, se van y vuelven; una variable rota) y
 la carpeta se prepara y se corre con los comandos reales. La prueba con la muestra chica
