@@ -268,8 +268,13 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
     cli_feat = clientes_parquet(con, diag / f"features_{mes}.parquet")
     con.close()
 
+    # las estrategias del catálogo que el mes puntuó: todas, salvo una de reajuste que no estuvo disponible ese mes
+    # (reajuste-mensual), que no tiene columnas en las decisiones ni fila en el reporte
+    puntuadas = {x["id"] for x in rep["estrategias"]}
+    del_mes = [e for e in cat["estrategias"] if e["id"] in puntuadas]
+    no_disponibles = [x["id"] for x in rep.get("estrategias_no_disponibles", [])]
     estr = {}
-    for e in cat["estrategias"]:
+    for e in del_mes:
         p = d[f"probabilidad_{e['id']}"].to_numpy(np.float64)
         env_ = d[f"enviar_{e['id']}"].to_numpy() == 1
         k = envios_fraccion(e["corte"]["fraccion"], n)
@@ -280,7 +285,7 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
                           "probabilidades_validas": bool(np.isfinite(p).all() and ((p >= 0) & (p <= 1)).all()),
                           "envios_igual_reporte": int(env_.sum()) == next(
                               x["envios"] for x in rep["estrategias"] if x["id"] == e["id"])}
-    claves = {c: e["id"] for c, e in por_clave(cat["estrategias"]).items()}   # clave -> id
+    claves = {c: e["id"] for c, e in por_clave(del_mes).items()}   # clave -> id
     rec_id = claves[ROL_OFICIAL]
     prefijo = {ROL_OFICIAL: "rec", ROL_ALTERNATIVA: "alt"}   # columnas de reporte_acumulado.csv (estado_mes)
 
@@ -288,7 +293,10 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
     comp = completados(env)
     lect = rep.get("lecturas", [])
     hist_leida = sorted(int(p.split("foto_mes=")[1][:6]) for p in lect if p.startswith("historia/"))
-    permitidas = all(p == f"input/{mes}.csv" or p.startswith((f"tmp/{rep['ejecucion']}/", "historia/", "modelos/"))
+    # con reajuste, la inferencia lee además los modelos que la corrida entrenó para este mes (el proceso hijo que los
+    # entrena lee features/ e historia/ de su ventana; sus lecturas no figuran acá)
+    permitidas = all(p == f"input/{mes}.csv" or p.startswith((f"tmp/{rep['ejecucion']}/", "historia/", "modelos/",
+                                                              f"modelos_reajuste/{mes}/"))
                      for p in lect)
     filas = acumulado(env)
     filas_por_mes = {int(f["mes"]): f for f in filas}
@@ -317,6 +325,9 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         "salida_probabilidades_en_0_1": bool(np.isfinite(prob).all() and ((prob >= 0) & (prob <= 1)).all()),
         "salida_es_la_recomendacion": bool(np.array_equal(prob, d[f"probabilidad_{rec_id}"].to_numpy(np.float64))
                                            and np.array_equal(o["enviar"].to_numpy(), d[f"enviar_{rec_id}"].to_numpy())),
+        "todas_las_estrategias_del_catalogo": sorted(puntuadas | set(no_disponibles)) == sorted(
+            e["id"] for e in cat["estrategias"]) and all(K.es_reajuste(e) for e in cat["estrategias"]
+                                                        if e["id"] in no_disponibles),
         "decisiones_de_cada_estrategia": all(v["envios"] == v["envios_esperados"]
                                              and v["seleccion_es_prefijo_del_orden"]
                                           and v["probabilidades_validas"] and v["envios_igual_reporte"]
@@ -338,6 +349,7 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         "probabilidad_minima_enviada": {c: x["probabilidad_minima_enviada"] for c, x in en_rep.items()},
         "distribucion": {c: x["distribucion"] for c, x in en_rep.items()},
         "coincidencia": rep["coincidencia"], "estado_calidad": rep.get("estado_calidad"),
+        **({"reajuste": rep["reajuste"]} if rep.get("reajuste") else {}),   # disponible o no, con su motivo
         "anomalias": {"clientes_sin_historia": rep["features"]["clientes_sin_historia"],
                       "lag_fila_distinto_calendario":
                           rep["verificacion_features"]["lags"]["clientes_con_algun_lag_distinto_del_calendario"],

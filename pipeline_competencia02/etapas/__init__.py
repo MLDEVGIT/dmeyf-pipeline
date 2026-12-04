@@ -4,6 +4,6 @@ siguientes. En `ctx.datos` está lo que arma mensual.py para la corrida: la carp
 política de incidentes (pol), los tiempos, el área de trabajo (trabajo, diag), la conexión de DuckDB (con) y el estado
 del mes (est, reg).
 
-  recepcion -> validacion -> perfil -> features -> verificar_features -> inferencia -> estrategias -> escritura
-  -> publicacion
+  recepcion -> validacion -> perfil -> features -> verificar_features -> reajuste -> inferencia -> estrategias
+  -> escritura -> publicacion
 """

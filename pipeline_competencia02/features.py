@@ -407,6 +407,23 @@ def conteo_relleno(con, src: str, rotas: dict | None, relleno: dict | None, limp
     return out
 
 
+def crear_src(con, crudo: str, rotas: dict | None, tratamiento: str, limpieza: dict | None = None,
+              relleno: dict | None = None, bloques=()) -> None:
+    """De la historia cruda (`crudo`: tabla o vista con todos los meses hasta el último que se pide) a lo que leen
+    lags y deltas: las vistas `src_tratada` (variables rotas, sql_tratada), `src_limpia` (sql_limpieza) y
+    `src_rellena` (sql_rellena), la tabla `src` (sql_razones: con el bloque «razones» agrega sus columnas; sin él es
+    una copia) y la tabla `prev` (crear_prev). Después, sql_mes('src', cols, mes, bloques) da las variables de un mes.
+    Es el camino de la fábrica (entrenamiento.fabrica.vista_features) y el de las variables que la preparación de la
+    carpeta guarda para el reajuste (reajuste.guardar_variables); la etapa `features` de la corrida ejecuta las mismas
+    sentencias, con sus mediciones en el medio. Las variables de un mes solo miran hacia atrás: dan lo mismo con la
+    historia hasta ese mes que con meses posteriores."""
+    con.execute(f"CREATE TEMP VIEW src_tratada AS {sql_tratada(crudo, rotas or {}, tratamiento)}")
+    con.execute(f"CREATE TEMP VIEW src_limpia AS {sql_limpieza('src_tratada', limpieza)}")
+    con.execute(f"CREATE TEMP VIEW src_rellena AS {sql_rellena('src_limpia', rotas, relleno, limpieza)}")
+    con.execute(f"CREATE TEMP TABLE src AS {sql_razones('src_rellena', bloques)}")
+    crear_prev(con, "src")
+
+
 def aprender_relleno(con, src: str, cols: list[str], rotas: dict | None, limpieza: dict | None, meses: list[int],
                      metodo: str, umbral: float = UMBRAL_EXCLUIR) -> dict:
     """El `relleno` de un catálogo, aprendido solo con `meses` (los de train) de `src` (la salida de sql_limpieza).

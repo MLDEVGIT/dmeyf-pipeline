@@ -78,10 +78,7 @@ def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int) -> tup
     `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos y sus bloques."""
     man = json.loads((carpeta / f"estrategias_{nombre}.json").read_text(encoding="utf-8"))
     PL.comprobar_ventana((man.get("fabrica") or {}).get("meses"), d)   # candado: antes de leer la clase
-    modelos = binario(man)["modelos"]
-    for m in modelos:   # el archivo que se carga es el que fabricó la fábrica para este pliegue
-        if not m.get("sha256") or K.sha256(carpeta / m["archivo"]) != m["sha256"]:
-            raise SystemExit(f"{nombre} en {d}: {m['archivo']} no tiene el sha256 de su manifiesto")
+    modelos = verificar_modelos(nombre, carpeta, man, d)
     bloques, pr = K.bloques(man), K.predictores(man)
     pred = [c for c, _ in pr["predictores"]]
     declarada = ((man.get("fabrica") or {}).get("variables") or {}).get("sha256_nombres")
@@ -100,6 +97,16 @@ def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int) -> tup
             raise SystemExit(f"{nombre} en {d}: {m['archivo']} no se entrenó con las variables de su manifiesto")
         ps.append(b.predict(X, num_threads=hilos))
     return np.vstack(ps), clase == 2, cli, man
+
+
+def verificar_modelos(nombre: str, carpeta: Path, man: dict, d: int) -> list[dict]:
+    """Los modelos del binario del manifiesto, cada archivo comprobado contra su sha256: el que se carga es el que
+    fabricó la fábrica para esa carpeta. También lo usa experimentos/a01_reajuste.py."""
+    modelos = binario(man)["modelos"]
+    for m in modelos:
+        if not m.get("sha256") or K.sha256(carpeta / m["archivo"]) != m["sha256"]:
+            raise SystemExit(f"{nombre} en {d}: {m['archivo']} no tiene el sha256 de su manifiesto")
+    return modelos
 
 
 def semillas(man: dict) -> list[int]:

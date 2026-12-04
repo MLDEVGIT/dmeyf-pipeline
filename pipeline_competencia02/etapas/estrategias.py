@@ -1,5 +1,6 @@
 """Estrategias: cada una corta su ensamble en su fracción de clientes; coincidencia de la recomendada con cada
-alternativa y salida oficial (la recomendada)."""
+alternativa y salida oficial (la recomendada). Una estrategia de reajuste que no estuvo disponible en el mes no tiene
+puntajes, envíos ni coincidencia: queda en `estrategias_no_disponibles` del reporte del mes, con el motivo."""
 from __future__ import annotations
 
 import numpy as np
@@ -18,10 +19,16 @@ def distribucion(prob: np.ndarray) -> dict:
 
 def coincidencia(a: np.ndarray, b: np.ndarray, sa: np.ndarray, sb: np.ndarray) -> dict:
     inter, union = int((a & b).sum()), int((a | b).sum())
-    ra, rb = np.argsort(np.argsort(-sa)), np.argsort(np.argsort(-sb))
+    # correlación de Pearson de los puntajes puestos en rangos; None si no está definida (un puntaje constante, que un
+    # modelo reentrenado en la corrida podría dar): nunca un NaN suelto en reporte.json
+    r = float(np.corrcoef(rango(sa), rango(sb))[0, 1]) if np.ptp(sa) > 0 and np.ptp(sb) > 0 else float("nan")
     return {"interseccion": inter, "solo_recomendacion": int((a & ~b).sum()), "solo_alternativa": int((b & ~a).sum()),
             "jaccard": round(inter / union, 6) if union else None,
-            "correlacion_de_rangos": round(float(np.corrcoef(ra, rb)[0, 1]), 6)}
+            "correlacion_de_rangos": round(r, 6) if np.isfinite(r) else None}
+
+
+def rango(s: np.ndarray) -> np.ndarray:
+    return np.argsort(np.argsort(-s))
 
 
 
@@ -49,6 +56,14 @@ def correr(ctx) -> dict:
             "fraccion": e["corte"]["fraccion"], "envios": int(dec.sum()), "proporcion": round(float(dec.sum()) / n, 6),
             "probabilidad_minima_enviada": umbral, "empates_en_el_corte": int((prob == umbral).sum()),
             "distribucion": dist})
+        if e.get("reajuste"):   # se entrenó en esta corrida: con qué meses, cuántas semillas y cuánto tardó
+            rep["estrategias"][-1].update({"tipo": e["tipo"], "reajuste": e["reajuste"]})
+    if inf.get("no_disponibles"):
+        motivo = (ctx.resultados.get("reajuste") or {}).get("motivo") or "sin resultado de la etapa de reajuste"
+        rep["estrategias_no_disponibles"] = [
+            {"id": e["id"], "rol": e["rol"], "tipo": e.get("tipo"), "objetivo": e["objetivo"], "score": e["score"],
+             "score_corto": K.score_corto(e), "fraccion": e["corte"]["fraccion"], "disponible": False,
+             "motivo": motivo} for e in inf["no_disponibles"]]
     # la recomendada es la primera (inferencia la ordena). `coincidencia`: contra la primera alternativa, como con dos
     # estrategias; `coincidencias_extra`, solo si hay más, contra cada una de las demás (n-estrategias, decisión 4)
     rec, alt, *extra = estrategias

@@ -3490,6 +3490,266 @@ semillas del catálogo, sin suavizar) en cada pliegue, en M, por fracción de cl
   sola corrida; si se prefiere la letra del § 35, son dos brazos (`cf01_m25` con cada uno de los otros dos cambios).
 - Adoptar cualquiera obliga a fabricar el catálogo completo y repetir cortes, tiempo y ensayo: otro cambio.
 
+## 37. A01 — reajuste mensual contra estático (protocolo, escrito antes de calcular)
+
+Cambio `reajuste-mensual` (4-dic). Copia del protocolo fijado en su `design.md`, escrita y commiteada antes del código
+que mide (`experimentos/a01_reajuste.py`) y antes de calcular ninguna diferencia. Lo único que ya se conoce al
+escribirlo es el ruido de R01 (§ 36: σ_d y la referencia de cada pliegue, fila 0 dentro del ruido).
+
+Las constantes de R01 (§ 35) no se tocan. Notación: F_t es el conjunto de modelos del binario de `cf01` entrenados
+con 201903…t (están en `pliegues/<t+2>/cf01/` del bucket: las 20 semillas del catálogo y las 60 del pool);
+t ∈ {201904, 201905, 201906, 201907}. Los de F_201906 con las 20 del catálogo son los modelos publicados de `cf01`.
+
+**Qué se compara.** Sin entrenar nada: se puntúan los modelos de los pliegues de `cf01` en meses posteriores al suyo.
+Para un mes d, «reajuste» = F_{d−2} (el modelo de su pliegue) y «estático» = F_t con t < d−2 (un modelo que dejó de
+reentrenarse en t). Todos cumplen t + 2 ≤ d. Hay seis pares:
+
+| Mes d | Reajuste | Estático, 1 mes atrasado | 2 meses | 3 meses |
+| --- | --- | --- | --- | --- |
+| 201907 | F_201905 | **a:** F_201904 | | |
+| 201908 | F_201906 | **c:** F_201905 | b: F_201904 | |
+| 201909 | F_201907 | **f:** F_201906 (el `cf01` publicado) | e: F_201905 | d: F_201904 |
+
+201906 no entra (no hay modelo más viejo que el de su pliegue). 201910 sigue bloqueado.
+
+**Cuántas comparaciones independientes son: a lo sumo tres, y no del todo.** Son tres meses de validación y cuatro
+conjuntos de modelos. Los seis pares comparten meses (b y c, y d, e y f, se restan del mismo reajuste) y modelos
+(F_201905 es reajuste en a y estático en c). 201908 y 201909 ya se miraron muchas veces. No son seis muestras.
+
+**Métrica.** La del § 35: M_d = promedio de la curva de ganancia entre el 2,0 % y el 3,5 % de los clientes de d.
+
+**Tamaños.** El estático con 20 semillas (como el catálogo) y el reajuste con s₀ (decisión 3; fijado en la tarea 2.1,
+antes de calcular ninguna ganancia). Se informan además s ∈ {3, 5, 7, 10, 15, 20}, declarados acá; si el tiempo medido
+después obliga a otro s, la lectura principal pasa a ser esa fila y se anota (s lo decide el tiempo, nunca la ganancia).
+
+**Estimación** (con las 60 semillas del pool, 1.000 sorteos, generador con semilla 20261204): en cada sorteo se
+permutan las 60 y se arman ensambles de 20 y de s con semillas distintas. Para cada celda (t, d):
+- E(t, d) = media de M_d sobre los ensambles de 20 de F_t; R_s(d) = media de M_d sobre los ensambles de s de F_{d−2};
+- **D(t, d) = R_s(d) − E(t, d)**: lo que gana por mes el reajuste de s semillas contra el estático de 20;
+- se descompone en D = V + C, con V(t, d) = E(d−2, d) − E(t, d) (efecto de la **ventana**, a igual tamaño 20) y
+  C(d) = R_s(d) − E(d−2, d) (costo de usar s semillas; se espera ≤ 0).
+
+**Ruido (solo el de las semillas).** σ₁²(n; t, d) = varianza de M_d de un ensamble de n de F_t, estimada como en el
+§ 35: la mitad de la varianza de la diferencia entre dos ensambles disjuntos de n. La media sobre todos los ensambles
+de n sacados de 60 semillas se comporta como un ensamble de 60: su varianza es ≈ σ₁²(n)·n/60 (la misma aproximación
+con que el § 35 dice que la referencia tiene σ₁²/3). Entonces
+
+    ee(D(t, d))² ≈ σ₁²(20; t, d)·20/60 + σ₁²(s; d−2, d)·s/60
+
+y para una suma de pares, lo mismo con las varianzas de las sumas por sorteo (los mismos ensambles en todos los
+meses, para que la correlación entre meses quede adentro). A mano: si la varianza cae como 1/n, las dos partes valen
+σ₁²(20)/3 y **ee(D) ≈ σ_d/√3 ≈ 0,58·σ_d**, con σ_d el del pliegue en R01. No se resta la covarianza entre el estático
+y el reajuste (comparten números de semilla): si es positiva, el error está sobrestimado, que es el lado prudente.
+
+**Lectura principal, una sola: S = D(a) + D(c) + D(f)**, los tres pares de un mes de atraso. Por qué estos: cada mes y
+cada conjunto de modelos entra una vez de cada lado; es la dosis más chica (en la clase el atraso es de 13 a 15
+meses), así que es la lectura prudente; y el estático más flojo (F_201904, dos meses de train) pesa una sola vez. La
+serie con el estático congelado en 201904 (a, b, d) ganaría casi seguro solo por tener más datos, y no se usa para
+decidir. El par f es además el único con la forma de producción (estático de cuatro meses, el publicado, contra
+reajuste de cinco).
+
+**Regla (K = 2, como el § 35).** Siempre se informa cada D, V, C y S como estimación ± 2·ee.
+- **Entra como alternativa** si (i) el tiempo es viable (s₀ ≥ 5 y el mes más largo medido en la VM termina antes de
+  900 s) y (ii) V_S = V(a) + V(c) + V(f) > −2·ee(V_S): reentrenar con un mes más, a igual tamaño, no está demostrado
+  dañino. No se le pide ganar: como alternativa no cambia la salida, y a un mes de atraso el costo de las pocas
+  semillas puede tapar un efecto que en la clase sería mayor. Si (ii) falla, hay un error o la idea no sirve: no entra.
+- **Tiene evidencia para recomendada** (se anota; no promueve nada en este cambio) si S > 2·ee(S), D(f) > 0 y ninguno
+  de los seis pares tiene D < −2·ee(D).
+- Descriptivo, sin regla: los seis pares ordenados por atraso (¿crece D con el atraso?), V y C por separado, y la
+  réplica con las 20 semillas del catálogo (estático = las 20; reajuste = las primeras s₀, que es lo que haría la
+  corrida).
+
+**Efecto detectable (se calcula antes de calcular ningún D).** Con efecto verdadero medio δ por mes, S vale 3·δ:
+
+    P(S > 2·ee(S)) = Φ(3·δ/ee(S) − 2)   →   δ₅₀ = 0,67·ee(S),   δ₈₀ = 0,95·ee(S),   δ₉₀ = 1,09·ee(S)
+
+A mano, ee(S) ≈ √(Σ_d σ_d²/3) si los tres meses fueran independientes (≈ σ si los σ_d son parecidos; δ₈₀ ≈ 0,95·σ) y
+hasta Σ_d σ_d/√3 si estuvieran del todo correlacionados (δ₈₀ ≈ 1,64·σ). Para el par f solo: δ₈₀ = 2,84·ee(D(f)) ≈
+1,64·σ_201909. Sin efecto, la regla da positivo ≈ 2,3 % de las veces (menos, si el error está sobrestimado). El script
+tiene un modo `--solo-ruido` que calcula σ₁, ee y δ₈₀ sin calcular ninguna media; ese número se escribe y se commitea
+primero. **Efecto plausible: 5 M por mes** (el de referencia de R01; 5,8 M es lo que dijo medir Features Históricos).
+Si δ₈₀ > 5 M, la medición no tiene potencia: se escribe antes de ver los D, se informa todo como descriptivo y no se
+declara «evidencia para recomendada»; agrandar el pool es una decisión que se toma en ese momento, no después.
+
+**Qué se espera, dicho antes:** V > 0 y creciente con el atraso; C < 0; S chico, posiblemente dentro del ruido.
+
+**Controles.** Las celdas de la diagonal (F_{d−2} en d) tienen que reproducir la referencia R_d de
+`r01_pliegues.json`; cada modelo se comprueba contra el sha256 del manifiesto de su carpeta; el candado exige que el
+train del manifiesto sea 201903…t con t + 2 ≤ d y d ∈ {201907, 201908, 201909}, antes de leer la clase.
+
+**Salvedades que acompañan a cada número.**
+- El ± es solo ruido de semillas. El ruido entre meses no se mide, y son tres meses que comparten modelos.
+- 201908 y 201909 ya se miraron; solo 201907 es nuevo.
+- Atraso de 1 a 3 meses contra 13 a 15 en la clase: 2019 no puede medir lo que más importa. Que D crezca con el
+  atraso en 2019 es un indicio, no una medición de 2020.
+- «Más datos» y «datos más nuevos» van juntos (ventanas de 2 a 5 meses); en producción la ventana es siempre de
+  cinco. Solo el par f tiene esa forma, y es un mes.
+- La suma pesa más los meses con más BAJA+2, y +5 M son menos de cinco clientes por mes.
+
+**Precisiones fijadas antes del código** (lo que el texto de arriba no decía con el detalle que el código necesita):
+
+- **Cómo se arman los ensambles en cada sorteo.** Se permutan las 60 posiciones del pool (la misma permutación para
+  todas las celdas del sorteo). Estático y diagonal de tamaño 20: posiciones 1–20 y 21–40 (dos ensambles disjuntos).
+  Reajuste de tamaño s: posiciones 41…40+s y 21…20+s (disjuntos entre sí; el primero no comparte semillas con el
+  primer ensamble de 20). E y R_s son la media sobre los dos ensambles y los 1.000 sorteos; σ₁² es la mitad de la
+  varianza de la diferencia entre los dos.
+- **Suma de pares.** ee(S)² = var(Σ diferencias de 20 de las celdas estáticas de los pares)/2 · 20/60 + var(Σ
+  diferencias de s de las celdas de reajuste de los pares)/2 · s/60, con las sumas hechas sorteo por sorteo. Para V_S,
+  lo mismo con tamaño 20 de los dos lados.
+- **Control de la diagonal.** Con el sorteo de R01 (semilla 20261203, `pliegues.ruido_nulo`) las celdas (201905,
+  201907), (201906, 201908) y (201907, 201909) tienen que dar la referencia y el σ_d de
+  `resultados/r01_pliegues_etapa1.json`, sin tolerancia más que el redondeo de punto flotante (1e-9 relativo). Además,
+  con el sorteo de A01 (semilla 20261204) E de la diagonal tiene que quedar a menos de ee de esa referencia.
+- **Candado de un par** (`pliegues.comprobar_par`): el manifiesto de la carpeta tiene que decir un train 201903…t, con
+  t el último mes de un pliegue (201904 a 201907), t + 2 ≤ d y d ∈ {201907, 201908, 201909}. Se comprueba antes de
+  leer la clase de d. La clase de 201907 sale de su archivo aparte (`RUTAS.target_2019_jul`, `tc04_target_201907`),
+  como en R01. Ningún mes posterior a 201909 se lee.
+- **Cantidad de semillas del reajuste, s₀ = 7** (fijada por el tiempo, sin ninguna ganancia): la fábrica tardó ≈ 26,
+  38, 47 y 57 s por semilla del binario con 2, 3, 4 y 5 meses de train (§ 36), y s₀ = min(20, ⌊(0,75·(plazo − T_antes)
+  − f) / t₅⌋) = ⌊(0,75·(680 − 45) − 60) / 57⌋ = ⌊7,30⌋ = 7. T_antes (45 s), f (60 s, lo fijo: leer cinco meses y armar
+  el Dataset) y el plazo (680 s) son todavía estimaciones: el valor queda **provisorio** hasta
+  `scripts/control_de_tiempo.py --catalogo cf01_rj` en la VM. 7 está en la grilla declarada. Viabilidad: s₀ ≥ 5 se
+  cumple mientras f ≤ 191 s.
+- **Anticipo a mano del ruido** (con los σ_d de R01, sin calcular nada nuevo; lo confirma `--solo-ruido`): ee(D) ≈
+  0,58·σ_d, o sea ≈ 1,4, 1,8 y 1,7 M para 201907, 201908 y 201909; ee(S) entre √(Σ σ_d²/3) = 2,8 M (meses
+  independientes) y Σ σ_d/√3 = 4,9 M (del todo correlacionados), y δ₈₀ = 0,95·ee(S) entre 2,7 y 4,6 M por mes. Es
+  una cuenta que supone varianza ∝ 1/n y los σ de la diagonal para todas las celdas; si `--solo-ruido` da δ₈₀ > 5 M,
+  vale lo escrito arriba (resultado descriptivo, sin «evidencia para recomendada»).
+- **Etapas** (`scripts/a01_vm.sh`, una `n2-highmem-8`): `ruido` (baja los cuatro pliegues de `cf01`, puntúa las nueve
+  celdas y guarda los puntajes; escribe solo ee y δ) y, después de escribir y commitear esos números acá, `medir`.
+
+### Ruido de A01 (4-dic; `--solo-ruido`, escrito antes de calcular ninguna diferencia)
+
+Una `n2-highmem-8` (`a01_vm.sh ruido`, 1.362 s el cálculo). Respaldo: `resultados/a01_reajuste_ruido.json`, que no
+tiene ninguna media ni diferencia, y `resultados/a01_tiempos_fabrica.json`.
+
+- **ee(S) = 3,27 M** con s₀ = 7 (S = D(a) + D(c) + D(f)). ee de cada par: a 1,99; b 1,89; c 1,55; d 1,76; e 1,41 y
+  f 1,32 M. ee(V_S) = 3,30 M.
+- **Efecto detectable por mes:** δ₅₀ = 2,18 M, δ₈₀ = 3,10 M y δ₉₀ = 3,58 M. Como δ₈₀ ≤ 5 M, la medición **tiene
+  potencia** para el efecto plausible declarado y el veredicto «evidencia para recomendada» se informa (no queda solo
+  como descripción). Cayó dentro del anticipo a mano (2,7 a 4,6 M).
+- **Casi no depende de s:** ee(S) va de 3,19 M (s = 3) a 3,33 M (s = 20). Es lo esperable: ee es el error de la
+  **media** de D sobre todos los ensambles posibles del pool, no la dispersión de un reajuste solo con sus s
+  semillas. Un mes de producción con 7 semillas se mueve más que esto alrededor de esa media (σ₁ de un ensamble de 7).
+- **Tiempo de la fábrica** (manifiestos de los pliegues, mediana por semilla del binario): 25,5; 38,1; 46,9 y 57,3 s
+  con 2, 3, 4 y 5 meses de train; la carga, 13,2; 19,2; 24,6 y 32,2 s.
+
+### Resultados de A01 (4-dic; `a01_vm.sh medir`, después de commitear el ruido)
+
+La misma `n2-highmem-8`, con los puntajes que guardó `ruido` (1.073 s). Respaldo:
+`resultados/a01_reajuste.json`; `python scripts/verificar_a01.py` comprueba las cifras de esta sección. Todos los ±
+son 2·ee y **solo ruido de semillas**.
+
+**Controles.** La diagonal reproduce R01: con el sorteo de R01, la referencia y el σ_d de 201907, 201908 y 201909
+son los de `r01_pliegues_etapa1.json` (282,33 M, 199,27 M y 237,54 M; σ_d 2,43 M, 3,11 M y 2,92 M), y con el sorteo
+de A01 la media de la diagonal queda a menos de un ee (282,30 M, 199,27 M y 237,53 M). Cada modelo
+tenía el sha256 de su manifiesto y las semillas son las del protocolo. Meses: 129.853, 131.775 y 133.419
+clientes, con 656, 543 y 615 BAJA+2.
+
+**Lectura principal, con s₀ = 7: S = D(a) + D(c) + D(f) = −2,01 M ± 6,54 M.** El intervalo contiene el cero: 2019 **no da
+evidencia de que el reajuste de 7 semillas le gane a un estático de 20 atrasado un mes.** El efecto de la ventana a
+igual tamaño, V_S = +4,58 M ± 6,59 M, tampoco se distingue de cero.
+
+| Par | Mes d | Reajuste | Estático | Meses de atraso | D = R₇ − E (reajuste de 7 contra estático de 20) | V (ventana, 20 contra 20) | E del estático |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **a** | 201907 | F_201905 | F_201904 | 1 | −3,78 M ± 3,97 M | −2,16 M ± 3,97 M | 284,46 M |
+| b | 201908 | F_201906 | F_201904 | 2 | +4,82 M ± 3,79 M | +7,47 M ± 3,90 M | 191,80 M |
+| **c** | 201908 | F_201906 | F_201905 | 1 | +4,46 M ± 3,09 M | +7,11 M ± 3,22 M | 192,16 M |
+| d | 201909 | F_201907 | F_201904 | 3 | +0,64 M ± 3,52 M | +2,95 M ± 3,71 M | 234,58 M |
+| e | 201909 | F_201907 | F_201905 | 2 | +4,69 M ± 2,82 M | +7,00 M ± 3,05 M | 230,53 M |
+| **f** | 201909 | F_201907 | F_201906 | 1 | −2,69 M ± 2,65 M | −0,38 M ± 2,89 M | 237,91 M |
+
+Media del modelo del pliegue en su mes (la diagonal): E = 282,30 M, 199,27 M y 237,53 M con 20 semillas;
+R₇ = 280,67 M, 196,62 M y 235,22 M con 7.
+
+- **Los pares no dicen lo mismo, y la suma los cancela.** Tres pares superan +2·ee a favor del reajuste: c (un mes
+  de atraso, 201908), b (dos meses, 201908) y e (dos meses, 201909). Dos son negativos: a (201907, dentro de su
+  ± 2·ee) y f (201909, apenas fuera). El resultado depende del mes y del modelo con que se compara: 201908 favorece
+  al reajuste contra cualquier estático; 201907 y el par de producción de 201909, no.
+- **El par f, el único con la forma de producción** (el `cf01` publicado, F_201906, contra el reajuste de cinco
+  meses, en 201909): D = −2,69 M ± 2,65 M. Queda apenas por debajo de −2·ee: es el par que la regla marca como
+  «pierde». Su efecto de ventana es V = −0,38 M ± 2,89 M (nada), y lo que lo lleva abajo es el costo de las 7 semillas.
+- **Descomposición.** D = V + C. El costo de usar 7 semillas en vez de 20, C = R₇ − E de la diagonal:
+  −1,63 M ± 2,78 M (201907), −2,65 M ± 3,33 M (201908) y −2,31 M ± 3,12 M (201909). Negativo en los tres
+  meses, como se esperaba, aunque cada uno por separado está dentro de su ± 2·ee; lo que lo sostiene es que crece
+  ordenado con el tamaño (tabla de abajo).
+- **La ventana no muestra una tendencia con el atraso.** V es +7,47 M y +7,11 M en 201908 (pares b y c), pero
+  −2,16 M en 201907 (a) y, en 201909, −0,38 M con un mes de atraso (f), +7,00 M con dos (e) y +2,95 M con tres (d):
+  no es monótono, porque en 201909 el modelo más viejo rinde más que el siguiente (E de F_201904 = 234,58 M
+  contra 230,53 M de F_201905). Lo que se ve es más idiosincrasia de cada mes y de cada modelo que una ganancia
+  por datos más frescos.
+
+**Según la cantidad de semillas** (S y el costo C por mes; V_S no depende de s):
+
+| s | S ± 2·ee | C 201907 | C 201908 | C 201909 | ¿Entra como alternativa? (sin el tiempo) | ¿Evidencia para recomendada? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | −12,07 M ± 6,39 M | −4,60 M | −6,24 M | −5,81 M | no (menos de 5 semillas) | no |
+| 5 | −5,37 M ± 6,44 M | −2,57 M | −3,91 M | −3,47 M | sí | no |
+| 7 (s₀) | −2,01 M ± 6,54 M | −1,63 M | −2,65 M | −2,31 M | sí | no |
+| 10 | +0,82 M ± 6,59 M | −0,86 M | −1,59 M | −1,30 M | sí | no |
+| 15 | +3,20 M ± 6,62 M | −0,29 M | −0,62 M | −0,46 M | sí | no |
+| 20 | +4,48 M ± 6,66 M | +0,02 M | −0,08 M | −0,04 M | sí | no |
+
+S pasa de negativo a positivo entre 7 y 10 semillas y con ningún tamaño de la grilla se distingue de cero (ni con 20:
+ahí S es prácticamente V_S). Con la receta de `cf01` a ≈ 57 s por semilla con cinco meses, el presupuesto provisorio
+del mes da 7 semillas (`docs/tiempos.md`): las que harían falta para no perder por el costo de semillas no entran.
+
+**Réplica con las semillas del catálogo** (descriptiva, una sola realización, sin error propio: lo que haría la
+corrida, las primeras 7 del catálogo contra las 20): D = −8,70 M (a), +7,79 M (b), +3,74 M (c), −1,33 M (d), +4,78 M (e) y
+−2,43 M (f); suma de a, c y f = −7,40 M. Mismo signo que la lectura principal en cinco de los seis pares (cambia
+d); más negativa en a, como cabe en una sola tirada de 7 semillas.
+
+**Veredictos, con la regla escrita antes:**
+
+- **Entra como alternativa: sí** en lo que A01 puede decir (s₀ = 7 ≥ 5 y V_S > −2·ee(V_S): reentrenar con un mes
+  más, a igual tamaño, no está demostrado dañino). **Falta la condición de tiempo**: el mes más largo medido en la VM
+  por debajo de 900 s (tarea 8.2).
+- **Evidencia para recomendada: no.** La medición tenía potencia (δ₈₀ = 3,10 M ≤ 5 M), y no se cumple ninguna de
+  las tres condiciones: S no supera 2·ee, D(f) es negativo y el par f pierde más de 2·ee.
+
+**Qué se esperaba (escrito en el protocolo) y qué salió.**
+
+| Se esperaba | Salió |
+| --- | --- |
+| V > 0 | No se sostiene: V_S es positivo pero no se distingue de cero, y dos de los seis pares (a y f) dan V negativo. |
+| V creciente con el atraso | No: en 201909, −0,38 M, +7,00 M y +2,95 M con 1, 2 y 3 meses. |
+| C < 0 | Sí en los tres meses, y más negativo con menos semillas. |
+| S chico, posiblemente dentro del ruido | Sí: −2,01 M ± 6,54 M. |
+
+**Qué no dice esta medición.**
+
+- El atraso acá es de 1 a 3 meses; en la clase es de 13 a 15. 2019 no puede medir lo que más importa, y acá ni
+  siquiera aparece el indicio de que D crezca con el atraso.
+- «Más datos» y «datos más nuevos» van juntos (ventanas de 2 a 5 meses). Solo el par f tiene la forma de producción,
+  y es un mes.
+- El ± es ruido de semillas. El ruido entre meses no está medido, son tres meses que comparten modelos, y 201908 y
+  201909 ya se habían mirado.
+- La potencia vale para el efecto declarado de antemano: un efecto de 5 M por mes muy probablemente se habría visto;
+  uno más chico (por debajo de δ₅₀ = 2,18 M) puede existir sin que esta medición lo vea.
+
+**Consecuencia para el cambio `reajuste-mensual`: el alcance no cambia** (solo alternativa; la salida es la de la
+recomendada estática). Dicho sin vueltas: **2019 no da evidencia de ganancia para el reajuste tal como está
+especificado** (binario de `cf01`, 7 semillas, ventana de hasta cinco meses). Su valor es exploratorio, como seguro
+frente a un envejecimiento del modelo que 2019 no deja medir. Si `cf01_rj` va a la clase lo decide el equipo
+(tarea 8.4), con el tiempo medido; el ensayo 202001–202006 es seguimiento y no cambia esta lectura.
+
+**Hipótesis para después, no medida acá.** El costo C viene de las pocas semillas, y las pocas semillas vienen del
+tiempo por semilla. Con muestreo de CONTINUA al 25 % (`cf01_m25`) la fábrica entrena ≈ 3× más rápido (§ 26), y en la
+etapa 2 de R01 (§ 36) ese brazo pasó la regla de pliegues con S = +41,75 M (intervalo +30,31 M a +53,20 M), con cada
+uno de los cuatro pliegues por encima de 2·σ_d, y siguió por encima de 2·σ_S en las seis bandas de la lectura de
+sensibilidad (que es posterior al resultado y descriptiva). Si el equipo adopta esa receta, un reajuste con ella
+podría pagar ≈ 20 semillas en el mismo tiempo y quitar C. **Nada de eso está medido para el reajuste**: lo que el
+§ 36 midió es `cf01_m25` como modelo estático en su propio pliegue, no reentrenado ni puntuado en meses posteriores;
+el muestreo agrega un ruido propio (una muestra por semilla) que el σ del pool no incluye; y sus pliegues tienen 20
+semillas, no 80. Sería **otra medición, declarada antes**, y otro cambio: no es parte de este.
+
+**Condición de tiempo del veredicto «alternativa» (4-dic, después de la medición de arriba; tareas 8.1 a 8.3).**
+Cumplida en lo medido: con `cf01_rj` (7 semillas, plazo de 680 s) el mes más largo del ensayo 202001–202006 en una
+`n2-highmem-8` tardó 609,5 s (límite 900 s), el reajuste estuvo disponible los seis meses y las seis salidas son
+idénticas byte a byte a las de `cf01`; el reajuste de 201909 dio los mismos sha256 que el pliegue de 201909. Detalle
+y límites (los meses posteriores a 202006 no están medidos) en `docs/tiempos.md`. **Veredicto completo: el reajuste
+entra como alternativa; no tiene evidencia para ser recomendada.** En 2020 no se calculó ninguna ganancia.
+
 ## 38. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
 
 Rama `agustina/variables-de-tendencia-y-evento` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su

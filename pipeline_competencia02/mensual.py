@@ -13,7 +13,9 @@ reconstruida por presencia. Son monitoreo: no cambian modelos, cortes ni salidas
 
 Etapas (una función `correr(ctx)` por módulo en etapas/, en orden; las corre ejecutor.py, que mide cada una y corta
 en la primera falla): recepcion -> validacion -> perfil -> features (la misma definición del entrenamiento) ->
-verificar_features (nombres, orden, tipos, lags) -> inferencia (semillas de cada estrategia) -> estrategias ->
+verificar_features (nombres, orden, tipos, lags) -> reajuste (solo si el catálogo trae una estrategia de reajuste: la
+entrena en un proceso hijo con plazo; si no entra, esa alternativa queda no disponible y la corrida sigue;
+etapas/reajuste.py) -> inferencia (semillas de cada estrategia) -> estrategias ->
 escritura -> publicacion (todo o nada: diagnóstico, historia y, al final, la salida oficial; estado completado y
 reporte acumulado). Antes de las etapas, la admisión del mes (rechazos, candado y reconciliación, estado_mes.py).
 
@@ -56,7 +58,7 @@ from .ejecutor import Contexto, Etapa, ejecutar
 from .estado_mes import (ULTIMO_HTML, adquirir, anotar_intento, cerrar, escribir_atomico, previos_sin_completar,
                          reconciliar, regenerar_reporte)
 from .etapas import (agregados_y_reporte, calidad, escritura, estrategias, features, inferencia, perfil,
-                     publicacion, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
+                     publicacion, reajuste, recepcion, respaldo, respaldo_datos, validacion, verificar_features)
 from .registro import BaseInalcanzable, VersionDistinta, comprobar_version, conectar, usar_esquema
 from .respaldo import subir_reporte
 from .registro_corrida import (CorridaEnCurso, CorridaReemplazada, RegistroCorrida, cola_de_eventos,
@@ -67,7 +69,8 @@ log = logging.getLogger("pipeline_competencia02.mensual")
 
 ETAPAS = [Etapa("recepcion", recepcion.correr), Etapa("validacion", validacion.correr),
           Etapa("perfil", perfil.correr), Etapa("calidad", calidad.correr), Etapa("features", features.correr),
-          Etapa("verificar_features", verificar_features.correr), Etapa("inferencia", inferencia.correr),
+          Etapa("verificar_features", verificar_features.correr), Etapa("reajuste", reajuste.correr),
+          Etapa("inferencia", inferencia.correr),
           Etapa("estrategias", estrategias.correr), Etapa("escritura", escritura.correr),
           Etapa("publicacion", publicacion.correr), Etapa("respaldo_datos", respaldo_datos.correr),
           Etapa("agregados_y_reporte", agregados_y_reporte.correr), Etapa("respaldo", respaldo.correr)]

@@ -76,8 +76,7 @@ import numpy as np
 from evaluacion import particiones as P
 from pipeline_competencia02 import calidad
 from pipeline_competencia02 import catalogo as K
-from pipeline_competencia02.features import (KEYS, comprobar_bloques, crear_prev, metodo_relleno, sql_limpieza,
-                                             sql_mes, sql_razones, sql_rellena, sql_tratada)
+from pipeline_competencia02.features import KEYS, comprobar_bloques, crear_src, metodo_relleno, sql_mes
 from pipeline_competencia02.config import RUTAS, gcloud, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2, "BAJA+3": 3}   # BAJA+3: solo en la clase de un renglón con baja3
@@ -133,11 +132,7 @@ def vista_features(con, meses: list[int], tratamiento: str, historia: Path | Non
     cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
     props = calidad.proporciones_por_mes(con, "crudo", cols)
     rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
-    con.execute(f"CREATE TEMP VIEW src_tratada AS {sql_tratada('crudo', rotas, tratamiento)}")
-    con.execute(f"CREATE TEMP VIEW src_limpia AS {sql_limpieza('src_tratada', limpieza)}")
-    con.execute(f"CREATE TEMP VIEW src_rellena AS {sql_rellena('src_limpia', rotas, relleno, limpieza)}")
-    con.execute(f"CREATE TEMP TABLE src AS {sql_razones('src_rellena', bloques)}")
-    crear_prev(con, "src")
+    crear_src(con, "crudo", rotas, tratamiento, limpieza, relleno, bloques)
     con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m, bloques)})"
                                                                 for m in meses))
     return rotas
@@ -172,15 +167,31 @@ def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO,
             raise RuntimeError(f"features {n_f} filas, con target {n}, target nulo {nulos}")
         clase = np.array([CLASES[c] for c in con.execute("SELECT clase_ternaria FROM j ORDER BY fila")
                           .fetchnumpy()["clase_ternaria"]], dtype="int8")
-        X = np.empty((n, len(predictores)), dtype="float64")
-        for i in range(0, len(predictores), LOTE):
-            cols = predictores[i:i + LOTE]
-            sel = ", ".join(f'CAST(f."{c}" AS DOUBLE) AS "{c}"' for c in cols)
-            df = con.execute(f"SELECT {sel} FROM f JOIN j USING (numero_de_cliente, foto_mes) ORDER BY j.fila").df()
-            X[:, i:i + len(cols)] = df.to_numpy(dtype="float64", na_value=np.nan)
-        return X, clase
+        return matriz(con, predictores, n), clase
     finally:
         con.close()
+
+
+def matriz(con, predictores: list[str], n: int) -> np.ndarray:
+    """X (float64, NULL -> NaN) de las `n` filas de la tabla `j` (numero_de_cliente, foto_mes, fila), con las
+    variables de la vista o tabla `f`, en el orden de `fila` y de `predictores`. De a LOTE columnas, para no duplicar
+    la matriz en memoria. La usan la fábrica y el reajuste de la corrida (pipeline_competencia02/reajuste.py)."""
+    X = np.empty((n, len(predictores)), dtype="float64")
+    for i in range(0, len(predictores), LOTE):
+        cols = predictores[i:i + LOTE]
+        sel = ", ".join(f'CAST(f."{c}" AS DOUBLE) AS "{c}"' for c in cols)
+        df = con.execute(f"SELECT {sel} FROM f JOIN j USING (numero_de_cliente, foto_mes) ORDER BY j.fila").df()
+        X[:, i:i + len(cols)] = df.to_numpy(dtype="float64", na_value=np.nan)
+    return X
+
+
+def dataset_binado(X: np.ndarray, etiqueta: np.ndarray, predictores: list[str], params: dict) -> lgb.Dataset:
+    """El Dataset de LightGBM con que se entrena un objetivo: binado una vez (max_bin y data_random_seed de los
+    hiperparámetros) y compartido por todas sus semillas. Una sola función para la fábrica y para el reajuste de la
+    corrida: con las mismas filas, la misma etiqueta y los mismos hiperparámetros dan el mismo modelo."""
+    return lgb.Dataset(X, label=etiqueta, feature_name=predictores, free_raw_data=False,
+                       params={"max_bin": params.get("max_bin"), "data_random_seed": params.get("data_random_seed"),
+                               "verbosity": -1}).construct()
 
 
 def necesita_baja3(cat: dict) -> dict | None:
@@ -414,9 +425,7 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
         clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
         if clave not in datasets:
             etiqueta = (clase > 0).astype("int8") if r["objetivo"] == "binary" else clase
-            datasets[clave] = lgb.Dataset(X, label=etiqueta, feature_name=predictores, free_raw_data=False,
-                                          params={"max_bin": clave[1], "data_random_seed": clave[2],
-                                                  "verbosity": -1}).construct()
+            datasets[clave] = dataset_binado(X, etiqueta, predictores, r["params"])
     hechos = []
     for r in renglones:
         if al_empezar:

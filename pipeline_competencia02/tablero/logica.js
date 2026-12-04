@@ -75,9 +75,11 @@
   // ---------------------------------------------------------------- negocio
   function agregarNegocio(meses, rol, importes) {
     var r = { meses: meses.length, envios: null, costo: null, baja2: null, ganancia: null, enviosConTarget: null,
-              completos: [], sinTarget: [] };
+              completos: [], sinTarget: [], noDisponible: [] };
     meses.forEach(function (m) {
       var e = m.estr[rol];
+      // una estrategia que se entrena en la corrida puede no estar un mes (reajuste-mensual): no suma y se cuenta aparte
+      if (!e && (m.no_disponibles || []).some(function (n) { return n.clave === rol; })) r.noDisponible.push(m.mes);
       if (!e) return;
       if (e.envios !== null && e.envios !== undefined) {
         r.envios = (r.envios || 0) + e.envios;
@@ -118,6 +120,20 @@
       var v = def.f(m, e, imp);
       return { mes: m.mes, valor: v === undefined ? null : v, estado: v === null || v === undefined ? "no_disponible" : "ok" };
     });
+  }
+
+  // Estrategias que se entrenan en la corrida (reajuste-mensual): una fila por mes en que el catálogo la traía. Si
+  // estuvo disponible, con qué meses se entrenó, cuántas semillas y cuánto tardó; si no, el motivo (nunca un cero).
+  function entrenadasEnLaCorrida(meses) {
+    var out = [];
+    meses.forEach(function (m) {
+      Object.keys(m.estr).forEach(function (k) {
+        var r = m.estr[k].reajuste;
+        if (r) out.push({ mes: m.mes, clave: k, disponible: true, ventana: r.ventana, semillas: r.semillas, segundos: r.segundos });
+      });
+      (m.no_disponibles || []).forEach(function (n) { out.push({ mes: m.mes, clave: n.clave, disponible: false, motivo: n.motivo }); });
+    });
+    return out;
   }
 
   // ---------------------------------------------------------------- modelo y datos
@@ -268,6 +284,7 @@
   var L = { REC: REC, ALT: ALT, ROLES: ROLES, CORTO: CORTO, VISTAS: VISTAS, nd: nd, n0: n0, mill: mill, mesTxt: mesTxt,
             estadoInicial: estadoInicial, leerEstado: leerEstado, escribirEstado: escribirEstado, rolesDe: rolesDe, claves: claves,
             seleccionar: seleccionar, conTarget: conTarget, agregarNegocio: agregarNegocio, MET_NEGOCIO: MET_NEGOCIO,
+            entrenadasEnLaCorrida: entrenadasEnLaCorrida,
             serie: serie, MET_SCORE: MET_SCORE, serieScore: serieScore, MET_CLIENTES: MET_CLIENTES, MET_COINC: MET_COINC,
             serieSimple: serieSimple, pctNulos: pctNulos, pctCeros: pctCeros, alertasPorVariable: alertasPorVariable,
             MET_MEMORIA: MET_MEMORIA, resumenOperacion: resumenOperacion, VISTAS_EN_VIVO: VISTAS_EN_VIVO,

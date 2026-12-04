@@ -6,7 +6,7 @@ acumulativo. Este es el único repo del equipo desde el 27-nov-2026; `agustinara
 El plan fue el cambio de OpenSpec `esqueleto-del-pipeline` (archivado el 2-dic; sus capacidades están en `openspec/specs/`);
 los cambios siguientes tienen su propuesta en `openspec/changes/` y su orden en `docs/MEJORAS.md` § Orden planeado.
 
-- `pipeline_competencia02/`: el pipeline mensual (`preparar_ejecucion`, `mensual`, `correr_meses`, `catalogo`, …).
+- `pipeline_competencia02/`: el pipeline mensual (`preparar_ejecucion`, `mensual`, `correr_meses`, `catalogo`, `reajuste`: la alternativa reentrenada cada mes, catálogo `cf01_rj`, …).
 - `catalogo/`: manifiestos de los catálogos de estrategias (`estrategias_<nombre>.json`, con el sha256 de cada modelo).
 - `entrenamiento/legado/`, `evaluacion/` (target, ganancia, particiones), `experimentos/` (sobre 2019),
   `resultados/` (lo que dejó cada experimento), `referencia/`, `scripts/` (verificaciones y mediciones).

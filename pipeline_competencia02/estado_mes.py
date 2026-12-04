@@ -214,6 +214,8 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
                   "envios_ganancia_maxima_ex_post"):
             fila[f"{pref}_{k}"] = r.get(k, "pendiente")
         fila[f"{pref}_provisional_ausentes_t1_enviados"] = r.get("provisional_ausentes_en_t1_enviados", "")
+    if rep.get("estrategias_no_disponibles"):   # reajuste que no entró en el plazo o falló: sin columnas ese mes
+        fila["no_disponibles"] = "; ".join(f"{x['id']}: {x['motivo']}" for x in rep["estrategias_no_disponibles"])
     fila["catalogo_sha12"] = rep["catalogo"]["sha256"][:12]
     for k, v in t.items():
         fila[f"t_{k}"] = v

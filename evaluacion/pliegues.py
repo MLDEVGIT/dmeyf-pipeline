@@ -64,6 +64,26 @@ def comprobar_ventana(train, d: int) -> tuple[int, ...]:
     return train
 
 
+VALIDACION_PAR = (201907, 201908, 201909)   # meses en que A01 puntúa un modelo de un pliegue anterior (§ 37)
+
+
+def comprobar_par(train, d: int) -> tuple[int, ...]:
+    """Candado de A01 (PLAN_PRUEBAS § 37): un modelo de un pliegue puntuado en un mes posterior al suyo. Devuelve el
+    train si d es 201907, 201908 o 201909 y el train es el de un pliegue (201903…t) con t + 2 ≤ d: el del pliegue de d
+    (la diagonal) o el de uno anterior. Si no, PermissionError. Corre antes de leer la clase; 201910 no entra nunca."""
+    if d not in VALIDACION_PAR:
+        raise PermissionError(f"{d} no es un mes de A01 {VALIDACION_PAR} (201906 no tiene un modelo más viejo que el "
+                              "de su pliegue; 201910 está reservado)")
+    if train is None:
+        raise PermissionError(f"mes {d}: el manifiesto no dice con qué meses se entrenó")
+    train = tuple(int(m) for m in train)
+    validos = [train_de(x) for x in VALIDACION if x <= d]   # train_de(x) termina en x − 2: t + 2 = x ≤ d
+    if train not in validos:
+        raise PermissionError(f"mes {d}: train {train}; tiene que ser 201903…t de un pliegue con t + 2 ≤ {d}: "
+                              f"{validos}")
+    return train
+
+
 def ganancia_banda(score, es_baja2, clientes, banda=BANDA) -> float:
     """Promedio de la curva de ganancia entre el primer y el último envío de la banda, los dos incluidos."""
     g = G.curva(score, es_baja2, clientes)

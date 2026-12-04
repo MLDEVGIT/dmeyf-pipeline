@@ -1,5 +1,9 @@
-"""Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes."""
+"""Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes.
+Si el catálogo trae una estrategia de reajuste, las deja además en features/<mes>.parquet de la carpeta."""
 from __future__ import annotations
+
+import os
+import shutil
 
 from ..features import (comprobar_bloques, conteo_relleno, crear_prev, metodo_relleno, nombres, salto_cierre,
                         sql_limpieza, sql_mes, sql_razones, sql_rellena, sql_tratada)
@@ -48,4 +52,14 @@ def correr(ctx) -> dict:
         raise RuntimeError(f"features con {n_feat} filas para {n} clientes")
     rep["features"] = {"archivo": f"diagnosticos/{mes}/{feat.name}", "filas": int(n_feat), "predictores": len(pred), "bloques": list(bloques),
                        "con_lag1": int(con_l1), "con_lag2": int(con_l2), "clientes_sin_historia": int(n_k - con_l1)}
+    # con una estrategia de reajuste en el catálogo, las variables del mes quedan además en features/<mes>.parquet:
+    # de ahí las lee el reajuste de los meses siguientes, sin recalcularlas (reajuste-mensual, decisión 8). Es una
+    # copia del archivo del diagnóstico; un reintento del mes la pisa (tmp + replace)
+    if getattr(env, "cfg", {}).get("catalogo", {}).get("reajuste"):
+        destino = env.raiz / "features" / f"{mes}.parquet"
+        destino.parent.mkdir(exist_ok=True)
+        tmp = destino.with_name(destino.name + f".tmp-{os.getpid()}")
+        shutil.copyfile(feat, tmp)
+        os.replace(tmp, destino)
+        rep["features"]["guardadas_en"] = f"features/{destino.name}"
     return {"archivo": feat, "predictores": pred, "filas": int(n_feat)}

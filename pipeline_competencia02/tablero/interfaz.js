@@ -303,10 +303,34 @@
     }).join(" ") + ' <span class="sub">' + (meses.some(function (m) { return tratadas(m).length; }) ? "Variables rotas: último valor sano del cliente antes de lags y deltas (la historia guarda el dato crudo); el resto de las alertas conserva el dato." : "Se conserva el dato recibido.") + "</span> " + (S.v !== "modelo" ? '<button class="boton" data-accion="vista" data-valor="modelo">ver detalle</button>' : "") + "</div>";
   }
 
+  // Estrategias que se entrenan en la corrida (reajuste-mensual). `bandaNoDisponibles`: los meses en que no estuvieron,
+  // con el motivo. `panelEntrenadas`: la tabla completa (ventana, semillas y tiempo cuando estuvieron).
+  function bandaNoDisponibles(meses) {
+    var no = L.entrenadasEnLaCorrida(meses).filter(function (x) { return !x.disponible; });
+    if (!no.length) return "";
+    return '<div class="banda"><b>Estrategia no disponible:</b> ' + no.map(function (x) {
+      return '<span class="chip">' + L.mesTxt(x.mes) + " · " + esc(EST[x.clave] ? EST[x.clave].corto : x.clave) + "</span> " + esc(x.motivo);
+    }).join("; ") + ' <span class="sub">Se entrena en la corrida y ese mes no terminó: sin puntajes ni envíos (no cuenta como 0). La salida, que es la de la recomendada, no cambia.</span></div>';
+  }
+  function panelEntrenadas(meses) {
+    var filas = L.entrenadasEnLaCorrida(meses);
+    if (!filas.length) return "";
+    return '<div class="panel" style="margin-top:12px"><div class="t"><h2>Estrategias que se entrenan en la corrida</h2>' +
+      ayuda("El reajuste reentrena cada mes el binario del catálogo con los últimos meses que ya tienen clase (hasta dos meses antes del que se procesa), dentro de un plazo. Si no termina o falla, ese mes no está disponible; la salida es siempre la de la recomendada.") + "</div>" +
+      tabla(["Mes", "Estrategia", "Estado", "Meses de entrenamiento", "Semillas", "Tiempo", "Motivo"], filas.map(function (x) {
+        var nombre = td(esc(EST[x.clave] ? EST[x.clave].corto : x.clave));
+        return x.disponible ?
+          [td(L.mesTxt(x.mes)), nombre, td("disponible"), td(L.mesTxt(x.ventana[0]) + " a " + L.mesTxt(x.ventana[x.ventana.length - 1]) + " (" + x.ventana.length + ")"), td(L.n0(x.semillas), true), td(seg(x.segundos), true), td("")] :
+          [td(L.mesTxt(x.mes)), nombre, td('<span class="chip pendiente">no disponible</span>'), tdp("—"), tdp("—"), tdp("—"), td(esc(x.motivo))];
+      })) + "</div>";
+  }
+
   // ---------------------------------------------------------------- Negocio
   function vistaNegocio(meses, roles) {
     var sinT = meses.filter(function (m) { return !L.conTarget(m); });
-    var o = [chipsAlertas(meses)];
+    var o = [chipsAlertas(meses), bandaNoDisponibles(meses)];
+    // meses que suma cada estrategia: todos, salvo aquellos en que no estuvo disponible
+    var nM = function (a) { return (meses.length - a.noDisponible.length) + " meses" + (a.noDisponible.length ? ", no disponible en " + a.noDisponible.length : ""); };
     if (sinT.length) o.push('<div class="banda">Sin target completo: ' + sinT.map(chipT).join(" ") + ' <span class="sub">ganancia y BAJA+2 pendientes en esos meses; no se cuentan como 0</span></div>');
     var ag = {}; roles.forEach(function (r) { ag[r] = L.agregarNegocio(meses, r, D.importes); });
     function card(titulo, ayudaTxt, fn) {
@@ -317,10 +341,10 @@
     }
     var nC = function (a) { return a.completos.length; };
     o.push('<div class="tarjetas">' +
-      card("Envíos", "Suma de los envíos de los meses seleccionados (métrica aditiva).", function (a) { return { v: L.n0(a.envios), s: meses.length + " meses" }; }) +
+      card("Envíos", "Suma de los envíos de los meses seleccionados (métrica aditiva).", function (a) { return { v: L.n0(a.envios), s: nM(a) }; }) +
       card("BAJA+2 capturadas", "Suma de BAJA+2 enviados en los meses con target completo. Los meses sin target no suman.", function (a) { return a.baja2 === null ? { v: "pendiente", p: 1, s: "sin meses con target" } : { v: L.n0(a.baja2), s: nC(a) + " de " + meses.length + " meses" }; }) +
       card("Ganancia acumulada", "Suma de las ganancias de cada campaña mensual con target completo: 1.100.000 × BAJA+2 − 27.500 × envíos. Importes de C01, pendientes de confirmación para C02.", function (a) { return a.ganancia === null ? { v: "pendiente", p: 1, s: "sin meses con target" } : { v: L.mill(a.ganancia), s: "suma de " + nC(a) + (nC(a) === 1 ? " campaña" : " campañas") }; }) +
-      card("Costo de los envíos", "27.500 × envíos de los meses seleccionados (no requiere target).", function (a) { return { v: L.mill(a.costo), s: meses.length + " meses" }; }) + "</div>");
+      card("Costo de los envíos", "27.500 × envíos de los meses seleccionados (no requiere target).", function (a) { return { v: L.mill(a.costo), s: nM(a) }; }) + "</div>");
     // evolución
     var def = L.MET_NEGOCIO[U.metNeg];
     var series = roles.map(function (r) { return { nombre: EST[r].nombre, corto: EST[r].corto, color: COLOR[r], pts: L.serie(meses, r, def, D.importes) }; });
@@ -456,6 +480,7 @@
           .concat(D.etapas.map(function (e) { var v = m.etapas[e.clave]; return v === null || v === undefined ? tdp("—") : td(L.nd(v, 1), true); }))
           .concat([t === null || t === undefined ? tdp("no disponible") : td(L.nd(t, 1), true), td(t === null || t === undefined ? "—" : t > lim.limite_s ? "⚠ sobre el límite" : "✓ dentro del límite")]);
       })) + "</details></div>");
+    o.push(panelEntrenadas(meses));
     var dM = L.MET_MEMORIA[U.metMem];
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Memoria</h2><div class="ctl">' + sel("metMem", L.MET_MEMORIA, U.metMem, "Medida") + ayuda("Del proceso mensual, según el sistema operativo.") + "</div></div>" +
       lineas({ titulo: dM.nombre, x: meses.map(function (m) { return m.mes; }), series: [{ nombre: dM.nombre, corto: "", color: "s1", pts: L.serieSimple(meses, function (m) { return m.memoria ? m.memoria[U.metMem] : null; }) }], dec: 0, unidad: " MB" }) + "</div>");

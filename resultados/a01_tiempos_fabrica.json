@@ -1,0 +1,60 @@
+{
+ "201906/fabrica_cf01.json": {
+  "meses": [
+   201903,
+   201904
+  ],
+  "modelos_entrenados": 80,
+  "carga_s": 13.2,
+  "entrenar_s_mediana": 25.5,
+  "entrenar_s_min_max": [
+   25.2,
+   26.2
+  ]
+ },
+ "201907/fabrica_cf01.json": {
+  "meses": [
+   201903,
+   201904,
+   201905
+  ],
+  "modelos_entrenados": 80,
+  "carga_s": 19.2,
+  "entrenar_s_mediana": 38.1,
+  "entrenar_s_min_max": [
+   37.7,
+   38.8
+  ]
+ },
+ "201908/fabrica_cf01.json": {
+  "meses": [
+   201903,
+   201904,
+   201905,
+   201906
+  ],
+  "modelos_entrenados": 60,
+  "carga_s": 24.6,
+  "entrenar_s_mediana": 46.9,
+  "entrenar_s_min_max": [
+   46.3,
+   47.5
+  ]
+ },
+ "201909/fabrica_cf01.json": {
+  "meses": [
+   201903,
+   201904,
+   201905,
+   201906,
+   201907
+  ],
+  "modelos_entrenados": 80,
+  "carga_s": 32.2,
+  "entrenar_s_mediana": 57.3,
+  "entrenar_s_min_max": [
+   56.8,
+   57.9
+  ]
+ }
+}

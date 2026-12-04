@@ -29,7 +29,9 @@ from .registro import conectar, exportar, migrar, tablas, usar_esquema, validar_
 from .reporte_html import ARCHIVO as ARCHIVO_REPORTE
 from .registro_corrida import comprobar_carpeta_y_base
 
-EXCLUIR = r"(^|/)(tmp|input|exportaciones/antes_de_.*)(/|$)"   # lo que no hace falta para reconstruir
+# lo que no hace falta para reconstruir. features/ (las variables guardadas para el reajuste) se rehace con la
+# historia: python -m pipeline_competencia02.reajuste variables --ejecucion <carpeta>; subirla costaría tiempo del mes
+EXCLUIR = r"(^|/)(tmp|input|features|exportaciones/antes_de_.*)(/|$)"
 
 
 def gs(*args: str, tiempo_max_s: float | None = None) -> None:

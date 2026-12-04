@@ -219,6 +219,9 @@ python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # al RUTAS
 Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh cf01` en la VM
 ([docs/fabrica.md](docs/fabrica.md)).
 
+`cf01_rj` es `cf01` (los mismos modelos y huellas: `catalogo bajar --catalogo cf01_rj` baja los de `cf01`) más una
+alternativa que **se reentrena en cada corrida** (abajo, «Reajuste mensual»). El catálogo de la clase sigue siendo `cf01`.
+
 ## 5. Procesar meses
 
 En la VM se trabaja en **entornos compartidos**: un esquema del registro de la cuenta de la VM (`operador`), que la
@@ -279,6 +282,40 @@ tablero con las vistas de meses, sin Corridas ni Avisos. Se genera sola al publi
 .\.venv\Scripts\python.exe -m pipeline_competencia02.reporte_html --ejecucion ejecuciones\entornos\ensayo_martin --abrir
 .\.venv\Scripts\python.exe -m pipeline_competencia02.mensual --ejecucion ejecuciones\entornos\ensayo_martin --solo-reporte   # CSV + HTML
 ```
+
+### Reajuste mensual (catálogo `cf01_rj`)
+
+Con `--catalogo cf01_rj` la corrida tiene una tercera estrategia, `reajuste_cf01`: el binario de `cf01` (mismos
+hiperparámetros y rondas, sin búsqueda) **reentrenado cada mes** con los últimos meses que ya tienen clase (de 201903 a
+M−2 mientras son cinco o menos; después, los últimos cinco), con pocas semillas. Es una **alternativa**: la salida
+`churn_<mes>.csv` es siempre la de la recomendada estática, idéntica byte a byte con `cf01` y con `cf01_rj`.
+
+```bash
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01_rj      # los modelos de cf01
+python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_rj --hasta 201912 --catalogo cf01_rj \
+    --registro ensayo_rj                # además de lo de siempre, calcula features/ de los seis meses anteriores
+python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --copiar-desde <csv>   # igual que siempre
+```
+
+- La etapa `reajuste` (entre `verificar_features` e `inferencia`) lanza el entrenamiento en **otro proceso con un
+  plazo**: segundos desde el inicio del comando, el de la receta del catálogo (`plazo_s`). Si no terminó, lo corta; si
+  falló (memoria, falta un archivo de `features/`), lo anota. En los dos casos la estrategia queda **no disponible**
+  ese mes (aviso `reajuste_no_disponible`, sin puntajes ni envíos de esa alternativa) y la corrida termina con las
+  demás. Todo o nada: con menos semillas que las de la receta no se usa ningún modelo.
+- El plazo que se aplica es `min(plazo_s, 900 − lo que tardan las etapas siguientes − 120)`. Lo que tardan las
+  etapas siguientes se mide en la propia carpeta (los meses ya completados; el primer mes usa 100 s). No se lanza si
+  lo que queda no alcanza para lo fijo más una semilla, ni si el hijo de un intento anterior sigue vivo.
+- `DMEYF_REAJUSTE_PLAZO_S` pisa el plazo (menor que 900): `0` = no intentar el reajuste.
+- **En una máquina más lenta que la VM** (una notebook) el plazo está calculado con los tiempos de la VM: el primer
+  mes puede pasarse de los 900 s aunque el reajuste se corte a tiempo, y con los datos completos el reajuste tampoco
+  entra en la memoria. La forma de **garantizar el límite** ahí es `DMEYF_REAJUSTE_PLAZO_S=0`: la corrida es la de
+  `cf01`, con la misma salida y la estrategia «no disponible».
+- Quedan en la carpeta `features/<mes>.parquet` (las variables de cada mes, que lee el reajuste de los meses siguientes)
+  y `modelos_reajuste/<mes>/` (los modelos del mes y `reajuste.json`: ventana, filas, semillas, sha256 y segundos, o
+  el motivo si no estuvo). Un reintento del mes usa lo guardado y no vuelve a entrenar. `features/` no va al respaldo:
+  en una carpeta restaurada se rehace con `python -m pipeline_competencia02.reajuste variables --ejecucion <carpeta>`.
+- El reporte y el tablero muestran, por mes, con qué meses se entrenó, cuántas semillas y cuánto tardó, o «no
+  disponible» con el motivo (pestaña Operación). Detalle en [docs/INTEGRACION.md](docs/INTEGRACION.md) § Reajuste mensual.
 
 Códigos de salida de `mensual`: 0 completado (o recuperado), 2 fallido, 4 rechazado, 5 base inalcanzable, 6 corrida
 reemplazada ([docs/OPERACION.md](docs/OPERACION.md)). Los meses desde 202007 están reservados: el generador de

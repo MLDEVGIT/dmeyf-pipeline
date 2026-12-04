@@ -1,0 +1,227 @@
+{
+ "carpetas": [
+  "rj_ensayo_20261204T180949",
+  "cf01_ensayo_20261204T180949"
+ ],
+ "meses": {
+  "202001": {
+   "sha256_cf01_rj": "bbc17202200ffc84acfc1c873390c513b62f67c3275f2fd1f4b0ab68f67f7791",
+   "sha256_cf01": "bbc17202200ffc84acfc1c873390c513b62f67c3275f2fd1f4b0ab68f67f7791",
+   "salida_identica": true,
+   "total_desde_entrada_s": 564.2,
+   "reajuste_s": 449.2,
+   "reajuste": {
+    "estrategia": "reajuste_cf01",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 680.0,
+     "despues_s": 100,
+     "despues_medido": false,
+     "plazo_s": 680.0,
+     "minimo_s": 117.2
+    },
+    "ventana": [
+     201907,
+     201908,
+     201909,
+     201910,
+     201911
+    ],
+    "semillas": 7,
+    "filas": 668203,
+    "positivos": 6278,
+    "segundos": 447.3,
+    "pico_memoria_mb": 6602
+   },
+   "estrategias": [
+    "binario_cf01_20s",
+    "multiclase_p1_cf01_20s",
+    "reajuste_cf01"
+   ]
+  },
+  "202002": {
+   "sha256_cf01_rj": "877117b50a8cbdc08eb69510e8599f3da2009c9feb0a645236d4580b30d755f7",
+   "sha256_cf01": "877117b50a8cbdc08eb69510e8599f3da2009c9feb0a645236d4580b30d755f7",
+   "salida_identica": true,
+   "total_desde_entrada_s": 572.8,
+   "reajuste_s": 455.9,
+   "reajuste": {
+    "estrategia": "reajuste_cf01",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 680.0,
+     "despues_s": 85.3,
+     "despues_medido": true,
+     "plazo_s": 680.0,
+     "minimo_s": 117.2
+    },
+    "ventana": [
+     201908,
+     201909,
+     201910,
+     201911,
+     201912
+    ],
+    "semillas": 7,
+    "filas": 677905,
+    "positivos": 6423,
+    "segundos": 454.0,
+    "pico_memoria_mb": 6694
+   },
+   "estrategias": [
+    "binario_cf01_20s",
+    "multiclase_p1_cf01_20s",
+    "reajuste_cf01"
+   ]
+  },
+  "202003": {
+   "sha256_cf01_rj": "ccfcb5b5df062b515f05202e90adf1f6097903815649c04e4b8b2e3d612e4ca2",
+   "sha256_cf01": "ccfcb5b5df062b515f05202e90adf1f6097903815649c04e4b8b2e3d612e4ca2",
+   "salida_identica": true,
+   "total_desde_entrada_s": 578.6,
+   "reajuste_s": 459.0,
+   "reajuste": {
+    "estrategia": "reajuste_cf01",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 680.0,
+     "despues_s": 86.5,
+     "despues_medido": true,
+     "plazo_s": 680.0,
+     "minimo_s": 117.2
+    },
+    "ventana": [
+     201909,
+     201910,
+     201911,
+     201912,
+     202001
+    ],
+    "semillas": 7,
+    "filas": 689059,
+    "positivos": 6360,
+    "segundos": 457.1,
+    "pico_memoria_mb": 6812
+   },
+   "estrategias": [
+    "binario_cf01_20s",
+    "multiclase_p1_cf01_20s",
+    "reajuste_cf01"
+   ]
+  },
+  "202004": {
+   "sha256_cf01_rj": "00dc8953a04342090d33414f31b964ca063c8f6d2998dd756f9c668535bbd54a",
+   "sha256_cf01": "00dc8953a04342090d33414f31b964ca063c8f6d2998dd756f9c668535bbd54a",
+   "salida_identica": true,
+   "total_desde_entrada_s": 602.9,
+   "reajuste_s": 481.6,
+   "reajuste": {
+    "estrategia": "reajuste_cf01",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 680.0,
+     "despues_s": 88.6,
+     "despues_medido": true,
+     "plazo_s": 680.0,
+     "minimo_s": 117.2
+    },
+    "ventana": [
+     201910,
+     201911,
+     201912,
+     202001,
+     202002
+    ],
+    "semillas": 7,
+    "filas": 701824,
+    "positivos": 5934,
+    "segundos": 479.7,
+    "pico_memoria_mb": 7050
+   },
+   "estrategias": [
+    "binario_cf01_20s",
+    "multiclase_p1_cf01_20s",
+    "reajuste_cf01"
+   ]
+  },
+  "202005": {
+   "sha256_cf01_rj": "44bf807d1e13cc866db656aacf93b48e0ec6864e2ea2db0070eaa053a29fb365",
+   "sha256_cf01": "44bf807d1e13cc866db656aacf93b48e0ec6864e2ea2db0070eaa053a29fb365",
+   "salida_identica": true,
+   "total_desde_entrada_s": 609.5,
+   "reajuste_s": 487.6,
+   "reajuste": {
+    "estrategia": "reajuste_cf01",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 680.0,
+     "despues_s": 89.9,
+     "despues_medido": true,
+     "plazo_s": 680.0,
+     "minimo_s": 117.2
+    },
+    "ventana": [
+     201911,
+     201912,
+     202001,
+     202002,
+     202003
+    ],
+    "semillas": 7,
+    "filas": 714504,
+    "positivos": 5293,
+    "segundos": 485.7,
+    "pico_memoria_mb": 7083
+   },
+   "estrategias": [
+    "binario_cf01_20s",
+    "multiclase_p1_cf01_20s",
+    "reajuste_cf01"
+   ]
+  },
+  "202006": {
+   "sha256_cf01_rj": "07ded6c913df39573df2da530b55150bee8d1440b2dd2aeb8ed6b5ab6e4d7445",
+   "sha256_cf01": "07ded6c913df39573df2da530b55150bee8d1440b2dd2aeb8ed6b5ab6e4d7445",
+   "salida_identica": true,
+   "total_desde_entrada_s": 607.9,
+   "reajuste_s": 480.2,
+   "reajuste": {
+    "estrategia": "reajuste_cf01",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 680.0,
+     "despues_s": 89.9,
+     "despues_medido": true,
+     "plazo_s": 680.0,
+     "minimo_s": 117.2
+    },
+    "ventana": [
+     201912,
+     202001,
+     202002,
+     202003,
+     202004
+    ],
+    "semillas": 7,
+    "filas": 725812,
+    "positivos": 4792,
+    "segundos": 478.3,
+    "pico_memoria_mb": 7193
+   },
+   "estrategias": [
+    "binario_cf01_20s",
+    "multiclase_p1_cf01_20s",
+    "reajuste_cf01"
+   ]
+  }
+ },
+ "las_seis_identicas": true,
+ "reajuste_disponible_los_seis": true,
+ "mes_mas_largo_s": 609.5
+}

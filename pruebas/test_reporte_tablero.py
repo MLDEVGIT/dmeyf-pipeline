@@ -338,5 +338,143 @@ class TestDibujoSaltoDeCierre(TestDibujo):
     test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
 
 
+# ------------------------------------------------------------------ reajuste-mensual: estrategia que puede faltar
+RJ = "reajuste_x"
+MOTIVO = "no terminó dentro del plazo de 680 s desde el inicio del comando"
+
+
+def ejecucion_con_reajuste(raiz: Path):
+    """La ejecución de siempre con una tercera estrategia que se entrena en la corrida: disponible en 202001 y en
+    202003, no disponible en 202002 (reajuste-mensual, tarea 6.3)."""
+    ejecucion(raiz)
+    for mes, ventana in ((202001, [201907, 201908, 201909, 201910, 201911]), (202002, None),
+                         (202003, [201909, 201910, 201911, 201912, 202001])):
+        p = raiz / "diagnosticos" / str(mes) / "reporte.json"
+        rep = json.loads(p.read_text(encoding="utf-8"))
+        if ventana:
+            rep["estrategias"].append({**estrategia(ALT, RJ, 30, "P(BAJA+1∪BAJA+2), reajustado"), "tipo": "reajuste",
+                                       "reajuste": {"ventana": ventana, "semillas": 7, "filas": 800_000,
+                                                    "positivos": 9_000, "segundos": 431.5}})
+            rep["tiempos"].update({"reajuste_s": 440.0, f"inferencia_{RJ}_s": 5.0})
+            rep["coincidencias_extra"] = {RJ: {"jaccard": 0.8}}
+        else:
+            rep["estrategias_no_disponibles"] = [
+                {"id": RJ, "rol": ALT, "tipo": "reajuste", "score_corto": "P(BAJA+1∪BAJA+2), reajustado",
+                 "score": "largo", "fraccion": 0.024, "disponible": False, "motivo": MOTIVO}]
+            rep["tiempos"]["reajuste_s"] = 635.0
+        escribir(p, rep)
+    p = raiz / "registro" / "retrospectiva" / "202001.json"
+    retro = json.loads(p.read_text(encoding="utf-8"))
+    retro["estrategias"].append({**retro["estrategias"][1], "id": RJ, "envios": 30, "baja2_enviados": 4,
+                                 "ganancia": 3_575_000})
+    escribir(p, retro)
+
+
+ESCENARIOS_REAJUSTE_JS = r"""
+const fs = require("fs"); const L = require(process.argv[2]);
+const D = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+const RJ = process.argv[4];
+console.log(JSON.stringify({
+  claves: L.claves(D), entrenadas: L.entrenadasEnLaCorrida(D.meses),
+  agRj: L.agregarNegocio(D.meses, RJ, D.importes), agRec: L.agregarNegocio(D.meses, L.REC, D.importes),
+  envios: L.serie(D.meses, RJ, L.MET_NEGOCIO.envios, D.importes),
+  ganancia: L.serie(D.meses, RJ, L.MET_NEGOCIO.ganancia, D.importes),
+  mediana: L.serieScore(D.meses, RJ, "0.5"), sinNada: L.entrenadasEnLaCorrida([{ mes: 1, estr: { a: {} } }])
+}));
+"""
+
+
+@unittest.skipUnless(NODE, "Node no está instalado")
+class TestLogicaConReajuste(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        raiz = Path(cls.tmp.name)
+        ejecucion_con_reajuste(raiz)
+        cls.D = H.datos(raiz)
+        (raiz / "datos.json").write_text(json.dumps(cls.D), encoding="utf-8")
+        (raiz / "escenarios.js").write_text(ESCENARIOS_REAJUSTE_JS, encoding="utf-8")
+        r = subprocess.run([NODE, str(raiz / "escenarios.js"), str(LOGICA), str(raiz / "datos.json"), RJ],
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        if r.returncode:
+            raise RuntimeError(r.stderr)
+        cls.o = json.loads(r.stdout)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_datos(self):
+        self.assertEqual(self.o["claves"], [REC, ALT, RJ])
+        m = {x["mes"]: x for x in self.D["meses"]}
+        self.assertEqual(m[202002]["no_disponibles"], [{"clave": RJ, "id": RJ, "motivo": MOTIVO,
+                                                        "score": "P(BAJA+1∪BAJA+2), reajustado",
+                                                        "score_largo": "largo", "fraccion": 0.024}])
+        self.assertNotIn(RJ, m[202002]["estr"])
+        self.assertEqual(m[202001]["estr"][RJ]["reajuste"], {"ventana": [201907, 201908, 201909, 201910, 201911],
+                                                           "semillas": 7, "segundos": 431.5})
+        self.assertNotIn("reajuste", m[202001]["estr"][REC])
+        claves = [e["clave"] for e in self.D["etapas"]]
+        self.assertEqual(claves[claves.index("features") + 1], "reajuste")   # la etapa, después de las features
+        self.assertEqual([m[x]["etapas"]["reajuste"] for x in (202001, 202002, 202003)], [440.0, 635.0, 440.0])
+
+    def test_una_fila_por_mes_disponible_o_no(self):
+        e = self.o["entrenadas"]
+        self.assertEqual([(x["mes"], x["clave"], x["disponible"]) for x in e],
+                         [(202001, RJ, True), (202002, RJ, False), (202003, RJ, True)])
+        self.assertEqual((e[0]["ventana"][0], e[0]["ventana"][-1], e[0]["semillas"], e[0]["segundos"]),
+                         (201907, 201911, 7, 431.5))
+        self.assertEqual(e[1]["motivo"], MOTIVO)
+        self.assertEqual(self.o["sinNada"], [])
+
+    def test_el_mes_no_disponible_no_suma_ni_vale_cero(self):
+        ag = self.o["agRj"]
+        self.assertEqual((ag["envios"], ag["noDisponible"], ag["ganancia"]), (60, [202002], 3_575_000))
+        self.assertEqual(self.o["agRec"]["noDisponible"], [])
+        self.assertEqual([(p["valor"], p["estado"]) for p in self.o["envios"]],
+                         [(30, "ok"), (None, "no_disponible"), (30, "ok")])
+        self.assertEqual(self.o["ganancia"][1], {"mes": 202002, "valor": None, "estado": "no_disponible"})
+        self.assertEqual(self.o["mediana"][1]["estado"], "no_disponible")
+
+
+@unittest.skipUnless(CHROME, "Chrome no está instalado")
+class TestDibujoConReajuste(TestDibujo):
+    """El reporte guardado con una estrategia de reajuste, abierto en Chrome: el mes en que no estuvo se ve como «no
+    disponible» con el motivo, y los meses en que estuvo, con su ventana, sus semillas y su tiempo."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        raiz = Path(cls.tmp.name)
+        ejecucion_con_reajuste(raiz)
+        cls.url = H.generar(raiz).resolve().as_uri()
+
+    def test_negocio_dice_no_disponible_con_el_motivo(self):
+        d = self.dom("#v=negocio")
+        for t in ("Estrategia no disponible:", "2020-02 · " + RJ, MOTIVO, "no cuenta como 0",
+                  RJ + " · 2 meses, no disponible en 1</small>",   # envíos: suma los dos meses en que estuvo
+                  "binario · 3 meses</small>", '<td class="n p">no disponible</td>'):
+            self.assertIn(t, d)
+
+    def test_operacion_muestra_ventana_semillas_y_tiempo(self):
+        d = self.dom("#v=operacion")
+        for t in ("Estrategias que se entrenan en la corrida", "<td>2019-07 a 2019-11 (5)</td>",
+                  "<td>2019-09 a 2020-01 (5)</td>", '<td class="n">7 min 12 s</td>',
+                  '<span class="chip pendiente">no disponible</span>', "<td>" + MOTIVO + "</td>",
+                  "Reajuste (entrenamiento en la corrida)", "Inferencia " + RJ):
+            self.assertIn(t, d)
+
+    def test_sin_reajuste_no_aparece_nada(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ejecucion(Path(tmp))
+            self.url = H.generar(Path(tmp)).resolve().as_uri()
+            d = self.dom("#v=operacion") + self.dom("#v=negocio")
+        for t in ("Estrategias que se entrenan en la corrida", "Estrategia no disponible:", "Reajuste (entrenamiento"):
+            self.assertNotIn(t, d)
+
+    test_negocio = test_copia_sin_pestañas_en_vivo = test_meses_sin_target = None
+    test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,139 @@
+{
+ "preparar": {
+  "nombre": "preparar_ejecucion cf01_rj hasta 201912",
+  "comando": [
+   ".venv/bin/python",
+   "-m",
+   "pipeline_competencia02.preparar_ejecucion",
+   "--nombre",
+   "rj_preparar_20261204T174036",
+   "--hasta",
+   "201912",
+   "--catalogo",
+   "cf01_rj"
+  ],
+  "codigo": 0,
+  "segundos": 65.2,
+  "pico_memoria_mb": 5240,
+  "que_mide": "el proceso que más memoria residente usó entre el comando y sus descendientes",
+  "preparacion_s": 63.4,
+  "guardar_variables": {
+   "meses": [
+    201907,
+    201908,
+    201909,
+    201910,
+    201911,
+    201912
+   ],
+   "filas": {
+    "201907": 129853,
+    "201908": 131775,
+    "201909": 133419,
+    "201910": 135633,
+    "201911": 137523,
+    "201912": 139555
+   },
+   "historia_hasta": 201912,
+   "segundos": 50.3
+  }
+ },
+ "meses": {
+  "202001": {
+   "control": {
+    "mes": 202001,
+    "codigo": 0,
+    "pared_s": 564.2,
+    "limite_s": 900.0,
+    "sobra_s": 335.8,
+    "hasta_publicar_s": 561.3,
+    "ok": true,
+    "reajuste": {
+     "estrategia": "reajuste_cf01",
+     "disponible": true,
+     "origen": "entrenado",
+     "plazo": {
+      "declarado_s": 680.0,
+      "despues_s": 100,
+      "despues_medido": false,
+      "plazo_s": 680.0,
+      "minimo_s": 117.2
+     },
+     "ventana": [
+      201907,
+      201908,
+      201909,
+      201910,
+      201911
+     ],
+     "semillas": 7,
+     "filas": 668203,
+     "positivos": 6278,
+     "segundos": 445.5,
+     "pico_memoria_mb": 6699,
+     "etapa_s": 447.4
+    }
+   },
+   "pico_del_arbol_de_procesos": {
+    "nombre": "control_de_tiempo 202001",
+    "comando": [
+     "bash",
+     "-c",
+     ".venv/bin/python scripts/control_de_tiempo.py --catalogo cf01_rj --mes 202001 --limite 900 > resultados/reajuste_control_202001.json"
+    ],
+    "codigo": 0,
+    "segundos": 630.8,
+    "pico_memoria_mb": 6699,
+    "que_mide": "el proceso que más memoria residente usó entre el comando y sus descendientes"
+   }
+  },
+  "202006": {
+   "control": {
+    "mes": 202006,
+    "codigo": 0,
+    "pared_s": 608.4,
+    "limite_s": 900.0,
+    "sobra_s": 291.6,
+    "hasta_publicar_s": 605.6,
+    "ok": true,
+    "reajuste": {
+     "estrategia": "reajuste_cf01",
+     "disponible": true,
+     "origen": "entrenado",
+     "plazo": {
+      "declarado_s": 680.0,
+      "despues_s": 100,
+      "despues_medido": false,
+      "plazo_s": 680.0,
+      "minimo_s": 117.2
+     },
+     "ventana": [
+      201912,
+      202001,
+      202002,
+      202003,
+      202004
+     ],
+     "semillas": 7,
+     "filas": 725812,
+     "positivos": 4792,
+     "segundos": 477.7,
+     "pico_memoria_mb": 7218,
+     "etapa_s": 479.6
+    }
+   },
+   "pico_del_arbol_de_procesos": {
+    "nombre": "control_de_tiempo 202006",
+    "comando": [
+     "bash",
+     "-c",
+     ".venv/bin/python scripts/control_de_tiempo.py --catalogo cf01_rj --mes 202006 --limite 900 > resultados/reajuste_control_202006.json"
+    ],
+    "codigo": 0,
+    "segundos": 709.9,
+    "pico_memoria_mb": 7218,
+    "que_mide": "el proceso que más memoria residente usó entre el comando y sus descendientes"
+   }
+  }
+ }
+}

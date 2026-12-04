@@ -9,6 +9,10 @@ Estructura:
   diagnosticos/<yyyymm>/             features, predicciones por semilla, decisiones de las dos estrategias, reporte.json
   registro/                          meses/<yyyymm>.json (estado), ejecuciones.jsonl (intentos), reporte_acumulado.csv
   tmp/                               intentos en curso
+  features/<yyyymm>.parquet          solo con una estrategia de reajuste en el catálogo: las variables de los meses que
+                                     una ventana de reajuste puede pedir (los seis anteriores al primero a procesar,
+                                     calculados acá; después, cada corrida deja las de su mes)
+  modelos_reajuste/<yyyymm>/         ídem: los modelos reajustados de cada mes y su reajuste.json (reajuste.py)
   entorno.json                       esquema crudo, cobertura de la historia, catálogo y hashes
 
 Historia inicial, de 201901 a --hasta, sin huecos:
@@ -37,6 +41,7 @@ import duckdb
 
 from . import catalogo as K
 from . import incidentes as I
+from . import reajuste as R
 from .config import RUTAS, mostrar
 from .comun import Entorno, sha256
 from .etapas.validacion import validar_entrada
@@ -182,6 +187,9 @@ def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | 
         cfg["registro"] = {"esquema": validar_esquema(registro)}
     if respaldo:  # bucket del respaldo (respaldo.py): datos del mes al publicar, carpeta y exportación al final
         cfg["respaldo"] = {"bucket": respaldo, "reporte_publico": reporte_publico}
+    rj = R.estrategia(cat)   # estrategia que se reentrena en la corrida (reajuste-mensual); sin ella, nada cambia
+    if rj:
+        cfg["catalogo"]["reajuste"] = {"estrategia": rj["id"], "ventana": rj["receta"]["ventana"]}
     (env / "entorno.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     meses = meses_entre(DESDE, hasta)
     historia = historia_2019(con, env, [m for m in meses if m <= 201912])
@@ -190,6 +198,8 @@ def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | 
     con = duckdb.connect()
     cfg["historia"] = {"meses": historia, "cobertura": validar_cobertura(con, env, hasta, esquema)}
     con.close()
+    if rj:   # las variables de los meses que una ventana puede pedir, con la misma definición que la corrida
+        cfg["catalogo"]["reajuste"]["variables"] = R.guardar_variables(env, R.meses_a_guardar(hasta, rj["receta"]))
     cfg["preparacion_s"] = round(time.perf_counter() - t0, 1)
     (env / "entorno.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     return env
