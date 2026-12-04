@@ -227,6 +227,100 @@ train del manifiesto sea 201903…t con t + 2 ≤ d y d ∈ {201907, 201908, 201
   cinco. Solo el par f tiene esa forma, y es un mes.
 - La suma pesa más los meses con más BAJA+2, y +5 M son menos de cinco clientes por mes.
 
+## Decisiones tomadas al implementar (grupos 4 a 6)
+
+Donde el design no alcanzaba o era ambiguo, se tomó la opción más simple compatible con las specs:
+
+**I1. La primera alternativa no puede ser de reajuste.** `catalogo.validar` rechaza, además del reajuste como
+recomendada, un catálogo cuya primera alternativa es de reajuste. Por qué: la primera alternativa es el par fijo de
+`coincidencia` y la clave `alternativa` del reporte; si pudiera faltar un mes, la corrida quedaría con una sola
+estrategia y las series cambiarían de clave. En `cf01_rj` va tercera, como decía la decisión 6.
+
+**I2. Semillas y plazo: provisorios, y se cambian sin tocar código.** `cf01_rj` sale de
+`catalogo derivar --catalogo cf01_rj [--semillas N] [--plazo S]`. Los valores por defecto (7 semillas, 680 s) son la
+fórmula de la decisión 3 con una sola lectura por ventana de la etapa 1 de R01 (t₅ ≈ 57 s, sin promediar) y con
+T_antes, f y T_después estimados: ⌊(0,75·635 − 60)/57,2⌋ = 7. El catálogo los marca como provisorios (`receta.tiempo`);
+los definitivos salen de las tareas 2.1 y 8.2. `validar` exige que las semillas sean las primeras de la estrategia de
+la que se hereda el corte, y `derivar` rechaza menos de 5 (el mínimo de la decisión 3). Además: a lo sumo una
+estrategia de reajuste por catálogo, y `plazo_s` menor que 900 (lo exige la spec; también vale para
+`DMEYF_REAJUSTE_PLAZO_S`).
+
+**I3. La no disponible va en una lista aparte del `reporte.json`.** La decisión 10 decía «lista la estrategia con
+`disponible: false`». Se guarda en `estrategias_no_disponibles` (id, rol, tipo, score, fracción, `disponible: false`,
+motivo), no dentro de `estrategias`. Por qué: todo lo que recorre `estrategias` (fila del reporte acumulado,
+agregados, retrospectiva, reporte guardado, `correr_meses`) espera puntajes y envíos; con la lista aparte ninguno
+cambia y un catálogo sin reajuste da el mismo `reporte.json` que antes. `reajuste` (en la raíz del reporte del mes)
+dice qué pasó: disponible, origen (entrenado o guardado), ventana, semillas, filas, positivos y segundos, o el motivo.
+
+**I4. Las variables se guardan solo si el catálogo trae reajuste.** La etapa `features` copia las del mes a
+`features/<mes>.parquet` cuando `entorno.json` dice que el catálogo tiene una estrategia de reajuste (lo anota
+`preparar_ejecucion`), y la etapa `reajuste` no lee nada sin esa marca. Por qué: una carpeta con `cf01` (la de la
+clase) queda byte a byte como antes (comprobado con datos sintéticos contra el código de `main`: mismas salidas,
+decisiones, variables y `reporte.json`, salvo la versión de la política). El delta de `historia-y-features` se ajustó
+para decirlo. Es una copia del archivo del diagnóstico (≈ el mismo tamaño otra vez en disco); un reintento la pisa.
+
+**I5. `features/` no va al respaldo.** `respaldo.EXCLUIR` la saltea: subirla costaría tiempo dentro del mes (la
+primera vez, seis meses de variables) y se rehace con la historia:
+`python -m pipeline_competencia02.reajuste variables --ejecucion <carpeta>`. `modelos_reajuste/` sí se respalda.
+
+**I6. Las funciones compartidas con la fábrica.** `entrenamiento.fabrica.matriz` (la matriz por lotes de columnas) y
+`dataset_binado` (el Dataset binado por objetivo) se extrajeron de `cargar_entrenamiento` y `entrenar` sin cambiar
+sus sentencias; `features.crear_src` es el tramo «rotas → limpieza → relleno → prev» de `vista_features`. La etapa
+`features` de la corrida no se tocó (ejecuta las mismas sentencias con sus mediciones en el medio): la igualdad entre
+lo que guarda la preparación, lo que guarda la etapa y lo que calcula la fábrica está probada con datos sintéticos.
+El reajuste importa `entrenamiento.fabrica` desde el pipeline (como ya se importa `evaluacion`).
+
+**I7. Resultado guardado: de quién es.** `reajuste.json` guarda la huella del catálogo y el sha256 del archivo de
+entrada del mes. Un reintento usa lo guardado solo si coinciden; si no (se corrigió el archivo, cambió el catálogo),
+la estrategia queda no disponible en ese intento y no se vuelve a entrenar. Por qué: la clase de M−2 sale de la lista
+de clientes de M; un modelo entrenado con otra lista no es el del mes.
+
+**I8. El motivo que se publica es corto y lo arma el código.** El reporte guardado es público: el motivo es uno de
+los textos de `etapas/reajuste.py` o de `reajuste.NoDisponible` (meses, cantidades, código de salida; sin rutas ni
+texto de excepciones). El final de la salida del hijo queda en `reajuste.json` (`detalle`) y en
+`registro/log_<ejecución>_reajuste.txt`, que no se publican.
+
+**I9. La etapa nunca corta la corrida.** Además del plazo y de la falla del hijo, cualquier excepción de la propia
+etapa (un plazo mal escrito en la variable de entorno, un `reajuste.json` ilegible) deja la estrategia no disponible
+con «la etapa de reajuste falló (<tipo>)» y la corrida sigue. Solo la falla inyectada para pruebas
+(`PIPELINE_C02_FALLA=error_en_reajuste`, en el oyente) corta, como en cualquier etapa.
+
+**I11. El hijo no queda huérfano ni pasado de hora (revisión).** Antes, si mataban a `mensual`, el hijo seguía
+entrenando. Ahora el hijo comprueba **entre semillas** (`reajuste.seguir`) que su padre sigue siendo el mismo
+(`os.getppid()`) y que no pasó la hora límite absoluta que le pasa la etapa (`--limite`); si no, borra su carpeta a
+medias y sale con un código propio (4 plazo, 5 sin padre). La etapa espera 10 s más antes de matarlo. La etapa no
+lanza otro hijo mientras exista `.tmp-<M>-<pid>` de un proceso de reajuste vivo: queda no disponible con ese motivo
+(y guardado: no cambia de opinión). La huella del archivo de entrada se la pasa la etapa (`--entrada-sha256`): es
+procedencia, no receta, y el candado «sin hiperparámetros, semillas ni meses por argumento» sigue. La demora de
+prueba (`PIPELINE_C02_FALLA=demora_en_reajuste`) quedó acotada a 30 s y corta con las mismas comprobaciones. Límite
+que queda: dentro de una semilla (≈ 1 min) el hijo no mira nada; un huérfano vive como mucho eso.
+
+**I12. Una falla después de entrenar no corta ni queda pegada (revisión).** Los puntajes del reajuste se validan
+aparte de los estáticos (largo, finitos, en [0, 1]) y una excepción al predecir con sus modelos se ataja: en los dos
+casos la estrategia sale de `estrategias`, `semillas` y `ensamble` antes de escribir ningún archivo, queda no
+disponible con el aviso y `reajuste.json` se reescribe como fallido (`fallo_despues_de_entrenar`), igual que cuando
+los modelos no verifican al cargar. Sin eso, un reintento volvía a usar los mismos modelos y volvía a fallar. Un
+modelo **estático** que no carga o no puntúa sigue cortando la corrida. `correlacion_de_rangos` es `null` si algún
+puntaje es constante (antes, los rangos por `argsort` daban un número arbitrario).
+
+**I13. Plazo efectivo (revisión).** `plazo efectivo = min(plazo_s, 900 − T_después − 120)`, con T_después medido en
+la carpeta: el mayor, entre los meses completados, de «total del mes − etapas hasta el reajuste». Sin meses, 100 s
+(el valor de la decisión 4). Por qué así: es una resta que se explica a mano, usa lo que la carpeta ya guarda y hace
+que una máquina más lenta acorte el plazo sola desde el segundo mes. No cubre el primer mes en una máquina lenta ni
+las etapas anteriores: para garantizar el límite fuera de la VM, `DMEYF_REAJUSTE_PLAZO_S=0` (README y OPERACION). No
+se lanza si lo que queda es menos que `fijo_s + s_por_semilla_5_meses` de `receta.tiempo` (provisorios; sin el
+campo, 0). No se pide que alcance para todas las semillas: esos tiempos son estimaciones y el plazo ya corta.
+
+**I14. Validación más estricta de la receta (revisión).** `params` y `rondas` tienen que ser los de la estrategia
+de la que se hereda el corte (el reajuste es ese modelo, sin búsqueda); `primer_mes` es un entero yyyymm ≥ 201903;
+`max_meses` entre 1 y 12. `cargar` rechaza un `--actual` que no traiga solo el mes que se procesa. `origen` distingue
+`entrenado`, `guardado`, `fallido` y `no_intentado`.
+
+**I10. Pruebas con datos sintéticos.** No hay dataset ni muestra chica en la máquina donde se implementó:
+`pruebas/sinteticos_reajuste.py` arma una historia chica (clientes que entran, se van y vuelven; una variable rota) y
+la carpeta se prepara y se corre con los comandos reales. La prueba con la muestra chica
+(`TestMuestraConReajuste`) está escrita y **no corrió**.
+
 ## Tiempo
 
     T_mes ≈ T_antes + f + s₀·t₅ + T_después        (≈ 45 + 60 + 6·59 + 100 ≈ 560 s, estimado)

@@ -1,5 +1,6 @@
 """Inferencia: carga y verifica los modelos del catálogo y predice con todas las semillas de cada estrategia
-(dos o más)."""
+(dos o más). Los modelos de una estrategia de reajuste no están en el catálogo: son los que la etapa `reajuste` dejó
+para el mes en modelos_reajuste/<mes>/; si ese mes no está disponible, la estrategia no se puntúa."""
 from __future__ import annotations
 
 import json
@@ -11,6 +12,7 @@ import lightgbm as lgb
 import numpy as np
 
 from .. import catalogo as K
+from .. import reajuste as R
 from ..comun import HILOS, ROL_OFICIAL, Entorno, sha256
 from ..estrategias import FraccionClientes
 from ..features import q
@@ -28,7 +30,26 @@ def objetivo_del_modelo(path: str) -> str:
     raise ValueError(f"{path}: sin línea objective")
 
 
-def cargar_estrategias(env: Entorno) -> tuple[dict, list[dict]]:
+def cargar_modelos(env: Entorno, carpeta: Path, e: dict, pred: list[str]) -> list:
+    """Los modelos de la estrategia `e`, cada uno verificado: sha256, nombres de variables, árboles y objetivo."""
+    boosters = []
+    for m in e["modelos"]:
+        p = carpeta / m["archivo"]
+        if sha256(p) != m["sha256"]:
+            raise RuntimeError(f"{m['archivo']}: sha256 distinto del catálogo")
+        b = lgb.Booster(model_file=env.leer(p))
+        obj = objetivo_del_modelo(str(p))
+        if b.feature_name() != pred or b.num_trees() != m["arboles"] or obj != e["objetivo"]:
+            raise ValueError(f"{m['archivo']}: nombres, árboles u objetivo distintos del catálogo")
+        boosters.append(b)
+    return boosters
+
+
+def cargar_estrategias(env: Entorno, reajuste: dict | None = None) -> tuple[dict, list[dict]]:
+    """El catálogo y sus estrategias con los modelos cargados y verificados, la recomendada primero. `reajuste`: lo
+    que devolvió la etapa `reajuste`; una estrategia de reajuste entra solo si está disponible, con sus modelos del
+    mes (misma verificación: sha256, nombres, árboles y objetivo); si esos modelos no verifican, `reajuste` pasa a
+    no disponible con el motivo y la estrategia no entra."""
     cat = json.loads(Path(env.leer(env.raiz / "modelos" / "estrategias.json")).read_text(encoding="utf-8"))
     if sha256(env.raiz / "modelos" / "estrategias.json") != env.cfg["catalogo"]["sha256"]:
         raise RuntimeError("el catálogo de la ejecución cambió desde que se preparó")
@@ -37,16 +58,24 @@ def cargar_estrategias(env: Entorno) -> tuple[dict, list[dict]]:
     K.validar(cat)   # al menos dos estrategias, una sola recomendada (catalogo.validar)
     out = []
     for e in cat["estrategias"]:
-        boosters = []
-        for m in e["modelos"]:
-            p = env.raiz / "modelos" / m["archivo"]
-            if sha256(p) != m["sha256"]:
-                raise RuntimeError(f"{m['archivo']}: sha256 distinto del catálogo")
-            b = lgb.Booster(model_file=env.leer(p))
-            obj = objetivo_del_modelo(str(p))
-            if b.feature_name() != pred or b.num_trees() != m["arboles"] or obj != e["objetivo"]:
-                raise ValueError(f"{m['archivo']}: nombres, árboles u objetivo distintos del catálogo")
-            boosters.append(b)
+        carpeta = env.raiz / "modelos"
+        if K.es_reajuste(e):
+            if not (reajuste or {}).get("disponible") or reajuste["estrategia"] != e["id"]:
+                continue   # no disponible este mes: sin puntajes ni envíos (etapas/estrategias.py lo deja escrito)
+            carpeta = env.raiz / R.CARPETA
+            e = {**e, "modelos": reajuste["modelos"],
+                 "reajuste": {k: reajuste[k] for k in ("ventana", "semillas", "filas", "positivos", "segundos")}}
+        try:
+            boosters = cargar_modelos(env, carpeta, e, pred)
+        except Exception as x:  # noqa: BLE001
+            if not K.es_reajuste(e):
+                raise   # un modelo del catálogo que no verifica corta la corrida, como siempre
+            # los modelos que la corrida acaba de entrenar no verifican: esa alternativa queda no disponible y la
+            # corrida sigue (el reajuste nunca le cuesta la salida)
+            log.error("[reajuste] los modelos del mes no pasaron la verificación: %r", x)
+            reajuste.update(disponible=False,
+                            motivo=f"los modelos del mes no pasaron la verificación ({type(x).__name__})")
+            continue
         out.append({**e, "boosters": boosters,
                     "estrategia": FraccionClientes(e["corte"]["fraccion"], nombre=e["id"],
                                                    nota=f"{e['candidato']}; corte de {e['corte']['fuente']}")})
@@ -65,6 +94,7 @@ def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[di
     rel = con.execute(f"SELECT numero_de_cliente, {expr} FROM read_parquet('{env.leer(feat)}')")
     clientes, por_semilla = [], {e["id"]: [[] for _ in e["boosters"]] for e in estrategias}
     t_pred = {e["id"]: 0.0 for e in estrategias}
+    fallidas = set()   # estrategias de reajuste cuyos modelos del mes fallaron al puntuar: se dejan de puntuar
     t0 = time.perf_counter()
     while True:
         df = rel.fetch_df_chunk(VECTORES_POR_BLOQUE)
@@ -73,10 +103,18 @@ def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[di
         X = df[pred].to_numpy(dtype=np.float64, na_value=np.nan)
         clientes.append(df["numero_de_cliente"].to_numpy(np.int64))
         for e in estrategias:
+            if e["id"] in fallidas:
+                continue
             t = time.perf_counter()
-            for i, b in enumerate(e["boosters"]):
-                p = b.predict(X, num_threads=HILOS)
-                por_semilla[e["id"]][i].append(p if e["columna_score"] is None else p[:, e["columna_score"]])
+            try:
+                for i, b in enumerate(e["boosters"]):
+                    p = b.predict(X, num_threads=HILOS)
+                    por_semilla[e["id"]][i].append(p if e["columna_score"] is None else p[:, e["columna_score"]])
+            except Exception as x:  # noqa: BLE001
+                if not K.es_reajuste(e):
+                    raise   # un modelo del catálogo que no puntúa corta la corrida, como siempre
+                log.error("[reajuste] los modelos del mes fallaron al puntuar: %r", x)
+                fallidas.add(e["id"])
             t_pred[e["id"]] += time.perf_counter() - t
         del df, X
         # avance por bloque: el registro lo recibe por una cola y lo escribe otro hilo (no se espera a la base acá)
@@ -87,7 +125,7 @@ def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[di
     for e in estrategias:
         tiempos[f"inferencia_{e['id']}_s"] = round(t_pred[e["id"]], 1)
     tiempos["lectura_y_conversion_s"] = round(total - sum(t_pred.values()), 1)
-    semillas = {k: [np.concatenate(v) for v in listas] for k, listas in por_semilla.items()}
+    semillas = {k: [np.concatenate(v) for v in listas] for k, listas in por_semilla.items() if k not in fallidas}
     ensamble = {k: np.mean(v, axis=0) for k, v in semillas.items()}
     return np.concatenate(clientes), semillas, ensamble
 
@@ -98,17 +136,47 @@ def correr(ctx) -> dict:
     env, rep, tiempos = d["env"], d["rep"], d["tiempos"]
     f, n = ctx.resultados["features"], ctx.resultados["validacion"]["filas"]
     t = time.perf_counter()
-    cat, estrategias = cargar_estrategias(env)
+    rj = ctx.resultados.get("reajuste") or {}
+    cat, estrategias = cargar_estrategias(env, rj)
+
+    def validas(arr) -> bool:
+        return bool(len(arr) == n and np.isfinite(arr).all() and ((arr >= 0) & (arr <= 1)).all())
+
+    def reajuste_fallido() -> None:
+        """Los modelos que la corrida entrenó para el mes no sirvieron (no verifican o no puntúan): la alternativa
+        queda no disponible, con el aviso, y el resultado guardado se marca para que un reintento no los use."""
+        rep["reajuste"].update(disponible=False, motivo=rj["motivo"])
+        d["pol"].registrar("reajuste_no_disponible", detalle=f"{rj['estrategia']}: {rj['motivo']}")
+        R.marcar_fallido(env.raiz, ctx.mes, rj["motivo"])
+
+    if rj.get("motivo") and rep.get("reajuste", {}).get("disponible"):   # dejó de estar disponible al cargar
+        reajuste_fallido()
     tiempos["carga_modelos_s"] = round(time.perf_counter() - t, 1)
     rep["catalogo"] = {"sha256": env.cfg["catalogo"]["sha256"], "version": cat["version"], "estado": cat["estado"],
                        "nombre": cat.get("nombre") or Path(str(env.cfg["catalogo"].get("nombre", ""))).stem}
     clientes, semillas, ensamble = inferir(d["con"], env, f["archivo"], f["predictores"], estrategias, tiempos)
     if len(clientes) != n or len(np.unique(clientes)) != n:
         raise RuntimeError("clientes faltantes o repetidos en las predicciones")
+    # los puntajes del reajuste se validan aparte: si no puntuó o dio valores inválidos, se saca esa estrategia (sus
+    # puntajes no llegan a ningún archivo) y la corrida sigue con las demás
+    for e in [e for e in estrategias if K.es_reajuste(e)]:
+        i = e["id"]
+        if i in ensamble and all(validas(a) for a in semillas[i] + [ensamble[i]]):
+            continue
+        rj.update(disponible=False, motivo="los modelos del mes fallaron al puntuar" if i not in ensamble else
+                  "los modelos del mes dieron puntajes no finitos, fuera de [0,1] o incompletos")
+        estrategias.remove(e)
+        semillas.pop(i, None)
+        ensamble.pop(i, None)
+        tiempos.pop(f"inferencia_{i}_s", None)
+        reajuste_fallido()
     for k, v in list(semillas.items()) + list(ensamble.items()):
         for arr in (v if isinstance(v, list) else [v]):
-            if not (len(arr) == n and np.isfinite(arr).all() and ((arr >= 0) & (arr <= 1)).all()):
+            if not validas(arr):
                 raise RuntimeError(f"{k}: probabilidades no finitas, fuera de [0,1] o incompletas")
     if rep["features"]["clientes_sin_historia"]:
         d["pol"].registrar("clientes_sin_historia", detalle=rep["features"]["clientes_sin_historia"])
-    return {"estrategias": estrategias, "clientes": clientes, "semillas": semillas, "ensamble": ensamble, "filas": n}
+    presentes = {e["id"] for e in estrategias}   # las del catálogo que no se puntuaron: reajuste no disponible
+    faltan = [e for e in cat["estrategias"] if e["id"] not in presentes]
+    return {"estrategias": estrategias, "clientes": clientes, "semillas": semillas, "ensamble": ensamble, "filas": n,
+            "no_disponibles": faltan}

@@ -551,6 +551,84 @@ guardadas:
 | 201904 | 126.116 | 656 | 1.351 | 0,49 |
 | 201905 | 126.763 | 585 | 1.233 | 0,47 |
 
+## Reajuste mensual (catálogo `cf01_rj`, cambio `reajuste-mensual`)
+
+Una alternativa que se reentrena dentro de la corrida (consigna F1): el binario de `cf01` con la receta fija del
+catálogo (`docs/fabrica.md` § Receta de reajuste). **No cambia la salida**: la recomendada sigue siendo el binario
+estático. Que pase a recomendada es otro cambio; la evidencia de 2019 es la medición A01 (`PLAN_PRUEBAS.md`).
+
+**La etapa.** `reajuste` va entre `verificar_features` e `inferencia` (`etapas/reajuste.py`). Con un catálogo sin
+reajuste no lee ni escribe nada. Con `cf01_rj`:
+
+1. Si `modelos_reajuste/<M>/reajuste.json` ya existe (un intento anterior del mes), usa ese resultado, disponible o
+   no, y no entrena. Solo vale si es del mismo catálogo y del mismo archivo de entrada; si no, la estrategia queda no
+   disponible (tampoco se rehace).
+2. Si no, lanza `python -m pipeline_competencia02.reajuste entrenar --ejecucion <carpeta> --mes M --actual <mes
+   tipado> --limite <hora> --entrada-sha256 <huella>` como proceso hijo. El plazo son segundos **desde el inicio del
+   comando** (`plazo_s` de la receta, o `DMEYF_REAJUSTE_PLAZO_S`; 0 = no intentar; siempre menor que 900), acotado:
+   `plazo efectivo = min(plazo, 900 − T_después − 120)`, con T_después = lo que tardó la corrida desde el fin del
+   reajuste hasta el final en los meses ya completados de la carpeta (el mayor; 100 s si todavía no hay ninguno;
+   `reajuste.plazo_efectivo`). No se lanza si lo que queda es menos que lo fijo más una semilla (`receta.tiempo`), ni
+   si sigue vivo el hijo de un intento anterior (una carpeta `.tmp-<M>-<pid>` de un proceso de reajuste vivo).
+   El hijo recibe la hora límite y, **entre semilla y semilla**, comprueba que no pasó y que su padre sigue vivo; si
+   no, borra lo suyo y sale (códigos 4 y 5). Si no cortó solo, la etapa lo mata 10 s después de la hora
+   (`subprocess.run(timeout=…)`). `--limite` y `--entrada-sha256` son control y procedencia, no receta.
+3. El hijo (`reajuste.py`) comprueba su candado, arma la matriz y entrena una semilla tras otra en
+   `modelos_reajuste/.tmp-<M>-<pid>/`. Solo cuando terminaron todas escribe `reajuste.json` y renombra la carpeta a
+   `modelos_reajuste/<M>/`: **todo o nada**.
+4. Si venció el plazo (el hijo muere), falló o salió con un motivo, la etapa borra lo que quedó a medias, deja
+   `reajuste.json` con `disponible: false` y el motivo, registra el incidente `reajuste_no_disponible` (acción
+   «advertir», tipo informativo: no cambia el estado de calidad; política versión 9) y **la corrida sigue**. La etapa
+   nunca corta la corrida por el reajuste: hasta un error propio queda como «no disponible».
+
+**El candado del hijo.** No acepta hiperparámetros, rondas, semillas, meses ni corte por línea de comandos: todo sale
+del catálogo de la carpeta y de M. Se niega a entrenar si el sha256 del catálogo no es el de `entorno.json`, si la
+ventana tiene un mes posterior a M−2 o no es la que da `ventana(M, receta)`, si falta `features/<mes>.parquet` de un
+mes de la ventana (no las recalcula: el motivo nombra el mes), si a un mes le falta t+1 o t+2, o si las variables
+guardadas no tienen las filas de la historia. El candado de la fábrica (201912) no cambia.
+
+**Ventana.** `ventana(M)` = de 201903 a M−2 mientras son cinco meses o menos; después, M−6…M−2. Para 201908 es
+201903–201906 (la del pliegue que valida 201908); para 202003, 201909–202001.
+
+**Variables.** No se recalculan dentro del plazo. `preparar_ejecucion` guarda `features/<mes>.parquet` de los seis
+meses anteriores al primero a procesar (`reajuste.guardar_variables`, por el camino de la fábrica:
+`features.crear_src` y `sql_mes`), y la etapa `features` de cada corrida deja ahí una copia de las del mes. Las de un
+mes solo miran hacia atrás, así que guardadas y recalculadas con historia posterior son iguales (probado con datos
+sintéticos, incluida una variable rota tratada con `ultimo_valor`). Solo se guardan si el catálogo trae reajuste.
+
+**Etiqueta.** La regla única (`evaluacion/target.sql_etiquetas`) con la presencia en `historia/` y en el archivo del
+mes que se procesa: positivo = BAJA+1 o BAJA+2 = el cliente de t no está en t+2. La clase de M−2 madura con el archivo
+de M, por eso la ventana termina ahí. No se lee ningún archivo de clase.
+
+**Modelos.** Las mismas funciones que la fábrica (`entrenamiento.fabrica.matriz`, `dataset_binado`, `parametros`):
+con las mismas filas, la misma etiqueta y la misma receta dan el mismo modelo (probado con datos sintéticos; contra el
+pliegue de 201909 en la VM, tarea 8.1: **pendiente**). Entre máquinas no se exige la misma huella.
+
+**En el diagnóstico del mes** (`reporte.json`):
+
+- `reajuste`: `{estrategia, disponible, origen (entrenado | guardado), ventana, semillas, filas, positivos, segundos}`
+  o `{…, disponible: false, motivo}`; `tiempos.reajuste_s` es lo que tardó la etapa.
+- disponible: la estrategia figura en `estrategias` como cualquier otra, con `tipo: "reajuste"` y su bloque `reajuste`;
+  tiene columnas en `decisiones_<mes>.csv` y en `predicciones_<mes>.parquet`, coincidencia con la recomendada
+  (`coincidencias_extra`), fila en `h_estrategia_mes` y retrospectiva.
+- no disponible: no está en `estrategias`; figura en `estrategias_no_disponibles` con `disponible: false` y el
+  motivo, sin puntajes, envíos, coincidencia, fila en `h_estrategia_mes` ni retrospectiva. El reporte acumulado deja
+  sus columnas vacías ese mes (no cero) y agrega `no_disponibles`.
+- `reajuste.origen`: `entrenado`, `guardado` (un reintento), `fallido` (se lanzó y no terminó bien) o
+  `no_intentado` (plazo en 0 o vencido, no alcanzaba, otro entrenamiento vivo). `reajuste.plazo`: el declarado, lo
+  medido de las etapas siguientes y el plazo que se aplicó.
+- Si los modelos del mes cargan pero después no verifican o no puntúan bien (error al predecir, puntajes no finitos o
+  fuera de [0, 1]), la inferencia saca esa estrategia antes de escribir nada, la deja no disponible con el aviso y
+  marca `reajuste.json` como fallido (`fallo_despues_de_entrenar`): un reintento no vuelve a usar esos modelos.
+- El motivo que se publica es un texto corto armado por el código (sin rutas ni datos); el final de la salida del hijo
+  queda en `modelos_reajuste/<M>/reajuste.json` (`detalle`) y en `registro/log_<ejecución>_reajuste.txt`.
+
+**Tiempo.** Es el riesgo principal y **todavía no está medido**: las semillas (7) y el plazo (680 s) de `cf01_rj` son
+provisorios (design, decisiones 3 y 4, con una lectura de ≈ 57 s por semilla con cinco meses). Se fijan con
+`scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900` en 202001 y 202006 (tarea 8.2), que informa además
+cuánto tardó la etapa y si el reajuste quedó disponible. Si el reajuste no entra, el mes tarda a lo sumo
+`plazo + T_después`.
+
 ## Pendientes
 
 0. **Corte del binario corregido (antes del vivo).** CE01 ya se corrió; protocolo y resultados en

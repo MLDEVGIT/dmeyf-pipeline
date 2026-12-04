@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "nota": "Acciones ante incidentes de la ejecución mensual. 'rechazar' corta la ejecución sin publicar nada (estado fallido). 'advertir' registra el incidente y sigue: no cambia el score, las features ni la selección, con una excepción: si el catálogo declara un `tratamiento` (cf01: último valor), las variables que la etapa calidad marca como rotas (regla variable_rota) se tratan antes de lags y deltas, como en el entrenamiento de ese catálogo (sección calidad). Ninguna advertencia se interpreta como error ni como garantía de calidad.",
   "umbrales": {
     "cambio_tasa_nulos": 0.2
@@ -144,6 +144,12 @@
       "tipo": "calidad_datos",
       "accion": "advertir",
       "criterio": "variable rota en el mes y en los dos meses anteriores: deja de arrastrarse un valor anterior y se lista aparte"
+    },
+    "reajuste_no_disponible": {
+      "tipo": "informativo",
+      "accion": "advertir",
+      "nivel": "aviso",
+      "criterio": "la estrategia que se reentrena en la corrida (reajuste) no terminó dentro de su plazo, falló o no se intentó: ese mes no tiene puntajes ni envíos de esa alternativa; la salida, que es la de la recomendada, no cambia"
     }
   }
 }

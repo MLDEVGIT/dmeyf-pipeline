@@ -103,6 +103,8 @@ def importancia(raiz: Path, top: int = TOP_IMPORTANCIA) -> dict[str, list[dict]]
     cat = json.loads((raiz / "modelos" / "estrategias.json").read_text(encoding="utf-8"))
     out = {}
     for e in cat["estrategias"]:
+        if not e["modelos"]:   # una estrategia de reajuste no tiene modelos en el catálogo (cambian cada mes)
+            continue
         boosters = [lgb.Booster(model_file=str(raiz / "modelos" / m["archivo"])) for m in e["modelos"]]
         nombres = boosters[0].feature_name()
         gain = np.mean([b.feature_importance(importance_type="gain") for b in boosters], axis=0)

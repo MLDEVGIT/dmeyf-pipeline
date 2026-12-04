@@ -50,39 +50,46 @@ código que usan. Las pruebas (`python -m unittest discover -s pruebas -t .`) pa
 
 ## 4. Receta en el catálogo
 
-- [ ] 4.1 `catalogo.py`: estrategia `tipo: "reajuste"` con `receta` y corte heredado; `validar` rechaza la receta
+- [x] 4.1 `catalogo.py`: estrategia `tipo: "reajuste"` con `receta` y corte heredado; `validar` rechaza la receta
   incompleta (nombra el campo) y el reajuste como recomendada; comando que arma `cf01_rj` desde `cf01` con s₀ y el
   plazo provisorio. Pruebas: `cf01_rj` valida; las estrategias estáticas tienen los archivos, huellas y cortes de
   `cf01`; los catálogos versionados siguen validando.
-- [ ] 4.2 `docs/fabrica.md`: qué es la receta, de dónde sale cada campo y por qué no hay muestreo. Verificación: cada
+- [x] 4.2 `docs/fabrica.md`: qué es la receta, de dónde sale cada campo y por qué no hay muestreo. Verificación: cada
   campo de `cf01_rj` tiene su fuente escrita.
 
 ## 5. Variables y etiqueta de la ventana
 
-- [ ] 5.1 La etapa `features` deja las variables del mes en `features/<mes>.parquet` de la carpeta, y
+- [x] 5.1 La etapa `features` deja las variables del mes en `features/<mes>.parquet` de la carpeta, y
   `preparar_ejecucion` calcula las de los seis meses anteriores al primero por el camino de la fábrica. Pruebas con la
   muestra chica: las guardadas son iguales, valor por valor, a las recalculadas con historia posterior; una carpeta
   preparada con primer mes 202001 tiene 201907–201912.
-- [ ] 5.2 Etiqueta binaria desde la presencia en la historia (positivo = ausente en t+2). Pruebas: coincide con el
+- [x] 5.2 Etiqueta binaria desde la presencia en la historia (positivo = ausente en t+2). Pruebas: coincide con el
   target versión 2 en un mes de 2019 de la muestra; el cliente que vuelve en t+2 es negativo; un mes sin t+2 falla.
 
 ## 6. Etapa de reajuste
 
-- [ ] 6.1 `pipeline_competencia02/reajuste.py`: `ventana(M, receta)`, el candado (decisión 5), y el entrenamiento con
+- [x] 6.1 `pipeline_competencia02/reajuste.py`: `ventana(M, receta)`, el candado (decisión 5), y el entrenamiento con
   la misma función de Dataset y parámetros que la fábrica; escribe modelos y `reajuste.json` solo al terminar todas las
   semillas. Pruebas: ventanas de 201908, 201909, 202001 y 202003; un mes posterior a M−2 falla antes de entrenar; dos
   corridas dan los mismos sha256; la fábrica sigue fabricando `cf01` con las huellas de siempre y sigue rechazando 2020.
-- [ ] 6.2 `etapas/reajuste.py` entre `verificar_features` e `inferencia`: proceso hijo con plazo, resultado guardado,
+- [x] 6.2 `etapas/reajuste.py` entre `verificar_features` e `inferencia`: proceso hijo con plazo, resultado guardado,
   incidente `reajuste_no_disponible` (política versión 9). Pruebas: plazo 0 → no se intenta y la corrida se completa;
   plazo que vence a mitad → no disponible y sin modelos a medias; hijo que falla → no disponible con el motivo; falta
   un mes de variables → el motivo lo nombra; un reintento no vuelve a entrenar.
-- [ ] 6.3 Inferencia, estrategias, escritura, estado del mes, agregados, retrospectiva, reporte y tablero con una
+- [x] 6.3 Inferencia, estrategias, escritura, estado del mes, agregados, retrospectiva, reporte y tablero con una
   estrategia de reajuste, disponible o no (decisión 10). Pruebas: con `cf01_rj` en la muestra chica la salida es
   idéntica byte a byte a la de `cf01`, con el reajuste disponible y con plazo 0; el reporte guardado muestra «no
   disponible» con el motivo, y la ventana, las semillas y el tiempo cuando lo estuvo (abrirlo en el navegador).
 - [ ] 6.4 Documentación: `README.md` (qué es el reajuste, `DMEYF_REAJUSTE_PLAZO_S`, qué pasa en una notebook),
   `docs/INTEGRACION.md` (la etapa y el plazo) y el mapa de `CLAUDE.md`. Verificación: los comandos escritos corren
   tal cual sobre la muestra chica.
+  - Hecho: `README.md` (§ 4 y § 5 «Reajuste mensual»), `docs/INTEGRACION.md` § Reajuste mensual, `docs/OPERACION.md`
+    (fila del aviso) y `docs/fabrica.md` § Receta de reajuste.
+  - Falta: el mapa de `CLAUDE.md` (lo edita Agustina: `reajuste.py`, `etapas/reajuste.py`, `cf01_rj`) y correr los
+    comandos del README sobre la muestra chica (acá solo corrieron con datos sintéticos).
+
+Nota de los grupos 5 y 6: las pruebas son con datos sintéticos (`pruebas/sinteticos_reajuste.py`, design I10). La
+prueba con la muestra chica (`pruebas.test_reajuste.TestMuestraConReajuste`) está escrita y no corrió.
 
 ## 7. Revisión antes de la VM
 
@@ -90,6 +97,13 @@ código que usan. Las pruebas (`python -m unittest discover -s pruebas -t .`) pa
   Verificación: pruebas en verde en GitHub Actions; ninguna tarea del grupo 8 se lanzó antes.
 
 ## 8. VM: equivalencia, tiempo y ensayo
+
+Antes de 8.1, en la VM (notas de la revisión de los grupos 4 a 6):
+- Correr primero `preparar_ejecucion --catalogo cf01_rj` anotando el tiempo y el **pico de memoria** de
+  `guardar_variables` (materializa la historia tratada con `memory_limit = 4GB`), y el pico de memoria del proceso
+  hijo del reajuste en el primer mes (X de cinco meses más el Dataset). Van a `docs/tiempos.md`.
+- Volver a correr `scripts/matriz_de_fallas.py` y regenerar `resultados/p01_matriz_de_fallas_muestra.json`: la lista
+  de etapas tiene una más (`reajuste`) y el archivo versionado es anterior. No se pudo rehacer sin datos.
 
 - [ ] 8.1 **[VM]** Equivalencia con el pliegue: reajustar 201909 con la historia de 2019 y comparar con las primeras
   s₀ semillas de `pliegues/201909/cf01/`. Verificación: mismos sha256, o la diferencia máxima de puntaje escrita en

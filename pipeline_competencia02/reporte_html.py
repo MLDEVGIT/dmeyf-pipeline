@@ -90,10 +90,18 @@ def nombre_catalogo(nombre):
     return base.removeprefix("estrategias_")
 
 
-def etapas(extra: list[str]) -> list[tuple]:
-    """ETAPAS con una inferencia más por cada alternativa extra (n-estrategias), después de las dos de siempre."""
+ETAPA_REAJUSTE = ("reajuste", "Reajuste (entrenamiento en la corrida)", ("reajuste_s",))
+
+
+def etapas(extra: list[str], reajuste: bool = False) -> list[tuple]:
+    """ETAPAS con una inferencia más por cada alternativa extra (n-estrategias), después de las dos de siempre, y con
+    la etapa de reajuste después de las features si algún mes la midió (reajuste-mensual)."""
     i = [k for k, _, _ in ETAPAS].index("inf_alt") + 1
-    return ETAPAS[:i] + [(f"inf_{c}", f"Inferencia {c}", ()) for c in extra] + ETAPAS[i:]
+    out = ETAPAS[:i] + [(f"inf_{c}", f"Inferencia {c}", ()) for c in extra] + ETAPAS[i:]
+    if reajuste:
+        j = [k for k, _, _ in out].index("features") + 1
+        out = out[:j] + [ETAPA_REAJUSTE] + out[j:]
+    return out
 
 
 def etapas_mes(rep: dict, est: dict, ids: dict) -> dict:
@@ -101,7 +109,7 @@ def etapas_mes(rep: dict, est: dict, ids: dict) -> dict:
     `ids`: clave -> id de cada estrategia del mes; una alternativa extra tiene su propia etapa de inferencia."""
     t = rep.get("tiempos", {})
     out = {}
-    for clave, _, campos in etapas([c for c in ids if c not in (REC, ALT)]):
+    for clave, _, campos in etapas([c for c in ids if c not in (REC, ALT)], t.get("reajuste_s") is not None):
         if clave == "inf_rec":
             v = t.get(f"inferencia_{ids.get(REC)}_s")
         elif clave == "inf_alt":
@@ -238,13 +246,21 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
                 "auc": r6(r.get("auc_baja2")), "max_ex_post": r.get("ganancia_maxima_ex_post"),
                 "k_max": r.get("envios_ganancia_maxima_ex_post"), "curva": r.get("curva")},
             "provisional_ausentes_enviados": r.get("provisional_ausentes_en_t1_enviados")}
+        if e.get("reajuste"):   # se entrenó en la corrida: meses de entrenamiento, semillas y segundos
+            out["estr"][rol]["reajuste"] = {k: e["reajuste"].get(k) for k in ("ventana", "semillas", "segundos")}
+    if rep.get("estrategias_no_disponibles"):   # reajuste que no terminó o falló: el motivo, sin envíos ni puntajes
+        out["no_disponibles"] = [{"clave": e["id"], "id": e["id"], "motivo": e.get("motivo"),
+                                  "score": e.get("score_corto"), "score_largo": e.get("score"),
+                                  "fraccion": e.get("fraccion")} for e in rep["estrategias_no_disponibles"]]
     return out
 
 
 def estrategia_extra(clave: str, meses: list[dict]) -> dict:
     """Una alternativa extra en `catalogo.estrategias` (n-estrategias, decisión 5): sin textos fijos, con lo que
-    declara el catálogo del último mes en que aparece. `clave` (su id) es lo que usa el tablero en lugar del rol."""
-    e = [x["estr"][clave] for x in meses if clave in x["estr"]][-1]
+    declara el catálogo del último mes en que aparece. `clave` (su id) es lo que usa el tablero en lugar del rol. Una
+    estrategia de reajuste que nunca estuvo disponible sale de `no_disponibles` (sin modelos)."""
+    e = ([x["estr"][clave] for x in meses if clave in x["estr"]]
+         or [n for x in meses for n in x.get("no_disponibles", []) if n["clave"] == clave])[-1]
     return {"rol": ALT, "clave": clave, "corto": clave, "nombre": f"Alternativa ({clave})",
             "objetivo": e.get("score_largo") or e.get("score"), "score": e.get("score"),
             "score_largo": e.get("score_largo") or e.get("score"), "id": e["id"], "fraccion": e.get("fraccion"),
@@ -310,6 +326,7 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
     extra = []
     for x in meses:
         extra += [c for c in x["estr"] if c not in (REC, ALT) and c not in extra]
+        extra += [n["clave"] for n in x.get("no_disponibles", []) if n["clave"] not in extra]
     deriva(meses, [REC, ALT] + extra)
     variables = [c for c, _ in cfg.get("esquema_crudo", []) if c not in ("numero_de_cliente", "foto_mes")]
     cat = cfg.get("catalogo", {})
@@ -332,7 +349,9 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
         "limites": {"limite_s": pagina.LIMITE_S,
                     "umbral_deriva_pp": UMBRAL_DERIVA_PP, "min_observados_deriva": MIN_OBSERVADOS_DERIVA, "umbral_psi": UMBRAL_PSI},
         "importancia": importancia_guardada(raiz),
-        "etapas": [{"clave": k, "nombre": n} for k, n, _ in etapas(extra)],
+        "etapas": [{"clave": k, "nombre": n} for k, n, _ in
+                   etapas([c for c in extra if any(c in x["estr"] for x in meses)],
+                          any("reajuste" in x["etapas"] for x in meses))],
         "variables": variables, "meses": meses}
 
 

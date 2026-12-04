@@ -56,6 +56,14 @@ entorno en la URL, la página abre en `produccion` (si no existe, en el de la co
 de M se reconstruye por la presencia de cada cliente en M+1 y M+2 (`retrospectiva.py`, regla versión 2), así que se
 conoce al publicar M+2. Hasta entonces la fila dice `pendiente`.
 
+**Estrategia que se entrena en la corrida** (cambio `reajuste-mensual`, catálogo `cf01_rj`). Puede no estar disponible
+un mes (no terminó dentro de su plazo o falló). Ese mes no tiene fila en `h_estrategia_mes`, ni coincidencia, ni
+columnas en el reporte acumulado: el reporte y el tablero dicen «no disponible» con el motivo (banda en Negocio; tabla
+«Estrategias que se entrenan en la corrida» en Operación) en lugar de un cero, y sus sumas cuentan solo los meses en
+que estuvo. Cuando estuvo, la tabla muestra los meses con que se entrenó, la cantidad de semillas y cuánto tardó, y el
+gráfico de tiempos tiene la etapa «Reajuste». En los datos del reporte: `meses[].estr[<id>].reajuste` y
+`meses[].no_disponibles` (`reporte_html.mes_datos`); en el JavaScript, `L.entrenadasEnLaCorrida` (`logica.js`).
+
 ## Qué significa el score
 
 El significado del score de cada estrategia sale del catálogo con que se puntuó cada mes (cambio `peso-de-baja1`): la
