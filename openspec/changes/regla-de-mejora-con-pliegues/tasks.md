@@ -15,7 +15,7 @@ que el código esté revisado: los grupos 1 a 6 se hacen con datos sintéticos; 
 - [x] 1.2 En `docs/MEJORAS.md`: párrafo del protocolo nuevo, sección nueva de la tabla (vacía, con la fila 0 por
   medir) y nota en § Orden planeado de que los experimentos siguientes usan esta regla. Verificar: `grep -n "§ 35"
   docs/MEJORAS.md` encuentra las referencias y las filas 0 a 7 no cambiaron (diff sin líneas quitadas)
-- [ ] 1.3 `CLAUDE.md`, regla «Meses»: agregar que desde el 3-dic 201906 y 201907 también son meses de desarrollo y
+- [x] 1.3 `CLAUDE.md`, regla «Meses»: agregar que desde el 3-dic 201906 y 201907 también son meses de desarrollo y
   201907 también de train, cada uno en su pliegue (§ 35), y que 201910 sigue reservado. **La hace Agustina a mano:**
   el agente que aplicó el cambio no modifica `CLAUDE.md` por instrucción de otro agente; el texto propuesto está en la
   descripción del PR. Verificar: `grep -n "§ 35" CLAUDE.md`
@@ -104,7 +104,7 @@ que el código esté revisado: los grupos 1 a 6 se hacen con datos sintéticos; 
 - [ ] 7.1 Correr `scripts/r01_vm.sh referencia-pliegue <mes>` en cuatro `n2-highmem-8` (una por pliegue) y `nulo` en
   una; traer `resultados/r01_pliegues.json`, borrar las VMs y anotarlas en `docs/nube.md`. Verificar: el control de
   201908 reproduce `cf01_cortes.json` y hay 80 modelos por pliegue en `gs://<bucket>/pliegues/<mes>/cf01/`
-- [ ] 7.2 Escribir en `docs/PLAN_PRUEBAS.md` § 36 σ por pliegue, σ de la suma, la referencia, la fila 0 y la potencia
+- [x] 7.2 Escribir en `docs/PLAN_PRUEBAS.md` § 36 σ por pliegue, σ de la suma, la referencia, la fila 0 y la potencia
   para +5 M y +10 M por mes, y commitear **antes** de puntuar ningún brazo. Verificar: `python scripts/verificar_r01.py`
 
 ## 8. Etapa 2 — los nueve brazos (después de 7)

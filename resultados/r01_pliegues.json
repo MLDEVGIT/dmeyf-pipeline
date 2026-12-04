@@ -1,0 +1,136 @@
+{
+ "experimento": "r01_pliegues",
+ "protocolo": "PLAN_PRUEBAS.md § 35",
+ "inicio_utc": "2026-12-04T12:23:55",
+ "banda": [
+  0.02,
+  0.035
+ ],
+ "k": 2.0,
+ "pliegues": {
+  "201906": {
+   "train": [
+    201903,
+    201904
+   ],
+   "clientes": 128370,
+   "baja2": 589,
+   "semillas_pool": 60
+  },
+  "201907": {
+   "train": [
+    201903,
+    201904,
+    201905
+   ],
+   "clientes": 129853,
+   "baja2": 656,
+   "semillas_pool": 60
+  },
+  "201908": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906
+   ],
+   "clientes": 131775,
+   "baja2": 543,
+   "semillas_pool": 60
+  },
+  "201909": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907
+   ],
+   "clientes": 133419,
+   "baja2": 615,
+   "semillas_pool": 60
+  }
+ },
+ "controles": {
+  "modelos_publicados": {
+   "cf01": true
+  },
+  "reproduce_cf01_cortes": {
+   "envios": [
+    3163,
+    3163
+   ],
+   "ganancia": [
+    199017500.0,
+    199017500.0
+   ],
+   "ok": true
+  },
+  "semillas_del_protocolo": true
+ },
+ "entradas": {
+  "target_2019_jul": {
+   "archivo": "pipeline_competencia02/target_2019_v2_201907.parquet",
+   "sha256": "61acccb3e8e2a5f5d00d3fe4ddf79d651d47ae50c3346e7dfe64fd53184d0ba8"
+  }
+ },
+ "nulo": {
+  "semillas": 60,
+  "tam": 20,
+  "sorteos": 1000,
+  "semilla_sorteo": 20261203,
+  "referencia": {
+   "201906": 219470910.28037384,
+   "201907": 282330940.4004107,
+   "201908": 199271153.15975732,
+   "201909": 237539193.13186812
+  },
+  "sigma": {
+   "201906": 3478791.1620103745,
+   "201907": 2430314.9962577284,
+   "201908": 3106317.7184201158,
+   "201909": 2921233.160790829
+  },
+  "sigma_suma": 5724132.5521482,
+  "que_mide": "solo el ruido de las semillas de entrenamiento, no el de los meses"
+ },
+ "potencia": {
+  "5 M por mes": 0.9663558370929297,
+  "10 M por mes": 0.9999999994986394
+ },
+ "vigente_como_brazo": {
+  "catalogo": "cf01",
+  "metrica": {
+   "201906": 221989495.0674974,
+   "201907": 280908236.6529774,
+   "201908": 197455825.32861477,
+   "201909": 238325563.18681318
+  },
+  "diferencia": {
+   "201906": 2518584.787123561,
+   "201907": -1422703.7474333048,
+   "201908": -1815327.8311425447,
+   "201909": 786370.0549450517
+  },
+  "suma": 66923.26349276304,
+  "intervalo": [
+   -11381341.840803636,
+   11515188.367789162
+  ],
+  "k": 2.0,
+  "1_suma_mayor_que_k_sigma": false,
+  "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+  "pliegues_que_vetan": [],
+  "descriptivo": {
+   "pliegues_a_favor": 2,
+   "media": 16730.81587319076,
+   "desvio_entre_pliegues": 2023201.1433968407
+  },
+  "mejora": false,
+  "elegible": true,
+  "adoptable": false,
+  "dentro_de_k_sigma": true
+ },
+ "brazos": {},
+ "segundos": 359.4
+}

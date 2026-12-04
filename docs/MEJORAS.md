@@ -60,7 +60,7 @@ sus pliegues de 201906 y 201907 están contaminados (§ 35, punto 6); se informa
 
 | # | Cambio y experimento | Referencia → candidato | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S (suma) e intervalo ± 2·σ_S | Peor pliegue contra −2·σ_d | S contra `cf01` con las mismas semillas (descriptivo) | Mejora | Adoptado | Sumable | Respaldo en `resultados/` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | `regla-de-mejora-con-pliegues`: `cf01` con sus 20 semillas contra el pool de 60 (control nulo; R_d, σ_d y σ_S) | pool → `cf01` | por medir | por medir | por medir | por medir | por medir | — | — (es `cf01`) | — | — | — (es la base) | `r01_pliegues.json` (todavía no existe) |
+| 0 | `regla-de-mejora-con-pliegues`: `cf01` con sus 20 semillas contra el pool de 60 (control nulo; R_d = 219,47, 282,33, 199,27 y 237,54 M; σ_d = 3,48, 2,43, 3,11 y 2,92 M; σ_S = 5,72 M) | pool → `cf01` | +2,52 M | −1,42 M | −1,82 M | +0,79 M | +0,07 M (−11,38 M a +11,52 M) | −0,59 σ_d (201907): no veta | — (es `cf01`) | no (dentro del ruido, como se esperaba) | — | — (es la base) | `r01_pliegues_etapa1.json`; PLAN_PRUEBAS § 36 |
 
 ## Orden planeado
 

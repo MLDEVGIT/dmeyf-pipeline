@@ -3237,8 +3237,8 @@ el cero»), y la media y el desvío de los cuatro Δ_d como descripción. Cada b
   referencia.
 - Por qué el veto: ganar en un mes y perder en otro es lo que se vio con la regla anterior, y σ_nulo no lo mide.
 - **Potencia** (solo ruido de semillas, sin el veto), para un efecto verdadero de δ por mes:
-  P(mejora) = Φ((4·δ − 2·σ_S) / (σ_S·√(2/3))). **Para δ = +5 M y +10 M: pendiente; se completa en el § 36 con el σ_S
-  de la etapa 1, antes de puntuar ningún brazo.**
+  P(mejora) = Φ((4·δ − 2·σ_S) / (σ_S·√(2/3))). **Para δ = +5 M y +10 M: 97 % y ≈ 100 % (§ 36, con el σ_S
+  de la etapa 1, escrito antes de puntuar ningún brazo).**
 - **Control nulo incorporado (fila 0):** `cf01` con sus 20 semillas del catálogo se fabrica en los tres pliegues
   nuevos y se puntúa igual que un brazo. No cambia nada respecto del pool salvo las semillas, así que su S debería
   quedar dentro de ±2·σ_S. Si queda afuera, se escribe y **no se adopta ningún brazo** hasta entender por qué.
@@ -3295,3 +3295,34 @@ en la VM y en el bucket) y la evaluación comprueba el sha256 de cada modelo con
 - 60 semillas: el σ estimado tiene un error relativo de ≈ 9 %.
 - Una diferencia que pase la regla sigue siendo de pocos clientes por mes: la regla dice que no es ruido de semillas,
   no que se repita en 2020.
+
+## 36. Resultados de R01
+
+### Etapa 1 — ruido nulo, referencia, fila 0 y potencia (4-dic; escrito antes de puntuar ningún brazo)
+
+Cuatro `n2-highmem-8`, una por pliegue, y `nulo` en la de 201909. Respaldo: `resultados/r01_pliegues_etapa1.json`
+(copia de lo que dejó la etapa 1; `resultados/r01_pliegues.json` es el mismo archivo hasta que la etapa 2 lo reemplace).
+Tiempo de la fábrica por semilla del binario: ≈ 26, 38, 47 y 57 s con 2, 3, 4 y 5 meses de train (el § 35 había
+inferido 24, 35, 47 y 59).
+
+| Pliegue (validación) | Train | Clientes | BAJA+2 | Referencia R_d  | σ_d  | Fila 0: M_d de `cf01`  | Fila 0: Δ_d  | Δ_d / σ_d |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 201906 | 201903–201904 | 128.370 | 589 | 219,47 M | 3,48 M | 221,99 M | +2,52 M | +0,72 |
+| 201907 | 201903–201905 | 129.853 | 656 | 282,33 M | 2,43 M | 280,91 M | −1,42 M | −0,59 |
+| 201908 | 201903–201906 | 131.775 | 543 | 199,27 M | 3,11 M | 197,46 M | −1,82 M | −0,58 |
+| 201909 | 201903–201907 | 133.419 | 615 | 237,54 M | 2,92 M | 238,33 M | +0,79 M | +0,27 |
+| **Suma** | | | | | **σ_S = 5,72 M** | | **S = +0,07 M** | intervalo −11,38 M a +11,52 M |
+
+- **Controles.** 80 modelos por pliegue en el bucket (60 del pool y 20 de `cf01`). En 201908 las 20 semillas del
+  catálogo reproducen `resultados/cf01_cortes.json` (3.163 envíos, 199.017.500). Las semillas son las del protocolo.
+- **Fila 0 (control nulo): dentro del ruido.** S = +0,07 M contra ±2·σ_S = ±11,45 M, y ningún pliegue pasa de 0,72 σ_d.
+  El instrumento no ve una diferencia donde no la hay; la etapa 2 puede seguir.
+- **Umbral.** Un brazo mejora si S > 11,45 M (suma de los cuatro pliegues, o sea ≈ +2,86 M por mes en promedio) y
+  ningún pliegue cae más de 2·σ_d (−6,96, −4,86, −6,21 y −5,84 M).
+- **Potencia** (solo ruido de semillas, sin el veto; desvío de S ≈ 0,816·σ_S = 4,67 M): efecto verdadero de +2,86 M
+  por mes, 50 %; +3,84 M, 80 %; **+5 M, 97 %**; **+10 M, ≈ 100 %**. Con la regla anterior, +5 M pasaba ≈ 9 % de las
+  veces.
+- **Qué no dice.** σ es ruido de semillas, no de meses: los cuatro R_d van de 199 a 282 M, y un cambio que rinda
+  distinto según el mes no queda cubierto por este σ (para eso está el veto y la lectura de los cuatro Δ_d). Con 60
+  semillas, σ tiene un error relativo de ≈ 9 %. σ_S (5,72) es casi √(Σσ_d²) = 6,02: los pliegues son poco
+  dependientes en el ruido de semillas, aunque comparten meses de train.
