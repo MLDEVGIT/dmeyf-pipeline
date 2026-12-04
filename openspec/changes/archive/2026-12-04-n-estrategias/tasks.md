@@ -40,4 +40,4 @@
 
 - [x] 5.1 `modelo-de-respaldo`, `reajuste-mensual` y `estrategias-del-podio`: solo las líneas que dicen quién hace el
   cambio a N estrategias pasan a nombrar `n-estrategias`.
-- [ ] 5.2 Commit, `but pull`, suite de nuevo, PR a `main` (mergear redespliega el tablero en vivo).
+- [x] 5.2 Commit, `but pull`, suite de nuevo, PR a `main` (mergear redespliega el tablero en vivo).
