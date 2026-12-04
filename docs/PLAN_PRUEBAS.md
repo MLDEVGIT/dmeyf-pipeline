@@ -60,7 +60,13 @@ noviembre y diciembre sólo aportan historia; la BAJA+1 de noviembre, que sí se
 usa sola porque sesgaría la clase.
 
 `evaluacion/particiones.py` aplica esto en código: `leer_target` rechaza cualquier mes fuera de
-201903–201906 y 201908–201909, y hay una prueba unitaria que lo comprueba.
+201903–201909 (hasta el 3-dic, fuera de 201903–201906 y 201908–201909), y hay una prueba unitaria que lo comprueba.
+
+**Desde el 3-dic (§ 35), 201906 y 201907 también son meses de desarrollo y 201907 también es train**, cada uno en su
+pliegue y siempre con t + 2 ≤ d: train 201903–201904 → 201906; 201903–201905 → 201907; 201903–201906 → 201908;
+201903–201907 → 201909. La tabla de arriba describe el catálogo de la clase (`cf01`: train 201903–201906), que no
+cambia. Julio como train de septiembre no contradice las dos razones de arriba: su etiqueta se conoce al recibir
+201909. La clase de 201907 está en un archivo aparte (`experimentos/tc04_target_201907.py`). 201910 sigue reservado.
 
 ## 2. Antecedente: octubre de 2019 ya se usó
 
@@ -3142,3 +3148,122 @@ en 201910 en 20 de 20 semillas y «cayó» en 201909 (17 de 20); acá, en nuestr
   y AUC a favor en los dos meses), así que vale como candidata para el espacio de búsqueda de
   `busqueda-de-hiperparametros`.
 - El código queda (`tc03`, `baja3` en la fábrica y en el catálogo): un catálogo sin el campo no cambia.
+
+## 35. R01 — regla de mejora con pliegues (protocolo, escrito antes de calcular)
+
+Rama `agustina/regla-de-mejora-con-pliegues` (cambio de OpenSpec `regla-de-mejora-con-pliegues`). Código:
+`evaluacion/pliegues.py` (pliegues, métrica, ruido nulo y regla), `experimentos/tc04_target_201907.py` (clase de
+201907), `entrenamiento/fabrica.py` (`--meses`, `--objetivo`, `--semillas-extra`), `experimentos/r01_pliegues.py`
+(evaluación; resumen en `resultados/r01_pliegues.json`), `scripts/r01_vm.sh`, `scripts/verificar_r01.py`. **Este
+protocolo se commitea antes que el código que mide, y ningún número de la métrica nueva se calcula hasta que el código
+esté revisado.** Reemplaza, para los experimentos que siguen, a la regla de los § 27, 29, 31 y 33
+(`evaluacion/regla_mejora.py`), que queda como historia junto con sus resultados.
+
+**Por qué se cambia la regla.** Las filas 1 a 7 de `docs/MEJORAS.md` (nueve brazos) se midieron en 201908 y 201909 y
+ninguna se adoptó por mejora. Releído desde los `resultados/*.json`:
+
+- En su corte, el binario de `cf01` acierta 260 BAJA+2 en 201908 y 303 en 201909 (1,1 M cada una): +5 M son menos de
+  5 clientes.
+- M01 con f = 0,25, pensado para no cambiar nada, dio +11,52 M y +6,08 M; todo lo demás quedó entre −11,55 M y
+  +9,24 M.
+- Todos los brazos se restan de los mismos dos números crudos de `cf01`, que en 201909 está 1,60 M arriba de su máximo
+  suavizado y en 201908, 1,61 M abajo. Todos los brazos salvo M25 ganan en 201908 y pierden en 201909.
+- «15 de 20 semillas» mide semillas sueltas, que en el corte del ensamble ganan en promedio 16,8 M y 20,1 M menos que
+  el ensamble; la diferencia pareada por semilla tiene un desvío de 8 M a 14 M.
+- Cada brazo elige su corte (2,325 % a 3,30 %) y la ganancia se lee en un punto de una curva dentada.
+
+**1. Pliegues** (origen móvil; § 1: un mes de train t sirve para evaluar d solo si t + 2 ≤ d):
+
+| Validación d | Train | Modelos |
+| --- | --- | --- |
+| 201906 | 201903–201904 | nuevos |
+| 201907 | 201903–201905 | nuevos |
+| 201908 | 201903–201906 | los de `cf01` y de cada brazo que ya están en el bucket |
+| 201909 | 201903–201907 | nuevos |
+
+El train es exactamente ese (`pliegues.comprobar_ventana`); 201910 y lo posterior siguen bloqueados. 201907 necesita
+una clase que no existía: la genera `tc04_target_201907.py` con la regla versión 2 (presencia en 201908 y 201909), en
+un archivo aparte; el target versionado no cambia.
+
+**2. Fugas revisadas.** Variables del mes validado: se calculan con la historia cortada en d (máscara de rotas, «último
+valor», limpieza, relleno y lags miran solo hacia atrás; hay una prueba que agrega meses posteriores y exige el mismo
+resultado). Variables del train: la historia se corta en su último mes. Lo que el catálogo aprende del train se rehace
+por pliegue: el relleno de I1 e I2 (variables y medianas) se aprende con los meses del pliegue, y BAJA+3 la llevan solo
+los meses cuya etiqueta no pasa del último de train + 2. Los bins de LightGBM salen del train del pliegue. El
+manifiesto de cada modelo dice con qué meses se entrenó y la evaluación lo comprueba antes de leer la clase.
+**No se puede cerrar:** hiperparámetros, 300 rondas, umbrales de calidad, listas de L01 y el diseño de los nueve brazos
+se decidieron mirando 2019 (y los brazos, mirando 201908 y 201909). Para esos brazos solo 201906 y 201907 son meses
+nuevos.
+
+**3. Métrica.** M_d(ensamble) = **promedio de la curva de ganancia G(k) sobre todos los envíos k entre ⌈0,020·n⌉ y
+⌈0,035·n⌉** (del 2,0 % al 3,5 % de los n clientes del mes d, los dos extremos incluidos), con el ensamble = media de
+probabilidades y el orden de `evaluacion/ganancia.py`. La misma banda para todos: ningún brazo elige corte. No se
+suaviza: la banda (≈ 2.000 envíos) ya es un promedio más ancho que la ventana de 501. Se usan todos los envíos y no la
+grilla de 0,025 % porque es su límite y no depende de ella. **Limitación:** la banda se fijó después de ver que los
+cortes de todos los brazos cayeron entre 2,325 % y 3,30 %; un brazo con el óptimo fuera de la banda sale perjudicado.
+El corte con el que se envía sigue siendo el del § 13–15: la banda es para medir.
+
+**4. Ruido nulo y referencia.** El binario de `cf01` se entrena con **60 semillas** por pliegue (las 20 del catálogo,
+20261124–20261143, y 40 más, 20261144–20261183) sin cambiar nada más. Se hacen **1.000 sorteos** (generador con
+semilla 20261203): se permutan las 60, las 20 primeras forman el ensamble A y las 20 siguientes el B, **los mismos en
+los cuatro pliegues**, y se calcula M_d de los dos. Entonces:
+
+- σ_d = desvío de M_d(A) − M_d(B); σ_S = desvío de Σ_d [M_d(A) − M_d(B)];
+- referencia R_d = media de M_d sobre los 2.000 ensambles de **20 semillas** sorteados.
+
+La referencia es esa media y no el ensamble de las 20 semillas del catálogo para que la suerte de un ensamble no se
+reste de todos los brazos; tiene el mismo tamaño de ensamble que un brazo (20), así que no sesga. Si σ₁² es la varianza
+por semillas de un ensamble de 20: σ_nulo² = 2·σ₁², la referencia tiene ≈ σ₁²/3 y, si el brazo tiene el ruido de la
+referencia, el desvío de (brazo − referencia) es ≈ σ_nulo·√(2/3) ≈ 0,82·σ_nulo. **Esto mide solo el ruido de las
+semillas de entrenamiento.** El ruido entre meses no se mide: de eso hablan los pliegues, uno por uno.
+
+**5. Regla** (una sola, K = 2). Con Δ_d = M_d(brazo) − R_d y S = Σ_d Δ_d, un brazo **mejora** si
+
+1. S > 2·σ_S, **y**
+2. Δ_d ≥ −2·σ_d en los cuatro pliegues.
+
+Se informan siempre, cumpla o no: Δ_d por pliegue, S y el intervalo S ± 2·σ_S (la condición 1 es «el intervalo no toca
+el cero»), y la media y el desvío de los cuatro Δ_d como descripción. Cada brazo tiene exactamente 20 semillas.
+
+- Por qué 2 sobre σ_nulo: como el desvío de S es ≈ 0,82·σ_S, son 2,45 desvíos. Sin efecto y solo con ruido de semillas,
+  un brazo cumple la condición 1 el 0,7 % de las veces; los nueve brazos juntos, a lo sumo 6,4 %. El margen cubre a un
+  brazo con hasta 5/3 de la varianza de la referencia.
+- Por qué el veto: ganar en un mes y perder en otro es lo que se vio con la regla anterior, y σ_nulo no lo mide.
+- **Potencia** (solo ruido de semillas, sin el veto), para un efecto verdadero de δ por mes:
+  P(mejora) = Φ((4·δ − 2·σ_S) / (σ_S·√(2/3))). **Para δ = +5 M y +10 M: pendiente; se completa en el § 36 con el σ_S
+  de la etapa 1, antes de puntuar ningún brazo.**
+
+**6. Brazos que se vuelven a puntuar, declarados antes de calcular.** Los nueve de las filas 1 a 7: `cf01_m25`,
+`cf01_p05`, `cf01_p03`, `cf01_lt`, `cf01_ld`, `cf01_i1`, `cf01_i2`, `cf01_b3025` y `cf01_b305`. Todos, no solo el
+prometedor, y sin filtro intermedio (filtrar con 201908 sería elegir con un mes ya mirado). Solo el binario. En
+201908, los modelos del bucket (se comprueba su sha256 contra el catálogo); en los otros tres pliegues se entrenan.
+BAJA+3: meses del catálogo recortados al horizonte (201903; 201903–201904; 201903–201905; 201903–201905: en el pliegue
+de 201909 cabría 201906, pero esa etiqueta no existe y no se agrega). Quedan fuera `cf01_m50`, `cf01_m10` y `cf01_ltd`
+(no son filas del registro).
+
+- **Qué se espera:** que pase, a lo sumo, BAJA+3 a 0,5 (con lecturas menos ruidosas de 201908 y 201909 es positivo en
+  todo: máximos suavizados +7,30 M y +3,26 M, t pareada 4,7 y 3,2); posiblemente ninguno. BAJA+1 a 0,3 debería dar
+  negativo.
+- **Ningún brazo se adopta por la lectura de 201908 y 201909 sola**, ni la de antes ni la de esas dos filas de esta
+  medición.
+- Si pasa más de uno, vale «en orden, no en paralelo» (`docs/MEJORAS.md`): se adopta el de mayor S y los demás se
+  vuelven a medir encima. Adoptar obliga a fabricar el catálogo completo, repetir cortes, tiempo y ensayo: es otro
+  cambio.
+
+**7. Etapas** (`scripts/r01_vm.sh`; `n2-highmem-8`; binario ≈ 47 s por semilla con cuatro meses de train, ≈ 24, 35 y
+59 s con 2, 3 y 5 meses, inferido por filas):
+
+1. **Referencia y ruido nulo:** 1 VM, ≈ 3 h (60 semillas en tres pliegues y 40 en el de 201908). Control: en 201908, la
+   ganancia de las 20 semillas del catálogo en el corte de `cf01` tiene que ser la de `resultados/cf01_cortes.json`.
+   σ_d, σ_S, R_d y la potencia se escriben en el § 36 y se commitean.
+2. **Los nueve brazos:** 4 VMs en paralelo, ≈ 2 h cada una, y ≈ 1 h de evaluación. El σ recalculado tiene que ser el de
+   la etapa 1.
+
+**Limitaciones conocidas de antemano:**
+- Cuatro meses que comparten train y dos que ya se miraron: no son cuatro muestras independientes.
+- Los pliegues de 201906 y 201907 entrenan con 2 y 3 meses; un cambio puede rendir distinto que con 4 o 5.
+- La suma pesa más los meses con más BAJA+2 (es la ganancia en pesos).
+- El ruido del brazo se supone igual al de la referencia; M25 sortea además las filas y puede tener más.
+- 60 semillas: el σ estimado tiene un error relativo de ≈ 9 %.
+- Una diferencia que pase la regla sigue siendo de pocos clientes por mes: la regla dice que no es ruido de semillas,
+  no que se repita en 2020.

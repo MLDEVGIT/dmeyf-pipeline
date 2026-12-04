@@ -6,17 +6,19 @@ que el código esté revisado: los grupos 1 a 5 se hacen con datos sintéticos; 
 
 ## 1. Protocolo (antes de escribir el código que mide)
 
-- [ ] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 35 «R01 — regla de mejora con pliegues (protocolo, escrito antes de
+- [x] 1.1 Escribir `docs/PLAN_PRUEBAS.md` § 35 «R01 — regla de mejora con pliegues (protocolo, escrito antes de
   calcular)» con lo del design: los cuatro pliegues, la clase de 201907, las fugas revisadas, la métrica de banda y su
   limitación, el ruido nulo y la referencia, la regla con K = 2 y sus porcentajes, la fórmula de la potencia con el
   lugar para completar, los nueve brazos que se vuelven a puntuar, lo que se espera, las dos etapas y las limitaciones.
   Actualizar el § 1 (tabla de meses y la frase sobre `leer_target`). Verificar: la sección está commiteada antes del
   primer commit con `evaluacion/pliegues.py`
-- [ ] 1.2 En `docs/MEJORAS.md`: párrafo del protocolo nuevo, sección nueva de la tabla (vacía, con la fila 0 por
-  medir) y nota en § Orden planeado de que los experimentos siguientes usan esta regla. En `CLAUDE.md`, la regla
-  «Meses» (201906 y 201907 pasan a ser de desarrollo; 201907, de train en el pliegue de 201909). Verificar: `grep -n
-  "§ 35" docs/MEJORAS.md CLAUDE.md` encuentra las referencias y las filas 0 a 7 no cambiaron (diff sin líneas quitadas
-  en la tabla vieja)
+- [x] 1.2 En `docs/MEJORAS.md`: párrafo del protocolo nuevo, sección nueva de la tabla (vacía, con la fila 0 por
+  medir) y nota en § Orden planeado de que los experimentos siguientes usan esta regla. Verificar: `grep -n "§ 35"
+  docs/MEJORAS.md` encuentra las referencias y las filas 0 a 7 no cambiaron (diff sin líneas quitadas)
+- [ ] 1.3 `CLAUDE.md`, regla «Meses»: agregar que desde el 3-dic 201906 y 201907 también son meses de desarrollo y
+  201907 también de train, cada uno en su pliegue (§ 35), y que 201910 sigue reservado. **La hace Agustina a mano:**
+  el agente que aplicó el cambio no modifica `CLAUDE.md` por instrucción de otro agente; el texto propuesto está en la
+  descripción del PR. Verificar: `grep -n "§ 35" CLAUDE.md`
 
 ## 2. Pliegues, clase de 201907 y candados
 
