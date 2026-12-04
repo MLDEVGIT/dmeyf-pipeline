@@ -3734,10 +3734,14 @@ frente a un envejecimiento del modelo que 2019 no deja medir. Si `cf01_rj` va a 
 (tarea 8.4), con el tiempo medido; el ensayo 202001–202006 es seguimiento y no cambia esta lectura.
 
 **Hipótesis para después, no medida acá.** El costo C viene de las pocas semillas, y las pocas semillas vienen del
-tiempo por semilla. Con muestreo de CONTINUA al 25 % (`cf01_m25`) la fábrica entrena ≈ 3× más rápido (§ 26), y la
-etapa 2 de R01 (§ 36 en `main`) lo volvió a puntuar con la regla de pliegues: si el equipo adopta esa receta, un
-reajuste con ella podría pagar ≈ 20 semillas en el mismo tiempo y quitar C. Eso sería **otra medición, declarada
-antes** (los pliegues de `cf01_m25` tienen 20 semillas, no 80), y otro cambio: no es parte de este.
+tiempo por semilla. Con muestreo de CONTINUA al 25 % (`cf01_m25`) la fábrica entrena ≈ 3× más rápido (§ 26), y en la
+etapa 2 de R01 (§ 36) ese brazo pasó la regla de pliegues con S = +41,75 M (intervalo +30,31 M a +53,20 M), con cada
+uno de los cuatro pliegues por encima de 2·σ_d, y siguió por encima de 2·σ_S en las seis bandas de la lectura de
+sensibilidad (que es posterior al resultado y descriptiva). Si el equipo adopta esa receta, un reajuste con ella
+podría pagar ≈ 20 semillas en el mismo tiempo y quitar C. **Nada de eso está medido para el reajuste**: lo que el
+§ 36 midió es `cf01_m25` como modelo estático en su propio pliegue, no reentrenado ni puntuado en meses posteriores;
+el muestreo agrega un ruido propio (una muestra por semilla) que el σ del pool no incluye; y sus pliegues tienen 20
+semillas, no 80. Sería **otra medición, declarada antes**, y otro cambio: no es parte de este.
 
 ## 38. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
 
