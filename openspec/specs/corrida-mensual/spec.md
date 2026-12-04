@@ -88,22 +88,6 @@ salidas guardadas, de modo que una etapa se pueda ejecutar, probar y reemplazar 
 - **WHEN** se corre 202001–202006 con el mismo catálogo que la línea de base guardada antes de ordenar en etapas
 - **THEN** las seis salidas son idénticas byte a byte a las de la línea de base
 
-### Requirement: Límite de tiempo
-El sistema SHALL completar la corrida de un mes, desde el inicio del comando hasta tener la salida y el reporte
-actualizados, en menos de 15 minutos en una VM `n2-highmem-8`, y SHALL medir y guardar la duración de cada etapa.
-
-#### Scenario: Corrida dentro del límite
-- **WHEN** se procesa un mes del ensayo en una `n2-highmem-8`
-- **THEN** la duración total registrada es menor que 15 minutos
-
-#### Scenario: Catálogo elegido con margen
-- **WHEN** se elige el catálogo de modelos para la corrida en clase
-- **THEN** su tiempo por mes medido en una `n2-highmem-8` no supera el techo propio de 600 s
-
-#### Scenario: Corrida que pasa el techo propio
-- **WHEN** una corrida llega a publicar la salida después de 600 s
-- **THEN** la corrida sigue y termina, y deja un aviso en el registro con el tiempo hasta publicar y el techo
-
 ### Requirement: Resultados reproducibles
 El sistema SHALL producir la misma salida al procesar un mes en otro entorno con la misma entrada, la misma historia,
 el mismo catálogo de modelos y la misma configuración.
@@ -155,3 +139,20 @@ registrado con la corrida, de modo que el reporte diga qué es la columna `proba
 - **WHEN** la corrida procesa un mes con un catálogo cuya estrategia recomendada se entrenó con BAJA+3 a peso 0,25
 - **THEN** el registro y el reporte dicen que `probabilidad` es un puntaje que incluye las bajas al tercer mes a peso
   0,25, y la corrida puntúa a los clientes del mes sin calcular ni leer ninguna etiqueta BAJA+3
+
+### Requirement: Límite de tiempo de la consigna
+El sistema SHALL completar la corrida de un mes, desde el inicio del comando hasta tener la salida y el reporte
+actualizados, en menos de 15 minutos en una VM `n2-highmem-8`, y SHALL medir y guardar la duración de cada etapa. El
+único límite de tiempo es el de la consigna: el sistema no aplica un techo propio más bajo.
+
+#### Scenario: Corrida dentro del límite
+- **WHEN** se procesa un mes del ensayo en una `n2-highmem-8`
+- **THEN** la duración total registrada es menor que 15 minutos
+
+#### Scenario: Catálogo elegido contra el límite
+- **WHEN** se elige el catálogo de modelos para la corrida en clase
+- **THEN** su mes más largo medido en una `n2-highmem-8` tarda menos de 15 minutos, y queda escrito cuánto le sobra
+
+#### Scenario: Corrida larga sin aviso de techo
+- **WHEN** una corrida llega a publicar la salida después de 600 s y antes de 900 s
+- **THEN** la corrida termina sin dejar ningún aviso por el tiempo, y el reporte la muestra dentro del límite

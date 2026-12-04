@@ -126,7 +126,7 @@ class PerfilMes(unittest.TestCase):
             self.assertEqual(faltantes["celdas"], 100 + 50 + 66)
 
 
-class SinTechoDePropio(unittest.TestCase):
+class SinTechoPropio(unittest.TestCase):
     """El único límite de tiempo es el de la consigna (900 s): la política no trae umbral ni aviso de tiempo."""
 
     def test_la_politica_no_tiene_el_aviso_ni_el_umbral(self):
