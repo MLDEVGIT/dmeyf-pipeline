@@ -10,6 +10,16 @@ Definición (ver experimento_sampling/README.md, sección 04):
 
 Este código se movió sin cambios desde 04_generar_features.py; las
 features publicadas por 04 se generaron con él.
+
+Bloques de variables (cambio variables-de-tendencia-y-evento, PLAN_PRUEBAS.md § 38): los declara el catálogo
+(`variables.bloques`) y se suman a las 760 de siempre. Sin bloques, `nombres` y `sql_mes` dan exactamente lo de antes.
+  - razones:   14 sumas y cocientes de columnas del mismo mes (RAZONES); `sql_razones` las agrega a la fuente y de ahí
+               en más son una columna más: reciben lag1, delta1, lag2 y delta2.
+  - tendencia: `<v>_tend4`, pendiente de mínimos cuadrados de cada variable original en los meses de calendario
+               t−3 … t (`pendiente`).
+  - evento:    `<v>_ceros4` y `<v>_desde4` de las variables de EVENTO, y `meses_presentes4`.
+Tendencia y evento miran la ventana por calendario (`meses_ventana`), no las últimas filas del cliente, y solo meses
+≤ t.
 """
 from __future__ import annotations
 
@@ -21,8 +31,133 @@ def q(c: str) -> str:
     return '"' + c.replace('"', '""') + '"'
 
 
-def nombres(cols: list[str]) -> list[str]:
-    return cols + [f"{c}_{s}" for s in SUFIJOS for c in cols]
+# --------------------------------------------------------------------------
+# Bloques (PLAN_PRUEBAS.md § 38). Las listas son las del protocolo: no se tocan después de fabricar un brazo.
+BLOQUES = ("razones", "tendencia", "evento")
+VENTANA = 4   # meses de calendario: t−3, t−2, t−1 y t
+TARJETAS = ("msaldototal", "mconsumototal", "mlimitecompra", "mpagado", "mpagominimo", "cconsumos")
+SUMAS = {**{f"tc_{x}": [f"Visa_{x}", f"Master_{x}"] for x in TARJETAS},
+         "m_ahorro_total": ["mcaja_ahorro", "mcaja_ahorro_adicional", "mcaja_ahorro_dolares"],
+         "m_inversiones_total": ["mplazo_fijo_pesos", "mplazo_fijo_dolares", "minversion1_pesos",
+                                 "minversion1_dolares", "minversion2"],
+         "m_prestamos_total": ["mprestamos_personales", "mprestamos_prendarios", "mprestamos_hipotecarios"],
+         "c_seguros_total": ["cseguro_vida", "cseguro_auto", "cseguro_vivienda", "cseguro_accidentes_personales"]}
+COCIENTES = {"tc_saldo_sobre_limite": ("tc_msaldototal", "tc_mlimitecompra"),       # numerador, denominador (sumas)
+             "tc_consumo_sobre_limite": ("tc_mconsumototal", "tc_mlimitecompra"),
+             "tc_pagado_sobre_saldo": ("tc_mpagado", "tc_msaldototal"),
+             "tc_pagado_sobre_minimo": ("tc_mpagado", "tc_mpagominimo")}
+RAZONES = [*[f"tc_{x}" for x in TARJETAS], *COCIENTES, "m_ahorro_total", "m_inversiones_total", "m_prestamos_total",
+           "c_seguros_total"]   # 14, en el orden del protocolo
+EVENTO = ["mpayroll", "cpayroll_trx", "ctrx_quarter", "ctarjeta_visa_transacciones", "ctarjeta_master_transacciones",
+          "ctarjeta_debito_transacciones", "chomebanking_transacciones", "mtransferencias_recibidas"]
+NECESITA = {"razones": sorted({c for cs in SUMAS.values() for c in cs}), "tendencia": [], "evento": EVENTO}
+
+
+def comprobar_bloques(bloques) -> tuple[str, ...]:
+    """Los bloques pedidos, en el orden de BLOQUES. Un bloque desconocido o repetido es un error."""
+    bloques = list(bloques or ())
+    malos = [b for b in bloques if b not in BLOQUES]
+    if malos or len(set(bloques)) != len(bloques):
+        raise ValueError(f"bloques de variables desconocidos o repetidos: {malos or bloques}; existen {BLOQUES}")
+    return tuple(b for b in BLOQUES if b in bloques)
+
+
+def meses_ventana(mes: int) -> list[int]:
+    """Los VENTANA meses de calendario que terminan en `mes`, del más nuevo al más viejo: [t, t−1, t−2, t−3].
+    Con aritmética de meses: de 202001 se va a 201912 (restarle 1 a foto_mes daría 202000)."""
+    out = [int(mes)]
+    while len(out) < VENTANA:
+        a, m = divmod(out[-1], 100)
+        out.append(a * 100 + m - 1 if m > 1 else (a - 1) * 100 + 12)
+    return out
+
+
+def con_razones(cols: list[str], bloques=()) -> list[str]:
+    """Las columnas del mes: las originales y, con el bloque razones, las 14 de RAZONES."""
+    return cols + (RAZONES if "razones" in comprobar_bloques(bloques) else [])
+
+
+def nombres(cols: list[str], bloques=()) -> list[str]:
+    """Lista ordenada de variables: las columnas del mes (con las razones, si están), sus lags y deltas, y al final
+    las de tendencia y las de evento. Sin bloques: las 760 de siempre."""
+    bloques = comprobar_bloques(bloques)
+    base = con_razones(cols, bloques)
+    out = base + [f"{c}_{s}" for s in SUFIJOS for c in base]
+    if "tendencia" in bloques:
+        out += [f"{c}_tend4" for c in cols]
+    if "evento" in bloques:
+        out += [f"{c}_{s}" for c in EVENTO for s in ("ceros4", "desde4")] + ["meses_presentes4"]
+    return out
+
+
+def tipos_nuevos(cols: list[str], bloques=()) -> dict[str, str]:
+    """Tipo de cada variable que agregan los bloques (las de siempre conservan el suyo): las razones, sus lags y
+    deltas y las tendencias son DOUBLE; los conteos de evento, INTEGER."""
+    viejos = set(nombres(cols))
+    return {n: "INTEGER" if n.endswith(("_ceros4", "_desde4")) or n == "meses_presentes4" else "DOUBLE"
+            for n in nombres(cols, bloques) if n not in viejos}
+
+
+def _suma(columnas: list[str]) -> str:
+    """Suma de columnas del mes como DOUBLE: un sumando faltante cuenta 0; si faltan todos, NULL."""
+    todos_null = " AND ".join(f"{q(c)} IS NULL" for c in columnas)
+    total = " + ".join(f"COALESCE({q(c)}, 0)" for c in columnas)
+    return f"CASE WHEN {todos_null} THEN NULL ELSE CAST({total} AS DOUBLE) END"
+
+
+def sql_razones(src: str, bloques=()) -> str:
+    """SELECT de `src` (ya tratada, limpia y rellenada) con las RAZONES como columnas nuevas del mes. Sin el bloque
+    razones, `SELECT * FROM src`. Un cociente es NULL si falta el numerador o el denominador, o si el denominador es
+    ≤ 0 (una comparación con NULL no es verdadera)."""
+    if "razones" not in comprobar_bloques(bloques):
+        return f"SELECT * FROM {src}"
+    expr = {n: _suma(cs) for n, cs in SUMAS.items()}
+    for n, (num, den) in COCIENTES.items():
+        expr[n] = f"CASE WHEN {expr[den]} > 0 THEN {expr[num]} / {expr[den]} END"
+    return f"SELECT *, {', '.join(f'{expr[n]} AS {q(n)}' for n in RAZONES)} FROM {src}"
+
+
+def pendiente(x: list[str]) -> str:
+    """Pendiente de mínimos cuadrados, en SQL, de los valores x[k] (el de t−k; x[0] es el mes t) contra la posición
+    p_k = −k, usando solo los no NULL; NULL con menos de 3 puntos.
+
+        pendiente = Σ_k (n·p_k − Σp) · (x_k − a)  /  (n·Σpp − Σp²)
+
+    n, Σp y Σpp se cuentan sobre los puntos presentes y son enteros; a es el primer valor no NULL (restar una
+    constante a todos los puntos no cambia la pendiente). Con los cuatro puntos los pesos son 6, 2, −2 y −6 sobre 20:
+    (3·x0 + x1 − x2 − 3·x3) / 10. Por qué así: una serie plana da cada diferencia exactamente 0 y la pendiente
+    exactamente 0, falte o no un mes; y la suma va término a término en el orden k = 0, 1, 2, 3, así que el resultado
+    no depende de cómo agregue el motor ni de los hilos."""
+    esta = [f"({v} IS NOT NULL)::INTEGER" for v in x]
+    ancla = f"COALESCE({', '.join(x)})"
+    n = " + ".join(esta)
+    sp = " + ".join(f"{-k} * {esta[k]}" for k in range(1, len(x)))
+    spp = " + ".join(f"{k * k} * {esta[k]}" for k in range(1, len(x)))
+    # un punto ausente aporta 0: COALESCE(x_k, a) − a
+    suma = " + ".join(f"(({n}) * {-k} - ({sp})) * (COALESCE({v}, {ancla}) - {ancla})" for k, v in enumerate(x))
+    return f"CASE WHEN {n} >= 3 THEN ({suma}) / (({n}) * ({spp}) - ({sp}) * ({sp})) END"
+
+
+def sql_ventana(cols: list[str], bloques=()) -> list[str]:
+    """Expresiones de tendencia y evento del mes t, sobre los alias c (mes t) y v1, v2, v3 (t−1, t−2, t−3) de
+    sql_mes. `cols` son las columnas originales."""
+    bloques = comprobar_bloques(bloques)
+    alias = ["c"] + [f"v{k}" for k in range(1, VENTANA)]
+    out = []
+    if "tendencia" in bloques:
+        for c in cols:
+            x = [f"CAST({a}.{q(c)} AS DOUBLE)" for a in alias]
+            out.append(f"{pendiente(x)} AS {q(c + '_tend4')}")
+    if "evento" in bloques:
+        for c in EVENTO:
+            x = [f"{a}.{q(c)}" for a in alias]
+            ceros = " + ".join(f"COALESCE(({v} = 0)::INTEGER, 0)" for v in x)   # un NULL no cuenta como cero
+            desde = " ".join(f"WHEN {v} > 0 THEN {k}" for k, v in enumerate(x))
+            out.append(f"CAST({ceros} AS INTEGER) AS {q(c + '_ceros4')}")
+            out.append(f"CAST(CASE {desde} ELSE {VENTANA} END AS INTEGER) AS {q(c + '_desde4')}")
+        presentes = " + ".join(f"({a}.numero_de_cliente IS NOT NULL)::INTEGER" for a in alias[1:])
+        out.append(f"CAST(1 + {presentes} AS INTEGER) AS meses_presentes4")
+    return out
 
 
 def crear_prev(con, src: str):
@@ -36,7 +171,24 @@ def crear_prev(con, src: str):
         WINDOW w AS (PARTITION BY numero_de_cliente ORDER BY foto_mes)""")
 
 
-def sql_mes(src: str, cols: list[str], mes: int) -> str:
+def sql_mes(src: str, cols: list[str], mes: int, bloques=()) -> str:
+    """Las variables del mes, en el orden de `nombres(cols, bloques)`. `cols` son las columnas originales; con el
+    bloque razones, `src` tiene que ser la salida de `sql_razones`. Con tendencia o evento se unen además los meses
+    de calendario t−1, t−2 y t−3 del cliente (LEFT JOIN por mes exacto: si no estuvo, el punto es NULL). Sin bloques,
+    el texto de la consulta es el de siempre."""
+    bloques = comprobar_bloques(bloques)
+    faltan = sorted({c for b in bloques for c in NECESITA[b]} - set(cols))
+    if faltan:
+        raise ValueError(f"los bloques {bloques} necesitan columnas que no están: {faltan}")
+    ventana = sql_ventana(cols, bloques)
+    cols = con_razones(cols, bloques)
+    previos = meses_ventana(mes)[1:]
+    cte_ventana = "" if not ventana else f""",
+        w AS MATERIALIZED (SELECT * FROM {src} WHERE foto_mes IN ({', '.join(map(str, previos))}))"""
+    join_ventana = "" if not ventana else "".join(f"""
+        LEFT JOIN w v{k} ON v{k}.numero_de_cliente = c.numero_de_cliente AND v{k}.foto_mes = {m}"""
+                                                  for k, m in enumerate(previos, 1))
+    extra = "" if not ventana else ", " + ", ".join(ventana)
     derived = []
     for s, alias in (("lag1", "p1"), ("delta1", "p1"), ("lag2", "p2"), ("delta2", "p2")):
         for c in cols:
@@ -52,12 +204,12 @@ def sql_mes(src: str, cols: list[str], mes: int) -> str:
                USING (numero_de_cliente, foto_mes)),
         p2 AS (SELECT s.* FROM {src} s
                SEMI JOIN (SELECT numero_de_cliente, m2 AS foto_mes FROM k WHERE m2 IS NOT NULL) x
-               USING (numero_de_cliente, foto_mes))
-        SELECT c.numero_de_cliente, c.foto_mes, {orig}, {', '.join(derived)}
+               USING (numero_de_cliente, foto_mes)){cte_ventana}
+        SELECT c.numero_de_cliente, c.foto_mes, {orig}, {', '.join(derived)}{extra}
         FROM {src} c
         JOIN k USING (numero_de_cliente, foto_mes)
         LEFT JOIN p1 ON p1.numero_de_cliente = c.numero_de_cliente AND p1.foto_mes = k.m1
-        LEFT JOIN p2 ON p2.numero_de_cliente = c.numero_de_cliente AND p2.foto_mes = k.m2
+        LEFT JOIN p2 ON p2.numero_de_cliente = c.numero_de_cliente AND p2.foto_mes = k.m2{join_ventana}
         WHERE c.foto_mes = {mes}
         ORDER BY c.numero_de_cliente"""
 

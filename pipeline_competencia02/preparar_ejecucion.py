@@ -71,7 +71,11 @@ def copiar_catalogo(env: Path, nombre: str | None = None) -> dict:
             if sha256(destino) != m["sha256"]:
                 raise RuntimeError(f"{m['archivo']}: sha256 distinto del catálogo")
     shutil.copy2(origen_cat, env / "modelos" / "estrategias.json")
-    shutil.copy2(K.PREDICTORES, env / "modelos" / "predictores.json")
+    if K.bloques(cat):   # la lista de variables del catálogo, con sus bloques (variables-de-tendencia-y-evento)
+        (env / "modelos" / "predictores.json").write_text(
+            json.dumps(K.predictores(cat), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    else:
+        shutil.copy2(K.PREDICTORES, env / "modelos" / "predictores.json")
     return cat
 
 
@@ -171,7 +175,8 @@ def crear(nombre: str, hasta: int, catalogo: str | None = None, registro: str | 
                                                   "estrategias": [e["id"] for e in cat["estrategias"]],
                                                   "tratamiento": cat.get("tratamiento", "ninguno"),
                                                   "limpieza": cat.get("limpieza"),
-                                                  "relleno": cat.get("relleno")},
+                                                  "relleno": cat.get("relleno"),
+                                                  "variables": cat.get("variables")},
            "nota": "entorno aislado: la ejecución mensual sólo lee dentro de este directorio; no lee etiquetas"}
     if registro:  # esquema de la base del registro de corridas (registro.py); sin él, el registro queda en archivos
         cfg["registro"] = {"esquema": validar_esquema(registro)}

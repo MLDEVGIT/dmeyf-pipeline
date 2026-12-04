@@ -22,6 +22,26 @@
 #   y, cuando las cuatro dicen «fin», en cualquiera de ellas (≈ 1 h):
 #   … "nohup bash scripts/r01_vm.sh evaluar cf01_m25 cf01_p05 cf01_p03 cf01_lt cf01_ld cf01_i1 cf01_i2 cf01_b3025 \
 #      cf01_b305 > /srv/r01_evaluar.log 2>&1 &"
+#
+#   humo <catálogo>            V01: una semilla del brazo en el pliegue de 201906, fábrica y puntaje, en una carpeta
+#                              descartable (no toca la carpeta de pliegues ni el bucket; no calcula ganancia)
+#
+# V01 (PLAN_PRUEBAS.md § 38): los brazos de variables se fabrican y se evalúan con las mismas acciones. No tienen
+# modelos publicados, así que su pliegue de 201908 también se entrena. Una VM NUEVA por brazo («preparar» no se puede
+# correr dos veces en la misma VM). Primero el humo, en una VM aparte que después se borra (≈ 25 min):
+#   bash scripts/vm.sh crear dmeyf-vm-v01-humo agustina/variables-de-tendencia-y-evento
+#   bash scripts/vm.sh entrar dmeyf-vm-v01-humo "nohup bash scripts/r01_vm.sh humo cf01_vt > /srv/r01.log 2>&1 &"
+# Si termina en «fin», los tres brazos (≈ 1 h 15 min cada VM):
+#   for b in cf01_vt cf01_vr cf01_ve; do
+#     bash scripts/vm.sh crear dmeyf-vm-v01-$b agustina/variables-de-tendencia-y-evento
+#     bash scripts/vm.sh entrar dmeyf-vm-v01-$b "nohup bash scripts/r01_vm.sh brazos $b > /srv/r01.log 2>&1 &"
+#   done
+#   y, cuando las tres dicen «fin», en cualquiera de ellas (≈ 45 min). «evaluar» se niega a escribir el resumen de
+#   R01 con un brazo sin modelos publicados: hay que nombrar el experimento.
+#   bash scripts/vm.sh entrar dmeyf-vm-v01-cf01_vt "R01_NOMBRE=v01_variables R01_PROTOCOLO='PLAN_PRUEBAS.md § 38' \
+#     nohup bash scripts/r01_vm.sh evaluar cf01_vt cf01_vr cf01_ve > /srv/r01_evaluar.log 2>&1 &"
+#   Deja resultados/v01_variables.json y gs://…/v01/v01_variables.json.
+#
 # Avance (cada 10 minutos o menos): bash scripts/vm.sh entrar <vm> "tail -n 4 /srv/r01.log"
 # Cada línea «== hora paso» es un paso; la fábrica escribe una línea por modelo. La última línea es «== … fin» si
 # terminó bien y «== … FALLO en la línea N (código C)» si no.
@@ -33,8 +53,18 @@ BUCKET="${DMEYF_BUCKET:-gs://agustinarazanov_buckito2026}"
 PL="${DMEYF_PLIEGUES:-/srv/datos/pliegues}"       # <mes>/<catálogo>/: una carpeta por pliegue y catálogo
 PUBLICADO=201908                                   # el pliegue con el train del catálogo publicado (201903–201906)
 POOL=60                                            # semillas extra de cf01: el pool del ruido nulo (§ 35)
+NOMBRE="${R01_NOMBRE:-r01_pliegues}"               # experimento de «evaluar»: resultados/<nombre>.json (V01: v01_variables)
+PROTOCOLO="${R01_PROTOCOLO:-PLAN_PRUEBAS.md § 35}"  # sección del protocolo que queda escrita en el resumen
 paso() { echo "== $(date -u +%FT%TZ) $*"; }
 trap 'c=$?; echo "== $(date -u +%FT%TZ) FALLO en la línea $LINENO (código $c)"' ERR
+
+publicados() {   # publicados <catálogo>: «si» o «no» (¿el catálogo versionado tiene el sha256 de sus binarios?)
+  local r
+  r="$($PY -c "import sys; from pipeline_competencia02 import catalogo as K; \
+print('si' if K.tiene_publicados(sys.argv[1]) else 'no')" "$1")"   # si Python falla, el script termina acá
+  [ "$r" = si ] || [ "$r" = no ] || { echo "publicados $1: respuesta inesperada «$r»" >&2; return 1; }
+  echo "$r"
+}
 
 preparar() {   # la cadena desde el crudo, como scripts/p03_vm.sh, más la clase de 201907
   paso "historia de 2019 desde el crudo";  $PY entrenamiento/legado/02_convertir_parquet.py
@@ -46,11 +76,14 @@ preparar() {   # la cadena desde el crudo, como scripts/p03_vm.sh, más la clase
 }
 
 fabricar() {   # fabricar <catálogo> <semillas extra> <mes>: el binario en ese pliegue, en su carpeta, y al bucket
-  local c="$1" extra="$2" d="$3" meses tmp
+  local c="$1" extra="$2" d="$3" meses tmp pub
   local carpeta="$PL/$d/$c"
   meses="$($PY -c "import sys; from evaluacion.pliegues import train_de; print(*train_de(int(sys.argv[1])))" "$d")"
   mkdir -p "$carpeta"
-  if [ "$d" = "$PUBLICADO" ]; then   # los modelos publicados: a una carpeta temporal, y de ahí solo los propios
+  # los modelos publicados: a una carpeta temporal, y de ahí solo los propios. Un brazo sin modelos publicados (su
+  # catálogo versionado no tiene sha256: los de V01) se entrena también en este pliegue
+  pub="$(publicados "$c")"
+  if [ "$d" = "$PUBLICADO" ] && [ "$pub" = si ]; then
     paso "$c $d: modelos publicados, comprobados contra el catálogo versionado"
     tmp="$(mktemp -d)"
     gcloud storage rsync --recursive "$BUCKET/catalogo/$c/" "$tmp"
@@ -75,7 +108,7 @@ bajar_pliegues() {   # bajar_pliegues <catálogos>: sus cuatro carpetas del buck
   done
 }
 
-ACCION="${1:?referencia-pliegue <mes> | nulo | brazos <catálogos> | evaluar <catálogos>}"; shift
+ACCION="${1:?referencia-pliegue <mes> | nulo | brazos <catálogos> | evaluar <catálogos> | humo <catálogo>}"; shift
 case "$ACCION" in
   referencia-pliegue)
     [ $# -eq 1 ] || { echo "falta el mes de validación" >&2; exit 2; }
@@ -98,11 +131,25 @@ case "$ACCION" in
     ;;
   evaluar)
     [ $# -ge 1 ] || { echo "faltan los catálogos" >&2; exit 2; }
+    for c in "$@"; do   # el resumen de R01 es de sus nueve brazos: otro experimento tiene que nombrarse
+      pub="$(publicados "$c")"
+      if [ "$pub" = no ] && [ "$NOMBRE" = r01_pliegues ]; then
+        echo "$c no es un brazo de R01: R01_NOMBRE=<experimento> R01_PROTOCOLO=<sección> (V01: v01_variables)" >&2
+        exit 2
+      fi
+    done
     paso "pliegues del bucket"
     bajar_pliegues cf01 "$@"
-    paso "regla"
-    $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS" --brazos "$@"
-    gcloud storage cp resultados/r01_pliegues.json "$BUCKET/r01/r01_pliegues.json"
+    paso "regla ($NOMBRE, $PROTOCOLO)"
+    $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS" --brazos "$@" \
+      --salida "resultados/$NOMBRE.json" --experimento "$NOMBRE" --protocolo "$PROTOCOLO"
+    gcloud storage cp "resultados/$NOMBRE.json" "$BUCKET/${NOMBRE%%_*}/$NOMBRE.json"   # r01/… o v01/…
+    ;;
+  humo)
+    [ $# -eq 1 ] || { echo "falta el catálogo" >&2; exit 2; }
+    preparar
+    paso "humo de $1: una semilla en 201906, fábrica y puntaje"
+    $PY -m experimentos.v01_humo --catalogo "$1" --carpeta "$(mktemp -d)" --hilos "$HILOS"
     ;;
   *) echo "acción desconocida: $ACCION" >&2; exit 2 ;;
 esac

@@ -5,6 +5,9 @@ Rama `agustina/variables-de-tendencia-y-evento`, PR a `main` al cerrar. Solo 201
 `n2-highmem-8` (`bash scripts/vm.sh crear`), que se borran al terminar y se anotan en `docs/nube.md`. Orden
 obligatorio: **protocolo commiteado → código revisado → VM**. Paso 5 de `docs/MEJORAS.md` § Orden planeado.
 
+La rama lleva además el commit de planificación de `busqueda-de-hiperparametros` (se hizo en el mismo worktree, cuando
+la rama se llamaba `agustina/planes-variables-y-busqueda`); ese cambio no está aplicado.
+
 ## 1. Antes de empezar
 
 - [x] 1.1 Comprobar que `regla-de-mejora-con-pliegues` está en `main` y que `docs/PLAN_PRUEBAS.md` § 36 tiene σ_d, σ_S,
@@ -14,8 +17,8 @@ obligatorio: **protocolo commiteado → código revisado → VM**. Paso 5 de `do
 - [x] 1.2 Leer el resultado de la etapa 2 de R01: si adoptó algún brazo, la referencia de este cambio es ese catálogo
   y no `cf01` (corregir los nombres de los brazos y el `design.md` antes de seguir). Verificar: la referencia vigente
   queda escrita en esta tarea
-  - Referencia vigente: `cf01` (4-dic). La etapa 2 de R01 está corriendo; si adopta un brazo, el § 37 se enmienda
-    antes de fabricar (lo dice el § 37).
+  - Referencia vigente: `cf01` (4-dic). La etapa 2 de R01 está corriendo; si adopta un brazo, el § 38 se enmienda
+    antes de fabricar (lo dice el § 38).
 
 ## 2. Protocolo V01 (antes de escribir el código que mide)
 
@@ -23,54 +26,75 @@ obligatorio: **protocolo commiteado → código revisado → VM**. Paso 5 de `do
   escrito antes de fabricar)» con los ocho puntos del design (decisión 8): brazos, listas y fórmulas, regla del § 35,
   efecto detectable, familia, qué se espera, qué pasa si pasa más de uno, controles y limitaciones. Verificar: la
   sección está commiteada antes del primer commit que toque `features.py`
-  - Es el § 37 (el § 36 queda para la etapa 2 de R01).
-- [ ] 2.2 Completar en esa sección el efecto detectable en pesos con `evaluacion.pliegues.potencia`: potencia para +5 M
+  - Es el § 38: se commiteó como § 37 y se renumeró antes de fabricar (el § 37 es el A01 de `reajuste-mensual`; el
+    § 36 queda para la etapa 2 de R01).
+- [x] 2.2 Completar en esa sección el efecto detectable en pesos con `evaluacion.pliegues.potencia`: potencia para +5 M
   y +10 M por mes, y los efectos con 50 % y 80 % de potencia (0,50·σ_S y 0,67·σ_S). Verificar: un test o
   `scripts/verificar_v01.py` recalcula esos números desde `resultados/r01_pliegues.json` y coinciden con el texto
 
 ## 3. Bloques en la definición única
 
-- [ ] 3.1 En `pipeline_competencia02/features.py`: `BLOQUES`, `VENTANA = 4`, `meses_ventana(mes)` (aritmética de
+- [x] 3.1 En `pipeline_competencia02/features.py`: `BLOQUES`, `VENTANA = 4`, `meses_ventana(mes)` (aritmética de
   meses, cruza el año) y `sql_ventana(src, cols, mes)` (x₀…x₃ por unión de mes exacto). Verificar: prueba con una
   historia armada a mano: 202002 da 201911–202002, y un cliente sin M−1 queda con ese punto faltante
-- [ ] 3.2 Bloque tendencia: expresión de la pendiente en orden fijo, faltante con menos de 3 puntos (design, decisión
+- [x] 3.2 Bloque tendencia: expresión de la pendiente en orden fijo, faltante con menos de 3 puntos (design, decisión
   3). Verificar: pruebas en `pruebas/test_bloques.py` con valores hechos a mano (10, 20, 30, 40 → 10; tres puntos →
   (x₀ − x₂)/2; dos puntos → faltante) y contra `numpy.polyfit` en casos al azar
-- [ ] 3.3 Bloque razones: `sql_razones(src)` con las 14 columnas (design, decisión 4), aplicado después del relleno y
+- [x] 3.3 Bloque razones: `sql_razones(src)` con las 14 columnas (design, decisión 4), aplicado después del relleno y
   antes de lags y deltas. Verificar: pruebas con una sola tarjeta, todo faltante, denominador 0 y negativo; el lag 1 de
   una razón es su valor en la observación anterior
-- [ ] 3.4 Bloque evento: `_ceros4`, `_desde4` para las 8 variables y `meses_presentes4` (design, decisión 5).
+- [x] 3.4 Bloque evento: `_ceros4`, `_desde4` para las 8 variables y `meses_presentes4` (design, decisión 5).
   Verificar: pruebas con actividad en M (0), solo en M−3 (3), sin actividad en la ventana pero sí antes (4), cliente
   nuevo (presentes = 1)
-- [ ] 3.5 `nombres(cols, bloques)` y `sql_mes(src, cols, mes, bloques)` con el orden del design (decisión 6); bloque
+- [x] 3.5 `nombres(cols, bloques)` y `sql_mes(src, cols, mes, bloques)` con el orden del design (decisión 6); bloque
   desconocido → error. Verificar: sin bloques, `nombres` da la lista de `catalogo/predictores.json` (mismo sha256) y
   `sql_mes` devuelve el mismo texto SQL que antes; con cada bloque, las columnas de la consulta son las de `nombres`
-- [ ] 3.6 Prueba de fuga por bloque: las variables de un mes son idénticas con la historia cortada en ese mes y con
+- [x] 3.6 Prueba de fuga por bloque: las variables de un mes son idénticas con la historia cortada en ese mes y con
   meses posteriores agregados. Verificar: la prueba pasa con los tres bloques y falla si se cambia a propósito una
   unión para que mire M+1
-- [ ] 3.7 Prueba de variables rotas en la ventana: con una variable rota en M, la tendencia de M+3 usa el valor
+- [x] 3.7 Prueba de variables rotas en la ventana: con una variable rota en M, la tendencia de M+3 usa el valor
   tratado (`ultimo_valor`) o deja el punto afuera (`faltante`). Verificar: la prueba compara contra la cuenta hecha a
   mano
 
 ## 4. Catálogo, fábrica, evaluación y corrida
 
-- [ ] 4.1 Campo `variables.bloques` en el catálogo y brazos `cf01_vt`, `cf01_vr` y `cf01_ve` con `catalogo.derivar`
+- [x] 4.1 Campo `variables.bloques` en el catálogo y brazos `cf01_vt`, `cf01_vr` y `cf01_ve` con `catalogo.derivar`
   (`features.n` y `sha256_nombres` de cada lista). Verificar: `catalogo/estrategias_cf01.json` y los brazos existentes
   no cambian (diff vacío); los tres nuevos declaran 912, 830 y 777 variables
-- [ ] 4.2 `entrenamiento/fabrica.py`: `vista_features` y `cargar_entrenamiento` reciben los bloques y la lista de
+- [x] 4.2 `entrenamiento/fabrica.py`: `vista_features` y `cargar_entrenamiento` reciben los bloques y la lista de
   predictores del catálogo; error si hay bloques y no hay historia cruda; bloques, n y huella en el manifiesto.
   Verificar: `pruebas/test_fabrica.py` con la muestra chica: un catálogo con cada bloque entrena y el manifiesto lo
   dice; `cf01` da los sha256 de siempre
-- [ ] 4.3 `pipeline_competencia02/etapas/features.py`: toma los bloques del catálogo de la ejecución. Verificar: la
+- [x] 4.3 `pipeline_competencia02/etapas/features.py`: toma los bloques del catálogo de la ejecución. Verificar: la
   prueba de igualdad fábrica–corrida corre con cada bloque sobre la muestra chica, y una corrida con un catálogo de
   prueba con bloques publica la salida
-- [ ] 4.4 `experimentos/cf01_cortes.datos` y `experimentos/r01_pliegues.py`: predictores y bloques por manifiesto (la
+- [x] 4.4 `experimentos/cf01_cortes.datos` y `experimentos/r01_pliegues.py`: predictores y bloques por manifiesto (la
   caché de variables incluye los bloques), `--salida`, y `scripts/r01_vm.sh` fabrica el pliegue de 201908 de un brazo
   sin modelos publicados. Verificar: `r01_pliegues` sobre la muestra chica con un brazo con bloques (`--sin-controles`)
   escribe el resumen; las pruebas de R01 siguen pasando
-- [ ] 4.5 Documentar los bloques en `docs/` donde se describen las variables (fórmulas, ventana, orden de los
+- [x] 4.5 Documentar los bloques en `docs/` donde se describen las variables (fórmulas, ventana, orden de los
   tratamientos, por qué 4 meses, por qué acotado). Verificar: cada función y campo que nombra existe
   (`grep`), y `python -m unittest discover -s pruebas -t .` pasa
+
+Notas de los grupos 2 a 4 (4-dic):
+- 2.2: no hay `scripts/verificar_v01.py` todavía; `pruebas/test_bloques.py` recalcula el umbral y la potencia del § 38
+  desde `resultados/r01_pliegues_etapa1.json` y comprueba que las listas del código están en el protocolo.
+- 3.1: no hay una función `sql_ventana(src, cols, mes)` aparte: las uniones de t−1, t−2 y t−3 están en `sql_mes`
+  (CTE `w`) y `sql_ventana(cols, bloques)` devuelve las expresiones.
+- 3.5: la igualdad del texto SQL sin bloques se comprobó contra la versión anterior del módulo al hacer el cambio;
+  queda en la suite que sin bloques no aparece la ventana y que `nombres` no cambia.
+- 4.2: probado con historias sintéticas por `vista_features` (igualdad con la corrida); la fábrica entera con un
+  catálogo con bloques sobre la muestra chica queda para la revisión (necesita los datos de prueba).
+- 4.3: además, `preparar_ejecucion` escribe `modelos/predictores.json` con la lista del catálogo.
+
+- 4.4: `scripts/r01_vm.sh evaluar` nombra el experimento con `R01_NOMBRE` y `R01_PROTOCOLO` (salida
+  `resultados/<nombre>.json` y `gs://…/<v01|r01>/<nombre>.json`) y, igual que `r01_pliegues.py`, se niega a escribir el
+  resumen de R01 con un brazo sin modelos publicados. La punta a punta con datos la cubre `r01_vm.sh humo <catálogo>`
+  (`experimentos/v01_humo.py`), que se corre en la primera VM antes de lanzar los brazos.
+- Enmiendas de la revisión del código (4-dic, antes de cualquier VM): el evaluador comprueba la huella de la lista de
+  variables del manifiesto y los nombres de cada modelo; pendiente con pesos enteros (serie plana → 0 exacto);
+  consulta sin bloques fijada por sha256; prueba de mutación de la fuga; igualdad fábrica–corrida con una variable
+  rota dentro de la ventana; control del ruido nulo probado en σ_S, σ_d y R_d.
 
 ## 5. Revisión (antes de cualquier VM)
 
@@ -82,10 +106,13 @@ obligatorio: **protocolo commiteado → código revisado → VM**. Paso 5 de `do
 
 ## 6. Brazos en la VM y evaluación
 
+- [ ] 6.0 Humo en una VM nueva: `scripts/r01_vm.sh humo cf01_vt`. Verificar: el log termina en «fin» y la línea
+  JSON dice 912 variables, los segundos por semilla y `puntajes_entre_0_y_1: true`; la VM se borra
 - [ ] 6.1 Crear 3 VMs (una por brazo) desde el commit revisado y correr `scripts/r01_vm.sh brazos <brazo>`; anotar el
   tiempo de calcular las variables de un mes y el de entrenar por semilla. Verificar: 20 binarios por brazo y pliegue
   en `gs://…/pliegues/<mes>/<brazo>/` con su manifiesto (meses del pliegue, bloques, huella); logs sin «FALLO»
-- [ ] 6.2 Correr `scripts/r01_vm.sh evaluar cf01_vt cf01_vr cf01_ve` con salida `resultados/v01_variables.json`.
+- [ ] 6.2 Correr `R01_NOMBRE=v01_variables R01_PROTOCOLO="PLAN_PRUEBAS.md § 38" scripts/r01_vm.sh evaluar cf01_vt
+  cf01_vr cf01_ve` (salida `resultados/v01_variables.json`).
   Verificar: el σ recalculado es el del § 36; cada brazo tiene Δ_d, S, intervalo, las dos condiciones y la lectura
   pareada contra `cf01`
 - [ ] 6.3 Borrar las VMs y anotar el gasto en `docs/nube.md`. Verificar: `gcloud compute instances list` no las

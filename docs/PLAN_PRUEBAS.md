@@ -3490,13 +3490,21 @@ semillas del catálogo, sin suavizar) en cada pliegue, en M, por fracción de cl
   sola corrida; si se prefiere la letra del § 35, son dos brazos (`cf01_m25` con cada uno de los otros dos cambios).
 - Adoptar cualquiera obliga a fabricar el catálogo completo y repetir cortes, tiempo y ensayo: otro cambio.
 
-## 37. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
+## 38. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
 
-Rama `agustina/planes-variables-y-busqueda` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su
+Rama `agustina/variables-de-tendencia-y-evento` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su
 `design.md`). **Este protocolo se commitea antes que el código de las variables, y ningún brazo se fabrica hasta que
 ese código esté revisado.** Las filas van a la Sección 2 de `docs/MEJORAS.md`. El resultado de la etapa 2 de R01 (los
 nueve brazos viejos) se agrega dentro del § 36; si adoptara alguno, este protocolo se enmienda antes de fabricar
-(la referencia dejaría de ser `cf01`).
+(la referencia dejaría de ser `cf01`). El § 37 queda para el protocolo A01 de `reajuste-mensual`, que entra
+antes a `main`; esta sección se escribió como § 37 y se renumeró el 4-dic, antes de fabricar, sin cambiar su contenido
+salvo lo que dicen las dos enmiendas de abajo.
+
+**Enmiendas del 4-dic, después de la revisión del código y antes de cualquier corrida:** (a) la pendiente se calcula
+con pesos enteros sobre las diferencias contra el primer valor presente (punto 3): es la misma pendiente de mínimos
+cuadrados, y una serie plana da exactamente 0 aunque falte un mes; (b) el comando de la evaluación (punto 12) nombra
+el experimento, y el evaluador se niega a escribir sobre el resultado de R01 y comprueba los nombres de las variables
+de cada modelo.
 
 **Por qué.** Hoy el modelo ve, de cada variable, el mes y sus dos observaciones previas (lag y delta 1 y 2): nada mira
 más atrás ni combina columnas del mismo mes. Los brazos de las filas 1 a 7 fueron ajustes chicos de la receta; las
@@ -3526,11 +3534,13 @@ de siempre no cambian (siguen por fila).
 **3. Tendencia** (`<v>_tend4`, para cada una de las 152 variables originales). Pendiente de mínimos cuadrados de x
 contra la posición p = −k, con los n puntos no faltantes:
 
-    pendiente = (n·Σpx − Σp·Σx) / (n·Σpp − Σp²)          faltante si n < 3
+    pendiente = Σ_k (n·p_k − Σp)·(x_k − a) / (n·Σpp − Σp²)          faltante si n < 3
 
-Con los cuatro puntos es (3·x₀ + x₁ − x₂ − 3·x₃)/10; sin x₃ es (x₀ − x₂)/2. Unidad: cambio por mes. Las sumas se
-escriben término a término en orden fijo (k = 0, 1, 2, 3), así que el resultado no depende del motor ni de los hilos
-y no se redondea. Son las 152 y no una lista: elegirlas por importancia sería elegir con los meses de validación.
+donde n, Σp y Σpp se cuentan sobre los puntos presentes y a es el primer valor presente (restar una constante no
+cambia la pendiente; es la misma que (n·Σpx − Σp·Σx)/(n·Σpp − Σp²)). Con los cuatro puntos es
+(3·x₀ + x₁ − x₂ − 3·x₃)/10; sin x₃ es (x₀ − x₂)/2. Unidad: cambio por mes. La suma se escribe término a término en
+orden fijo (k = 0, 1, 2, 3), así que el resultado no depende del motor ni de los hilos y no se redondea; una serie
+plana da exactamente 0. Son las 152 y no una lista: elegirlas por importancia sería elegir con los meses de validación.
 
 **4. Razones del mes** (14 columnas calculadas con el mes t solamente, después del relleno y antes de lags y deltas;
 cada una recibe `lag1`, `delta1`, `lag2` y `delta2` como una variable original):
@@ -3591,8 +3601,10 @@ agregar meses posteriores a la historia. (e) Al evaluar, el σ recalculado es el
 
 **12. Corrida.** Tres `n2-highmem-8` nuevas, una por brazo: `scripts/r01_vm.sh brazos <brazo>` (los cuatro pliegues;
 en 201908 también se entrena, porque estos brazos no tienen modelos publicados) y después, en una de ellas,
-`V01_SALIDA=… scripts/r01_vm.sh evaluar cf01_vt cf01_vr cf01_ve`, que escribe `resultados/v01_variables.json` y no
-toca `resultados/r01_pliegues.json`.
+`R01_NOMBRE=v01_variables R01_PROTOCOLO="PLAN_PRUEBAS.md § 38" scripts/r01_vm.sh evaluar cf01_vt cf01_vr cf01_ve`, que
+escribe `resultados/v01_variables.json` (y `gs://…/v01/v01_variables.json`), se niega a escribir sobre
+`resultados/r01_pliegues.json` y falla si el ruido nulo recalculado no es el de la etapa 1. Antes de lanzar los tres
+brazos, en la primera VM: `scripts/r01_vm.sh humo cf01_vt` (una semilla en una carpeta descartable, sin ganancia).
 
 **Limitaciones conocidas de antemano:**
 - Las del § 35 (cuatro meses que comparten train; σ mide semillas, no meses; solo el binario).

@@ -479,6 +479,12 @@ class TestR01Completo(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         X, clase, pred = datos()
         self.X, self.clase, self.leido = X, clase, []
+        # los modelos de esta prueba tienen las variables de `datos()`: esa es la lista «del catálogo» (el evaluador
+        # exige que cada modelo tenga los nombres de catalogo.predictores de su manifiesto)
+        lista = {"predictores": [[c, "DOUBLE"] for c in pred], "sha256_nombres": F.K.sha_lista(pred)}
+        falso = mock.patch.object(F.K, "predictores", lambda cat=None: lista)
+        falso.start()
+        self.addCleanup(falso.stop)
         for d in PL.VALIDACION:
             for nombre, n, rondas in (("ref", PL.TAM + PL.POOL, 5), ("brazo", PL.TAM, 6)):
                 self.fabricar(d, nombre, range(n), rondas)
@@ -496,7 +502,7 @@ class TestR01Completo(unittest.TestCase):
         (carpeta / f"estrategias_{nombre}.json").write_text(json.dumps(man), encoding="utf-8")
         return man
 
-    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None):
+    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=()):
         (d,) = meses   # un mes por vez: la historia se corta en el mes de validación
         self.assertIn(d, PL.VALIDACION)
         self.leido.append(d)
