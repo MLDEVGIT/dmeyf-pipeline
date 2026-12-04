@@ -44,7 +44,7 @@
 
 - [x] 4.1 `openspec validate sin-techo-propio --strict` y la suite completa (`python -m unittest discover -s pruebas -t .`)
   pasan; commit en `agustina/sin-techo-propio`.
-- [ ] 4.2 PR a `main`, con la nota de que mergear despliega el tablero en vivo y de que falta decidir la etiqueta de
+- [x] 4.2 PR a `main`, con la nota de que mergear despliega el tablero en vivo y de que falta decidir la etiqueta de
   la versión de la clase.
 
 ## Workflow follow-up
