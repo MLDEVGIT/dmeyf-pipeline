@@ -324,12 +324,178 @@ class TestFabricaConPesosClase(TestFabricaConMuestreo.__base__):
     def test_pesos_invalidos(self):
         clase = datos()[1]
         with self.assertRaises(ValueError):
-            F.filas_y_pesos({"pesos_clase": {"BAJA+3": 0.5}, "semilla": 1}, clase)
+            F.filas_y_pesos({"pesos_clase": {"BAJA+4": 0.5}, "semilla": 1}, clase)
         with self.assertRaises(ValueError):
             F.filas_y_pesos({"pesos_clase": {"BAJA+1": 0}, "semilla": 1}, clase)
 
 
+# BAJA+3 (cambio peso-de-baja3, tarea 3.1). Las filas 0–299 hacen de 201903–201905 y 300–399 de 201906 (sin BAJA+3).
+def baja3_sintetica():
+    X, clase, nombres = datos()
+    b3 = np.zeros(len(clase), bool)
+    continua = np.flatnonzero((clase == 0) & (np.arange(len(clase)) < 300))
+    b3[continua[::4]] = True
+    return X, clase, nombres, b3
+
+
+def catalogo_con_baja3(w3=0.25, fraccion=None):
+    cat = catalogo_con_muestreo(fraccion) if fraccion else catalogo()
+    cat["estrategias"] = [e for e in cat["estrategias"] if e["id"] == "bin"]
+    e = cat["estrategias"][0]
+    e["params"] = PARAMS_M
+    e["pesos_clase"] = {"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1, "BAJA+3": w3}
+    e["baja3"] = {"meses": [201903, 201904, 201905], "sha256": "s" * 64, "filas": {}}
+    for m in e["modelos"]:
+        m["archivo"] = m["archivo"].replace("bin", "bin_b3")
+    return cat
+
+
+class TestFabricaConBaja3(TestFabricaConMuestreo.__base__):
+    def entrenar_capturando(self, cat, destino, b3):
+        from unittest import mock
+        X, clase, nombres, _ = baja3_sintetica()
+        vistos, real = [], F.lgb.train
+
+        def espia(params, ds, **kw):
+            b = real(params, ds, **kw)
+            # la etiqueta y el peso del handle, tras entrenar: los que usó LightGBM
+            vistos.append((params["seed"], ds.num_data(), ds.get_field("label"), ds.get_field("weight"), ds))
+            return b
+        with mock.patch.object(F.lgb, "train", side_effect=espia):
+            hechos = F.entrenar(F.plan(cat), X, clase, nombres, destino, hilos=1, b3=b3)
+        return hechos, vistos, clase
+
+    def test_etiqueta_y_peso_que_usa_lightgbm(self):
+        b3 = baja3_sintetica()[3]
+        with tempfile.TemporaryDirectory() as d:
+            hechos, vistos, clase = self.entrenar_capturando(catalogo_con_baja3(0.25), Path(d), b3)
+        self.assertEqual(len(vistos), 3)
+        self.assertGreater(b3.sum(), 10)
+        for _, n, label, w, ds in vistos:
+            self.assertEqual(n, len(clase))                                     # todas las filas
+            self.assertTrue(np.array_equal(label, ((clase > 0) | b3).astype("float32")))
+            self.assertTrue(np.allclose(w, np.where(b3, 0.25, 1.0)))
+            self.assertFalse(label[300:][clase[300:] == 0].any())               # «201906» sin BAJA+3
+            self.assertEqual(ds.reference.num_data(), len(clase))
+            self.assertTrue(np.array_equal(ds.reference.get_label(), (clase > 0)))   # el compartido no cambia
+        self.assertEqual(hechos[0]["muestra"]["baja3"], int(b3.sum()))
+
+    def test_el_modelo_cambia_respecto_de_sin_baja3(self):
+        X, clase, nombres, b3 = baja3_sintetica()
+        sin = catalogo_con_baja3()
+        e = sin["estrategias"][0]
+        del e["baja3"], e["pesos_clase"]
+        with tempfile.TemporaryDirectory() as d:
+            con = [h["sha256"] for h in F.entrenar(F.plan(catalogo_con_baja3(0.25)), X, clase, nombres,
+                                                   Path(d) / "con", hilos=1, b3=b3)]
+            sin = [h["sha256"] for h in F.entrenar(F.plan(sin), X, clase, nombres, Path(d) / "sin", hilos=1)]
+        self.assertTrue(all(a != b for a, b in zip(con, sin)))
+
+    def test_con_muestreo_se_conservan_todas_las_baja3(self):
+        b3 = baja3_sintetica()[3]
+        with tempfile.TemporaryDirectory() as d:
+            _, vistos, clase = self.entrenar_capturando(catalogo_con_baja3(0.5, fraccion=0.25), Path(d), b3)
+        for semilla, n, label, w, ds in vistos:
+            filas, _ = F.muestra_continua(np.where(b3, 3, clase), 0.25, semilla)
+            self.assertEqual(n, len(filas))
+            self.assertTrue(set(np.flatnonzero(b3)) <= set(ds.used_indices))   # todas las BAJA+3
+            es_b3 = b3[ds.used_indices]
+            self.assertTrue(np.allclose(w[es_b3], 0.5))
+            self.assertTrue(label[es_b3].all())
+            continua = (clase[ds.used_indices] == 0) & ~es_b3
+            self.assertTrue(np.allclose(w[continua], 4.0))
+            self.assertEqual(int(continua.sum()), round(0.25 * int(((clase == 0) & ~b3).sum())))
+
+    def test_sin_baja3_no_se_lee_ni_se_pide(self):
+        self.assertIsNone(F.necesita_baja3(catalogo()))
+        self.assertIsNone(F.necesita_baja3(catalogo_con_pesos(0.3)))
+        self.assertEqual(F.necesita_baja3(catalogo_con_baja3())["meses"], [201903, 201904, 201905])
+        X, clase, nombres = datos()
+        with tempfile.TemporaryDirectory() as d:   # sin b3: el camino de siempre, con la huella de main
+            sha = {h["archivo"]: h["sha256"] for h in F.entrenar(F.plan(catalogo()), X, clase, nombres, Path(d), 1)}
+        import sys
+        if sys.platform != "win32":
+            self.assertEqual(sha["bin/semilla_1.txt"], SHA_MAIN["bin/semilla_1.txt"])
+
+    def test_con_baja3_y_sin_su_etiqueta_falla(self):
+        X, clase, nombres = datos()
+        with tempfile.TemporaryDirectory() as d, self.assertRaisesRegex(ValueError, "cargar_baja3"):
+            F.entrenar(F.plan(catalogo_con_baja3()), X, clase, nombres, Path(d), hilos=1)
+
+    def test_errores_en_plan_antes_de_entrenar(self):
+        multi = catalogo_con_baja3()
+        multi["estrategias"][0].update({"objetivo": "multiclass", "num_class": 3})
+        with self.assertRaisesRegex(ValueError, "bin: BAJA\\+3 solo en el binario"):
+            F.plan(multi)
+        junio = catalogo_con_baja3()
+        junio["estrategias"][0]["baja3"]["meses"] = [201904, 201905, 201906]
+        with self.assertRaisesRegex(ValueError, "bin: .*201906.*201909"):
+            F.plan(junio)
+        sin_peso = catalogo_con_baja3()
+        del sin_peso["estrategias"][0]["pesos_clase"]["BAJA+3"]
+        with self.assertRaisesRegex(ValueError, "van juntos"):
+            F.plan(sin_peso)
+        sin_campo = catalogo_con_baja3()
+        del sin_campo["estrategias"][0]["baja3"]
+        with self.assertRaisesRegex(ValueError, "van juntos"):
+            F.plan(sin_campo)
+
+    def test_manifiesto(self):
+        b3 = baja3_sintetica()[3]
+        with tempfile.TemporaryDirectory() as d:
+            hechos, _, _ = self.entrenar_capturando(catalogo_con_baja3(0.25), Path(d), b3)
+        leida = {"meses": [201903, 201904, 201905], "filas": {"201903": 9}, "sha256_leido": "s" * 64}
+        man = F.manifiesto(catalogo_con_baja3(0.25), hechos, "tc01", leida)
+        self.assertEqual(man["fabrica"]["baja3"]["bin"], {"peso": 0.25, "meses": [201903, 201904, 201905],
+                                                          "filas": {"201903": 9}, "sha256_catalogo": "s" * 64,
+                                                          "sha256_leido": "s" * 64})
+
+
 MUESTRA = __import__("os").environ.get("DMEYF_MUESTRA_CONFIG")
+
+
+@unittest.skipIf(not MUESTRA, "sin muestra chica (DMEYF_MUESTRA_CONFIG)")
+class TestBaja3ConLaMuestraChica(unittest.TestCase):
+    """cargar_baja3 con la muestra chica: alineada con cargar_entrenamiento, falsa en 201906 y con el sha256 controlado."""
+
+    def test_cargar_baja3(self):
+        import dataclasses
+        import importlib
+        import os
+        from unittest import mock
+
+        from experimentos import tc03_target_b3 as TC
+        viejo = os.environ.get("DMEYF_CONFIG")
+        os.environ["DMEYF_CONFIG"] = MUESTRA
+        try:
+            from pipeline_competencia02 import config
+            importlib.reload(config)
+            rutas = config.RUTAS
+        finally:
+            if viejo is None:
+                os.environ.pop("DMEYF_CONFIG")
+            else:
+                os.environ["DMEYF_CONFIG"] = viejo
+            importlib.reload(config)
+        with tempfile.TemporaryDirectory() as d:
+            rutas = dataclasses.replace(rutas, target_2019_b3=Path(d) / "b3.parquet")
+            with mock.patch.object(TC, "RUTAS", rutas), mock.patch.object(TC, "RESUMEN", Path(d) / "r.json"):
+                TC.main(["--actualizar-resumen"])
+            r = json.loads((Path(d) / "r.json").read_text(encoding="utf-8"))
+            spec = {"meses": [201903, 201904, 201905], "sha256": r["salida"]["sha256"]}
+            with mock.patch.object(F, "RUTAS", rutas):
+                pred = [c for c, _ in json.loads(F.K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]][:5]
+                X, clase = F.cargar_entrenamiento(pred)
+                b3, info = F.cargar_baja3(F.P.ENTRENAMIENTO, spec, clase)
+                with self.assertRaisesRegex(ValueError, "no es la del catálogo"):
+                    F.cargar_baja3(F.P.ENTRENAMIENTO, {**spec, "sha256": "0" * 64}, clase)
+                with self.assertRaisesRegex(RuntimeError, "no se alinea"):
+                    F.cargar_baja3(F.P.ENTRENAMIENTO, spec, clase[::-1].copy())
+        self.assertEqual(info["filas"], {m: v["baja3"] for m, v in r["conteo"].items()})
+        self.assertEqual(int(b3.sum()), sum(v["baja3"] for v in r["conteo"].values()))
+        n_junio = int(r["conteo"]["201903"]["filas"] + r["conteo"]["201904"]["filas"] + r["conteo"]["201905"]["filas"])
+        self.assertFalse(b3[n_junio:].any())                                   # 201906 sin BAJA+3
+        self.assertTrue((clase[b3] == 0).all())
 
 
 @unittest.skipIf(not MUESTRA, "sin muestra chica (DMEYF_MUESTRA_CONFIG)")

@@ -150,3 +150,8 @@ registrado con la corrida, de modo que el reporte diga qué es la columna `proba
 #### Scenario: Cambio de catálogo entre meses
 - **WHEN** dos meses se procesaron con catálogos cuyos puntajes significan cosas distintas
 - **THEN** el reporte muestra el significado de cada mes y en qué mes cambió
+
+#### Scenario: Catálogo con BAJA+3
+- **WHEN** la corrida procesa un mes con un catálogo cuya estrategia recomendada se entrenó con BAJA+3 a peso 0,25
+- **THEN** el registro y el reporte dicen que `probabilidad` es un puntaje que incluye las bajas al tercer mes a peso
+  0,25, y la corrida puntúa a los clientes del mes sin calcular ni leer ninguna etiqueta BAJA+3

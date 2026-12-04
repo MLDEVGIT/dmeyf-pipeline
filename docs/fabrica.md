@@ -130,6 +130,49 @@ sigue el camino de siempre y los modelos son los mismos byte a byte (`pruebas/te
   multiclase queda igual que en `cf01`, con los mismos archivos y sha256, y la fábrica lo reanuda sin reentrenar. El
   manifiesto fabricado resume los pesos de cada estrategia en `fabrica.pesos_clase`.
 
+### BAJA+3 como positiva (cambio `peso-de-baja3`)
+
+Un binario puede además entrenar con los clientes que se van al tercer mes (BAJA+3: presentes en t+1 y t+2,
+ausentes en t+3; regla en `docs/INTEGRACION.md` § BAJA+3) como positivos a un peso propio. El catálogo lo declara en
+la estrategia, con los dos campos juntos:
+
+```json
+"pesos_clase": {"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1, "BAJA+3": 0.25},
+"baja3": {"meses": [201903, 201904, 201905], "sha256": "<de resultados/tc03_target_b3.json>",
+          "filas": {"201903": 573, "201904": 656, "201905": 585}}
+```
+
+- **Validación en `plan`, antes de leer datos** (`validar_baja3`): `baja3` solo en el binario; sus meses tienen que
+  estar en `evaluacion/particiones.MESES_BAJA3` (`comprobar_meses_baja3`: la etiqueta de M necesita M+3, que no puede
+  pasar de último mes de train + 2; 201906 da error porque necesitaría 201909); y `baja3` sin "BAJA+3" en
+  `pesos_clase`, o al revés, es error. Cada error nombra la estrategia.
+- **La etiqueta se lee solo si hace falta**: `necesita_baja3` devuelve el `baja3` del catálogo o None. Sin el campo,
+  `RUTAS.target_2019_b3` no se lee y los modelos son los de siempre. Con el campo, `cargar_baja3` lee el archivo,
+  comprueba su sha256 contra el catálogo (salvo `--muestra`), que cubre todas las filas de sus meses, que su orden es
+  el de `cargar_entrenamiento` (la clase leída es la misma) y que toda BAJA+3 es CONTINUA; devuelve un vector booleano
+  alineado con las filas, falso en 201906. `main` compara además las filas BAJA+3 por mes con las del catálogo.
+- **La clase de un renglón lleva un 3**: `entrenar` arma `clase_r = where(b3, 3, clase)` (`CLASES["BAJA+3"] = 3`) y
+  `filas_y_pesos(r, clase_r)` da filas y pesos. El peso de cada fila sale de `pesos_clase`. Con muestreo,
+  `muestra_continua` conserva todas las BAJA+3 porque no son CONTINUA (clase ≠ 0), igual que las bajas, y la
+  fracción f se aplica solo a las demás CONTINUA.
+- **`set_label` después de `construct`**: el `Dataset` compartido sigue con la etiqueta `clase > 0`. El renglón
+  entrena sobre `subset(filas).construct()` y recién después `set_label(clase_r[filas] > 0)` y `set_weight(pesos)`,
+  por la misma razón que el peso (sección anterior). Las pruebas (`TestFabricaConBaja3`) leen `get_field("label")` y
+  `get_field("weight")` del `Dataset` con que entrenó LightGBM, comprueban que el compartido no cambió y que el modelo
+  es distinto del de sin BAJA+3. Un renglón con `baja3` siempre va por `subset`, aunque w3 sea 1.
+- **Qué dice el puntaje**: `catalogo.score_con_pesos` con `baja3` escribe «puntaje del objetivo binario con BAJA+1 y
+  BAJA+2 a peso 1 y BAJA+3 (se va al tercer mes; solo 201903–201905) a peso 0.25; ordena clientes, no es P(BAJA+1 ∪
+  BAJA+2)», y `catalogo.score_corto`, «puntaje (BAJA+3 a peso 0.25: incluye bajas al tercer mes, 201903–201905)».
+  La corrida y el reporte toman ese texto del catálogo y no calculan ni leen ninguna etiqueta BAJA+3.
+- **Meses**: solo 201903–201905; las filas de 201906 quedan con su clase. El train sigue siendo 201903–201906 con las
+  mismas filas.
+- **Manifiesto**: `fabrica.baja3` por estrategia (peso, meses, filas por mes leídas, sha256 del catálogo y leído) y,
+  en el informe `fabrica_<nombre>.json`, `entradas.target_2019_b3`; cada modelo dice en `muestra.baja3` cuántas filas
+  BAJA+3 tuvo.
+- **Catálogos**: los brazos de P03, `cf01_b3025` y `cf01_b305`, salen de `cf01` con `catalogo derivar`
+  (`catalogo.baja3_de_tc03` copia meses, sha256 y filas de `resultados/tc03_target_b3.json`); el multiclase queda el
+  de `cf01`.
+
 ## Relleno de faltantes (cambio `imputacion-de-faltantes`)
 
 Un catálogo puede declarar en su raíz (no por estrategia: cambia las variables, que son las mismas para las dos)

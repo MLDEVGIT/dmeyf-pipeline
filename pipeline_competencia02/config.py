@@ -30,6 +30,8 @@ _CLAVES = {
     "target_2019": ("DMEYF_TARGET_2019", "competencia_02/competencia_02_2019_target.parquet"),
     # regla versión 2 (evaluacion/target.py), generado por experimentos/tc01_target_2019.py; el anterior se conserva
     "target_2019_v2": ("DMEYF_TARGET_2019_V2", "pipeline_competencia02/target_2019_v2.parquet"),
+    # BAJA+3 de 201903–201905, solo para entrenar (peso-de-baja3), generado por experimentos/tc03_target_b3.py
+    "target_2019_b3": ("DMEYF_TARGET_2019_B3", "pipeline_competencia02/target_2019_b3.parquet"),
     "modelos": ("DMEYF_MODELOS", "pipeline_competencia02/modelos"),
 }
 
@@ -45,6 +47,7 @@ class Rutas:
     features_2019: Path
     target_2019: Path
     target_2019_v2: Path
+    target_2019_b3: Path
     modelos: Path
     archivo: Path | None
 

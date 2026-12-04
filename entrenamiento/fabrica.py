@@ -20,6 +20,14 @@ Peso por clase (cambio peso-de-baja1): una estrategia que declara `pesos_clase` 
 completo, con el peso de cada fila = peso de su clase (× 1/f si es una CONTINUA conservada). Sin el campo, o con todos
 los pesos en 1, el camino es el de siempre.
 
+BAJA+3 (cambio peso-de-baja3): un binario que declara `baja3` ({"meses": [201903, 201904, 201905], "sha256": <de
+experimentos/tc03_target_b3>, "filas": {mes: n}}) y "BAJA+3": w3 en `pesos_clase` entrena con las BAJA+3 de esos meses
+como positivas a peso w3. La etiqueta se lee de RUTAS.target_2019_b3 (`cargar_baja3`, solo si alguna estrategia la
+declara, con su sha256 comprobado antes de entrenar). El `Dataset` compartido no cambia (etiqueta `clase > 0`): el
+renglón entrena sobre `Dataset.subset(filas).construct()` con `set_label` y `set_weight` después, y su clase lleva un 3
+en las filas BAJA+3 (`CLASES`), así que el muestreo las conserva como a las bajas. `plan` rechaza, antes de cargar
+datos, `baja3` en un objetivo que no es binario, en un mes fuera de particiones.MESES_BAJA3 o sin su peso (y al revés).
+
 Relleno de faltantes (cambio imputacion-de-faltantes): un catálogo que declara `relleno` en su raíz entrena con las
 variables rellenadas por features.sql_rellena, después del tratamiento de rotas y la limpieza, con las variables y el
 reemplazo escritos en el catálogo (los mismos que usa la corrida). Sin el campo, las variables son las de siempre.
@@ -62,7 +70,7 @@ from pipeline_competencia02.features import (KEYS, crear_prev, metodo_relleno, s
                                              sql_tratada)
 from pipeline_competencia02.config import RUTAS, gcloud, mostrar
 
-CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2}
+CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2, "BAJA+3": 3}   # BAJA+3: solo en la clase de un renglón con baja3
 BUCKET = K.BUCKET
 LOTE = 100
 ULTIMO_MES_PERMITIDO = 201912   # CONSIGNA R1: estrategias y modelos solo con 201901–201912
@@ -159,6 +167,54 @@ def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO,
         con.close()
 
 
+def necesita_baja3(cat: dict) -> dict | None:
+    """El `baja3` que declaran las estrategias del catálogo (el mismo en todas las que lo declaran), o None."""
+    declarados = {json.dumps(e["baja3"], sort_keys=True) for e in cat["estrategias"] if e.get("baja3")}
+    if len(declarados) > 1:
+        raise ValueError("las estrategias del catálogo declaran etiquetas BAJA+3 distintas")
+    return json.loads(declarados.pop()) if declarados else None
+
+
+def cargar_baja3(meses, baja3: dict, clase: np.ndarray, ruta: Path | None = None,
+                 comprobar_sha: bool = True) -> tuple[np.ndarray, dict]:
+    """Vector booleano BAJA+3 alineado con las filas de cargar_entrenamiento (mes, cliente), falso fuera de
+    baja3["meses"] (201906). Comprueba, antes de devolver nada: el sha256 del archivo contra el catálogo (salvo
+    `comprobar_sha=False`, la muestra chica), que cubre todas las filas de sus meses, que la clase leída es la misma
+    que `clase` (mismo orden) y que toda BAJA+3 es CONTINUA."""
+    meses = comprobar_meses(meses)
+    meses_b3 = P.comprobar_meses_baja3(baja3["meses"], meses)
+    ruta = Path(ruta or RUTAS.target_2019_b3)
+    leido = sha256(ruta)
+    if comprobar_sha and leido != baja3["sha256"]:
+        raise ValueError(f"la etiqueta BAJA+3 ({mostrar(ruta)}) no es la del catálogo: sha256 {leido[:12]}… contra "
+                         f"{str(baja3['sha256'])[:12]}…; rehacerla con experimentos.tc03_target_b3")
+    con = duckdb.connect()
+    try:
+        tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), meses).df()
+        con.register("tgt_df", tgt)
+        lista = ", ".join(map(str, meses_b3))
+        r = con.execute(f"""
+            SELECT t.clase_ternaria, coalesce(b.baja3, false) AS baja3,
+                   t.foto_mes IN ({lista}) AND b.baja3 IS NULL AS falta
+            FROM tgt_df t LEFT JOIN (SELECT * FROM read_parquet('{ruta.as_posix()}') WHERE foto_mes IN ({lista})) b
+                 USING (numero_de_cliente, foto_mes)
+            ORDER BY t.foto_mes, t.numero_de_cliente""").fetchnumpy()
+        por_mes = dict(con.execute(f"SELECT foto_mes, count(*) FILTER (WHERE baja3) FROM read_parquet("
+                                   f"'{ruta.as_posix()}') WHERE foto_mes IN ({lista}) GROUP BY 1").fetchall())
+    finally:
+        con.close()
+    leida = np.array([CLASES[c] for c in r["clase_ternaria"]], dtype="int8")
+    b3 = np.asarray(r["baja3"], bool)
+    if len(leida) != len(clase) or not np.array_equal(leida, clase):
+        raise RuntimeError("la etiqueta BAJA+3 no se alinea con las filas de entrenamiento")
+    if np.asarray(r["falta"], bool).any():
+        raise RuntimeError(f"la etiqueta BAJA+3 no cubre todas las filas de {list(meses_b3)}")
+    if (b3 & (clase != CLASES["CONTINUA"])).any():
+        raise RuntimeError("hay BAJA+3 que no son CONTINUA en el target versión 2")
+    return b3, {"meses": list(meses_b3), "filas": {str(m): int(por_mes.get(m, 0)) for m in meses_b3},
+                "archivo": mostrar(ruta), "sha256_leido": leido, "sha256_catalogo": baja3.get("sha256")}
+
+
 def parametros(base: dict, semilla: int, objetivo: str, num_class: int | None, hilos: int) -> dict:
     p = {**base, "seed": semilla, "num_threads": hilos, "objective": objetivo}
     if objetivo == "multiclass":
@@ -189,6 +245,11 @@ def con_muestreo(r: dict) -> bool:
     return bool(m) and m["fraccion"] < 1
 
 
+def con_baja3(r: dict) -> bool:
+    """¿El renglón entrena con BAJA+3 como positiva? Solo si declara `baja3` (binario, peso-de-baja3)."""
+    return bool(r.get("baja3"))
+
+
 def con_pesos_clase(r: dict) -> bool:
     """¿El renglón declara algún peso por clase distinto de 1? Sin `pesos_clase`, no (camino de siempre)."""
     return any(float(v) != 1 for v in (r.get("pesos_clase") or {}).values())
@@ -200,7 +261,7 @@ def filas_y_pesos(r: dict, clase: np.ndarray) -> tuple[np.ndarray, np.ndarray] |
     Con muestreo, la muestra de `muestra_continua` (bajas y una fracción de CONTINUA, CONTINUA con peso 1/f); si no,
     todas las filas con peso 1. Después, cada peso se multiplica por el de la clase de la fila (`pesos_clase`, 1 para
     las clases que no nombra)."""
-    if not (con_muestreo(r) or con_pesos_clase(r)):
+    if not (con_muestreo(r) or con_pesos_clase(r) or con_baja3(r)):
         return None
     if con_muestreo(r):
         filas, pesos = muestra_continua(clase, r["muestreo"]["fraccion"], r["semilla"], r["muestreo"].get("peso"))
@@ -216,10 +277,27 @@ def filas_y_pesos(r: dict, clase: np.ndarray) -> tuple[np.ndarray, np.ndarray] |
     return filas, pesos * por_clase[clase[filas]]
 
 
+def validar_baja3(e: dict) -> None:
+    """`baja3` solo en un binario, con meses de particiones.MESES_BAJA3 y con "BAJA+3" en `pesos_clase` (y al revés).
+    El error nombra la estrategia."""
+    b3, tiene_peso = e.get("baja3"), "BAJA+3" in (e.get("pesos_clase") or {})
+    if b3 and e["objetivo"] != "binary":
+        raise ValueError(f"{e['id']}: BAJA+3 solo en el binario, no en {e['objetivo']}")
+    if bool(b3) != tiene_peso:
+        raise ValueError(f"{e['id']}: `baja3` y el peso de BAJA+3 en `pesos_clase` van juntos")
+    if b3:
+        try:
+            P.comprobar_meses_baja3(b3["meses"])
+        except ValueError as x:
+            raise ValueError(f"{e['id']}: {x}") from None
+
+
 def plan(cat: dict) -> list[dict]:
-    """Un renglón por modelo distinto del catálogo, en el orden del catálogo."""
+    """Un renglón por modelo distinto del catálogo, en el orden del catálogo. Rechaza un `baja3` mal declarado antes de
+    cargar ningún dato (validar_baja3)."""
     out, vistos = [], set()
     for e in cat["estrategias"]:
+        validar_baja3(e)
         for m in e["modelos"]:
             if m["archivo"] in vistos:
                 continue
@@ -227,6 +305,7 @@ def plan(cat: dict) -> list[dict]:
             out.append({"estrategia": e["id"], "objetivo": e["objetivo"], "num_class": e.get("num_class"),
                         "params": e["params"], "rondas": e["rondas"], "semilla": m["semilla"],
                         "muestreo": e.get("muestreo_continua"), "pesos_clase": e.get("pesos_clase"),
+                        "baja3": e.get("baja3"),
                         "archivo": m["archivo"], "sha256_versionado": m["sha256"],
                         "sha256_equipo": m.get("sha256_equipo", m["sha256"])})
     return out
@@ -234,9 +313,15 @@ def plan(cat: dict) -> list[dict]:
 
 def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictores: list[str], destino: Path,
              hilos: int, al_terminar: Callable[[dict], None] | None = None,
-             al_empezar: Callable[[dict], None] | None = None) -> list[dict]:
-    """Entrena los modelos que faltan en `destino`; los que ya están se dejan como están (reanudar)."""
+             al_empezar: Callable[[dict], None] | None = None, b3: np.ndarray | None = None) -> list[dict]:
+    """Entrena los modelos que faltan en `destino`; los que ya están se dejan como están (reanudar). `b3`: el vector
+    de cargar_baja3, necesario solo si algún renglón que falta declara `baja3`."""
     faltan = [r for r in renglones if not (destino / r["archivo"]).exists()]
+    if any(con_baja3(r) for r in faltan):
+        if b3 is None or len(b3) != len(clase):
+            raise ValueError("hay renglones con BAJA+3 y falta su etiqueta (cargar_baja3)")
+        if (b3 & (clase != CLASES["CONTINUA"])).any():
+            raise ValueError("hay BAJA+3 que no son CONTINUA")
     datasets: dict = {}
     for r in faltan:  # un Dataset binado por objetivo, solo si hace falta entrenar alguno
         clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
@@ -258,13 +343,18 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
             clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
             t = time.perf_counter()   # con muestreo, el tiempo incluye armar el subconjunto
             ds = datasets[clave]
-            fp = filas_y_pesos(r, clase)
-            if fp is not None:   # muestreo o peso por clase: un subset del Dataset compartido, que no se modifica
+            clase_r = np.where(b3, CLASES["BAJA+3"], clase).astype("int8") if con_baja3(r) else clase
+            fp = filas_y_pesos(r, clase_r)
+            if fp is not None:   # muestreo, peso por clase o BAJA+3: un subset del Dataset compartido, que no cambia
                 filas, pesos = fp
                 ds = ds.subset(filas).construct()   # hereda los bins del Dataset completo
+                if con_baja3(r):   # BAJA+3 positiva; también después de construct, como el peso
+                    ds.set_label((clase_r[filas] > 0).astype("int8"))
                 ds.set_weight(pesos)   # después de construct: antes, LightGBM 4.7 lo descarta al construir el subset
-                info["muestra"] = {"filas": int(len(filas)), "continua": int((clase[filas] == 0).sum()),
+                info["muestra"] = {"filas": int(len(filas)), "continua": int((clase_r[filas] == 0).sum()),
                                     "suma_pesos": float(pesos.sum())}
+                if con_baja3(r):
+                    info["muestra"]["baja3"] = int((clase_r[filas] == CLASES["BAJA+3"]).sum())
             b = lgb.train(parametros(r["params"], r["semilla"], r["objetivo"], r["num_class"], hilos),
                           ds, num_boost_round=r["rondas"])
             tmp = ruta.with_name(ruta.name + f".tmp-{os.getpid()}")
@@ -280,8 +370,9 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
     return hechos
 
 
-def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
-    """El catálogo versionado con el sha256 de los modelos fabricados; el del equipo (notebook de Martín) se conserva."""
+def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | None = None) -> dict:
+    """El catálogo versionado con el sha256 de los modelos fabricados; el del equipo (notebook de Martín) se conserva.
+    `baja3_leida`: lo que devolvió cargar_baja3 (meses, filas por mes y sha256 leído), si se leyó."""
     sha = {h["archivo"]: h["sha256"] for h in hechos}
     out = json.loads(json.dumps(cat))
     for e in out["estrategias"]:
@@ -296,6 +387,11 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str) -> dict:
                       "muestreo_continua": {e["id"]: (e.get("muestreo_continua") or {}).get("fraccion", 1)
                                             for e in cat["estrategias"]},
                       "pesos_clase": {e["id"]: e.get("pesos_clase") for e in cat["estrategias"]},
+                      "baja3": {e["id"]: {"peso": e["pesos_clase"]["BAJA+3"], "meses": e["baja3"]["meses"],
+                                          "filas": (baja3_leida or {}).get("filas", e["baja3"].get("filas")),
+                                          "sha256_catalogo": e["baja3"].get("sha256"),
+                                          "sha256_leido": (baja3_leida or {}).get("sha256_leido")}
+                                for e in cat["estrategias"] if e.get("baja3")},
                       "todos_iguales_al_versionado": all(h["igual_al_versionado"] for h in hechos),
                       "todos_iguales_al_equipo": all(h["igual_al_equipo"] for h in hechos),
                       "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}
@@ -361,9 +457,16 @@ def main(argv: list[str] | None = None) -> int:
         t = time.perf_counter()
         X, clase = cargar_entrenamiento(predictores, meses, rep["tratamiento"], cat.get("limpieza"), cat.get("relleno"))
         rep["carga_s"] = round(time.perf_counter() - t, 1)
-        rep["clases_train"] = {k: int((clase == v).sum()) for k, v in CLASES.items()}
+        rep["clases_train"] = {k: int((clase == v).sum()) for k, v in CLASES.items() if k != "BAJA+3"}
     else:
         X = clase = None
+    b3, b3_info = None, None
+    spec_b3 = necesita_baja3(cat)   # sin `baja3` en el catálogo, la etiqueta no se lee
+    if spec_b3 and faltan:
+        b3, b3_info = cargar_baja3(meses, spec_b3, clase, comprobar_sha=not a.muestra)
+        rep["entradas"]["target_2019_b3"] = b3_info
+        if not a.muestra and b3_info["filas"] != {str(k): v for k, v in (spec_b3.get("filas") or {}).items()}:
+            raise SystemExit(f"filas BAJA+3 por mes {b3_info['filas']} distintas de las del catálogo")
 
     registro = None
     if a.registro:   # la fábrica en el registro: una corrida de tipo fabrica y una etapa por modelo (3.9)
@@ -388,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
                                                  error=None, traza=None), None)
 
     try:
-        hechos = entrenar(renglones, X, clase, predictores, destino, a.hilos, avisar, empezar)
+        hechos = entrenar(renglones, X, clase, predictores, destino, a.hilos, avisar, empezar, b3=b3)
     except Exception as e:
         if registro:
             registro.detener_latido()
@@ -399,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     rep["iguales_al_equipo"] = sum(h["igual_al_equipo"] for h in hechos)
     sufijo = "" if a.primeros is None else f"_primeros{a.primeros}"
     if a.primeros is None:
-        man = manifiesto(cat, hechos, a.catalogo)
+        man = manifiesto(cat, hechos, a.catalogo, b3_info)
         (destino / f"estrategias_{a.catalogo}.json").write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n",
                                                                encoding="utf-8")
     rep["primeros"] = a.primeros

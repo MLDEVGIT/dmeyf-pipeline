@@ -25,6 +25,30 @@ SIN_ETIQUETA_COMPLETA = (201911, 201912)  # pendiente de aclaración (CONSIGNA �
 
 PERMITIDOS_DESARROLLO = frozenset(ENTRENAMIENTO + DESARROLLO)
 
+# BAJA+3 (peso-de-baja3, evaluacion/target.etiquetar_b3): la etiqueta de M necesita M+3, que no puede pasar del
+# horizonte que ya alcanza la clase del último mes de train (201906 + 2 = 201908). 201906 queda con la clase vigente.
+MESES_BAJA3 = (201903, 201904, 201905)
+
+
+def mes_mas(mes: int, k: int) -> int:
+    """El mes `k` meses después de `mes` (aaaamm)."""
+    per = mes // 100 * 12 + mes % 100 - 1 + k
+    return per // 12 * 100 + per % 12 + 1
+
+
+def comprobar_meses_baja3(meses, entrenamiento=ENTRENAMIENTO) -> tuple[int, ...]:
+    """Los meses con BAJA+3, si todos están en MESES_BAJA3 y en el train, y su M+3 no pasa de (último de train) + 2.
+    Si no, ValueError que nombra el mes y el mes que necesitaría."""
+    meses = tuple(int(m) for m in meses)
+    horizonte = mes_mas(max(entrenamiento), 2)
+    for m in meses:
+        if m not in entrenamiento:
+            raise ValueError(f"BAJA+3 en {m}: no es un mes de entrenamiento {tuple(entrenamiento)}")
+        if mes_mas(m, 3) > horizonte or m not in MESES_BAJA3:
+            raise ValueError(f"BAJA+3 en {m}: su etiqueta necesita {mes_mas(m, 3)}, después de {horizonte} "
+                             f"(último mes de train + 2); solo {MESES_BAJA3}")
+    return meses
+
 
 def leer_target(con, ruta: str, meses, permitidos=PERMITIDOS_DESARROLLO):
     """(numero_de_cliente, foto_mes, clase_ternaria) de `meses`, sólo si todos están permitidos."""

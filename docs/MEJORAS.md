@@ -33,6 +33,7 @@ mensual simulado, diagnósticos).
 | 4 | `limpieza-de-datos-rotos`: L01 paso 2, cambio de definición (`cpagodeservicios`, `mpagodeservicios` faltantes antes de 201906) | `cf01` → `cf01_ld` | 201,47 M (+2,45 M; corte 2,575 %, 3.394 envíos) | 243,21 M (−2,01 M; 3.436 envíos) | 13 de 20 / 7 de 20 | −0,0015 / −0,0003 | ninguno (mismas variables; la corrida aplica una vista más) | no: no cumple la regla del § 29 (pierde en 201909) | — (no adoptado) | `l01_limpieza.json`, `l01_series.json` |
 | 5 | `imputacion-de-faltantes`: I01 paso 1, I1: último valor del cliente sin límite para los faltantes de 148 variables (antes de lags y deltas) | `cf01` → `cf01_i1` | 203,80 M (+4,79 M; corte 2,875 %, 3.789 envíos) | 239,91 M (−5,31 M; 3.836 envíos) | 11 de 20 / 12 de 20 | +0,0005 / −0,0016 | variables: +10,7 s por mes en 201912 (16,2 s contra 5,5 s; 43,2 s extrapolado a 202108); entrenar 49,8 s / 147,4 s por semilla | no: no cumple la regla del § 31 (pierde en 201909) | — (no adoptado) | `i01_relleno.json` |
 | 6 | `imputacion-de-faltantes`: I01 paso 2, I2: I1 y la mediana de 201903–201906 para lo que queda | `cf01` → `cf01_i2` | 202,51 M (+3,49 M; corte 3,275 %, 4.316 envíos) | 239,53 M (−5,69 M; 4.370 envíos) | 15 de 20 / 12 de 20 | +0,0016 / +0,0003 | variables: +10,6 s por mes en 201912 (16,1 s contra 5,5 s; 43,0 s extrapolado a 202108); entrenar 48,3 s / 142,6 s por semilla | no: no cumple la regla del § 31 (pierde en 201909 y la transferencia pasa el tope) | — (no adoptado) | `i01_relleno.json` |
+| 7 | `peso-de-baja3`: P03, binario con BAJA+3 (presente en t+1 y t+2, ausente en t+3; solo 201903–201905) como positiva a 0,25 y a 0,5 | `cf01` → `cf01_b3025` / `cf01_b305` | 0,25: 201,60 M (+2,58 M; corte 3,30 %, 4.349 envíos) · 0,5: 203,03 M (+4,01 M; corte 2,775 %, 3.657 envíos) | 0,25: 243,02 M (−2,20 M; 4.403 envíos) · 0,5: 243,57 M (−1,65 M; 3.703 envíos) | 0,25: 19 de 20 / 12 de 20 · 0,5: 16 de 20 / 13 de 20 | 0,25: +0,0020 / +0,0005 · 0,5: +0,0027 / +0,0016 | ninguno (inferencia igual; entrenar el binario 48,3 s y 48,2 s contra ≈ 47 s) | no: ningún peso cumple la regla del § 33 (los dos pierden en 201909) | — (no adoptado) | `p03_peso_baja3.json`, `tc03_target_b3.json` |
 
 ## Orden planeado
 
@@ -61,6 +62,10 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    mediana +3,49 / −5,69 M y la transferencia sobre el tope; ninguno con 15 de 20 semillas a favor en los dos meses):
    `cf01` sigue sin `relleno` e I3 (Ridge) no se corre. No hay nada que volver a medir en orden.
 4. `peso-de-baja3`, sobre el peso de BAJA+1 que haya quedado (P01: queda 1, § 28).
+   **Resultado de P03 (3-dic, `PLAN_PRUEBAS.md` § 34):** ningún peso de BAJA+3 mejora (0,25: +2,58 / −2,20 M; 0,5:
+   +4,01 / −1,65 M; en 201909, 12 y 13 de 20 semillas a favor): `cf01` sigue sin BAJA+3. Es el que más cerca quedó
+   (media pareada y AUC de BAJA+2 a favor en los dos meses); la combinación con el peso de BAJA+1 buscada por Optuna
+   (modelo F) queda para el paso 6.
 5. `variables-de-tendencia-y-evento`.
 6. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.

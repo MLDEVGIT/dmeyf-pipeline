@@ -225,6 +225,50 @@ class TestBrazosP01(unittest.TestCase):
                          "ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")
 
 
+class TestBrazosP03(unittest.TestCase):
+    """peso-de-baja3, tarea 3.2: los brazos de P03 cambian solo el binario (BAJA+3 con su etiqueta de tc03); el
+    multiclase es el de cf01."""
+
+    def test_binario_con_baja3_y_multiclase_de_cf01(self):
+        base = K.cargar(K.archivo("cf01"))
+        multi_base = next(e for e in base["estrategias"] if e["objetivo"] == "multiclass")
+        tc03 = json.loads((RAIZ / "resultados" / "tc03_target_b3.json").read_text(encoding="utf-8"))
+        for nombre, w in (("cf01_b3025", 0.25), ("cf01_b305", 0.5)):
+            cat = K.cargar(K.archivo(nombre))
+            self.assertEqual(cat["deriva_de"]["catalogo"], "cf01")
+            self.assertEqual(cat["tratamiento"], base["tratamiento"])
+            self.assertNotIn("limpieza", cat)
+            self.assertNotIn("relleno", cat)
+            b = next(e for e in cat["estrategias"] if e["objetivo"] == "binary")
+            self.assertEqual(b["pesos_clase"], {"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1, "BAJA+3": w})
+            self.assertEqual(b["baja3"]["sha256"], tc03["salida"]["sha256"])
+            self.assertEqual(b["baja3"]["meses"], [201903, 201904, 201905])
+            self.assertEqual(b["baja3"]["filas"], {m: v["baja3"] for m, v in tc03["conteo"].items()})
+            for texto in ("BAJA+3", f"a peso {w:g}", "201903–201905", "tercer mes", "no es P(BAJA+1 ∪ BAJA+2)"):
+                self.assertIn(texto, b["score"])
+            self.assertIn("BAJA+3", K.score_corto(b))
+            self.assertIn("tercer mes", K.score_corto(b))
+            self.assertTrue(all(m["archivo"].startswith(f"binario_{nombre}_20s/") for m in b["modelos"]))
+            m = next(e for e in cat["estrategias"] if e["objetivo"] == "multiclass")
+            self.assertEqual(m, multi_base)   # mismos archivos, sha256, corte y score que cf01
+
+    def test_la_fabrica_acepta_el_brazo(self):
+        from entrenamiento import fabrica as F
+        cat = K.cargar(K.archivo("cf01_b3025"))
+        self.assertEqual(len(F.plan(cat)), 40)
+        self.assertEqual(F.necesita_baja3(cat)["sha256"], cat["estrategias"][0]["baja3"]["sha256"])
+
+    def test_score_con_baja3(self):
+        self.assertEqual(K.score_con_pesos({"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1, "BAJA+3": 0.25},
+                                           {"meses": [201903, 201904, 201905]}),
+                         "puntaje del objetivo binario con BAJA+1 y BAJA+2 a peso 1 y BAJA+3 (se va al tercer mes; "
+                         "solo 201903–201905) a peso 0.25; ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")
+        # sin BAJA+3, el texto de P01 no cambia
+        self.assertEqual(K.score_con_pesos({"CONTINUA": 1, "BAJA+1": 0.3, "BAJA+2": 1}),
+                         "puntaje del objetivo binario con BAJA+1 a peso 0.3, CONTINUA y BAJA+2 a peso 1; "
+                         "ordena clientes, no es P(BAJA+1 ∪ BAJA+2)")
+
+
 class TestBrazosL01(unittest.TestCase):
     """limpieza-de-datos-rotos, tarea 2.3: los brazos de L01 declaran la limpieza con las listas de l01_series y
     reentrenan las dos estrategias en su propia carpeta."""

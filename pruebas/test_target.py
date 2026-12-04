@@ -9,6 +9,7 @@ import unittest
 import duckdb
 import numpy as np
 
+from evaluacion import particiones as P
 from evaluacion import target as T
 from pipeline_competencia02 import catalogo as K
 from pipeline_competencia02 import retrospectiva as R
@@ -51,9 +52,62 @@ class TestRegla(unittest.TestCase):
         self.assertEqual(T.periodo(201912) + 1, T.periodo(202001))
 
 
+class TestBaja3(unittest.TestCase):
+    """BAJA+3 (peso-de-baja3): presencias armadas a mano, las dos implementaciones y los meses permitidos."""
+
+    def presencia(self):
+        # cliente -> presente en (t+1, t+2, t+3), con t = 201903
+        casos = {1: (1, 1, 0),   # se va al tercer mes -> BAJA+3
+                 2: (0, 1, 0),   # falta en t+1, vuelve en t+2, falta en t+3 -> no (CONTINUA, no BAJA+3)
+                 3: (0, 0, 0),   # BAJA+1 -> no
+                 4: (1, 0, 0),   # BAJA+2 -> no
+                 5: (1, 1, 1),   # sigue -> no
+                 6: (0, 1, 1), 7: (1, 0, 1), 8: (0, 0, 1)}
+        filas = []
+        for c, ps in casos.items():
+            filas.append((c, 201903))
+            filas += [(c, m) for m, p_ in zip((201904, 201905, 201906), ps) if p_]
+        filas += [(99, 201904), (99, 201905), (99, 201906)]
+        return casos, filas
+
+    def test_casos_a_mano(self):
+        casos, _ = self.presencia()
+        en = np.array([casos[c] for c in sorted(casos)], bool)
+        b3 = T.etiquetar_b3(en[:, 0], en[:, 1], en[:, 2])
+        self.assertEqual({c for c, x in zip(sorted(casos), b3) if x}, {1})
+        # toda BAJA+3 es CONTINUA en la regla versión 2
+        self.assertTrue(np.all(T.etiquetar(en[:, 0], en[:, 1])[b3] == "CONTINUA"))
+
+    def test_sql_igual_numpy(self):
+        casos, filas = self.presencia()
+        con = duckdb.connect()
+        con.execute("CREATE TABLE pres(numero_de_cliente BIGINT, foto_mes INTEGER)")
+        con.executemany("INSERT INTO pres VALUES (?, ?)", filas)
+        r = con.execute(T.sql_etiquetas_b3("pres", [201903])).fetchall()
+        con.close()
+        sql = {c: bool(b) for c, _, b in r}
+        en = {c: np.array([bool(x) for x in p_]) for c, p_ in casos.items()}
+        numpy = {c: bool(T.etiquetar_b3(e[:1], e[1:2], e[2:])[0]) for c, e in en.items()}
+        self.assertEqual(sql, numpy)
+        self.assertEqual({c for c, b in sql.items() if b}, {1})
+
+    def test_meses(self):
+        self.assertEqual(P.MESES_BAJA3, (201903, 201904, 201905))
+        self.assertEqual(P.comprobar_meses_baja3(P.MESES_BAJA3), P.MESES_BAJA3)
+        with self.assertRaisesRegex(ValueError, "201909"):
+            P.comprobar_meses_baja3([201906])
+        with self.assertRaisesRegex(ValueError, "201908"):   # no es de train
+            P.comprobar_meses_baja3([201908])
+        self.assertEqual(P.mes_mas(201911, 3), 202002)
+
+    def test_la_regla_vigente_no_cambia(self):
+        self.assertEqual(T.VERSION, 2)
+        self.assertEqual(set(T.REGLA) - {"verificacion"}, {"CONTINUA", "BAJA+2", "BAJA+1", "horizonte"})
+
+
 class TestCatalogos(unittest.TestCase):
     def test_registro(self):
-        self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01", "cf01_m50", "cf01_m25", "cf01_m10", "ce02_m25", "cf01_p03", "cf01_p05", "cf01_lt", "cf01_ltd", "cf01_ld", "cf01_i1", "cf01_i2"})
+        self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01", "cf01_m50", "cf01_m25", "cf01_m10", "ce02_m25", "cf01_p03", "cf01_p05", "cf01_lt", "cf01_ltd", "cf01_ld", "cf01_i1", "cf01_i2", "cf01_b3025", "cf01_b305"})
         self.assertIn(K.ACTIVO, K.CATALOGOS)
         self.assertEqual(K.archivo("e01"), K.CATALOGO)
         self.assertEqual({K.CATALOGOS[k]["target_version"] for k in K.CATALOGOS}, {1, 2})
