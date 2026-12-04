@@ -3618,6 +3618,22 @@ train del manifiesto sea 201903…t con t + 2 ≤ d y d ∈ {201907, 201908, 201
 - **Etapas** (`scripts/a01_vm.sh`, una `n2-highmem-8`): `ruido` (baja los cuatro pliegues de `cf01`, puntúa las nueve
   celdas y guarda los puntajes; escribe solo ee y δ) y, después de escribir y commitear esos números acá, `medir`.
 
+### Ruido de A01 (4-dic; `--solo-ruido`, escrito antes de calcular ninguna diferencia)
+
+Una `n2-highmem-8` (`a01_vm.sh ruido`, 1.362 s el cálculo). Respaldo: `resultados/a01_reajuste_ruido.json`, que no
+tiene ninguna media ni diferencia, y `resultados/a01_tiempos_fabrica.json`.
+
+- **ee(S) = 3,27 M** con s₀ = 7 (S = D(a) + D(c) + D(f)). ee de cada par: a 1,99; b 1,89; c 1,55; d 1,76; e 1,41 y
+  f 1,32 M. ee(V_S) = 3,30 M.
+- **Efecto detectable por mes:** δ₅₀ = 2,18 M, δ₈₀ = 3,10 M y δ₉₀ = 3,58 M. Como δ₈₀ ≤ 5 M, la medición **tiene
+  potencia** para el efecto plausible declarado y el veredicto «evidencia para recomendada» se informa (no queda solo
+  como descripción). Cayó dentro del anticipo a mano (2,7 a 4,6 M).
+- **Casi no depende de s:** ee(S) va de 3,19 M (s = 3) a 3,33 M (s = 20). Es lo esperable: ee es el error de la
+  **media** de D sobre todos los ensambles posibles del pool, no la dispersión de un reajuste solo con sus s
+  semillas. Un mes de producción con 7 semillas se mueve más que esto alrededor de esa media (σ₁ de un ensamble de 7).
+- **Tiempo de la fábrica** (manifiestos de los pliegues, mediana por semilla del binario): 25,5; 38,1; 46,9 y 57,3 s
+  con 2, 3, 4 y 5 meses de train; la carga, 13,2; 19,2; 24,6 y 32,2 s.
+
 ## 38. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
 
 Rama `agustina/variables-de-tendencia-y-evento` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su
