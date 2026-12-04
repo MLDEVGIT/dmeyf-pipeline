@@ -4,57 +4,60 @@
 
 Las dos estrategias del catálogo tienen 300 rondas e hiperparámetros fijos, sin ninguna búsqueda, y «calidad de los
 scores» es uno de los cuatro criterios de evaluación. El plan original de `esqueleto-del-pipeline` incluía la búsqueda
-(la decisión 9 en su versión original, y la tarea 6.2 con la numeración de entonces; hoy la decisión 9 dice «sin
-búsqueda» y la 6.2 es otra tarea); se sacó de ese cambio para dejarlo en operar el pipeline entre los tres. Necesita la
-fábrica reproducible (grupo 3 de `esqueleto-del-pipeline`). La búsqueda depende además de `muestreo-de-continua`, que
-fija el régimen del entrenamiento final; la medición de rondas no reentrena y no depende de él. Su lugar en la cola
-está en `docs/MEJORAS.md` § «Orden planeado».
+y se sacó para dejar ese cambio en operar el pipeline entre los tres.
+
+Los siete experimentos medidos hasta ahora (`docs/MEJORAS.md`, filas 1 a 7) fueron ajustes chicos de la receta, leídos
+con una regla que no podía detectarlos (≈ 9 % de potencia para +5 M). Los hiperparámetros son, junto con las
+variables, el cambio con efecto plausiblemente mayor: en la Primera Competencia, 2.000 rondas contra 1.000 dieron +6,8
+en el privado, pareado, 19 de 20 semillas (`docs/antecedentes/competencia-1/backlog.md`, prioridad 1).
+
+Una búsqueda tiene además un riesgo propio: si elige con los mismos meses con los que después se «confirma», la
+confirmación no vale. Este cambio separa los meses de buscar de los meses de confirmar y lo deja escrito antes de
+medir.
 
 ## What Changes
 
-- Búsqueda de hiperparámetros con Optuna para cada objetivo del catálogo (binario y multiclase), **sobre una muestra al
-  azar del 10 %** de las filas y con el modelo final entrenado con el régimen que deje `muestreo-de-continua` (todas
-  las filas, o todas las bajas y la fracción f de CONTINUA adoptada). En Sampling_1 (2019, test 201910) buscar sobre el
-  10 % y entrenar el final con todo no perdió y fue unas 8 veces más rápido; acá es una hipótesis a volver a medir, no
-  un hecho.
-  **Nota (2-dic, `docs/PLAN_PRUEBAS.md` § 26):** M01 dejó f = 1 para comparar brazos (el control de fidelidad no fue
-  fiel) y f = 0,25 como candidato para fabricar el catálogo final. La muestra de la **búsqueda** tiene que ser uniforme
-  (la de H3 de Sampling_1), no la receta de M01: buscar sobre todas las bajas y una parte de CONTINUA perdió en
-  Sampling_1 (`H4H-0.1` −11,41 M, `H4U-0.1` −8,02 M), y buscar sobre la receta del final («siempre OP», `H4O-0.5`) no
-  ganó y fue 5 veces más lento que `H4F-0.05`.
-- Si `peso-de-baja1` y `peso-de-baja3` dejan pesos de clase, w1 y w3 pueden entrar al espacio de búsqueda (lo propone
-  `peso-de-baja3`).
-- El estudio es **reanudable**: interrumpirlo y retomarlo no repite pruebas (requisito «Fábrica reanudable»).
-- Meses: solo 201901–201912, con los roles del equipo (entrenamiento 201903–201906, elección en 201908–201909, 201910
-  reservado). El plan original validaba en 201908 y usaba 201910 como test; hay que decidir si la búsqueda valida en
-  un mes o en los dos, y si se amplía el entrenamiento a más meses de 2019.
-- **Más rondas, medidas sin reentrenar**: `Booster.predict(num_iteration=k)` da la curva de 300 a 3.000 rondas con un
-  solo modelo. En la Primera Competencia 2.000 contra 1.000 rondas dio +6,8 en el privado, pareado, 19 de 20 semillas
-  (`docs/antecedentes/competencia-1/backlog.md`, prioridad 1; `optuna_y_lightgbm.md`).
-- La región de hiperparámetros de Abregú (hojas grandes, `min_data_in_leaf` alto, lr 0,042) como un punto inicial de
-  la búsqueda (backlog, prioridad 2).
-- Comparación contra el catálogo vigente con semillas pareadas, y el corte vuelto a derivar con el procedimiento de
-  `PLAN_PRUEBAS.md` (los cortes dependen del modelo).
-- **Evidencia de los experimentos del lunes (nov-2026; hipótesis, no hechos):**
-  - autoresearch (validación 201908, contra el modelo vigente de cada corrida): lo que sumó fue elegir con
-    **validación interna** (entrenar hasta 201904, validar en 201906), sobre todo la cantidad de árboles (377 → 700:
-    +2,55 M; 600: +1,36 M). En contra: la búsqueda al azar de una corrida (Ema abierto, 49 configuraciones) dio mediana
-    0 y llegó a −12,75 M; elegir todos los hiperparámetros de nuevo con validación interna, −2,69 M; `dart`, −5,73 M;
-    mitad de `learning_rate` con el doble de árboles, −1,85 M. Más árboles elegidos con validación interna sumaron;
-    bajar el `learning_rate` a ciegas, no.
-  - Grupo Hiperparámetros (test 201910): `learning_rate` terminó siempre cerca del mínimo de la ventana (nuestra
-    lectura: la ventana podría tener que bajar más) y `num_leaves` casi no movió el AUC; la búsqueda de 200 pruebas más
-    rápida tardó casi 4 horas en una PC.
-  - Meses: un tutor (Daniel Ramírez) resumió +5 M entrenando con seis meses, y el profesor lo llamó «una conclusión
-    equivocada» y pidió discutirlo en la clase del 30-nov-2026. En `docs/` no quedó registrado qué se concluyó (ver
-    «Decisiones pendientes»).
-- **Registro de la mejora**: la búsqueda y el aumento de rondas se miden por separado (primero rondas con los
-  hiperparámetros vigentes, que no reentrena y va temprano; después la búsqueda) y cada uno es una fila del registro común de mejoras
-  (`docs/MEJORAS.md`, definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
-- El catálogo nuevo tiene que entrar en el tiempo: más rondas multiplican la inferencia. Con `cf01` el mes tarda
-  110–137 s en la VM, de los que la inferencia es unos 75 s; el límite es 900 s, sin techo propio (`docs/tiempos.md`; escenario «Catálogo elegido contra el límite» de
-  `sin-techo-propio`).
-- Cómputo: hasta 4 VMs `n2-highmem-8` a la vez; el costo se anota en `docs/nube.md`.
+- **Solo el binario** (la estrategia recomendada y la única que mide la regla de pliegues). El multiclase conserva sus
+  hiperparámetros.
+- **Meses de búsqueda y meses de confirmación.** De los cuatro pliegues del § 35 de `docs/PLAN_PRUEBAS.md`, la
+  búsqueda usa solo los dos primeros (validación 201906 y 201907); 201908 y 201909 no los lee nunca. Un candado en el
+  código lo impide.
+- **Lo barato primero:**
+  1. Curva de rondas **sin reentrenar** sobre los modelos de `cf01` que ya existen (`num_iteration=k`, 50 a 300), en
+     los pliegues de búsqueda: dice si a 300 rondas la ganancia sigue subiendo.
+  2. Curva larga: los hiperparámetros de `cf01` hasta 3.000 rondas, 5 semillas, un solo entrenamiento por semilla y
+     pliegue. De ahí sale el brazo **H1 «más rondas»** (`cf01_hr`).
+  3. Búsqueda acotada con Optuna (60 pruebas o 4 horas, lo que ocurra primero; 4 hiperparámetros y las rondas por
+     curva), sobre una muestra uniforme del 10 % del train. De ahí sale el brazo **H2 «búsqueda»** (`cf01_hb`).
+- **Dos brazos declarados de antemano, uno por etapa**, cada uno con una sola configuración. Se confirman con la regla
+  de pliegues (20 semillas, cuatro pliegues, S > 2σ_S y ningún Δ_d < −2σ_d) **más una tercera condición**: la suma de
+  los dos pliegues que la búsqueda no vio (201908 y 201909) tiene que superar por sí sola 2 desvíos nulos de esa suma.
+  El optimismo que queda se escribe en el protocolo.
+- **Muestra del 10 %**: en Sampling_1 buscar sobre el 10 % al azar y entrenar el final con todo no perdió y fue unas 8
+  veces más rápido. Acá es una hipótesis que abarata la búsqueda, no un hecho: si es falsa, el brazo sale peor y la
+  confirmación lo dice. La muestra es uniforme (buscar sobre todas las bajas y parte de CONTINUA perdió en Sampling_1:
+  `H4H-0.1` −11,41 M, `H4U-0.1` −8,02 M). Los brazos se entrenan con el train completo (f = 1, § 26).
+- **w1 y w3 no entran al espacio de búsqueda**: ningún peso de BAJA+1 mejoró (§ 28), y BAJA+3 no se puede evaluar
+  bien en los pliegues de búsqueda (su etiqueta solo cabe en 1 y 2 meses de esos trains). Si R01 adopta un peso de
+  BAJA+3, queda fijo en la referencia.
+- **El estudio es reanudable**: interrumpirlo y retomarlo no repite pruebas terminadas.
+- **La región de Abregú** (hojas chicas con `min_data_in_leaf` alto, lr 0,042) entra como una prueba inicial.
+- **Resultado de `variables-de-tendencia-y-evento` (4-dic, `docs/PLAN_PRUEBAS.md` § 38):** ningún bloque de
+  variables mejoró; el catálogo vigente sobre el que busca este cambio sigue siendo `cf01`, con las 760 variables, su
+  pool y su σ.
+- **Relación con `variables-de-tendencia-y-evento`**: la búsqueda corre después de la decisión de ese cambio y sobre
+  el catálogo vigente que deje. Si los dos se midieron contra la misma referencia y los dos pasan, primero se adoptan
+  las variables y la configuración se vuelve a medir encima, sin repetir la búsqueda.
+- **Tiempo**: más rondas multiplican la inferencia del binario (17 s de los 110–137 s del mes; el límite es 900 s, sin
+  techo propio, `docs/tiempos.md`). El espacio está acotado para que el peor caso estimado entre con margen; el brazo
+  adoptado se mide con `scripts/control_de_tiempo.py`.
+- **Registro de la mejora**: H1 y H2 son una fila cada uno en `docs/MEJORAS.md`, se adopten o no.
+
+**Evidencia previa (hipótesis, no hechos).** autoresearch (validación 201908): lo que sumó fue elegir con validación
+interna (entrenar hasta 201904, validar en 201906), sobre todo la cantidad de árboles (377 → 700: +2,55 M); en contra,
+una búsqueda al azar de 49 configuraciones (mediana 0, hasta −12,75 M), `dart` (−5,73 M) y bajar el `learning_rate` a
+ciegas (−1,85 M). Grupo Hiperparámetros (test 201910): `learning_rate` terminó cerca del mínimo de la ventana y
+`num_leaves` casi no movió el AUC; 200 pruebas tardaron casi 4 horas en una PC.
 
 ## Capabilities
 
@@ -64,23 +67,28 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `fabrica-de-modelos`: los hiperparámetros del catálogo pasan a salir de una búsqueda declarada y reanudable.
-
-La capacidad está en `openspec/specs/fabrica-de-modelos/`; los deltas se escriben al encarar el cambio.
+- `fabrica-de-modelos`: los hiperparámetros y las rondas del catálogo dicen de dónde salieron; la búsqueda es
+  acotada, reanudable y lee solo sus meses.
+- `medicion-de-mejoras` (la crea `regla-de-mejora-con-pliegues`): un brazo elegido con una parte de los pliegues se
+  adopta solo si además pasa en los que no vio; y la regla de dos mejoras medidas contra la misma referencia.
 
 ## Impact
 
-- **Código**: un módulo de búsqueda en `experimentos/` o en la fábrica; el catálogo gana un campo con la fuente de los
-  hiperparámetros.
-- **Dependencias**: Optuna.
-- **Tiempo de la corrida mensual**: hay que volver a medirlo con el catálogo nuevo.
+- **Código**: `experimentos/h01_rondas.py` (curvas) y `experimentos/h01_busqueda.py` (estudio), la condición 3 en
+  `evaluacion/pliegues.py` y `experimentos/r01_pliegues.py`, dos brazos en `pipeline_competencia02/catalogo.py` y el
+  campo `hiperparametros_de` en el catálogo.
+- **Dependencias**: Optuna (solo para la búsqueda; la corrida mensual no lo importa).
+- **Depende de** `regla-de-mejora-con-pliegues` mergeado, del § 36 (σ y referencia) y de la decisión de
+  `variables-de-tendencia-y-evento`.
+- **Cómputo**: entre 10 y 26 VM-hora de `n2-highmem-8` (≈ US$ 6 a 14), según las rondas que elijan los brazos, con
+  tope de 30; hasta 4 VMs a la vez. Se anota en `docs/nube.md`.
+- **Tiempo de la corrida mensual**: se vuelve a medir con el catálogo adoptado.
 
-## Decisiones pendientes
+## Decisiones tomadas
 
-- **Ventana de entrenamiento.** En `docs/` no quedó registrado qué se concluyó en la clase del 30-nov sobre entrenar
-  con más meses. F6 (`docs/CONSIGNA.md` § Contradicción) permite etiquetar 201911 y 201912 y dice que se hace «en un
-  cambio que reentrene el catálogo», sin decir cuál. Opciones: este cambio, `reajuste-mensual` o un cambio nuevo.
-- **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
-  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
-  para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
-  3), sin elegir ni ajustar nada con eso.
+- **Regla de meses (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Solo 2019; 201910 bloqueado; 2020 solo para
+  ensayar y medir el tiempo, sin elegir ni ajustar nada.
+- **Regla de mejora (4-dic).** La de pliegues del § 35, con la tercera condición de este cambio, reemplaza a «elección
+  en 201908–201909» que citaba la versión anterior de esta propuesta.
+- **Ventana de entrenamiento.** Fuera de este cambio: los pliegues fijan sus ventanas. Entrenar el catálogo final con
+  más meses (F6, 201911 y 201912) sigue pendiente para `reajuste-mensual`.

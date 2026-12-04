@@ -246,6 +246,57 @@ python -m entrenamiento.fabrica --catalogo cf01 --meses 201903 201904 --objetivo
 
 Sin ninguna de las tres opciones, la fábrica hace lo de siempre y los modelos tienen la misma huella.
 
+## Bloques de variables (cambio `variables-de-tendencia-y-evento`)
+
+Protocolo y resultados: `docs/PLAN_PRUEBAS.md` § 38 (V01). **Ningún bloque mejoró con la regla de pliegues (4-dic):
+ningún catálogo en uso los declara y `cf01` no cambió.** Quedan en el código como opción. Un catálogo puede declarar en su raíz `"variables": {"bloques": [...]}`;
+sin el campo, las variables son las 760 de siempre y los modelos no cambian. Los bloques están en
+`pipeline_competencia02/features.py` y los usan igual la fábrica (`vista_features`), la medición
+(`experimentos/cf01_cortes.datos`, `experimentos/r01_pliegues.py`) y la corrida mensual (`etapas/features.py`).
+
+| Bloque | Qué agrega | Variables | Brazo |
+| --- | --- | --- | --- |
+| `tendencia` | `<v>_tend4` de cada una de las 152 originales | 912 | `cf01_vt` |
+| `razones` | las 14 de `RAZONES` (`SUMAS` y `COCIENTES`) y sus `lag1`, `delta1`, `lag2`, `delta2` | 830 | `cf01_vr` |
+| `evento` | `<v>_ceros4` y `<v>_desde4` de las 8 de `EVENTO`, y `meses_presentes4` | 777 | `cf01_ve` |
+
+**Orden del cálculo.** Tratamiento de rotas → limpieza → relleno → `sql_razones` (las razones se agregan a la fuente
+como columnas del mes) → `crear_prev` y `sql_mes(src, cols, mes, bloques)`. La lista ordenada de nombres es
+`nombres(cols, bloques)`: columnas del mes (con las razones), sus lags y deltas, tendencias, eventos.
+
+**Ventana.** Tendencia y evento usan los meses de calendario t−3, t−2, t−1 y t (`meses_ventana`, con aritmética de
+meses: de 202001 a 201912). `sql_mes` une la fuente de esos tres meses por cliente y mes exacto: si el cliente no
+estuvo, el punto es faltante (no se reemplaza por una observación más vieja, a diferencia de `lag1` y `lag2`, que
+siguen por fila). Lee 4 meses: el costo no crece con la historia.
+
+**Tendencia** (`pendiente`). Con x_k = valor en t−k, posición p_k = −k, los n puntos no faltantes y a = el primer
+valor presente: `Σ_k (n·p_k − Σp)·(x_k − a) / (n·Σpp − Σp²)`, faltante si n < 3. Es la pendiente de mínimos cuadrados
+de siempre, `(n·Σpx − Σp·Σx) / (n·Σpp − Σp²)`, con los pesos enteros calculados primero y los valores medidos desde a
+(restar una constante no cambia la pendiente). Con los cuatro puntos: n = 4, Σp = −6, Σpp = 14, pesos 6, 2, −2, −6 y
+divisor 20, o sea `(3·x0 + x1 − x2 − 3·x3) / 10`; sin x3 es `(x0 − x2) / 2`. Ejemplo: 10, 20, 30, 40 (x3 … x0), a = 40:
+diferencias 0, −10, −20, −30 → (6·0 + 2·(−10) − 2·(−20) − 6·(−30)) / 20 = 200 / 20 = 10 por mes. Una serie plana tiene
+todas las diferencias en 0 y da exactamente 0, falte o no un mes. La suma va término a término en orden fijo, así que
+el resultado es el mismo en cualquier máquina y no se redondea. Por qué 4
+meses: con 3 la pendiente es `delta2 / 2`, que ya está; con 6, los primeros meses de train (201903–201905) tendrían la
+ventana truncada. Con 4, solo 201903 (historia desde 201901) queda con 3 puntos.
+
+**Razones.** Una suma toma como 0 un sumando faltante y es faltante si faltan todos; un cociente es faltante si falta
+el numerador o el denominador o si el denominador es ≤ 0. Todas DOUBLE.
+
+**Evento.** `_ceros4`: meses de la ventana con la variable en 0 (un faltante no cuenta). `_desde4`: meses desde el
+último valor > 0 (0 = este mes; 4 = ninguno en la ventana). `meses_presentes4`: 1 a 4. Acotados a la ventana para que
+el train de 2019 y producción vean los mismos valores posibles. INTEGER.
+
+**Catálogo y fábrica.** `catalogo.derivar` escribe `variables.bloques` y, en `features`, la cantidad y la huella de la
+lista (`catalogo.predictores(cat)`, que también da los tipos). La fábrica entrena con esa lista, exige la historia
+cruda (con `tratamiento` «ninguno» y bloques, error) y deja `fabrica.variables` en el manifiesto.
+`preparar_ejecucion` escribe en `modelos/predictores.json` la lista del catálogo, que es la que comprueban
+`verificar_features` e `inferencia`.
+
+**Pruebas** (`pruebas/test_bloques.py`, con historias sintéticas): cada variable contra una cuenta hecha en Python,
+la pendiente con ejemplos a mano, la ventana 201911–202002, 201903 truncado, sin fuga (agregar meses posteriores no
+cambia nada), una variable rota dentro de la ventana, e igualdad bit a bit entre la fábrica y la corrida.
+
 ## Costo de reentrenar
 
 En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo

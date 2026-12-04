@@ -1,8 +1,8 @@
 """Features del mes con la definición del entrenamiento (features.py): lags y deltas por fila sobre historia + mes."""
 from __future__ import annotations
 
-from ..features import (conteo_relleno, crear_prev, metodo_relleno, nombres, salto_cierre, sql_limpieza, sql_mes,
-                        sql_rellena, sql_tratada)
+from ..features import (comprobar_bloques, conteo_relleno, crear_prev, metodo_relleno, nombres, salto_cierre,
+                        sql_limpieza, sql_mes, sql_razones, sql_rellena, sql_tratada)
 
 
 def correr(ctx) -> dict:
@@ -10,7 +10,9 @@ def correr(ctx) -> dict:
     con, env, mes, rep = d["con"], d["env"], ctx.mes, d["rep"]
     v = ctx.resultados["validacion"]
     cols, n = ctx.resultados["perfil"]["columnas"], v["filas"]
-    pred = nombres(cols)
+    # bloques de variables que declara el catálogo (variables-de-tendencia-y-evento); sin ellos, las 760 de siempre
+    bloques = comprobar_bloques((getattr(env, "cfg", {}).get("catalogo", {}).get("variables") or {}).get("bloques"))
+    pred = nombres(cols, bloques)
     con.execute(f"CREATE VIEW crudo_mes AS SELECT * FROM read_parquet({v['hist'] + [env.leer(v['actual_pq'])]})")
     # las variables rotas se tratan antes de lags y deltas, con la máscara de la etapa calidad (la historia en disco
     # sigue con el valor crudo); con tratamiento «ninguno», src es la historia tal cual
@@ -26,7 +28,9 @@ def correr(ctx) -> dict:
     # su reemplazo escritos en el catálogo: la corrida no aprende nada
     relleno = getattr(env, "cfg", {}).get("catalogo", {}).get("relleno")
     metodo = metodo_relleno(relleno)   # un método desconocido falla antes de calcular variables
-    con.execute(f"CREATE VIEW src AS {sql_rellena('src_limpia', cal['rotas'], relleno, limpieza)}")
+    con.execute(f"CREATE VIEW src_rellena AS {sql_rellena('src_limpia', cal['rotas'], relleno, limpieza)}")
+    # las razones del mes (si el catálogo declara el bloque) son columnas de la fuente: reciben lag y delta
+    con.execute(f"CREATE VIEW src AS {sql_razones('src_rellena', bloques)}")
     if metodo != "ninguno":   # en la calidad del mes, aparte de las rotas: método y celdas rellenadas del mes
         rep.setdefault("calidad", {})["relleno"] = {
             "metodo": metodo, "variables": len(relleno.get("variables") or []),
@@ -38,10 +42,10 @@ def correr(ctx) -> dict:
     if futuro:
         raise RuntimeError("hay observaciones previas con mes >= al actual")
     feat = d["diag"] / f"features_{mes}.parquet"
-    con.execute(f"COPY ({sql_mes('src', cols, mes)}) TO '{feat.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+    con.execute(f"COPY ({sql_mes('src', cols, mes, bloques)}) TO '{feat.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
     n_feat = con.execute(f"SELECT count(*) FROM read_parquet('{env.leer(feat)}')").fetchone()[0]
     if n_feat != n or n_k != n:
         raise RuntimeError(f"features con {n_feat} filas para {n} clientes")
-    rep["features"] = {"archivo": f"diagnosticos/{mes}/{feat.name}", "filas": int(n_feat), "predictores": len(pred),
+    rep["features"] = {"archivo": f"diagnosticos/{mes}/{feat.name}", "filas": int(n_feat), "predictores": len(pred), "bloques": list(bloques),
                        "con_lag1": int(con_l1), "con_lag2": int(con_l2), "clientes_sin_historia": int(n_k - con_l1)}
     return {"archivo": feat, "predictores": pred, "filas": int(n_feat)}

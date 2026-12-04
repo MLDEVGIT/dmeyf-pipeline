@@ -19,6 +19,9 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_i2      catalogo/estrategias_cf01_i2.json     cf01_i1 y la mediana de train para lo que queda. Brazo de I01.
   cf01_b3025   catalogo/estrategias_cf01_b3025.json  cf01 con el binario y BAJA+3 (201903–201905) a peso 0,25. Brazo de P03.
   cf01_b305    catalogo/estrategias_cf01_b305.json   cf01 con el binario y BAJA+3 (201903–201905) a peso 0,5. Brazo de P03.
+  cf01_vt      catalogo/estrategias_cf01_vt.json     cf01 con el bloque de variables «tendencia». Brazo de V01.
+  cf01_vr      catalogo/estrategias_cf01_vr.json     cf01 con el bloque de variables «razones». Brazo de V01.
+  cf01_ve      catalogo/estrategias_cf01_ve.json     cf01 con el bloque de variables «evento». Brazo de V01.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 Un catálogo puede tener más alternativas (n-estrategias): `validar` exige al menos dos estrategias, exactamente una
 recomendada y ids distintos.
@@ -70,6 +73,7 @@ import duckdb
 import lightgbm as lgb
 import numpy as np
 
+from . import features as FE
 from .comun import ROL_ALTERNATIVA, ROL_OFICIAL
 from .config import RAIZ, RUTAS, gcloud, mostrar
 
@@ -151,6 +155,12 @@ for _metodo, _sufijo, _texto in (("ultimo_valor", "cf01_i1", "último valor del 
         "sufijo": _sufijo, "target_version": 2,
         "estado": (f"BRAZO DE I01, no activo: cf01 reentrenado con los faltantes rellenados con el {_texto} "
                    "(imputacion-de-faltantes, PLAN_PRUEBAS.md § 31)")}
+for _bloque, _sufijo in (("tendencia", "cf01_vt"), ("razones", "cf01_vr"), ("evento", "cf01_ve")):
+    CATALOGOS[_sufijo] = {   # V01 (variables-de-tendencia-y-evento, PLAN_PRUEBAS.md § 38)
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01", "bloques": (_bloque,),
+        "sufijo": _sufijo, "target_version": 2,
+        "estado": (f"BRAZO DE V01, no activo: cf01 reentrenado con el bloque de variables «{_bloque}» "
+                   "(variables-de-tendencia-y-evento, PLAN_PRUEBAS.md § 38)")}
 ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
 
 
@@ -186,6 +196,32 @@ def sha256(p: Path) -> str:
 
 def sha_lista(nombres: list[str]) -> str:
     return hashlib.sha256("\n".join(nombres).encode("utf-8")).hexdigest()
+
+
+def bloques(cat: dict) -> tuple[str, ...]:
+    """Los bloques de variables que declara un catálogo o un manifiesto (`variables.bloques`); ninguno: ()."""
+    return FE.comprobar_bloques((cat.get("variables") or {}).get("bloques"))
+
+
+def predictores(cat: dict | None = None) -> dict:
+    """La lista ordenada de variables de un catálogo, con sus tipos, en el formato de catalogo/predictores.json.
+    Sin bloques es ese archivo; con bloques, features.nombres sobre las columnas originales (el primer quinto de la
+    lista de 760) y los tipos de features.tipos_nuevos para las que se agregan."""
+    base = json.loads(PREDICTORES.read_text(encoding="utf-8"))
+    b = bloques(cat or {})
+    if not b:
+        return base
+    cols = [c for c, _ in base["predictores"][:len(base["predictores"]) // (1 + len(FE.SUFIJOS))]]
+    tipos = {**dict(base["predictores"]), **FE.tipos_nuevos(cols, b)}
+    lista = FE.nombres(cols, b)
+    return {"definicion": f"{base['definicion']} Más los bloques {', '.join(b)} (features.py, PLAN_PRUEBAS.md § 38).",
+            "bloques": list(b), "sha256_nombres": sha_lista(lista), "predictores": [[n, tipos[n]] for n in lista]}
+
+
+def tiene_publicados(nombre: str, objetivo: str = "binary") -> bool:
+    """¿El catálogo versionado tiene el sha256 de sus modelos de `objetivo`? (Un brazo recién derivado, no.)"""
+    return all(m.get("sha256") for e in cargar(archivo(nombre))["estrategias"] if e["objetivo"] == objetivo
+               for m in e["modelos"])
 
 
 def copiar_con_nombres(origen: Path, destino: Path, pred: list[str]) -> None:
@@ -414,7 +450,9 @@ def derivar(nombre: str) -> dict:
     - `limpieza` (L01): `limpieza` en el catálogo (listas de `resultados/l01_series.json`); reentrena todas las
       estrategias.
     - `relleno` (I01): `relleno` en el catálogo, aprendido con el train de 2019 (`relleno_de_train`); reentrena todas
-      las estrategias."""
+      las estrategias.
+    - `bloques` (V01): `variables.bloques` en el catálogo, y en `features` la cantidad y la huella de la lista de
+      variables que resulta (`predictores`); reentrena todas las estrategias."""
     spec = CATALOGOS[nombre]
     base = spec["deriva_de"]
     cat = cargar(archivo(base))
@@ -432,6 +470,13 @@ def derivar(nombre: str) -> dict:
         cat["features"] = {**cat["features"], "relleno": (
             f"faltantes de las variables originales rellenados antes de lags y deltas ({spec['relleno']}, "
             f"features.sql_rellena; ver `relleno`)")}
+    if spec.get("bloques"):   # V01: más variables para todas las estrategias
+        cat["variables"] = {"bloques": list(FE.comprobar_bloques(spec["bloques"])),
+                            "protocolo": "PLAN_PRUEBAS.md § 38"}
+        pr = predictores(cat)
+        cat["features"] = {**cat["features"], "definicion": pr["definicion"], "n": len(pr["predictores"]),
+                           "sha256_nombres": pr["sha256_nombres"],
+                           "archivo": "catalogo/predictores.json más los bloques (catalogo.predictores)"}
     for e in cat["estrategias"]:
         if objetivos and e["objetivo"] not in objetivos:
             continue   # igual que en la base: mismos modelos
@@ -459,7 +504,10 @@ def derivar(nombre: str) -> dict:
             e["candidato"] = f"{e['candidato']}; limpieza L01: {', '.join(spec['limpieza'])}"
         if spec.get("relleno"):
             e["candidato"] = f"{e['candidato']}; relleno I01: {spec['relleno']}"
-        evaluador = ("experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
+        if spec.get("bloques"):
+            e["candidato"] = f"{e['candidato']}; variables V01: {', '.join(spec['bloques'])}"
+        evaluador = ("experimentos/r01_pliegues (no deriva cortes)" if spec.get("bloques")
+                     else "experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
                      else "experimentos/p01_peso_baja1" if pesos is not None
                      else "experimentos/i01_relleno" if spec.get("relleno") else "experimentos/l01_limpieza")
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
