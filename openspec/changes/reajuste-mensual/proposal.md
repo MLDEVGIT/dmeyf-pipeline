@@ -79,8 +79,8 @@ el cambio.
   «Misma recomendada todos los meses» (qué publica la salida si el reajuste no entra en su presupuesto, cuando el
   escenario ADDED dice que la corrida termina con las demás); «Resultados reproducibles» (salida idéntica byte a byte
   en dos entornos, cuando el sha256 de un modelo reentrenado depende de la máquina: `scripts/comparar_fabrica.py`); y
-  «Límite de tiempo», escenario «Catálogo elegido con margen» (hoy la mitad del límite; pasa a 600 s con
-  `techo-de-600-segundos`), que no cuenta el reentrenamiento.
+  «Límite de tiempo», escenario «Catálogo elegido con margen» (lo reemplaza «Catálogo elegido contra el límite» de
+  `sin-techo-propio`: el límite es 900 s, sin techo propio), que no cuenta el reentrenamiento.
   Opciones: dejar el reajuste solo como alternativa, o declarar esos requisitos como MODIFIED.
 - **Ventana de la receta.** En `docs/` no quedó registrado qué se concluyó en la clase del 30-nov sobre entrenar con
   ventanas cortas o largas. 201911 y 201912 no se etiquetan con 2020 (decisión del 2-dic).

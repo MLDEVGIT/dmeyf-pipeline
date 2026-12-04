@@ -1,9 +1,9 @@
 # Tiempos de la corrida mensual
 
-El límite es de 15 minutos por mes (900 s) y el techo propio es **600 s** desde el 2-dic-2026 (cambio
-`techo-de-600-segundos`: deja tiempo para lo que paga en ganancia y 300 s contra la variabilidad de la VM de la clase).
-Antes era la mitad del límite, 450 s (decisión 9 de `esqueleto-del-pipeline`); las mediciones de abajo anteriores al
-2-dic se compararon contra ese número y lo conservan. Todo se mide con el reloj de pared del proceso `mensual`, desde
+El límite es de 15 minutos por mes (900 s) y **no hay techo propio** desde el 3-dic-2026 (cambio
+`sin-techo-propio`). El techo de 600 s rigió del 2 al 3-dic (cambio `techo-de-600-segundos`) y antes era la mitad del
+límite, 450 s (decisión 9 de `esqueleto-del-pipeline`); las mediciones de abajo anteriores al 3-dic se compararon contra
+esos números y los conservan. Todo se mide con el reloj de pared del proceso `mensual`, desde
 antes de lanzarlo (arranque, imports y copia de la entrada) hasta que termina (salida publicada y reporte regenerado).
 
 ## 202001 en una `n2-highmem-8`, tres catálogos, 4 y 8 hilos (tarea 3.6)
@@ -47,9 +47,10 @@ Tiempos por etapa (primera repetición, en segundos):
 Con el tc01 fabricado, en la secuencia 202001–202006 de la VM: el mes 1 tardó 51,5 s y el mes 6 56,1 s
 (`resultados/i08_secuencia_tc01_fabricado_202001_202006.json`); con la CPU compartida con la fábrica, 87,8 y 96,1 s. La
 historia que crece suma unos segundos por mes en la validación y las variables; el resto depende de los clientes del
-mes. Si una corrida real llega a publicar después del margen, la regla `tiempo_cerca_del_limite` deja un aviso en el
-registro y en el tablero (probado bajando el margen a 1 s con `DMEYF_MARGEN_TIEMPO_S`). La prueba de un mes completo
-contra el margen es `scripts/control_de_tiempo.py`.
+mes. Hasta el 3-dic, una corrida que publicaba después del techo propio dejaba el aviso `tiempo_cerca_del_limite`; se
+borró (política versión 8) y el reporte y el tablero muestran el total del mes contra los 900 s. La prueba de un mes
+completo contra el límite es `scripts/control_de_tiempo.py --limite 900`, que informa los segundos que sobran
+(`sobra_s`).
 
 ## El catálogo congelado: `cf01` (7.7)
 
@@ -74,7 +75,7 @@ copiados a mano en `input/` y procesados de a uno con `mensual`, seguidos desde 
 | 202006 | 140 | 138,1 | 122,3 | 136,6 |
 
 La inferencia del multiclase es la etapa más larga (58–59 s), después el binario (17 s), `calidad` (14 s) y `features`
-(13–17 s). El mes más largo usa el 31 % de los 450 s de margen de entonces (el 23 % de los 600 s del techo vigente
-desde el 2-dic). Las seis salidas tienen el mismo sha256 que las de `produccion` (mismo código y catálogo), y
+(13–17 s). El mes más largo usa el 31 % de los 450 s de margen de entonces (el 23 % de los 600 s del techo del 2 al 3-dic;
+contra los 900 s de hoy, el 15 %). Las seis salidas tienen el mismo sha256 que las de `produccion` (mismo código y catálogo), y
 `produccion` no cambió: las mismas filas en la base y los mismos objetos en el bucket antes y después. La etapa `respaldo` subió el reporte (`gs://dmeyf-reporte-…/ensayo_general/index.html`) al
 terminar cada mes.

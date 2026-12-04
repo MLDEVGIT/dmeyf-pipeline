@@ -52,7 +52,8 @@ está en `docs/MEJORAS.md` § «Orden planeado».
   hiperparámetros vigentes, que no reentrena y va temprano; después la búsqueda) y cada uno es una fila del registro común de mejoras
   (`docs/MEJORAS.md`, definido en la tarea 7.9 de `esqueleto-del-pipeline`), se adopte o no.
 - El catálogo nuevo tiene que entrar en el tiempo: más rondas multiplican la inferencia. Con `cf01` el mes tarda
-  110–137 s en la VM, de los que la inferencia es unos 75 s; el margen es 450 s (`docs/tiempos.md`).
+  110–137 s en la VM, de los que la inferencia es unos 75 s; el límite es 900 s, sin techo propio (`docs/tiempos.md`; escenario «Catálogo elegido contra el límite» de
+  `sin-techo-propio`).
 - Cómputo: hasta 4 VMs `n2-highmem-8` a la vez; el costo se anota en `docs/nube.md`.
 
 ## Capabilities

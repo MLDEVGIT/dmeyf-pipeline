@@ -301,7 +301,7 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
                                       "modelos": ultimo.get(r, {}).get("modelos", [])} for r in (REC, ALT)]},
         "importes": {"premio": PREMIO_BRUTO, "costo": COSTO_ENVIO, "fuente": "competencia 01",
                      "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"},
-        "limites": {"limite_s": pagina.LIMITE_S, "margen_s": pagina.MARGEN_S,
+        "limites": {"limite_s": pagina.LIMITE_S,
                     "umbral_deriva_pp": UMBRAL_DERIVA_PP, "min_observados_deriva": MIN_OBSERVADOS_DERIVA, "umbral_psi": UMBRAL_PSI},
         "importancia": importancia_guardada(raiz),
         "etapas": [{"clave": k, "nombre": n} for k, n, _ in ETAPAS],

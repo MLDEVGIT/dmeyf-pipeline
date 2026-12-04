@@ -27,17 +27,6 @@ def falla_inyectada(punto: str):
         raise RuntimeError(f"falla inyectada para prueba: {punto}")
 
 
-def avisar_si_pasa_el_techo(pol: I.Politica, hasta_publicar_s: float):
-    """Aviso tiempo_cerca_del_limite si la corrida llegó a publicar después del techo propio (6.11).
-
-    El techo sale de la política (umbrales.margen_tiempo_s), sin valor de repuesto: si falta, la corrida falla acá
-    en vez de avisar con otro número. DMEYF_MARGEN_TIEMPO_S lo pisa, solo para probar el aviso."""
-    margen = float(os.environ.get("DMEYF_MARGEN_TIEMPO_S") or pol.umbrales["margen_tiempo_s"])
-    if hasta_publicar_s > margen:   # aviso en el registro y en el tablero
-        pol.registrar("tiempo_cerca_del_limite", detalle={"hasta_publicar_s": hasta_publicar_s,
-                                                          "margen_s": margen, "limite_s": 900})
-
-
 def publicar(movimientos: list[tuple[Path, Path]]):
     """Renombra todo o nada: si un paso falla, deshace los anteriores."""
     for _, dst in movimientos:
@@ -74,7 +63,6 @@ def correr(ctx) -> dict:
     rep["estado_operativo"], rep["estado_calidad"] = "completado", pol.estado_calidad()
     rep["incidentes"], rep["alertas"], rep["aviso"] = pol.incidentes, pol.textos(), I.AVISO
     tiempos["total_hasta_publicacion_s"] = round(time.perf_counter() - d["t0"], 1)
-    avisar_si_pasa_el_techo(pol, tiempos["total_hasta_publicacion_s"])
     rep["tiempos"], rep["memoria"] = tiempos, memoria(d["proc"])
     rep["fin"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     (diag / "reporte.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
