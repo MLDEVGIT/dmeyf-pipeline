@@ -72,8 +72,10 @@ que el código esté revisado: los grupos 1 a 5 se hacen con datos sintéticos; 
   con el nulo, la potencia y la regla de cada brazo, y un manifiesto con otra ventana o sin `fabrica.meses` lo detiene
 - [x] 5.2 `scripts/r01_vm.sh` (`referencia`, `brazos`, `evaluar`) y `scripts/verificar_r01.py`. Verificar: `bash -n
   scripts/r01_vm.sh`; `python scripts/verificar_r01.py` comprueba las constantes del § 35 contra el código y sale con 0
-- [ ] 5.3 Pruebas completas en verde, rama pusheada y PR a `main` abierto (sin mergear). Verificar: `python -m unittest
+- [x] 5.3 Pruebas completas en verde, rama pusheada y PR a `main` abierto (sin mergear). Verificar: `python -m unittest
   discover -s pruebas -t .` sin fallas y la URL del PR anotada acá
+  - Hecho (3-dic): 447 pruebas, 25 salteadas (muestra chica y Docker), sin fallas;
+    https://github.com/MLDEVGIT/dmeyf-pipeline/pull/37. **Acá se detiene este cambio hasta la revisión.**
 
 ## 6. Etapa 1 — referencia y ruido nulo (después de la revisión del código; no en este PR)
 
