@@ -7,19 +7,23 @@ obligatorio: **protocolo commiteado → código revisado → VM**. Paso 5 de `do
 
 ## 1. Antes de empezar
 
-- [ ] 1.1 Comprobar que `regla-de-mejora-con-pliegues` está en `main` y que `docs/PLAN_PRUEBAS.md` § 36 tiene σ_d, σ_S,
+- [x] 1.1 Comprobar que `regla-de-mejora-con-pliegues` está en `main` y que `docs/PLAN_PRUEBAS.md` § 36 tiene σ_d, σ_S,
   R_d y la fila 0 (`resultados/r01_pliegues.json`). Verificar: la fila 0 queda dentro de ±2σ_S; si no, este cambio se
   detiene acá y se anota por qué
-- [ ] 1.2 Leer el resultado de la etapa 2 de R01: si adoptó algún brazo, la referencia de este cambio es ese catálogo
+  - Hecho (4-dic): PR #37 en `main` (fc5ac84); § 36: σ_S = 5,72 M, fila 0 con S = +0,07 M, dentro de ±11,45 M.
+- [x] 1.2 Leer el resultado de la etapa 2 de R01: si adoptó algún brazo, la referencia de este cambio es ese catálogo
   y no `cf01` (corregir los nombres de los brazos y el `design.md` antes de seguir). Verificar: la referencia vigente
   queda escrita en esta tarea
+  - Referencia vigente: `cf01` (4-dic). La etapa 2 de R01 está corriendo; si adopta un brazo, el § 37 se enmienda
+    antes de fabricar (lo dice el § 37).
 
 ## 2. Protocolo V01 (antes de escribir el código que mide)
 
-- [ ] 2.1 Escribir en `docs/PLAN_PRUEBAS.md` la sección «V01 — variables de tendencia, razones y evento (protocolo,
+- [x] 2.1 Escribir en `docs/PLAN_PRUEBAS.md` la sección «V01 — variables de tendencia, razones y evento (protocolo,
   escrito antes de fabricar)» con los ocho puntos del design (decisión 8): brazos, listas y fórmulas, regla del § 35,
   efecto detectable, familia, qué se espera, qué pasa si pasa más de uno, controles y limitaciones. Verificar: la
   sección está commiteada antes del primer commit que toque `features.py`
+  - Es el § 37 (el § 36 queda para la etapa 2 de R01).
 - [ ] 2.2 Completar en esa sección el efecto detectable en pesos con `evaluacion.pliegues.potencia`: potencia para +5 M
   y +10 M por mes, y los efectos con 50 % y 80 % de potencia (0,50·σ_S y 0,67·σ_S). Verificar: un test o
   `scripts/verificar_v01.py` recalcula esos números desde `resultados/r01_pliegues.json` y coinciden con el texto

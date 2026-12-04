@@ -3489,3 +3489,117 @@ semillas del catálogo, sin suavizar) en cada pliegue, en M, por fracción de cl
   encima»: el de mayor S es `cf01_m25`, y el brazo combinado es la forma de medir los otros dos encima de él en una
   sola corrida; si se prefiere la letra del § 35, son dos brazos (`cf01_m25` con cada uno de los otros dos cambios).
 - Adoptar cualquiera obliga a fabricar el catálogo completo y repetir cortes, tiempo y ensayo: otro cambio.
+
+## 37. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
+
+Rama `agustina/planes-variables-y-busqueda` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su
+`design.md`). **Este protocolo se commitea antes que el código de las variables, y ningún brazo se fabrica hasta que
+ese código esté revisado.** Las filas van a la Sección 2 de `docs/MEJORAS.md`. El resultado de la etapa 2 de R01 (los
+nueve brazos viejos) se agrega dentro del § 36; si adoptara alguno, este protocolo se enmienda antes de fabricar
+(la referencia dejaría de ser `cf01`).
+
+**Por qué.** Hoy el modelo ve, de cada variable, el mes y sus dos observaciones previas (lag y delta 1 y 2): nada mira
+más atrás ni combina columnas del mismo mes. Los brazos de las filas 1 a 7 fueron ajustes chicos de la receta; las
+variables son un cambio con efecto plausiblemente mayor. Se declaran pocos brazos: cada brazo de más sube la
+probabilidad de un falso «mejora».
+
+**1. Brazos (tres, independientes).** Cada uno es `cf01` con **un** bloque de variables más y todo lo demás igual
+(hiperparámetros, 300 rondas, las 20 semillas 20261124–20261143, tratamiento `ultimo_valor`, train completo). Solo el
+binario. Los tres se comparan contra la misma referencia R_d del § 36.
+
+| Brazo | Bloque | Variables | Por qué entra |
+| --- | --- | --- | --- |
+| `cf01_vt` | tendencia | 760 + 152 = 912 | la única técnica que pasó Bonferroni en el postmortem de la 1; la tendencia de 4 meses fue la familia que más sumó en Features Históricos |
+| `cf01_vr` | razones del mes | 760 + 14·5 = 830 | +3,22 M en autoresearch; una ficha del podio de la 1 lleva 21 sumas y cocientes del mes |
+| `cf01_ve` | evento | 760 + 17 = 777 | señales de evento: 6 de 27 vivos contra 1 de 39 en la matriz de la 1 (p = 0,02, exploratorio); el más débil |
+
+Independientes y no una escalera: la referencia y el σ son los de `cf01`, y un brazo acumulado no diría qué bloque
+sirve (en autoresearch, combinar dos bloques que solos daban poco dio −9,05 M).
+
+**2. Ventana.** Tendencia y evento miran los meses de calendario t−3, t−2, t−1 y t. x_k es el valor **ya tratado**
+(rotas, limpieza y relleno del catálogo) de la variable en el mes t−k; es faltante si el cliente no estuvo ese mes o
+el valor es NULL. Los meses se calculan con aritmética de meses (de 202001 se va a 201912), no restando a `foto_mes`.
+Por qué 4: con 3 puntos la pendiente es (x₀ − x₂)/2 = `delta2`/2, que el modelo ya tiene; con 6, los trains de
+201903–201905 tendrían la ventana truncada. Con 4 solo 201903 queda con 3 meses (201901–201903). Los lags y deltas
+de siempre no cambian (siguen por fila).
+
+**3. Tendencia** (`<v>_tend4`, para cada una de las 152 variables originales). Pendiente de mínimos cuadrados de x
+contra la posición p = −k, con los n puntos no faltantes:
+
+    pendiente = (n·Σpx − Σp·Σx) / (n·Σpp − Σp²)          faltante si n < 3
+
+Con los cuatro puntos es (3·x₀ + x₁ − x₂ − 3·x₃)/10; sin x₃ es (x₀ − x₂)/2. Unidad: cambio por mes. Las sumas se
+escriben término a término en orden fijo (k = 0, 1, 2, 3), así que el resultado no depende del motor ni de los hilos
+y no se redondea. Son las 152 y no una lista: elegirlas por importancia sería elegir con los meses de validación.
+
+**4. Razones del mes** (14 columnas calculadas con el mes t solamente, después del relleno y antes de lags y deltas;
+cada una recibe `lag1`, `delta1`, `lag2` y `delta2` como una variable original):
+
+| Columna | Definición |
+| --- | --- |
+| `tc_msaldototal`, `tc_mconsumototal`, `tc_mlimitecompra`, `tc_mpagado`, `tc_mpagominimo`, `tc_cconsumos` | `Visa_x` + `Master_x` |
+| `tc_saldo_sobre_limite` | `tc_msaldototal` / `tc_mlimitecompra` |
+| `tc_consumo_sobre_limite` | `tc_mconsumototal` / `tc_mlimitecompra` |
+| `tc_pagado_sobre_saldo` | `tc_mpagado` / `tc_msaldototal` |
+| `tc_pagado_sobre_minimo` | `tc_mpagado` / `tc_mpagominimo` |
+| `m_ahorro_total` | `mcaja_ahorro` + `mcaja_ahorro_adicional` + `mcaja_ahorro_dolares` |
+| `m_inversiones_total` | `mplazo_fijo_pesos` + `mplazo_fijo_dolares` + `minversion1_pesos` + `minversion1_dolares` + `minversion2` |
+| `m_prestamos_total` | `mprestamos_personales` + `mprestamos_prendarios` + `mprestamos_hipotecarios` |
+| `c_seguros_total` | `cseguro_vida` + `cseguro_auto` + `cseguro_vivienda` + `cseguro_accidentes_personales` |
+
+Suma: un sumando faltante cuenta como 0; si faltan todos, la suma es faltante. Cociente: faltante si el numerador o
+el denominador es faltante o si el denominador es ≤ 0. Todas son de tipo DOUBLE.
+
+**5. Evento** (ventana de 4 meses). Variables: `mpayroll`, `cpayroll_trx`, `ctrx_quarter`,
+`ctarjeta_visa_transacciones`, `ctarjeta_master_transacciones`, `ctarjeta_debito_transacciones`,
+`chomebanking_transacciones` y `mtransferencias_recibidas`. Para cada una:
+
+- `<v>_ceros4`: en cuántos meses de la ventana vale 0 (0 a 4; un faltante no cuenta);
+- `<v>_desde4`: meses desde el último mes con valor > 0: 0 si es t, 1 a 3 si fue antes, 4 si no hubo ninguno en la
+  ventana.
+
+Y `meses_presentes4` (1 a 4): en cuántos meses de la ventana estuvo el cliente. Acotado a la ventana para que los
+valores posibles sean los mismos en el train de 2019 y en producción.
+
+**6. Regla.** La del § 35, sin cambios, con los números del § 36 (`resultados/r01_pliegues_etapa1.json`): R_d =
+219,47, 282,33, 199,27 y 237,54 M; σ_d = 3,48, 2,43, 3,11 y 2,92 M; σ_S = 5,72 M. Un brazo **mejora** si
+S = Σ_d (M_d − R_d) > 2·σ_S = **11,45 M** (≈ +2,86 M por mes) y ningún pliegue cae más de 2·σ_d (−6,96, −4,86, −6,21
+y −5,84 M). Se informan siempre los cuatro Δ_d, S, el intervalo S ± 11,45 M y la lectura pareada contra `cf01` con las
+mismas semillas (descriptiva).
+
+**7. Efecto detectable** (`evaluacion.pliegues.potencia`, solo ruido de semillas, sin el veto): un efecto verdadero de
++2,86 M por mes pasa el 50 % de las veces; **+3,84 M, el 80 %**; +5 M, el 97 %; +10 M, ≈ 100 %. Un bloque que rinda
+menos de ≈ +2 M por mes casi nunca pasa (+2 M: 23 %): este experimento no puede decir que un efecto así no existe.
+
+**8. Familia.** 3 brazos. Sin efecto, un brazo cumple la condición 1 el 0,72 % de las veces; los tres, a lo sumo
+2,2 % (cota de la unión; vale aunque compartan semillas). Con los 2 brazos de `busqueda-de-hiperparametros`, a lo
+sumo 3,6 %. No se agrega un cuarto brazo ni se toca ninguna lista después de ver un resultado.
+
+**9. Qué se espera.** Que pase, a lo sumo, tendencia. Razones: efecto chico, probablemente dentro del ruido. Evento:
+probablemente nada (Features Históricos no vio mejora con rachas en cero).
+
+**10. Si pasa más de uno.** Se adopta el de mayor S; cada uno de los otros se vuelve a medir encima (el catálogo con
+los dos bloques, como un brazo) contra la referencia nueva del adoptado (su pool de 60 semillas en los cuatro
+pliegues). No se adopta una combinación que no se midió. «Adoptar» acá es pasar a ser el catálogo contra el que se
+mide; antes, el brazo se fabrica completo y se mide el mes con `scripts/control_de_tiempo.py --limite 900` (202001 y
+202006): si no entra en 900 s, no se adopta. Llevarlo a la clase (cortes, ensayo, congelar) es otro cambio.
+
+**11. Controles.** (a) La fila 0 del § 36 está dentro de ±2·σ_S (S = +0,07 M): cumplido. (b) `cf01`, que no declara
+bloques, da las mismas 760 variables y los mismos modelos (sha256). (c) Las variables de cada bloque son iguales,
+valor por valor, por el camino de la fábrica y por el de la corrida mensual. (d) Las variables de un mes no cambian al
+agregar meses posteriores a la historia. (e) Al evaluar, el σ recalculado es el del § 36.
+
+**12. Corrida.** Tres `n2-highmem-8` nuevas, una por brazo: `scripts/r01_vm.sh brazos <brazo>` (los cuatro pliegues;
+en 201908 también se entrena, porque estos brazos no tienen modelos publicados) y después, en una de ellas,
+`V01_SALIDA=… scripts/r01_vm.sh evaluar cf01_vt cf01_vr cf01_ve`, que escribe `resultados/v01_variables.json` y no
+toca `resultados/r01_pliegues.json`.
+
+**Limitaciones conocidas de antemano:**
+- Las del § 35 (cuatro meses que comparten train; σ mide semillas, no meses; solo el binario).
+- 201903 tiene 3 meses de historia: su tendencia es de 3 puntos y sus conteos, sobre 3 meses. Es la mitad del train
+  del pliegue de 201906 y un quinto del de 201909.
+- **No se puede cerrar:** los bloques se eligieron leyendo evidencia que miró 201908 (autoresearch) y 201909 y 201910
+  (Features Históricos, de otro grupo). Las listas de este protocolo no se ajustaron con ningún dato nuestro.
+- Más columnas con `feature_fraction` 0,5: cada árbol sortea entre más variables; un bloque inútil puede restar por
+  dilución. Es parte de lo que mide el brazo.
+- El multiclase no se mide: si se adopta un bloque, lo lleva sin medición propia.
