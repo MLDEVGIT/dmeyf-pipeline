@@ -36,7 +36,8 @@ Variante para los pliegues (cambio regla-de-mejora-con-pliegues, PLAN_PRUEBAS.md
 201903–201906, --objetivo (solo las estrategias de ese objetivo) o --semillas-extra N (N modelos más por estrategia, con
 las semillas siguientes a la última), la fábrica entrena en --modelos una variante del catálogo: `adaptar_a_meses`
 recorta los meses con BAJA+3 al horizonte de la ventana y vuelve a aprender el relleno con sus meses, y el manifiesto
-dice los meses en `fabrica.meses`. Una variante no se sube con --subir (pisaría el catálogo publicado). La clase de
+dice los meses en `fabrica.meses`. Cada variante va en su carpeta, con una marca (`comprobar_carpeta`: meses, catálogo
+y sha256 del catálogo). Una variante no se sube con --subir (pisaría el catálogo publicado). La clase de
 201907 se lee de RUTAS.target_2019_jul (particiones.rutas_target).
 
 Reanudable por modelo: cada modelo se escribe aparte y se renombra al terminar; al relanzar, los modelos que ya
@@ -52,8 +53,8 @@ Con --subir, la carpeta se copia a gs://<bucket>/catalogo/<nombre>/ (gcloud stor
 Con la muestra chica (DMEYF_CONFIG=<muestra>/config.toml), --muestra: el target es otro y los modelos también.
 
 Uso: python -m entrenamiento.fabrica --catalogo ce02 [--hilos 8] [--modelos DIR] [--subir] [--muestra] [--primeros N]
-     python -m entrenamiento.fabrica --catalogo cf01 --meses 201903 201904 --objetivo binary --semillas-extra 40 \
-            --modelos DIR/pliegues/201906
+     python -m entrenamiento.fabrica --catalogo cf01 --meses 201903 201904 --objetivo binary --semillas-extra 60 \
+            --modelos DIR/pliegues/201906/cf01
 """
 from __future__ import annotations
 
@@ -350,23 +351,26 @@ def adaptar_a_meses(cat: dict, meses) -> dict:
 MARCA_VENTANA = "meses_de_train.json"
 
 
-def comprobar_carpeta(destino: Path, meses, archivos: list[str]) -> None:
-    """Una carpeta de modelos, una ventana de meses. La fábrica reanuda los modelos que encuentra sin saber con qué
-    meses se entrenaron, así que una carpeta con modelos de otra ventana daría modelos mal rotulados (y, en un
-    pliegue, una fuga). Con una ventana distinta de 201903–201906 la carpeta lleva una marca con sus meses; se
-    rechaza una carpeta con otra marca, y una sin marca que ya tenga alguno de estos modelos."""
-    meses = [int(m) for m in meses]
-    marca = Path(destino) / MARCA_VENTANA
-    if marca.exists():
-        de_la_carpeta = json.loads(marca.read_text(encoding="utf-8"))["meses"]
-        if de_la_carpeta != meses:
-            raise MesNoPermitido(f"{destino} tiene modelos entrenados con {de_la_carpeta}, no con {meses}: una "
-                                 f"carpeta por ventana")
-    elif tuple(meses) != tuple(P.ENTRENAMIENTO):
-        if any((Path(destino) / a).exists() for a in archivos):
-            raise MesNoPermitido(f"{destino} ya tiene modelos sin marca de ventana (serían de {P.ENTRENAMIENTO}), "
-                                 f"y se pide {meses}: usar otra carpeta")
-        marca.write_text(json.dumps({"meses": meses}) + "\n", encoding="utf-8")
+def comprobar_carpeta(destino: Path, marca: dict, archivos: list[str], variante: bool) -> None:
+    """Una carpeta de modelos, un catálogo y una ventana de meses. La fábrica reanuda los modelos que encuentra sin
+    saber con qué se entrenaron, así que una carpeta con modelos de otra ventana, de otro catálogo o de otra versión
+    del catálogo daría modelos mal rotulados (y, en un pliegue, una fuga).
+
+    `marca` = {"meses", "catalogo", "catalogo_sha256"} de esta corrida. Si la carpeta ya tiene marca y no es esa,
+    error. Si no la tiene y la corrida es una variante (otra ventana, --objetivo o --semillas-extra), se escribe;
+    pero con una ventana distinta de 201903–201906 antes se exige que no haya ya ninguno de estos modelos (serían de
+    la ventana de siempre). Un catálogo fabricado sin variantes no deja marca, como siempre."""
+    archivo = Path(destino) / MARCA_VENTANA
+    if archivo.exists():
+        de_la_carpeta = json.loads(archivo.read_text(encoding="utf-8"))
+        if de_la_carpeta != marca:
+            raise MesNoPermitido(f"{destino} es la carpeta de {de_la_carpeta} y se pide {marca}: una carpeta por "
+                                 f"catálogo y ventana (o el catálogo cambió)")
+    elif variante:
+        if tuple(marca["meses"]) != tuple(P.ENTRENAMIENTO) and any((Path(destino) / x).exists() for x in archivos):
+            raise MesNoPermitido(f"{destino} ya tiene modelos sin marca (serían de {P.ENTRENAMIENTO}) y se pide "
+                                 f"{marca['meses']}: usar otra carpeta")
+        archivo.write_text(json.dumps(marca) + "\n", encoding="utf-8")
 
 
 def plan(cat: dict) -> list[dict]:
@@ -521,7 +525,9 @@ def main(argv: list[str] | None = None) -> int:
     destino = a.modelos.resolve()
     destino.mkdir(parents=True, exist_ok=True)
     renglones = plan(cat)
-    comprobar_carpeta(destino, meses, [r["archivo"] for r in renglones])   # antes de reanudar nada
+    comprobar_carpeta(destino, {"meses": [int(m) for m in meses], "catalogo": a.catalogo,
+                                "catalogo_sha256": sha256(K.archivo(a.catalogo))},
+                      [r["archivo"] for r in renglones], variante)   # antes de reanudar nada
     if a.primeros is not None:
         renglones = [r for e in cat["estrategias"] for r in renglones
                      if r["estrategia"] == e["id"] and r["semilla"] in [m["semilla"] for m in e["modelos"][:a.primeros]]]

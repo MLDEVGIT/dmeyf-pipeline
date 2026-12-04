@@ -9,7 +9,11 @@ Métrica de un ensamble en un mes (sin corte por brazo):
     M = promedio de G(k) para k = ⌈0,020·n⌉ … ⌈0,035·n⌉        (G: evaluacion/ganancia.curva)
 o sea, la ganancia promedio si el corte cayera en cualquier envío entre el 2,0 % y el 3,5 % de los clientes.
 
-Ruido nulo: con S semillas de la referencia (60), se sortean muchas veces dos ensambles disjuntos de 20 (A y B, los
+Semillas: los brazos (y el catálogo vigente cuando se puntúa como un brazo) usan las 20 del catálogo; la referencia
+del ruido nulo usa otras 60 que ningún brazo usa (el «pool»), para que el ruido de un brazo no esté dentro de la
+referencia contra la que se mide.
+
+Ruido nulo: con las 60 semillas del pool, se sortean muchas veces dos ensambles disjuntos de 20 (A y B, los
 mismos en todos los pliegues) y se mira M(A) − M(B). Su desvío es σ: por pliegue y para la suma de los pliegues. La
 referencia de cada pliegue es la media de M sobre todos esos ensambles de 20. Es solo ruido de semillas, no de meses.
 
@@ -30,7 +34,9 @@ PRIMER_MES_TRAIN = 201903
 VALIDACION = (201906, 201907, 201908, 201909)
 BANDA = (0.020, 0.035)      # fracción de clientes: elegida después de ver los cortes de los brazos (2,325 %–3,30 %)
 TAM = 20                    # semillas por ensamble (las de cada brazo)
-POOL = 60                   # semillas de la referencia para el ruido nulo
+POOL = 60                   # semillas de la referencia para el ruido nulo, distintas de las de los brazos
+SEMILLAS_BRAZO = (20261124, 20261143)   # primera y última: las del catálogo, que usan todos los brazos
+SEMILLAS_POOL = (20261144, 20261203)    # las 60 siguientes (fabrica --semillas-extra 60)
 SORTEOS = 1000
 SEMILLA_SORTEO = 20261203
 K = 2.0

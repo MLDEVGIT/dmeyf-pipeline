@@ -2,7 +2,7 @@
 
 Rama `agustina/regla-de-mejora-con-pliegues`, PR a `main`. Solo 2019; 201910 bloqueado; nada de 2020. **En este cambio
 no se crea ninguna VM, no se entrena ningún modelo real y no se calcula ninguna ganancia con la métrica nueva** hasta
-que el código esté revisado: los grupos 1 a 5 se hacen con datos sintéticos; los grupos 6 y 7 quedan sin tildar.
+que el código esté revisado: los grupos 1 a 6 se hacen con datos sintéticos; los grupos 7 y 8 quedan sin tildar.
 
 ## 1. Protocolo (antes de escribir el código que mide)
 
@@ -77,25 +77,46 @@ que el código esté revisado: los grupos 1 a 5 se hacen con datos sintéticos; 
   - Hecho (3-dic): 447 pruebas, 25 salteadas (muestra chica y Docker), sin fallas;
     https://github.com/MLDEVGIT/dmeyf-pipeline/pull/37. **Acá se detiene este cambio hasta la revisión.**
 
-## 6. Etapa 1 — referencia y ruido nulo (después de la revisión del código; no en este PR)
+## 6. Enmiendas de la revisión del PR #37 (design, decisión 11; antes de cualquier corrida)
 
-- [ ] 6.1 Revisión del código y del protocolo por el equipo. Verificar: aprobación en el PR
-- [ ] 6.2 Correr `scripts/r01_vm.sh referencia` en una `n2-highmem-8`, traer `resultados/r01_pliegues.json`, borrar la
-  VM y anotarla en `docs/nube.md`. Verificar: el control de 201908 reproduce `cf01_cortes.json` y los 240 modelos están
-  en `gs://<bucket>/pliegues/`
-- [ ] 6.3 Escribir en `docs/PLAN_PRUEBAS.md` § 36 σ por pliegue, σ de la suma, la referencia y la potencia para +5 M y
-  +10 M por mes, y commitear **antes** de puntuar ningún brazo. Verificar: `python scripts/verificar_r01.py`
+- [x] 6.1 Enmendar `docs/PLAN_PRUEBAS.md` § 35 (puntos 4 a 7 y nota de enmienda), `docs/MEJORAS.md` Sección 2, el
+  design (decisión 11) y las specs, **antes** del código. Verificar: commit propio, anterior al del código
+- [x] 6.2 A: pool de 60 semillas que ningún brazo usa, `cf01` como brazo (fila 0) y lectura pareada descriptiva en
+  `experimentos/r01_pliegues.py`; constantes de semillas en `evaluacion/pliegues.py`; `scripts/verificar_r01.py`.
+  Verificar: pruebas (semilla de un brazo en el pool es error; la fila 0 y la lectura pareada salen en el JSON)
+- [x] 6.3 B: `NO_ELEGIBLES` en el experimento, con `elegible`, `contaminados` y `adoptable` en el resultado. Verificar:
+  prueba con un brazo declarado que cumple la regla y no es adoptable
+- [x] 6.4 C y D: carpeta por catálogo y pliegue; `catalogo.copiar_publicados` (solo los modelos propios, comprobados);
+  sha256 de cada modelo al puntuar; marca de carpeta con catálogo y sha256 de la receta. Verificar: pruebas de la copia
+  (no copia manifiestos ni modelos de otro catálogo; falla si falta o no coincide), del sha256 al puntuar y de la marca
+- [x] 6.5 G: `leer_target` (201907 sin su archivo, mes en dos archivos, filas repetidas) y sha256 del archivo de
+  201907 en el JSON. Verificar: pruebas; `c02_tratamiento`, `e06_columnas_anomalas` y `tc03_target_b3` no piden 201907
+- [x] 6.6 E y F: `scripts/r01_vm.sh` con `referencia-pliegue <mes>`, `nulo`, `brazos`, `evaluar`, `trap` de fallas y
+  `train_de` asignado a una variable; sin borrar ni apagar la VM. Verificar: `bash -n`, y una corrida de prueba del
+  `trap` con un comando que falla
+  - Hecho (3-dic): con las mismas opciones y el mismo `trap` en un script de prueba, una función cuyo Python sale con
+    3 deja como última línea `== … FALLO en la línea N (código 3)` y el script sale con 3, sin llegar a «fin»
+- [x] 6.7 H: en `test_modelo_de_otra_ventana_detiene_antes_de_leer_la_clase`, afirmar que la clase no se leyó. Pruebas
+  completas en verde y push. Verificar: `python -m unittest discover -s pruebas -t .`
 
-## 7. Etapa 2 — los nueve brazos (después de 6)
+## 7. Etapa 1 — referencia y ruido nulo (después de la revisión del código; no en este PR)
 
-- [ ] 7.1 Correr `scripts/r01_vm.sh brazos …` en cuatro VMs y `evaluar` en una; borrar las VMs y anotarlas. Verificar:
-  180 modelos por pliegue nuevo en el bucket y σ igual al de la etapa 1
-- [ ] 7.2 Escribir los resultados (§ 36), la fila 0 y las filas de los nueve brazos en la sección nueva de
-  `docs/MEJORAS.md`, y la nota en § Orden planeado. Verificar: `python scripts/verificar_r01.py`
-- [ ] 7.3 Decidir con el equipo qué se hace con lo que pase la regla (catálogo completo, corte, tiempo y ensayo: otro
+- [ ] 7.1 Correr `scripts/r01_vm.sh referencia-pliegue <mes>` en cuatro `n2-highmem-8` (una por pliegue) y `nulo` en
+  una; traer `resultados/r01_pliegues.json`, borrar las VMs y anotarlas en `docs/nube.md`. Verificar: el control de
+  201908 reproduce `cf01_cortes.json` y hay 80 modelos por pliegue en `gs://<bucket>/pliegues/<mes>/cf01/`
+- [ ] 7.2 Escribir en `docs/PLAN_PRUEBAS.md` § 36 σ por pliegue, σ de la suma, la referencia, la fila 0 y la potencia
+  para +5 M y +10 M por mes, y commitear **antes** de puntuar ningún brazo. Verificar: `python scripts/verificar_r01.py`
+
+## 8. Etapa 2 — los nueve brazos (después de 7)
+
+- [ ] 8.1 Correr `scripts/r01_vm.sh brazos …` en cuatro VMs y `evaluar` en una; borrar las VMs y anotarlas. Verificar:
+  20 modelos por brazo y pliegue en el bucket y σ igual al de la etapa 1
+- [ ] 8.2 Escribir los resultados (§ 36) y las filas de los nueve brazos en la Sección 2 de `docs/MEJORAS.md`
+  (`cf01_ld` marcado como no elegible), y la nota en § Orden planeado. Verificar: `python scripts/verificar_r01.py`
+- [ ] 8.3 Decidir con el equipo qué se hace con lo que pase la regla (catálogo completo, corte, tiempo y ensayo: otro
   cambio). Verificar: decisión escrita en `docs/MEJORAS.md`
 
 ## Workflow follow-up
 
-- Archivar el cambio cuando 6 y 7 estén cerradas y el PR mergeado.
+- Archivar el cambio cuando 7 y 8 estén cerradas y el PR mergeado.
 - Borrar la rama y el worktree después del merge.

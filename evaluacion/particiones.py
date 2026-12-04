@@ -73,13 +73,28 @@ def rutas_target(rutas, meses) -> list[str]:
 
 def leer_target(con, ruta, meses, permitidos=PERMITIDOS_DESARROLLO):
     """(numero_de_cliente, foto_mes, clase_ternaria) de `meses`, sólo si todos están permitidos. `ruta`: un archivo
-    o una lista (rutas_target)."""
+    o una lista (rutas_target).
+
+    Con 201907, que vive en su archivo: pedirlo con un solo archivo es un error (devolvería cero filas, o las de un
+    target versión 2 rehecho con julio adentro); también lo es que un mes pedido salga de más de un archivo o que
+    haya (cliente, mes) repetidos."""
     meses = tuple(int(m) for m in meses)
     fuera = sorted(set(meses) - set(permitidos))
     if fuera:
         raise PermissionError(f"meses de target no permitidos en esta etapa: {fuera}")
     lista = ", ".join(str(m) for m in meses)
-    archivos = "[" + ", ".join(f"'{r}'" for r in ([ruta] if isinstance(ruta, str) else ruta)) + "]"
+    rutas = [ruta] if isinstance(ruta, str) else list(ruta)
+    archivos = "[" + ", ".join(f"'{r}'" for r in rutas) + "]"
+    if MES_APARTE in meses and len(rutas) < 2:
+        raise ValueError(f"la clase de {MES_APARTE} está en su propio archivo: pasar particiones.rutas_target(...)")
+    if len(rutas) > 1:
+        en_dos = con.execute(f"SELECT foto_mes FROM read_parquet({archivos}, filename = true) WHERE foto_mes IN "
+                             f"({lista}) GROUP BY foto_mes HAVING count(DISTINCT filename) > 1").fetchall()
+        repetidas = con.execute(f"SELECT count(*) - count(DISTINCT (numero_de_cliente, foto_mes)) FROM read_parquet("
+                                f"{archivos}) WHERE foto_mes IN ({lista})").fetchone()[0]
+        if en_dos or repetidas:
+            raise ValueError(f"clase repetida entre {rutas}: meses en más de un archivo {sorted(m for m, in en_dos)}, "
+                             f"{repetidas} filas (cliente, mes) repetidas")
     return con.execute(
         f"SELECT numero_de_cliente, foto_mes, clase_ternaria FROM read_parquet({archivos}) "
         f"WHERE foto_mes IN ({lista})")

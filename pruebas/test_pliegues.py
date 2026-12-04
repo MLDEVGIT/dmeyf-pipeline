@@ -317,25 +317,115 @@ class TestFabricaEnOtraVentana(unittest.TestCase):
                 F.main(["--catalogo", "cf01", "--subir", *extra])
             self.assertEqual(e.exception.code, 2)   # error de argumentos: antes de leer ningún dato
 
-    def test_una_carpeta_por_ventana(self):
-        corta, archivos = [201903, 201904], ["bin/semilla_1.txt"]
+    def test_una_carpeta_por_catalogo_y_ventana(self):
+        archivos = ["bin/semilla_1.txt"]
+
+        def marca(meses, catalogo="cf01", receta="r1"):
+            return {"meses": list(meses), "catalogo": catalogo, "catalogo_sha256": receta}
+        corta = marca([201903, 201904])
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
-            F.comprobar_carpeta(d, P.ENTRENAMIENTO, archivos)          # la ventana de siempre no deja marca
+            F.comprobar_carpeta(d, marca(P.ENTRENAMIENTO), archivos, variante=False)   # lo de siempre: sin marca
             self.assertFalse((d / F.MARCA_VENTANA).exists())
-            F.comprobar_carpeta(d, corta, archivos)                    # carpeta vacía: queda marcada
-            self.assertEqual(json.loads((d / F.MARCA_VENTANA).read_text())["meses"], corta)
-            F.comprobar_carpeta(d, corta, archivos)                    # relanzar con la misma ventana: reanuda
-            for otra in (P.ENTRENAMIENTO, [201903, 201904, 201905]):   # otra ventana en la misma carpeta: no
-                with self.assertRaisesRegex(F.MesNoPermitido, "una carpeta por ventana"):
-                    F.comprobar_carpeta(d, otra, archivos)
+            F.comprobar_carpeta(d, corta, archivos, variante=True)                     # carpeta vacía: queda marcada
+            self.assertEqual(json.loads((d / F.MARCA_VENTANA).read_text()), corta)
+            F.comprobar_carpeta(d, corta, archivos, variante=True)                     # relanzar igual: reanuda
+            for otra in (marca(P.ENTRENAMIENTO), marca([201903, 201904, 201905]),      # otra ventana,
+                         marca([201903, 201904], catalogo="cf01_b305"),               # otro catálogo
+                         marca([201903, 201904], receta="r2")):                       # o el catálogo cambió
+                for variante in (True, False):
+                    with self.assertRaisesRegex(F.MesNoPermitido, "una carpeta por"):
+                        F.comprobar_carpeta(d, otra, archivos, variante=variante)
         with tempfile.TemporaryDirectory() as d:                       # modelos de 201903–201906 ya presentes
             d = Path(d)
             (d / "bin").mkdir()
             (d / "bin" / "semilla_1.txt").write_text("modelo")
             with self.assertRaisesRegex(F.MesNoPermitido, "otra carpeta"):
-                F.comprobar_carpeta(d, corta, archivos)
+                F.comprobar_carpeta(d, corta, archivos, variante=True)
             self.assertFalse((d / F.MARCA_VENTANA).exists())
+            # con la ventana publicada sí: son los modelos publicados que se copiaron (pliegue de 201908)
+            F.comprobar_carpeta(d, marca(P.ENTRENAMIENTO), archivos, variante=True)
+            self.assertTrue((d / F.MARCA_VENTANA).exists())
+
+
+class TestCopiarPublicados(unittest.TestCase):
+    """Del bucket a la carpeta del pliegue pasan solo los modelos propios del catálogo, comprobados."""
+    def setUp(self):
+        from pipeline_competencia02 import catalogo as K
+        self.K = K
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        d = Path(self.tmp.name)
+        self.origen, self.destino = d / "bajada", d / "pliegue"
+        for carpeta, nombres in (("bin_x", ("semilla_1.txt", "semilla_2.txt")), ("multi_x", ("semilla_1.txt",)),
+                                 ("bin_otro", ("semilla_1.txt",))):
+            (self.origen / carpeta).mkdir(parents=True)
+            for n in nombres:
+                (self.origen / carpeta / n).write_text(f"modelo {carpeta} {n}")
+        (self.origen / "estrategias_x.json").write_text("{}")          # manifiestos viejos en la carpeta publicada
+        (self.origen / "estrategias_otro.json").write_text("{}")
+
+        def modelos(carpeta, nombres):
+            return [{"semilla": i, "archivo": f"{carpeta}/{n}", "sha256": K.sha256(self.origen / carpeta / n)}
+                    for i, n in enumerate(nombres)]
+        self.cat = {"estrategias": [
+            {"id": "b", "objetivo": "binary", "modelos": modelos("bin_x", ("semilla_1.txt", "semilla_2.txt"))},
+            {"id": "m", "objetivo": "multiclass", "modelos": modelos("multi_x", ("semilla_1.txt",))}]}
+        (d / "x.json").write_text(json.dumps(self.cat))
+        parche = mock.patch.dict(K.CATALOGOS, {"x": {"archivo": d / "x.json"}})
+        parche.start()
+        self.addCleanup(parche.stop)
+
+    def test_solo_los_modelos_propios_del_objetivo(self):
+        copiados = self.K.copiar_publicados("x", self.origen, self.destino)
+        self.assertEqual(copiados, ["bin_x/semilla_1.txt", "bin_x/semilla_2.txt"])
+        en_destino = sorted(f.relative_to(self.destino).as_posix() for f in self.destino.rglob("*") if f.is_file())
+        self.assertEqual(en_destino, copiados)   # ni manifiestos, ni el multiclase, ni modelos de otro catálogo
+
+    def test_sha256_distinto_o_faltante_no_copia_nada(self):
+        (self.origen / "bin_x" / "semilla_2.txt").write_text("otro modelo")
+        with self.assertRaisesRegex(ValueError, "semilla_2"):
+            self.K.copiar_publicados("x", self.origen, self.destino)
+        self.assertFalse(self.destino.exists())
+        (self.origen / "bin_x" / "semilla_2.txt").unlink()
+        with self.assertRaisesRegex(ValueError, "semilla_2"):
+            self.K.copiar_publicados("x", self.origen, self.destino)
+
+
+class TestClaseDeJulioSinMezclar(unittest.TestCase):
+    def archivos(self, d, v2_meses="201906", jul_filas="(1, 201907)"):
+        con = duckdb.connect()
+        con.execute(f"COPY (SELECT 1 AS numero_de_cliente, m AS foto_mes, 'CONTINUA' AS clase_ternaria "
+                    f"FROM (SELECT unnest([{v2_meses}]) AS m)) TO '{d}/v2.parquet' (FORMAT parquet)")
+        con.execute(f"COPY (SELECT c AS numero_de_cliente, m AS foto_mes, 'BAJA+2' AS clase_ternaria "
+                    f"FROM (VALUES {jul_filas}) t(c, m)) TO '{d}/jul.parquet' (FORMAT parquet)")
+        return con, [f"{d}/v2.parquet", f"{d}/jul.parquet"]
+
+    def test_julio_sin_su_archivo(self):
+        with tempfile.TemporaryDirectory() as d:
+            con, rutas = self.archivos(d)
+            for una in (rutas[0], [rutas[0]]):   # como lo pasan c02, e06 y tc03: solo el target versión 2
+                with self.assertRaisesRegex(ValueError, "rutas_target"):
+                    P.leer_target(con, una, [201906, 201907])
+            self.assertEqual(len(P.leer_target(con, rutas[0], [201906]).fetchall()), 1)   # sin julio, como siempre
+
+    def test_julio_tambien_en_el_target_version_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            con, rutas = self.archivos(d, v2_meses="201906, 201907")
+            with self.assertRaisesRegex(ValueError, "más de un archivo"):
+                P.leer_target(con, rutas, [201906, 201907])
+
+    def test_filas_repetidas(self):
+        with tempfile.TemporaryDirectory() as d:
+            con, rutas = self.archivos(d, jul_filas="(1, 201907), (1, 201907)")
+            with self.assertRaisesRegex(ValueError, "repetidas"):
+                P.leer_target(con, rutas, [201906, 201907])
+
+    def test_los_experimentos_viejos_no_piden_julio(self):
+        from experimentos import c02_tratamiento as C02
+        from experimentos import tc03_target_b3 as TC3
+        self.assertNotIn(P.MES_APARTE, C02.TRAIN + C02.DESARROLLO)
+        self.assertNotIn(P.MES_APARTE, [P.mes_mas(m, k) for m in TC3.MESES for k in (0, 1)])
 
 
 class TestCargaConJulio(unittest.TestCase):
@@ -379,7 +469,8 @@ class TestCargaConJulio(unittest.TestCase):
 
 
 class TestR01Completo(unittest.TestCase):
-    """El experimento entero con modelos LightGBM chicos y un mes sintético por pliegue (sin el dataset)."""
+    """El experimento entero con modelos LightGBM chicos y un mes sintético por pliegue (sin el dataset). La
+    referencia tiene 20 semillas propias (0–19) y 60 de pool (20–79); el brazo usa las 20 propias."""
     def setUp(self):
         from experimentos import r01_pliegues as R
         self.R = R
@@ -387,47 +478,105 @@ class TestR01Completo(unittest.TestCase):
         self.dir = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
         X, clase, pred = datos()
-        self.X, self.clase = X, clase
+        self.X, self.clase, self.leido = X, clase, []
         for d in PL.VALIDACION:
-            for nombre, n, rondas in (("ref", 40, 5), ("brazo", PL.TAM, 6)):
-                cat = {"tratamiento": "ultimo_valor", "target_version": 2, "estrategias": [
-                    {"id": f"bin_{nombre}", "objetivo": "binary", "num_class": None, "columna_score": None,
-                     "params": {**PARAMS, "feature_fraction": 0.5}, "rondas": rondas,   # la semilla cambia el modelo
-                     "modelos": [{"semilla": s, "archivo": f"bin_{nombre}/semilla_{s}.txt", "sha256": None}
-                                 for s in range(n)]}]}
-                hechos = F.entrenar(F.plan(cat), X, clase, pred, self.dir / str(d), 1)
-                man = F.manifiesto(cat, hechos, "cf01", meses=PL.train_de(d))
-                (self.dir / str(d) / f"estrategias_{nombre}.json").write_text(json.dumps(man), encoding="utf-8")
+            for nombre, n, rondas in (("ref", PL.TAM + PL.POOL, 5), ("brazo", PL.TAM, 6)):
+                self.fabricar(d, nombre, range(n), rondas)
+
+    def fabricar(self, d, nombre, semillas, rondas=6):
+        X, clase, pred = datos()
+        cat = {"tratamiento": "ultimo_valor", "target_version": 2, "estrategias": [
+            {"id": f"bin_{nombre}", "objetivo": "binary", "num_class": None, "columna_score": None,
+             "params": {**PARAMS, "feature_fraction": 0.5}, "rondas": rondas,   # la semilla cambia el modelo
+             "modelos": [{"semilla": s, "archivo": f"bin_{nombre}/semilla_{s}.txt", "sha256": None}
+                         for s in semillas]}]}
+        carpeta = self.dir / str(d) / nombre
+        hechos = F.entrenar(F.plan(cat), X, clase, pred, carpeta, 1)
+        man = F.manifiesto(cat, hechos, "cf01", meses=PL.train_de(d))
+        (carpeta / f"estrategias_{nombre}.json").write_text(json.dumps(man), encoding="utf-8")
+        return man
 
     def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None):
         (d,) = meses   # un mes por vez: la historia se corta en el mes de validación
         self.assertIn(d, PL.VALIDACION)
+        self.leido.append(d)
         return {d: (self.X, self.clase, np.arange(len(self.clase)))}, {}
 
     def correr(self, *extra):
-        with mock.patch.object(self.R.CF, "datos", self.datos_falsos), mock.patch("builtins.print"):
+        rapido = mock.patch.object(PL.ruido_nulo, "__defaults__", (PL.TAM, 20, 1))   # 20 sorteos
+        with mock.patch.object(self.R.CF, "datos", self.datos_falsos), mock.patch("builtins.print"), rapido:
             self.R.main(["--modelos", str(self.dir), "--referencia", "ref", "--hilos", "1", "--sin-controles",
                          "--salida", str(self.dir / "r01.json"), *extra])
         return json.loads((self.dir / "r01.json").read_text(encoding="utf-8"))
 
     def test_etapa_1_y_etapa_2(self):
-        with mock.patch.object(PL, "SORTEOS", 20), mock.patch.object(PL.ruido_nulo, "__defaults__", (PL.TAM, 20, 1)):
-            r1 = self.correr()
-            r2 = self.correr("--brazos", "brazo")
+        r1 = self.correr()
+        r2 = self.correr("--brazos", "brazo")
         self.assertEqual(r1["brazos"], {})
         self.assertEqual(r1["nulo"]["sigma"], r2["nulo"]["sigma"])   # la etapa 2 repite el σ de la etapa 1
-        self.assertEqual(set(r1["nulo"]["sigma"]), {str(d) for d in PL.VALIDACION})
+        self.assertEqual((r1["nulo"]["semillas"], r1["pliegues"]["201906"]["semillas_pool"]), (PL.POOL, PL.POOL))
         self.assertEqual(r1["pliegues"]["201906"]["train"], [201903, 201904])
         self.assertEqual(set(r1["potencia"]), {"5 M por mes", "10 M por mes"})
+        self.assertIn("sha256", r1["entradas"]["target_2019_jul"])
+        # fila 0: el vigente con sus 20 semillas, puntuado como un brazo contra el pool
+        f0 = r1["vigente_como_brazo"]
+        self.assertEqual(f0["catalogo"], "ref")
+        self.assertEqual(f0["dentro_de_k_sigma"], abs(f0["suma"]) <= 2 * r1["nulo"]["sigma_suma"])
+        self.assertNotIn("contra_vigente_mismas_semillas", f0)
         b = r2["brazos"]["brazo"]
         self.assertAlmostEqual(b["suma"], sum(b["diferencia"].values()))
         self.assertAlmostEqual(b["intervalo"][1] - b["intervalo"][0], 4 * r2["nulo"]["sigma_suma"])
         self.assertEqual(b["mejora"], b["1_suma_mayor_que_k_sigma"] and b["2_ningun_pliegue_pierde_mas_que_k_sigma"])
         for d in PL.VALIDACION:
             self.assertAlmostEqual(b["diferencia"][str(d)], b["metrica"][str(d)] - r2["nulo"]["referencia"][str(d)])
+        # lectura pareada, descriptiva: brazo − vigente con las mismas semillas
+        par = b["contra_vigente_mismas_semillas"]
+        self.assertTrue(par["mismas_semillas"])
+        self.assertFalse(par["entra_en_la_regla"])
+        self.assertAlmostEqual(par["suma"], b["suma"] - r2["vigente_como_brazo"]["suma"])
+        self.assertTrue(b["elegible"])
+        self.assertEqual(b["adoptable"], b["mejora"] and r2["vigente_como_brazo"]["dentro_de_k_sigma"])
+
+    def test_brazo_declarado_no_elegible_no_es_adoptable_aunque_cumpla(self):
+        declarado = {"pliegues_contaminados": [201906, 201907], "motivo": "prueba"}
+        vigente = {d: 100.0 for d in PL.VALIDACION}
+        libre = self.R.lectura("brazo", brazo(3, 3, 4, -1), NULO, vigente, True)   # cumple la regla (TestRegla)
+        self.assertEqual((libre["mejora"], libre["elegible"], libre["adoptable"]), (True, True, True))
+        self.assertEqual(libre["contra_vigente_mismas_semillas"]["suma"], 9.0)
+        with mock.patch.dict(self.R.NO_ELEGIBLES, {"brazo": declarado}):
+            b = self.R.lectura("brazo", brazo(3, 3, 4, -1), NULO, vigente, True)
+            en_el_json = self.correr("--brazos", "brazo")["brazos"]["brazo"]
+        self.assertTrue(b["mejora"])                 # la regla se calcula igual
+        self.assertEqual((b["elegible"], b["adoptable"], b["no_elegible"]), (False, False, declarado))
+        self.assertEqual((en_el_json["elegible"], en_el_json["adoptable"]), (False, False))
+        self.assertEqual(en_el_json["no_elegible"], declarado)
+
+    def test_cf01_ld_esta_declarado(self):
+        self.assertEqual(self.R.NO_ELEGIBLES["cf01_ld"]["pliegues_contaminados"], [201906, 201907])
+
+    def test_semilla_de_un_brazo_en_el_pool(self):
+        self.fabricar(201907, "brazo", [*range(19), 25])   # la 25 es del pool de la referencia
+        with self.assertRaisesRegex(SystemExit, "pool"):
+            self.correr("--brazos", "brazo")
+
+    def test_referencia_sin_el_pool_completo(self):
+        p = self.dir / "201906" / "ref" / "estrategias_ref.json"
+        man = json.loads(p.read_text(encoding="utf-8"))
+        man["estrategias"][0]["modelos"] = man["estrategias"][0]["modelos"][:60]
+        p.write_text(json.dumps(man), encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "pool"):
+            self.correr()
+
+    def test_modelo_cambiado_despues_de_fabricar(self):
+        archivo = self.dir / "201908" / "brazo" / "bin_brazo" / "semilla_3.txt"
+        otro = self.dir / "201908" / "brazo" / "bin_brazo" / "semilla_4.txt"
+        archivo.write_text(otro.read_text())   # un modelo válido, pero no el que dice el manifiesto
+        with self.assertRaisesRegex(SystemExit, "semilla_3"):
+            self.correr("--brazos", "brazo")
+        self.assertFalse((self.dir / "r01.json").exists())
 
     def cambiar_manifiesto(self, d, nombre, meses):
-        p = self.dir / str(d) / f"estrategias_{nombre}.json"
+        p = self.dir / str(d) / nombre / f"estrategias_{nombre}.json"
         man = json.loads(p.read_text(encoding="utf-8"))
         if meses is None:
             del man["fabrica"]["meses"]
@@ -436,21 +585,27 @@ class TestR01Completo(unittest.TestCase):
         p.write_text(json.dumps(man), encoding="utf-8")
 
     def test_modelo_de_otra_ventana_detiene_antes_de_leer_la_clase(self):
+        self.cambiar_manifiesto(201906, "ref", [201903, 201904, 201905])   # el primer catálogo del primer pliegue
+        with self.assertRaisesRegex(PermissionError, "201906"):
+            self.correr("--brazos", "brazo")
+        self.assertEqual(self.leido, [])   # no se leyó ni la clase ni las variables de ningún mes
+        self.assertFalse((self.dir / "r01.json").exists())
+
+    def test_brazo_de_otra_ventana(self):
         self.cambiar_manifiesto(201908, "brazo", [201903, 201904, 201905, 201906, 201907])
-        leido = []
-        with mock.patch.object(self.R.CF, "datos", lambda *a, **k: leido.append(k["meses"]) or self.datos_falsos(*a, **k)):
-            with self.assertRaisesRegex(PermissionError, "201908"):
-                self.R.main(["--modelos", str(self.dir), "--referencia", "ref", "--brazos", "brazo", "--hilos", "1",
-                             "--sin-controles", "--salida", str(self.dir / "r01.json")])
+        with self.assertRaisesRegex(PermissionError, "201908"):
+            self.correr("--brazos", "brazo")
+        self.assertNotIn(201909, self.leido)   # se detuvo en 201908
         self.assertFalse((self.dir / "r01.json").exists())
 
     def test_manifiesto_sin_meses(self):
         self.cambiar_manifiesto(201906, "ref", None)
         with self.assertRaisesRegex(PermissionError, "no dice"):
             self.correr()
+        self.assertEqual(self.leido, [])
 
     def test_brazo_con_otra_cantidad_de_semillas(self):
-        p = self.dir / "201907" / "estrategias_brazo.json"
+        p = self.dir / "201907" / "brazo" / "estrategias_brazo.json"
         man = json.loads(p.read_text(encoding="utf-8"))
         man["estrategias"][0]["modelos"] = man["estrategias"][0]["modelos"][:19]
         p.write_text(json.dumps(man), encoding="utf-8")
