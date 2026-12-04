@@ -3634,6 +3634,111 @@ tiene ninguna media ni diferencia, y `resultados/a01_tiempos_fabrica.json`.
 - **Tiempo de la fábrica** (manifiestos de los pliegues, mediana por semilla del binario): 25,5; 38,1; 46,9 y 57,3 s
   con 2, 3, 4 y 5 meses de train; la carga, 13,2; 19,2; 24,6 y 32,2 s.
 
+### Resultados de A01 (4-dic; `a01_vm.sh medir`, después de commitear el ruido)
+
+La misma `n2-highmem-8`, con los puntajes que guardó `ruido` (1.073 s). Respaldo:
+`resultados/a01_reajuste.json`; `python scripts/verificar_a01.py` comprueba las cifras de esta sección. Todos los ±
+son 2·ee y **solo ruido de semillas**.
+
+**Controles.** La diagonal reproduce R01: con el sorteo de R01, la referencia y el σ_d de 201907, 201908 y 201909
+son los de `r01_pliegues_etapa1.json` (282,33 M, 199,27 M y 237,54 M; σ_d 2,43 M, 3,11 M y 2,92 M), y con el sorteo
+de A01 la media de la diagonal queda a menos de un ee (282,30 M, 199,27 M y 237,53 M). Cada modelo
+tenía el sha256 de su manifiesto y las semillas son las del protocolo. Meses: 129.853, 131.775 y 133.419
+clientes, con 656, 543 y 615 BAJA+2.
+
+**Lectura principal, con s₀ = 7: S = D(a) + D(c) + D(f) = −2,01 M ± 6,54 M.** El intervalo contiene el cero: 2019 **no da
+evidencia de que el reajuste de 7 semillas le gane a un estático de 20 atrasado un mes.** El efecto de la ventana a
+igual tamaño, V_S = +4,58 M ± 6,59 M, tampoco se distingue de cero.
+
+| Par | Mes d | Reajuste | Estático | Meses de atraso | D = R₇ − E (reajuste de 7 contra estático de 20) | V (ventana, 20 contra 20) | E del estático |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **a** | 201907 | F_201905 | F_201904 | 1 | −3,78 M ± 3,97 M | −2,16 M ± 3,97 M | 284,46 M |
+| b | 201908 | F_201906 | F_201904 | 2 | +4,82 M ± 3,79 M | +7,47 M ± 3,90 M | 191,80 M |
+| **c** | 201908 | F_201906 | F_201905 | 1 | +4,46 M ± 3,09 M | +7,11 M ± 3,22 M | 192,16 M |
+| d | 201909 | F_201907 | F_201904 | 3 | +0,64 M ± 3,52 M | +2,95 M ± 3,71 M | 234,58 M |
+| e | 201909 | F_201907 | F_201905 | 2 | +4,69 M ± 2,82 M | +7,00 M ± 3,05 M | 230,53 M |
+| **f** | 201909 | F_201907 | F_201906 | 1 | −2,69 M ± 2,65 M | −0,38 M ± 2,89 M | 237,91 M |
+
+Media del modelo del pliegue en su mes (la diagonal): E = 282,30 M, 199,27 M y 237,53 M con 20 semillas;
+R₇ = 280,67 M, 196,62 M y 235,22 M con 7.
+
+- **Los pares no dicen lo mismo, y la suma los cancela.** Tres pares superan +2·ee a favor del reajuste: c (un mes
+  de atraso, 201908), b (dos meses, 201908) y e (dos meses, 201909). Dos son negativos: a (201907, dentro de su
+  ± 2·ee) y f (201909, apenas fuera). El resultado depende del mes y del modelo con que se compara: 201908 favorece
+  al reajuste contra cualquier estático; 201907 y el par de producción de 201909, no.
+- **El par f, el único con la forma de producción** (el `cf01` publicado, F_201906, contra el reajuste de cinco
+  meses, en 201909): D = −2,69 M ± 2,65 M. Queda apenas por debajo de −2·ee: es el par que la regla marca como
+  «pierde». Su efecto de ventana es V = −0,38 M ± 2,89 M (nada), y lo que lo lleva abajo es el costo de las 7 semillas.
+- **Descomposición.** D = V + C. El costo de usar 7 semillas en vez de 20, C = R₇ − E de la diagonal:
+  −1,63 M ± 2,78 M (201907), −2,65 M ± 3,33 M (201908) y −2,31 M ± 3,12 M (201909). Negativo en los tres
+  meses, como se esperaba, aunque cada uno por separado está dentro de su ± 2·ee; lo que lo sostiene es que crece
+  ordenado con el tamaño (tabla de abajo).
+- **La ventana no muestra una tendencia con el atraso.** V es +7,47 M y +7,11 M en 201908 (pares b y c), pero
+  −2,16 M en 201907 (a) y, en 201909, −0,38 M con un mes de atraso (f), +7,00 M con dos (e) y +2,95 M con tres (d):
+  no es monótono, porque en 201909 el modelo más viejo rinde más que el siguiente (E de F_201904 = 234,58 M
+  contra 230,53 M de F_201905). Lo que se ve es más idiosincrasia de cada mes y de cada modelo que una ganancia
+  por datos más frescos.
+
+**Según la cantidad de semillas** (S y el costo C por mes; V_S no depende de s):
+
+| s | S ± 2·ee | C 201907 | C 201908 | C 201909 | ¿Entra como alternativa? (sin el tiempo) | ¿Evidencia para recomendada? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | −12,07 M ± 6,39 M | −4,60 M | −6,24 M | −5,81 M | no (menos de 5 semillas) | no |
+| 5 | −5,37 M ± 6,44 M | −2,57 M | −3,91 M | −3,47 M | sí | no |
+| 7 (s₀) | −2,01 M ± 6,54 M | −1,63 M | −2,65 M | −2,31 M | sí | no |
+| 10 | +0,82 M ± 6,59 M | −0,86 M | −1,59 M | −1,30 M | sí | no |
+| 15 | +3,20 M ± 6,62 M | −0,29 M | −0,62 M | −0,46 M | sí | no |
+| 20 | +4,48 M ± 6,66 M | +0,02 M | −0,08 M | −0,04 M | sí | no |
+
+S pasa de negativo a positivo entre 7 y 10 semillas y con ningún tamaño de la grilla se distingue de cero (ni con 20:
+ahí S es prácticamente V_S). Con la receta de `cf01` a ≈ 57 s por semilla con cinco meses, el presupuesto provisorio
+del mes da 7 semillas (`docs/tiempos.md`): las que harían falta para no perder por el costo de semillas no entran.
+
+**Réplica con las semillas del catálogo** (descriptiva, una sola realización, sin error propio: lo que haría la
+corrida, las primeras 7 del catálogo contra las 20): D = −8,70 M (a), +7,79 M (b), +3,74 M (c), −1,33 M (d), +4,78 M (e) y
+−2,43 M (f); suma de a, c y f = −7,40 M. Mismo signo que la lectura principal en cinco de los seis pares (cambia
+d); más negativa en a, como cabe en una sola tirada de 7 semillas.
+
+**Veredictos, con la regla escrita antes:**
+
+- **Entra como alternativa: sí** en lo que A01 puede decir (s₀ = 7 ≥ 5 y V_S > −2·ee(V_S): reentrenar con un mes
+  más, a igual tamaño, no está demostrado dañino). **Falta la condición de tiempo**: el mes más largo medido en la VM
+  por debajo de 900 s (tarea 8.2).
+- **Evidencia para recomendada: no.** La medición tenía potencia (δ₈₀ = 3,10 M ≤ 5 M), y no se cumple ninguna de
+  las tres condiciones: S no supera 2·ee, D(f) es negativo y el par f pierde más de 2·ee.
+
+**Qué se esperaba (escrito en el protocolo) y qué salió.**
+
+| Se esperaba | Salió |
+| --- | --- |
+| V > 0 | No se sostiene: V_S es positivo pero no se distingue de cero, y dos de los seis pares (a y f) dan V negativo. |
+| V creciente con el atraso | No: en 201909, −0,38 M, +7,00 M y +2,95 M con 1, 2 y 3 meses. |
+| C < 0 | Sí en los tres meses, y más negativo con menos semillas. |
+| S chico, posiblemente dentro del ruido | Sí: −2,01 M ± 6,54 M. |
+
+**Qué no dice esta medición.**
+
+- El atraso acá es de 1 a 3 meses; en la clase es de 13 a 15. 2019 no puede medir lo que más importa, y acá ni
+  siquiera aparece el indicio de que D crezca con el atraso.
+- «Más datos» y «datos más nuevos» van juntos (ventanas de 2 a 5 meses). Solo el par f tiene la forma de producción,
+  y es un mes.
+- El ± es ruido de semillas. El ruido entre meses no está medido, son tres meses que comparten modelos, y 201908 y
+  201909 ya se habían mirado.
+- La potencia vale para el efecto declarado de antemano: un efecto de 5 M por mes muy probablemente se habría visto;
+  uno más chico (por debajo de δ₅₀ = 2,18 M) puede existir sin que esta medición lo vea.
+
+**Consecuencia para el cambio `reajuste-mensual`: el alcance no cambia** (solo alternativa; la salida es la de la
+recomendada estática). Dicho sin vueltas: **2019 no da evidencia de ganancia para el reajuste tal como está
+especificado** (binario de `cf01`, 7 semillas, ventana de hasta cinco meses). Su valor es exploratorio, como seguro
+frente a un envejecimiento del modelo que 2019 no deja medir. Si `cf01_rj` va a la clase lo decide el equipo
+(tarea 8.4), con el tiempo medido; el ensayo 202001–202006 es seguimiento y no cambia esta lectura.
+
+**Hipótesis para después, no medida acá.** El costo C viene de las pocas semillas, y las pocas semillas vienen del
+tiempo por semilla. Con muestreo de CONTINUA al 25 % (`cf01_m25`) la fábrica entrena ≈ 3× más rápido (§ 26), y la
+etapa 2 de R01 (§ 36 en `main`) lo volvió a puntuar con la regla de pliegues: si el equipo adopta esa receta, un
+reajuste con ella podría pagar ≈ 20 semillas en el mismo tiempo y quitar C. Eso sería **otra medición, declarada
+antes** (los pliegues de `cf01_m25` tienen 20 semillas, no 80), y otro cambio: no es parte de este.
+
 ## 38. V01 — variables de tendencia, razones y evento (protocolo, escrito antes de fabricar)
 
 Rama `agustina/variables-de-tendencia-y-evento` (cambio de OpenSpec `variables-de-tendencia-y-evento`; diseño en su
