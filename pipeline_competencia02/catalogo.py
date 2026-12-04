@@ -60,6 +60,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -516,6 +517,21 @@ def bajar(nombre: str, destino: Path) -> list[str]:
     return verificar(destino, nombre)
 
 
+def copiar_publicados(nombre: str, origen: Path, destino: Path, objetivo: str = "binary") -> list[str]:
+    """Copia de `origen` (una bajada del bucket) a `destino` SOLO los modelos de `objetivo` del catálogo versionado
+    `nombre`, cada uno comprobado contra su sha256. Nada más pasa: ni manifiestos ni modelos de otros catálogos que
+    haya en la carpeta publicada. Si un modelo falta o no coincide, ValueError y no se copia ninguno."""
+    modelos = [m for e in cargar(archivo(nombre))["estrategias"] if e["objetivo"] == objetivo for m in e["modelos"]]
+    malos = [m["archivo"] for m in modelos
+             if not (origen / m["archivo"]).exists() or sha256(origen / m["archivo"]) != m["sha256"]]
+    if malos or not modelos:
+        raise ValueError(f"{nombre}: modelos publicados que faltan o no tienen el sha256 del catálogo: {malos}")
+    for m in modelos:
+        (destino / m["archivo"]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origen / m["archivo"], destino / m["archivo"])
+    return [m["archivo"] for m in modelos]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Catálogos de estrategias: bajar del bucket, verificar o construir.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -523,12 +539,21 @@ def main(argv=None) -> int:
         p = sub.add_parser(c)
         p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
         p.add_argument("--destino", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
+    p = sub.add_parser("copiar-publicados", help="de una bajada del bucket, solo los modelos propios y comprobados")
+    p.add_argument("--catalogo", choices=sorted(CATALOGOS), required=True)
+    p.add_argument("--origen", type=Path, required=True)
+    p.add_argument("--destino", type=Path, required=True)
+    p.add_argument("--objetivo", default="binary")
     p = sub.add_parser("derivar", help="brazo de un experimento desde su base (muestreo, pesos por clase o limpieza)")
     p.add_argument("--catalogo", choices=sorted(k for k, v in CATALOGOS.items() if "deriva_de" in v), required=True)
     p = sub.add_parser("construir", help="histórico: desde las corridas de un experimento con modelos sin nombres")
     p.add_argument("--catalogo", choices=sorted(CATALOGOS), default=ACTIVO)
     p.add_argument("--modelos-de", "--e01", dest="modelos_de", type=Path, required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "copiar-publicados":
+        copiados = copiar_publicados(a.catalogo, a.origen, a.destino, a.objetivo)
+        print(f"{a.catalogo}: {len(copiados)} modelos de {a.objetivo} comprobados y copiados a {a.destino}")
+        return 0
     if a.cmd == "derivar":
         cat = derivar(a.catalogo)
         for e in cat["estrategias"]:

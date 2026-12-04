@@ -540,6 +540,10 @@ guardadas:
   SQL igual a numpy; mismas claves que el target versión 2; toda BAJA+3 es CONTINUA; y cada BAJA+3 de t es BAJA+2 de
   t+1, y al revés. Con `--actualizar-resumen` reescribe `resultados/tc03_target_b3.json` (sha256 y conteos), que es
   la huella que copia el catálogo.
+- **Clase de 201907 (pliegues, `docs/PLAN_PRUEBAS.md` § 35).** `python -m experimentos.tc04_target_201907` escribe
+  `RUTAS.target_2019_jul` (variable `DMEYF_TARGET_2019_JUL`) con la regla versión 2, desde la presencia en 201908 y
+  201909, si SQL y numpy coinciden y las claves son las de la historia. Va aparte para no cambiar el target versión 2,
+  cuyo sha256 está en los catálogos; `particiones.rutas_target` suma ese archivo solo cuando se pide 201907.
 
 | Mes | Filas | BAJA+3 | BAJA+1 y BAJA+2 | BAJA+3 por cada positiva |
 |---|---|---|---|---|

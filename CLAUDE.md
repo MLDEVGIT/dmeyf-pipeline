@@ -37,6 +37,9 @@ Git: remoto `origin` = `MLDEVGIT/dmeyf-pipeline` en GitHub, **público**.
   que se podía ajustar con 2020). 2020 sirve para ensayar y testear el final, nunca para elegir ni ajustar: 202001–202006
   es el ensayo que pide la consigna, y de 202007 en adelante solo hay **mediciones eventuales**, declaradas de antemano
   y contadas (tope de 3). El reentrenamiento dentro del pipeline con los meses que llegan sí está permitido (F1).
+  Dentro de 2019, las mejoras se miden con cuatro pliegues (train 201903…d−2, validación d = 201906, 201907, 201908 y
+  201909; `evaluacion/pliegues.py`, `docs/PLAN_PRUEBAS.md` § 35): 201907 pasa a ser mes de train y de validación, y
+  201910 sigue bloqueado.
 - **Tiempo.** El límite es el de la consigna, **900 s** por mes, sin techo propio (decisión del 3-dic; el techo de
   600 s rigió del 2 al 3-dic y la mitad del límite, 450 s, antes). Cada cambio que gaste tiempo mide su mes más largo
   con `scripts/control_de_tiempo.py` y escribe cuánto sobra (cambio `sin-techo-propio`).

@@ -32,6 +32,14 @@ Relleno de faltantes (cambio imputacion-de-faltantes): un catálogo que declara 
 variables rellenadas por features.sql_rellena, después del tratamiento de rotas y la limpieza, con las variables y el
 reemplazo escritos en el catálogo (los mismos que usa la corrida). Sin el campo, las variables son las de siempre.
 
+Variante para los pliegues (cambio regla-de-mejora-con-pliegues, PLAN_PRUEBAS.md § 35): con --meses distintos de
+201903–201906, --objetivo (solo las estrategias de ese objetivo) o --semillas-extra N (N modelos más por estrategia, con
+las semillas siguientes a la última), la fábrica entrena en --modelos una variante del catálogo: `adaptar_a_meses`
+recorta los meses con BAJA+3 al horizonte de la ventana y vuelve a aprender el relleno con sus meses, y el manifiesto
+dice los meses en `fabrica.meses`. Cada variante va en su carpeta, con una marca (`comprobar_carpeta`: meses, catálogo
+y sha256 del catálogo). Una variante no se sube con --subir (pisaría el catálogo publicado). La clase de
+201907 se lee de RUTAS.target_2019_jul (particiones.rutas_target).
+
 Reanudable por modelo: cada modelo se escribe aparte y se renombra al terminar; al relanzar, los modelos que ya
 están no se reentrenan. Un modelo compartido por dos catálogos (ce02 y ce02_b20m10) se entrena una sola vez.
 
@@ -45,6 +53,8 @@ Con --subir, la carpeta se copia a gs://<bucket>/catalogo/<nombre>/ (gcloud stor
 Con la muestra chica (DMEYF_CONFIG=<muestra>/config.toml), --muestra: el target es otro y los modelos también.
 
 Uso: python -m entrenamiento.fabrica --catalogo ce02 [--hilos 8] [--modelos DIR] [--subir] [--muestra] [--primeros N]
+     python -m entrenamiento.fabrica --catalogo cf01 --meses 201903 201904 --objetivo binary --semillas-extra 60 \
+            --modelos DIR/pliegues/201906/cf01
 """
 from __future__ import annotations
 
@@ -144,7 +154,7 @@ def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO,
     meses = comprobar_meses(meses)
     con = duckdb.connect()
     try:
-        tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), meses).df()  # control de meses: antes de leer
+        tgt = P.leer_target(con, P.rutas_target(RUTAS, meses), meses).df()  # control de meses: antes de leer
         vista_features(con, list(meses), tratamiento, limpieza=limpieza, relleno=relleno)
         con.register("tgt_df", tgt)
         con.execute("CREATE TEMP TABLE j AS SELECT f.numero_de_cliente, f.foto_mes, tgt_df.clase_ternaria, "
@@ -190,7 +200,7 @@ def cargar_baja3(meses, baja3: dict, clase: np.ndarray, ruta: Path | None = None
                          f"{str(baja3['sha256'])[:12]}…; rehacerla con experimentos.tc03_target_b3")
     con = duckdb.connect()
     try:
-        tgt = P.leer_target(con, RUTAS.target_2019_v2.as_posix(), meses).df()
+        tgt = P.leer_target(con, P.rutas_target(RUTAS, meses), meses).df()
         con.register("tgt_df", tgt)
         lista = ", ".join(map(str, meses_b3))
         r = con.execute(f"""
@@ -292,6 +302,77 @@ def validar_baja3(e: dict) -> None:
             raise ValueError(f"{e['id']}: {x}") from None
 
 
+def solo_objetivo(cat: dict, objetivo: str | None) -> dict:
+    """El catálogo con solo las estrategias de `objetivo` (None: todas)."""
+    if objetivo is None:
+        return cat
+    estrategias = [e for e in cat["estrategias"] if e["objetivo"] == objetivo]
+    if not estrategias:
+        raise ValueError(f"el catálogo no tiene estrategias de objetivo {objetivo}")
+    return {**cat, "estrategias": estrategias}
+
+
+def con_semillas_extra(cat: dict, n: int) -> dict:
+    """El catálogo con `n` modelos más por estrategia: las semillas siguientes a la última, en la misma carpeta y sin
+    sha256 (no están en el catálogo publicado). Sirven para medir el ruido entre semillas (PLAN_PRUEBAS § 35)."""
+    if n < 0:
+        raise ValueError(f"semillas extra negativas: {n}")
+    out = json.loads(json.dumps(cat))
+    for e in out["estrategias"] if n else []:
+        ultima = max(m["semilla"] for m in e["modelos"])
+        carpeta = Path(e["modelos"][0]["archivo"]).parent.as_posix()
+        e["modelos"] += [{"semilla": s, "archivo": f"{carpeta}/semilla_{s}.txt", "sha256": None}
+                         for s in range(ultima + 1, ultima + 1 + n)]
+    return out
+
+
+def adaptar_a_meses(cat: dict, meses) -> dict:
+    """Lo que el catálogo declara en función del train (201903–201906), rehecho para otra ventana de meses, para que
+    un pliegue no use nada que su train no ve: los meses con BAJA+3 se recortan a los que caben en el horizonte de la
+    ventana (particiones.meses_baja3_de) y el relleno de faltantes se aprende otra vez con esos meses
+    (catalogo.relleno_de_train). Con la ventana de siempre devuelve el catálogo sin tocar."""
+    meses = tuple(int(m) for m in meses)
+    if meses == tuple(P.ENTRENAMIENTO):
+        return cat
+    out = json.loads(json.dumps(cat))
+    for e in out["estrategias"]:
+        if e.get("baja3"):
+            caben = P.meses_baja3_de(meses, e["baja3"]["meses"])
+            if not caben:
+                raise ValueError(f"{e['id']}: ningún mes puede llevar BAJA+3 con train {meses}")
+            e["baja3"] = {**e["baja3"], "meses": list(caben),
+                          "filas": {str(m): e["baja3"]["filas"][str(m)] for m in caben}}
+    if metodo_relleno(out.get("relleno")) != "ninguno":
+        out["relleno"] = K.relleno_de_train(out["relleno"]["metodo"], out.get("tratamiento", "ninguno"),
+                                            out.get("limpieza"), meses=meses)
+    return out
+
+
+MARCA_VENTANA = "meses_de_train.json"
+
+
+def comprobar_carpeta(destino: Path, marca: dict, archivos: list[str], variante: bool) -> None:
+    """Una carpeta de modelos, un catálogo y una ventana de meses. La fábrica reanuda los modelos que encuentra sin
+    saber con qué se entrenaron, así que una carpeta con modelos de otra ventana, de otro catálogo o de otra versión
+    del catálogo daría modelos mal rotulados (y, en un pliegue, una fuga).
+
+    `marca` = {"meses", "catalogo", "catalogo_sha256"} de esta corrida. Si la carpeta ya tiene marca y no es esa,
+    error. Si no la tiene y la corrida es una variante (otra ventana, --objetivo o --semillas-extra), se escribe;
+    pero con una ventana distinta de 201903–201906 antes se exige que no haya ya ninguno de estos modelos (serían de
+    la ventana de siempre). Un catálogo fabricado sin variantes no deja marca, como siempre."""
+    archivo = Path(destino) / MARCA_VENTANA
+    if archivo.exists():
+        de_la_carpeta = json.loads(archivo.read_text(encoding="utf-8"))
+        if de_la_carpeta != marca:
+            raise MesNoPermitido(f"{destino} es la carpeta de {de_la_carpeta} y se pide {marca}: una carpeta por "
+                                 f"catálogo y ventana (o el catálogo cambió)")
+    elif variante:
+        if tuple(marca["meses"]) != tuple(P.ENTRENAMIENTO) and any((Path(destino) / x).exists() for x in archivos):
+            raise MesNoPermitido(f"{destino} ya tiene modelos sin marca (serían de {P.ENTRENAMIENTO}) y se pide "
+                                 f"{marca['meses']}: usar otra carpeta")
+        archivo.write_text(json.dumps(marca) + "\n", encoding="utf-8")
+
+
 def plan(cat: dict) -> list[dict]:
     """Un renglón por modelo distinto del catálogo, en el orden del catálogo. Rechaza un `baja3` mal declarado antes de
     cargar ningún dato (validar_baja3)."""
@@ -370,9 +451,11 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
     return hechos
 
 
-def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | None = None) -> dict:
+def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | None = None,
+               meses=P.ENTRENAMIENTO) -> dict:
     """El catálogo versionado con el sha256 de los modelos fabricados; el del equipo (notebook de Martín) se conserva.
-    `baja3_leida`: lo que devolvió cargar_baja3 (meses, filas por mes y sha256 leído), si se leyó."""
+    `baja3_leida`: lo que devolvió cargar_baja3 (meses, filas por mes y sha256 leído), si se leyó. `meses`: los de
+    train, que la evaluación con pliegues compara con los de su pliegue."""
     sha = {h["archivo"]: h["sha256"] for h in hechos}
     out = json.loads(json.dumps(cat))
     for e in out["estrategias"]:
@@ -381,6 +464,7 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | N
             m["sha256"] = sha[m["archivo"]]
             m["entrenado_en"] = "fábrica (entrenamiento.fabrica)"
     out["fabrica"] = {"catalogo_versionado": mostrar(K.archivo(nombre)),
+                      "meses": [int(m) for m in meses],
                       "tratamiento": cat.get("tratamiento", "ninguno"),
                       "limpieza": cat.get("limpieza"),
                       "relleno": resumen_relleno(cat.get("relleno")),
@@ -418,11 +502,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--primeros", type=int,
                     help="solo los N primeros modelos de cada estrategia, para medir tiempo (M01): no escribe el "
                          "manifiesto ni sube; el informe es fabrica_<nombre>_primeros<N>.json")
+    ap.add_argument("--objetivo", choices=("binary", "multiclass"),
+                    help="solo las estrategias de ese objetivo (pliegues, PLAN_PRUEBAS § 35)")
+    ap.add_argument("--semillas-extra", type=int, default=0,
+                    help="N modelos más por estrategia, con las semillas siguientes a la última (ruido nulo, § 35)")
     a = ap.parse_args(argv)
     if a.primeros is not None and a.subir:
         ap.error("--primeros mide tiempo: no se sube un catálogo incompleto")
     meses = comprobar_meses(a.meses)  # antes de leer ningún dato
-    cat = K.cargar(K.archivo(a.catalogo))
+    variante = tuple(meses) != tuple(P.ENTRENAMIENTO) or a.objetivo is not None or a.semillas_extra != 0
+    if variante and a.subir:
+        ap.error("otra ventana de meses, --objetivo o --semillas-extra son una variante: no se sube al lugar del "
+                 "catálogo publicado")
+    cat = adaptar_a_meses(con_semillas_extra(solo_objetivo(K.cargar(K.archivo(a.catalogo)), a.objetivo),
+                                             a.semillas_extra), meses)
     if cat.get("target_version") != 2:
         raise SystemExit(f"{a.catalogo}: la fábrica entrena con el target versión 2")
     # tc01 no guarda el target en su catálogo: es el del resumen versionado de experimentos/tc01_target_2019
@@ -432,6 +525,9 @@ def main(argv: list[str] | None = None) -> int:
     destino = a.modelos.resolve()
     destino.mkdir(parents=True, exist_ok=True)
     renglones = plan(cat)
+    comprobar_carpeta(destino, {"meses": [int(m) for m in meses], "catalogo": a.catalogo,
+                                "catalogo_sha256": sha256(K.archivo(a.catalogo))},
+                      [r["archivo"] for r in renglones], variante)   # antes de reanudar nada
     if a.primeros is not None:
         renglones = [r for e in cat["estrategias"] for r in renglones
                      if r["estrategia"] == e["id"] and r["semilla"] in [m["semilla"] for m in e["modelos"][:a.primeros]]]
@@ -502,7 +598,7 @@ def main(argv: list[str] | None = None) -> int:
     rep["iguales_al_equipo"] = sum(h["igual_al_equipo"] for h in hechos)
     sufijo = "" if a.primeros is None else f"_primeros{a.primeros}"
     if a.primeros is None:
-        man = manifiesto(cat, hechos, a.catalogo, b3_info)
+        man = manifiesto(cat, hechos, a.catalogo, b3_info, meses)
         (destino / f"estrategias_{a.catalogo}.json").write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n",
                                                                encoding="utf-8")
     rep["primeros"] = a.primeros

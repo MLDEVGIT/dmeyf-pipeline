@@ -35,6 +35,33 @@ mensual simulado, diagnósticos).
 | 6 | `imputacion-de-faltantes`: I01 paso 2, I2: I1 y la mediana de 201903–201906 para lo que queda | `cf01` → `cf01_i2` | 202,51 M (+3,49 M; corte 3,275 %, 4.316 envíos) | 239,53 M (−5,69 M; 4.370 envíos) | 15 de 20 / 12 de 20 | +0,0016 / +0,0003 | variables: +10,6 s por mes en 201912 (16,1 s contra 5,5 s; 43,0 s extrapolado a 202108); entrenar 48,3 s / 142,6 s por semilla | no: no cumple la regla del § 31 (pierde en 201909 y la transferencia pasa el tope) | — (no adoptado) | `i01_relleno.json` |
 | 7 | `peso-de-baja3`: P03, binario con BAJA+3 (presente en t+1 y t+2, ausente en t+3; solo 201903–201905) como positiva a 0,25 y a 0,5 | `cf01` → `cf01_b3025` / `cf01_b305` | 0,25: 201,60 M (+2,58 M; corte 3,30 %, 4.349 envíos) · 0,5: 203,03 M (+4,01 M; corte 2,775 %, 3.657 envíos) | 0,25: 243,02 M (−2,20 M; 4.403 envíos) · 0,5: 243,57 M (−1,65 M; 3.703 envíos) | 0,25: 19 de 20 / 12 de 20 · 0,5: 16 de 20 / 13 de 20 | 0,25: +0,0020 / +0,0005 · 0,5: +0,0027 / +0,0016 | ninguno (inferencia igual; entrenar el binario 48,3 s y 48,2 s contra ≈ 47 s) | no: ningún peso cumple la regla del § 33 (los dos pierden en 201909) | — (no adoptado) | `p03_peso_baja3.json`, `tc03_target_b3.json` |
 
+## Sección 2 — protocolo con pliegues (desde el 3-dic; `docs/PLAN_PRUEBAS.md` § 35)
+
+Las filas 0 a 7 de arriba se midieron con el protocolo anterior (201908 y 201909, cada brazo en su corte, 15 de 20
+semillas) y quedan como historia: **sus diferencias no se suman ni se comparan con las de esta sección.** Por qué se
+cambió: § 35 (los efectos que se prueban son de menos de 5 clientes por mes y esa regla no los distingue del ruido).
+
+**Protocolo de esta sección** (enmendado el 3-dic tras la revisión del código, antes de correr nada). Cuatro pliegues
+dentro de 2019 (train 201903 … d − 2 → validación d, con d = 201906, 201907, 201908 y 201909); solo el binario; métrica
+M_d = promedio de la curva de ganancia del ensamble de 20 semillas entre el 2,0 % y el 3,5 % de los clientes del mes
+(sin corte por brazo); referencia R_d = media de M_d sobre ensambles de 20 sacados de un pool de 60 semillas del
+binario de `cf01` que ningún brazo usa (20261144–20261203); ruido σ_d y σ_S = desvío de la diferencia entre dos de esos
+ensambles disjuntos (solo ruido de semillas). Un cambio **mejora** si S = Σ_d (M_d − R_d) > 2·σ_S y en ningún pliegue
+M_d − R_d < −2·σ_d. Se anota siempre S con su intervalo S ± 2·σ_S y, como descripción, la suma de las diferencias
+contra `cf01` con las mismas 20 semillas. Octubre bloqueado; nada de 2020. «En orden, no en paralelo» y «No sumables»
+valen igual que arriba.
+
+**Fila 0:** `cf01` con sus 20 semillas del catálogo, puntuado como un brazo contra el pool. Es el control nulo: su S
+debería quedar dentro de ±2·σ_S.
+
+**Los nueve brazos de las filas 1 a 7 se vuelven a puntuar acá** (declarado en el § 35 antes de calcular): todos, y
+ninguno se adopta por su lectura de 201908 y 201909 sola. **`cf01_ld` no es elegible para adopción** en esta medición:
+sus pliegues de 201906 y 201907 están contaminados (§ 35, punto 6); se informa igual.
+
+| # | Cambio y experimento | Referencia → candidato | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S (suma) e intervalo ± 2·σ_S | Peor pliegue contra −2·σ_d | S contra `cf01` con las mismas semillas (descriptivo) | Mejora | Adoptado | Sumable | Respaldo en `resultados/` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `regla-de-mejora-con-pliegues`: `cf01` con sus 20 semillas contra el pool de 60 (control nulo; R_d = 219,47, 282,33, 199,27 y 237,54 M; σ_d = 3,48, 2,43, 3,11 y 2,92 M; σ_S = 5,72 M) | pool → `cf01` | +2,52 M | −1,42 M | −1,82 M | +0,79 M | +0,07 M (−11,38 M a +11,52 M) | −0,59 σ_d (201907): no veta | — (es `cf01`) | no (dentro del ruido, como se esperaba) | — | — (es la base) | `r01_pliegues_etapa1.json`; PLAN_PRUEBAS § 36 |
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
@@ -66,6 +93,10 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    +4,01 / −1,65 M; en 201909, 12 y 13 de 20 semillas a favor): `cf01` sigue sin BAJA+3. Es el que más cerca quedó
    (media pareada y AUC de BAJA+2 a favor en los dos meses); la combinación con el peso de BAJA+1 buscada por Optuna
    (modelo F) queda para el paso 6.
+   **Cambio de regla (3-dic, `PLAN_PRUEBAS.md` § 35, cambio `regla-de-mejora-con-pliegues`):** los pasos 1 a 4 se
+   juzgaron con una regla que no distingue efectos de este tamaño. Antes de seguir se mide la referencia con el
+   protocolo de la Sección 2 y se vuelven a puntuar ahí los nueve brazos de los pasos 1 a 4. **Los experimentos de los
+   pasos 5 a 10 usan la regla del § 35** y anotan su fila en la Sección 2.
 5. `variables-de-tendencia-y-evento`.
 6. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.

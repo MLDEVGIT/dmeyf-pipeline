@@ -207,6 +207,45 @@ variables son las de siempre (`pruebas/test_fabrica.py`, `TestRellenoConLaMuestr
 - **Catálogos**: los brazos de I01, `cf01_i1` (último valor) y `cf01_i2` (+ mediana), salen de `cf01` con `catalogo
   derivar` y reentrenan las dos estrategias en su propia carpeta. Protocolo en `docs/PLAN_PRUEBAS.md` § 31.
 
+## Otra ventana de meses: los pliegues (cambio `regla-de-mejora-con-pliegues`)
+
+Para medir con la regla de `docs/PLAN_PRUEBAS.md` § 35 hacen falta los modelos de un catálogo entrenados con otra
+ventana (train 201903 … d − 2 para validar en d). La fábrica es la misma, con tres opciones, y cada catálogo tiene su
+carpeta por pliegue:
+
+```
+python -m entrenamiento.fabrica --catalogo cf01 --meses 201903 201904 --objetivo binary --semillas-extra 60 \
+       --modelos <datos>/pliegues/201906/cf01
+```
+
+- `--meses`: la ventana. La clase de 201907 se lee de `RUTAS.target_2019_jul` (`python -m
+  experimentos.tc04_target_201907`; `particiones.rutas_target` decide qué archivos leer, y `leer_target` rechaza
+  pedir 201907 sin su archivo, un mes que salga de dos archivos o filas repetidas). Ningún mes posterior al último de
+  la ventana interviene: la historia se corta ahí (`vista_features`).
+- `--objetivo binary`: solo las estrategias de ese objetivo (`solo_objetivo`). La regla usa el binario.
+- `--semillas-extra N`: N modelos más por estrategia, con las semillas siguientes a la última y en la misma carpeta
+  (`con_semillas_extra`); los que ya están se reanudan. Con `cf01` y 60: 20261144–20261203, el «pool» del ruido nulo,
+  que ningún brazo usa (los brazos y `cf01` usan 20261124–20261143). El manifiesto guarda el sha256 de todos.
+- `adaptar_a_meses`: con una ventana distinta de 201903–201906, lo que el catálogo declara en función del train se
+  rehace para que el pliegue no use nada que su train no ve: los meses con BAJA+3 se recortan a los que caben
+  (`particiones.meses_baja3_de`: con 201903–201904, solo 201903) y el relleno de faltantes se aprende otra vez con esos
+  meses (`catalogo.relleno_de_train`).
+- El manifiesto dice los meses en `fabrica.meses`; `experimentos/r01_pliegues.py` los compara con los del pliegue
+  antes de leer la clase (`pliegues.comprobar_ventana`), no puntúa un modelo sin ese campo y comprueba el sha256 de
+  cada archivo de modelo contra el del manifiesto.
+- **Una carpeta por catálogo y ventana** (`comprobar_carpeta`): la fábrica reanuda los modelos que encuentra sin saber
+  con qué se entrenaron. Toda variante deja en la carpeta `meses_de_train.json` (meses, catálogo y sha256 del catálogo
+  versionado) y se rechaza una carpeta marcada con otra cosa, o una sin marca que ya tenga esos modelos cuando la
+  ventana no es 201903–201906.
+- **Modelos publicados en el pliegue de 201908:** `python -m pipeline_competencia02.catalogo copiar-publicados
+  --catalogo <c> --origen <bajada del bucket> --destino <carpeta del pliegue>` (`copiar_publicados`) copia solo los
+  modelos de ese catálogo y objetivo, cada uno comprobado contra el sha256 del catálogo versionado; nunca un
+  manifiesto. Si uno falta o no coincide, error y no copia nada. Después la fábrica los reanuda y escribe su manifiesto.
+- **Una variante no se sube con `--subir`**: pisaría `catalogo/<nombre>/` del bucket. Los modelos de los pliegues van
+  a `gs://<bucket>/pliegues/<mes>/<catálogo>/` desde `scripts/r01_vm.sh`.
+
+Sin ninguna de las tres opciones, la fábrica hace lo de siempre y los modelos tienen la misma huella.
+
 ## Costo de reentrenar
 
 En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo

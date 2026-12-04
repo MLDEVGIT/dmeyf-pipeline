@@ -18,3 +18,4 @@ datos = "datos"
 # target_2019    = "datos/competencia_02/competencia_02_2019_target.parquet"     # regla v1 (sampling 03), se conserva
 # target_2019_v2 = "datos/pipeline_competencia02/target_2019_v2.parquet"        # regla v2 (evaluacion/target.py)
 # target_2019_b3 = "datos/pipeline_competencia02/target_2019_b3.parquet"        # BAJA+3, solo para entrenar (tc03)
+# target_2019_jul = "datos/pipeline_competencia02/target_2019_v2_201907.parquet" # clase de 201907, pliegues (tc04)
