@@ -3301,7 +3301,7 @@ en la VM y en el bucket) y la evaluación comprueba el sha256 de cada modelo con
 ### Etapa 1 — ruido nulo, referencia, fila 0 y potencia (4-dic; escrito antes de puntuar ningún brazo)
 
 Cuatro `n2-highmem-8`, una por pliegue, y `nulo` en la de 201909. Respaldo: `resultados/r01_pliegues_etapa1.json`
-(copia de lo que dejó la etapa 1; `resultados/r01_pliegues.json` es el mismo archivo hasta que la etapa 2 lo reemplace).
+(copia de lo que dejó la etapa 1; `resultados/r01_pliegues.json` fue el mismo archivo hasta que la etapa 2 lo reemplazó).
 Tiempo de la fábrica por semilla del binario: ≈ 26, 38, 47 y 57 s con 2, 3, 4 y 5 meses de train (el § 35 había
 inferido 24, 35, 47 y 59).
 
@@ -3326,3 +3326,166 @@ inferido 24, 35, 47 y 59).
   distinto según el mes no queda cubierto por este σ (para eso está el veto y la lectura de los cuatro Δ_d). Con 60
   semillas, σ tiene un error relativo de ≈ 9 %. σ_S (5,72) es casi √(Σσ_d²) = 6,02: los pliegues son poco
   dependientes en el ruido de semillas, aunque comparten meses de train.
+
+### Etapa 2 — los nueve brazos (4-dic)
+
+Cuatro `n2-highmem-8` (`brazos`, los renglones de `scripts/r01_vm.sh`) y `evaluar` en una. Respaldo:
+`resultados/r01_pliegues.json` (reemplaza al de la etapa 1, que queda en `r01_pliegues_etapa1.json`). Δ_d = M_d(brazo)
+− R_d, con R_d y σ de la tabla de la etapa 1; umbral S > 2·σ_S = 11,45 M; veto si algún Δ_d < −2·σ_d.
+
+| Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Intervalo S ± 2·σ_S | Peor Δ_d / σ_d (veta bajo −2) | Mejora | Elegible | Adoptable |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01_m25` | +10,64 M | +6,83 M | +10,32 M | +13,97 M | **+41,75 M** | +30,31 M a +53,20 M | +2,81 (201907): no veta | sí | sí | sí |
+| `cf01_p05` | +8,71 M | +2,01 M | +2,88 M | +5,98 M | **+19,59 M** | +8,14 M a +31,04 M | +0,83 (201907): no veta | sí | sí | sí |
+| `cf01_p03` | +6,55 M | +3,75 M | +0,95 M | +3,14 M | **+14,39 M** | +2,95 M a +25,84 M | +0,31 (201908): no veta | sí | sí | sí |
+| `cf01_lt` | +0,95 M | −1,13 M | −0,92 M | +1,49 M | **+0,39 M** | −11,06 M a +11,84 M | −0,46 (201907): no veta | no | sí | no |
+| `cf01_ld` | +4,25 M | −1,50 M | −0,77 M | +1,96 M | **+3,94 M** | −7,51 M a +15,39 M | −0,62 (201907): no veta | no | no (no elegible: 201906 y 201907 contaminados) | no |
+| `cf01_i1` | +3,32 M | −2,29 M | −0,60 M | −0,79 M | **−0,36 M** | −11,81 M a +11,09 M | −0,94 (201907): no veta | no | sí | no |
+| `cf01_i2` | +5,20 M | +7,75 M | −1,17 M | +0,30 M | **+12,07 M** | +0,62 M a +23,52 M | −0,38 (201908): no veta | sí | sí | sí |
+| `cf01_b3025` | +3,32 M | −2,57 M | +0,07 M | +2,43 M | **+3,25 M** | −8,20 M a +14,70 M | −1,06 (201907): no veta | no | sí | no |
+| `cf01_b305` | +9,03 M | +4,56 M | +2,37 M | +5,03 M | **+20,99 M** | +9,54 M a +32,44 M | +0,76 (201908): no veta | sí | sí | sí |
+
+Segunda lectura, descriptiva (no entra en la regla): M_d(brazo) − M_d(`cf01` con las mismas 20 semillas).
+
+| Brazo | 201906 | 201907 | 201908 | 201909 | Suma pareada | S de la regla |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cf01_m25` | +8,12 M | +8,25 M | +12,13 M | +13,18 M | +41,69 M | +41,75 M |
+| `cf01_p05` | +6,20 M | +3,43 M | +4,70 M | +5,20 M | +19,53 M | +19,59 M |
+| `cf01_p03` | +4,03 M | +5,17 M | +2,77 M | +2,36 M | +14,33 M | +14,39 M |
+| `cf01_lt` | −1,57 M | +0,29 M | +0,89 M | +0,70 M | +0,32 M | +0,39 M |
+| `cf01_ld` | +1,73 M | −0,08 M | +1,05 M | +1,17 M | +3,87 M | +3,94 M |
+| `cf01_i1` | +0,80 M | −0,86 M | +1,22 M | −1,57 M | −0,42 M | −0,36 M |
+| `cf01_i2` | +2,68 M | +9,17 M | +0,64 M | −0,49 M | +12,00 M | +12,07 M |
+| `cf01_b3025` | +0,80 M | −1,14 M | +1,88 M | +1,65 M | +3,18 M | +3,25 M |
+| `cf01_b305` | +6,51 M | +5,98 M | +4,19 M | +4,24 M | +20,92 M | +20,99 M |
+
+- **Controles** (`controles` en el JSON). Los modelos publicados de `cf01` y de los nueve brazos coinciden con el
+  sha256 de su catálogo versionado (pliegue de 201908). En 201908 las 20 semillas de `cf01` reproducen
+  `resultados/cf01_cortes.json` (3.163 envíos, 199.017.500). Las semillas son las del protocolo. El bloque `nulo`
+  recalculado (R_d, σ_d y σ_S = 5,72 M) y la fila 0 son idénticos, cifra por cifra, a los de
+  `r01_pliegues_etapa1.json`.
+- **Por la regla mejoran cinco**, en orden de S: `cf01_m25` (+41,75 M), `cf01_b305` (+20,99 M), `cf01_p05`
+  (+19,59 M), `cf01_p03` (+14,39 M) y `cf01_i2` (+12,07 M). Ningún pliegue veta a ningún brazo: el peor Δ_d de los
+  nueve es −1,06 σ_d. `cf01_i2` pasa por 0,62 M (el extremo inferior de su intervalo).
+- **No mejoran** `cf01_lt` (+0,39 M), `cf01_i1` (−0,36 M), `cf01_b3025` (+3,25 M) ni `cf01_ld` (+3,94 M). `cf01_ld`
+  no era elegible pasara o no (§ 35, punto 6); además no pasa.
+- **La suma pareada difiere de S en 0,07 M en los nueve brazos**: es la fila 0 (S de `cf01` = +0,07 M). Las dos
+  lecturas coinciden en la suma porque las 20 semillas de `cf01` cayeron en la media del pool; por pliegue no (difieren
+  en el Δ_d de la fila 0, de −1,82 a +2,52 M).
+- **Contra lo esperado** (§ 35, punto 6): se esperaba que pasara a lo sumo BAJA+3 a 0,5 y que BAJA+1 a 0,3 diera
+  negativo. BAJA+3 a 0,5 pasó; BAJA+1 a 0,3 dio positivo en los cuatro pliegues y pasó; M25, que se había leído como
+  «no pierde» (§ 26: «la ganancia a favor no se cuenta como mejora del modelo»), es el brazo con mayor S y el único con
+  los cuatro Δ_d por encima de +2·σ_d. Sin efecto y solo con ruido de semillas, la probabilidad de que pase alguno de
+  los nueve es a lo sumo 6,4 % (§ 35); pasaron cinco.
+
+### Lectura crítica y sensibilidad a la banda (descriptiva, posterior al resultado; no cambia la regla)
+
+`experimentos/r01_sensibilidad.py` → `resultados/r01_sensibilidad.json`. **Se escribió y se corrió después de ver la
+tabla de la etapa 2**, sobre los mismos modelos: no es una regla nueva ni reemplaza a la del § 35; ningún veredicto de
+arriba cambia por lo que sigue.
+
+**Por qué se miró.** Con la regla anterior `cf01_p05`, `cf01_p03`, `cf01_b305` y `cf01_i2` ganaban en 201908 y perdían
+en 201909 (−6,21, −11,55, −1,65 y −5,69 M, `docs/MEJORAS.md` filas 2, 6 y 7); acá su Δ de 201909 es +5,98, +3,14,
++5,03 y +0,30 M. Entre una lectura y otra cambiaron **dos** cosas, no una:
+
+- *La métrica:* antes, un punto de la curva en el corte de cada brazo, transferido desde 201908; ahora, el promedio de
+  la banda, la misma para todos.
+- *Los modelos de 201909:* antes 201909 se puntuaba con los modelos del catálogo (train 201903–201906); en el pliegue
+  de 201909 se entrenan con 201903–201907. Solo en 201908 los modelos son los mismos.
+
+La sensibilidad permite separar algo: leída en un punto, en el corte publicado de cada catálogo y con los modelos de
+cada pliegue, la diferencia contra `cf01` reproduce en 201908 las de la regla anterior (+9,24, +1,73, +4,01 y +3,49 M)
+y en 201909 da +5,88 M (`cf01_p05`), +4,95 M (`cf01_p03`), +7,15 M (`cf01_b305`) y −3,49 M (`cf01_i2`). O sea: para
+los tres primeros el signo de 201909 ya cambia con los modelos del pliegue aunque se lea en un punto; no se puede
+atribuir a la banda. Cuánto se debe al mes de train agregado y cuánto al ruido de un punto, esta medición no lo dice.
+**`cf01_i2` no gana en 201909** con ninguna lectura: +0,30 M contra el pool, −0,49 M pareada, −3,49 M en su corte.
+
+**Tabla.** Suma sobre los cuatro pliegues de la diferencia pareada (brazo − `cf01` con las mismas 20 semillas), con
+seis bandas fijas; entre paréntesis, esa suma dividida por el σ_S de la banda (pool de 60 de `cf01`, 200 sorteos de dos
+ensambles disjuntos de 20). Las dos últimas columnas usan el corte publicado de cada catálogo (el de `cf01` es
+2,40 %): el promedio de ± 0,25 pp alrededor del corte y el punto del corte.
+
+| Brazo | 2–3,5 % (protocolo) | 2–2,75 % | 2,75–3,5 % | 1,5–3 % | 2,25–3,25 % | 1,5–4 % | Bandas con S > 2·σ_S | Corte propio ± 0,25 pp | Corte propio, un punto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| σ_S de la banda (2·σ_S) | 5,42 M (10,83 M) | 6,44 M (12,87 M) | 6,68 M (13,36 M) | 5,30 M (10,61 M) | 5,78 M (11,55 M) | 4,87 M (9,75 M) | | sin σ | sin σ |
+| `cf01_m25` | +41,69 M (7,70 σ_S) | +49,37 M (7,67 σ_S) | +34,01 M (5,09 σ_S) | +45,57 M (8,59 σ_S) | +42,19 M (7,30 σ_S) | +38,70 M (7,94 σ_S) | 6 de 6 | +47,43 M | +47,11 M |
+| `cf01_p05` | +19,53 M (3,61 σ_S) | +21,36 M (3,32 σ_S) | +17,69 M (2,65 σ_S) | +18,84 M (3,55 σ_S) | +19,58 M (3,39 σ_S) | +16,69 M (3,42 σ_S) | 6 de 6 | +28,40 M | +36,11 M |
+| `cf01_p03` | +14,33 M (2,65 σ_S) | +7,87 M (1,22 σ_S) | +20,79 M (3,11 σ_S) | +6,80 M (1,28 σ_S) | +16,75 M (2,90 σ_S) | +9,25 M (1,90 σ_S) | 3 de 6 | +25,60 M | +22,61 M |
+| `cf01_lt` | +0,32 M (0,06 σ_S) | −0,85 M (−0,13 σ_S) | +1,50 M (0,22 σ_S) | −3,59 M (−0,68 σ_S) | +1,13 M (0,20 σ_S) | −2,67 M (−0,55 σ_S) | 0 de 6 | +13,20 M | +15,46 M |
+| `cf01_ld` | +3,87 M (0,71 σ_S) | +3,77 M (0,59 σ_S) | +3,98 M (0,60 σ_S) | −1,05 M (−0,20 σ_S) | +4,01 M (0,69 σ_S) | −0,61 M (−0,13 σ_S) | 0 de 6 | +13,95 M | +16,61 M |
+| `cf01_i1` | −0,42 M (−0,08 σ_S) | −5,02 M (−0,78 σ_S) | +4,16 M (0,62 σ_S) | −5,87 M (−1,11 σ_S) | −1,61 M (−0,28 σ_S) | −3,32 M (−0,68 σ_S) | 0 de 6 | +15,61 M | +22,93 M |
+| `cf01_i2` | +12,00 M (2,22 σ_S) | +10,03 M (1,56 σ_S) | +13,99 M (2,09 σ_S) | +10,58 M (1,99 σ_S) | +14,70 M (2,54 σ_S) | +11,45 M (2,35 σ_S) | 4 de 6 | +29,24 M | +31,35 M |
+| `cf01_b3025` | +3,18 M (0,59 σ_S) | −1,28 M (−0,20 σ_S) | +7,64 M (1,14 σ_S) | +3,15 M (0,59 σ_S) | +2,03 M (0,35 σ_S) | +6,06 M (1,24 σ_S) | 0 de 6 | +27,97 M | +25,55 M |
+| `cf01_b305` | +20,92 M (3,86 σ_S) | +17,35 M (2,70 σ_S) | +24,50 M (3,67 σ_S) | +17,84 M (3,36 σ_S) | +21,39 M (3,70 σ_S) | +18,36 M (3,77 σ_S) | 6 de 6 | +36,51 M | +36,22 M |
+
+Cómo leerla: no es la regla (es la lectura pareada, y el σ_S de la banda del protocolo sale 5,42 M con 200 sorteos
+contra 5,72 M con los 1.000 de la regla). Dividir la suma pareada por σ_S es una escala, no una prueba: el desvío de
+una diferencia pareada no se midió.
+
+- **`cf01_m25`, `cf01_p05` y `cf01_b305` superan 2·σ_S en las seis bandas** (lo mínimo: 5,09, 2,65 y 2,70 σ_S): su
+  resultado no depende de dónde se puso la banda.
+- **`cf01_p03` depende de la banda:** de +6,80 M a +20,79 M. Pasa en 3 de 6 (la del protocolo, 2,75–3,5 % y
+  2,25–3,25 %) y no en las que pesan la parte baja de la curva (2–2,75 %, 1,5–3 % y 1,5–4 %: 1,22, 1,28 y 1,90 σ_S).
+- **`cf01_i2` está en el umbral en todas:** de +10,03 M a +14,70 M, entre 1,56 y 2,54 σ_S; pasa en 4 de 6. Su
+  ganancia está en los pliegues con 2 y 3 meses de train, sobre todo en 201907 (Δ de la regla +5,20 y +7,75 M; en las
+  seis bandas, 201907 aporta de +7,08 a +10,60 M) y es ≈ 0 en 201908 y 201909 (−1,17 y +0,30 M), que son los pliegues
+  con el train más parecido al del catálogo. Es un resultado frágil.
+- **Los cuatro que no pasan no pasan en ninguna banda:** sumas entre −5,87 M y +7,64 M, a lo sumo 1,24 σ_S en valor
+  absoluto.
+- **Las columnas de «corte propio» son positivas para los nueve brazos, incluidos los cuatro que no pasan**
+  (de +13,20 M a +47,43 M en la banda y de +15,46 M a +47,11 M en el punto). Esa lectura está sesgada y **no se usa**:
+  el corte de cada brazo se eligió con 201908, y ocho de los nueve cortan más arriba que `cf01` (2,575 % a 3,30 %
+  contra 2,40 %), justo donde la curva de `cf01` sigue subiendo en 201906 y 201907 (punto siguiente). Se informa
+  porque es la lectura de la regla anterior.
+
+**Hallazgo: el corte de `cf01` (hipótesis, sin estimación de ruido).** Curva de ganancia del binario de `cf01` (20
+semillas del catálogo, sin suavizar) en cada pliegue, en M, por fracción de clientes enviada (`curvas` en el JSON):
+
+| % de clientes | 1,50 | 1,75 | 2,00 | 2,25 | 2,50 | 2,75 | 3,00 | 3,25 | 3,50 | 4,00 | Máximo (en % de clientes) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 201906 | 192,34 | 206,61 | 212,08 | 218,65 | 218,62 | 221,90 | 227,37 | 227,34 | 230,64 | 239,39 | 242,14 M (4,17 %) |
+| 201907 | 259,93 | 270,79 | 276,15 | 278,25 | 278,11 | 284,60 | 285,56 | 281,02 | 280,91 | 290,54 | 294,39 M (4,17 %) |
+| 201908 | 181,03 | 182,96 | 187,11 | 193,46 | 198,69 | 200,64 | 199,26 | 199,02 | 198,74 | 192,75 | 203,09 M (2,83 %) |
+| 201909 | 218,84 | 222,89 | 231,30 | 236,44 | 240,46 | 237,88 | 239,72 | 240,43 | 238,97 | 240,43 | 242,72 M (4,09 %) |
+| **Suma** | **852,14** | **883,25** | **906,65** | **926,80** | **935,88** | **945,01** | **951,91** | **947,82** | **949,27** | **963,11** | |
+
+- El máximo de la curva cae en ≈ 4,1–4,2 % de los clientes en 201906, 201907 y 201909, y en 2,83 % solo en 201908, que
+  es el mes con el que se eligió el corte (2,40 %, § 13–15). La suma de los cuatro pliegues sube de 935,88 M en 2,5 % a
+  951,91 M en 3 % y 963,11 M en 4 %.
+- **Límites de esa lectura, que son fuertes.** (1) En 201909 la curva es plana de 2,5 % a 4 % (240,46 y 240,43 M;
+  máximo 242,72 M): el «máximo en 4,09 %» es el punto más alto de una meseta, y lo que le saca al valor de 2,5 % es
+  menos que el σ_d de la banda en ese pliegue (2,92 M), siendo un punto más ruidoso que una banda. (2) Toda la suba
+  de la suma entre 2,5 % y 4 % viene de 201906 y 201907 (+20,77 y +12,43 M), los pliegues con 2 y 3 meses de train;
+  201908 baja 5,94 M. No se puede separar «el corte es bajo» de «un modelo con menos train
+  conviene cortarlo más arriba», y el catálogo entrena con cuatro meses. (3) Son puntos de una curva dentada, de un
+  solo ensamble por pliegue, sin σ. (4) La grilla llega a 4 %; no se sabe qué pasa más arriba.
+- **No se decide nada con esto.** Es una hipótesis para una medición aparte y declarada de antemano del corte (elegirlo
+  con unos pliegues y comprobarlo en otros, con su ruido). Hasta entonces el corte sigue siendo el del § 13–15.
+
+**Qué no dice el resultado.**
+
+- σ es solo ruido de semillas de entrenamiento; el ruido entre meses no está medido.
+- Los cuatro pliegues comparten meses de train: no son cuatro muestras independientes. 201908 y 201909 ya se habían
+  mirado al diseñar los brazos; los meses nuevos para ellos son 201906 y 201907, con 2 y 3 meses de train.
+- Los tres brazos robustos se midieron de a uno contra `cf01` y comparten sus 20 semillas: sus ganancias pueden no
+  sumarse (BAJA+1 a 0,5 y BAJA+3 a 0,5 cambian los pesos del mismo binario; M25 cambia las filas con las que entrena).
+- `cf01_m25` sortea además las filas de CONTINUA (una muestra por semilla): el σ del pool no incluye ese ruido. El
+  margen de la regla cubre hasta 5/3 de la varianza de la referencia (§ 35) y M25 queda a más de 5 σ_S en todas las
+  bandas, pero el supuesto no se midió. El control de fidelidad de M01 (§ 26) sigue diciendo que con f = 0,25 un
+  experimento puede dar otro signo que con f = 1.
+- La sensibilidad es posterior al resultado: sirve para desconfiar de un brazo que pasa, no para rescatar a uno que no.
+- Pasar la regla quiere decir «no es ruido de semillas en estos cuatro meses de 2019», no «se va a repetir en 2020».
+
+**Recomendación de quien orquestó la medición, para el equipo (tarea 8.3; no es una decisión).**
+
+- Candidatos a adopción: `cf01_m25`, `cf01_p05` y `cf01_b305` (pasan la regla y las seis bandas).
+- No adoptar `cf01_p03` ni `cf01_i2` aunque pasen la regla declarada: `cf01_p03` es el mismo parámetro que `cf01_p05`
+  con menor S y depende de la banda; `cf01_i2` pasa por 0,62 M, no gana en 201908 ni en 201909 y agrega ≈ 10,6 s por
+  mes al cálculo de variables (`docs/MEJORAS.md`, fila 6). Es un criterio más exigente que la regla y posterior al
+  resultado: por eso es una recomendación.
+- Paso siguiente: **un** brazo combinado (M25 + BAJA+1 a 0,5 + BAJA+3 a 0,5; o las combinaciones de a pares, si se
+  justifica el costo) medido contra `cf01` con esta misma regla, **declarado antes de fabricarlo**; y, aparte, la
+  medición del corte. El § 35 (punto 6) decía para este caso «se adopta el de mayor S y los demás se vuelven a medir
+  encima»: el de mayor S es `cf01_m25`, y el brazo combinado es la forma de medir los otros dos encima de él en una
+  sola corrida; si se prefiere la letra del § 35, son dos brazos (`cf01_m25` con cada uno de los otros dos cambios).
+- Adoptar cualquiera obliga a fabricar el catálogo completo y repetir cortes, tiempo y ensayo: otro cambio.
