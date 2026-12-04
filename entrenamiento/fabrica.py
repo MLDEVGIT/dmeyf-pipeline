@@ -266,6 +266,12 @@ def muestra_continua(clase: np.ndarray, fraccion: float, semilla: int, peso: flo
     return filas, pesos
 
 
+def huella_filas(filas: np.ndarray) -> str:
+    """sha256 de los índices de las filas con que entrena un modelo (int64, en orden). Va al informe de la fábrica:
+    la medición con pliegues comprueba con ella que cada semilla sorteó otra muestra (PLAN_PRUEBAS.md § 39, punto 2)."""
+    return hashlib.sha256(np.ascontiguousarray(filas, dtype="<i8").tobytes()).hexdigest()
+
+
 def con_muestreo(r: dict) -> bool:
     """¿El renglón entrena con muestreo? Sin `muestreo_continua` o con fracción 1, no (camino de siempre)."""
     m = r.get("muestreo")
@@ -448,7 +454,7 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
                     ds.set_label((clase_r[filas] > 0).astype("int8"))
                 ds.set_weight(pesos)   # después de construct: antes, LightGBM 4.7 lo descarta al construir el subset
                 info["muestra"] = {"filas": int(len(filas)), "continua": int((clase_r[filas] == 0).sum()),
-                                    "suma_pesos": float(pesos.sum())}
+                                    "suma_pesos": float(pesos.sum()), "sha256_filas": huella_filas(filas)}
                 if con_baja3(r):
                     info["muestra"]["baja3"] = int((clase_r[filas] == CLASES["BAJA+3"]).sum())
             b = lgb.train(parametros(r["params"], r["semilla"], r["objetivo"], r["num_class"], hilos),

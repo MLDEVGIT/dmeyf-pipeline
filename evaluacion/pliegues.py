@@ -37,6 +37,9 @@ TAM = 20                    # semillas por ensamble (las de cada brazo)
 POOL = 60                   # semillas de la referencia para el ruido nulo, distintas de las de los brazos
 SEMILLAS_BRAZO = (20261124, 20261143)   # primera y última: las del catálogo, que usan todos los brazos
 SEMILLAS_POOL = (20261144, 20261203)    # las 60 siguientes (fabrica --semillas-extra 60)
+# R02 (PLAN_PRUEBAS § 39): los brazos y la fila 0b usan 20 semillas que nada usó antes, para no heredar la suerte de
+# las 20 del catálogo de la referencia (elegida por su S en R01). 20261204–20261208 quedan para H01 y A01.
+SEMILLAS_NUEVAS = (20261224, 20261243)
 SORTEOS = 1000
 SEMILLA_SORTEO = 20261203
 K = 2.0
