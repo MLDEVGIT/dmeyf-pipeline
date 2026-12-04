@@ -101,18 +101,27 @@ que el código esté revisado: los grupos 1 a 6 se hacen con datos sintéticos; 
 
 ## 7. Etapa 1 — referencia y ruido nulo (después de la revisión del código; no en este PR)
 
-- [ ] 7.1 Correr `scripts/r01_vm.sh referencia-pliegue <mes>` en cuatro `n2-highmem-8` (una por pliegue) y `nulo` en
+- [x] 7.1 Correr `scripts/r01_vm.sh referencia-pliegue <mes>` en cuatro `n2-highmem-8` (una por pliegue) y `nulo` en
   una; traer `resultados/r01_pliegues.json`, borrar las VMs y anotarlas en `docs/nube.md`. Verificar: el control de
   201908 reproduce `cf01_cortes.json` y hay 80 modelos por pliegue en `gs://<bucket>/pliegues/<mes>/cf01/`
+  - Hecho (4-dic): `resultados/r01_pliegues_etapa1.json` (control de 201908: 3.163 envíos, 199.017.500; 60 semillas
+    del pool por pliegue); los 80 modelos por pliegue, anotados en el § 36; VMs borradas y anotadas en `docs/nube.md`
 - [x] 7.2 Escribir en `docs/PLAN_PRUEBAS.md` § 36 σ por pliegue, σ de la suma, la referencia, la fila 0 y la potencia
   para +5 M y +10 M por mes, y commitear **antes** de puntuar ningún brazo. Verificar: `python scripts/verificar_r01.py`
 
 ## 8. Etapa 2 — los nueve brazos (después de 7)
 
-- [ ] 8.1 Correr `scripts/r01_vm.sh brazos …` en cuatro VMs y `evaluar` en una; borrar las VMs y anotarlas. Verificar:
+- [x] 8.1 Correr `scripts/r01_vm.sh brazos …` en cuatro VMs y `evaluar` en una; borrar las VMs y anotarlas. Verificar:
   20 modelos por brazo y pliegue en el bucket y σ igual al de la etapa 1
-- [ ] 8.2 Escribir los resultados (§ 36) y las filas de los nueve brazos en la Sección 2 de `docs/MEJORAS.md`
+  - Hecho (4-dic): `resultados/r01_pliegues.json`; su bloque `nulo` y la fila 0 son idénticos a los de
+    `r01_pliegues_etapa1.json`, y la evaluación puntuó los nueve brazos en los cuatro pliegues (exige 20 semillas por
+    brazo y comprueba el sha256 de cada modelo contra el manifiesto de su carpeta); VMs borradas y anotadas en
+    `docs/nube.md`. El conteo en el bucket no se volvió a listar al escribir esto
+- [x] 8.2 Escribir los resultados (§ 36) y las filas de los nueve brazos en la Sección 2 de `docs/MEJORAS.md`
   (`cf01_ld` marcado como no elegible), y la nota en § Orden planeado. Verificar: `python scripts/verificar_r01.py`
+  - Hecho (4-dic): § 36 «Etapa 2 — los nueve brazos» y «Lectura crítica y sensibilidad a la banda» (esta, posterior
+    al resultado: `experimentos/r01_sensibilidad.py`, `resultados/r01_sensibilidad.json`), filas 1 a 9 de la
+    Sección 2 y nota en § Orden planeado; el verificador termina con 0 faltantes
 - [ ] 8.3 Decidir con el equipo qué se hace con lo que pase la regla (catálogo completo, corte, tiempo y ensayo: otro
   cambio). Verificar: decisión escrita en `docs/MEJORAS.md`
 

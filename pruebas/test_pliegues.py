@@ -646,5 +646,18 @@ class TestTC04(unittest.TestCase):
             self.assertFalse((Path(d) / "jul.parquet").exists())
 
 
+class TestSensibilidad(unittest.TestCase):
+    """`experimentos/r01_sensibilidad.py` (descriptivo, posterior a la etapa 2): su promedio de banda es la métrica."""
+
+    def test_la_banda_del_protocolo_es_la_metrica_de_la_regla(self):
+        from experimentos import r01_sensibilidad as RS
+        rng = np.random.default_rng(7)
+        score, baja2, cli = rng.random(4000), rng.random(4000) < 0.01, np.arange(4000)
+        g = G.curva(score, baja2, cli)
+        self.assertEqual(RS.BANDAS["protocolo_2,0_3,5"], PL.BANDA)
+        self.assertEqual(RS.media(g, *PL.BANDA), PL.ganancia_banda(score, baja2, cli))
+        self.assertEqual(RS.media(g, 0.02, 0.02), float(g[G.envios(0.02, 4000) - 1]))   # una banda de un solo envío
+
+
 if __name__ == "__main__":
     unittest.main()
