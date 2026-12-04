@@ -84,7 +84,7 @@ Ninguna.
 ### Modified Capabilities
 
 - `fabrica-de-modelos`: estrategias y políticas de corte nuevas en el catálogo. El escenario «Significado del
-  puntaje» de «Estrategias estáticas» supone dos roles; lo modifica `modelo-de-respaldo`.
+  puntaje» de «Estrategias estáticas» supone dos roles; lo modifica `n-estrategias`.
 - `corrida-mensual`: más de dos estrategias por corrida.
 
 Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
@@ -93,7 +93,7 @@ Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al 
 
 - **Código**: el catálogo y la corrida, que hoy suponen exactamente una recomendación y una alternativa
   (`catalogo.py` lo exige al construir el catálogo; `correr_meses.py` y `estado_mes.py` leen por rol). Ese supuesto lo
-  levanta `modelo-de-respaldo`; este cambio depende de él, igual que `reajuste-mensual`.
+  levanta `n-estrategias`; este cambio depende de él, igual que `reajuste-mensual` y `modelo-de-respaldo`.
 - **Referencia**: `docs/antecedentes/competencia-1/codigo/` y las fichas de `postmortem_vercel/`.
 
 ## Decisiones pendientes

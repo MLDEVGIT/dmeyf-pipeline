@@ -91,7 +91,8 @@ def puntos_curva(g: np.ndarray, marcas: list[int]) -> dict:
 
 
 def calcular(raiz: Path, mes: int, estrategias: list[dict]) -> dict:
-    """estrategias: [{'id', 'rol', 'score_corto'}] del reporte del mes, la recomendación primero."""
+    """estrategias: [{'id', 'rol', 'score_corto'}] del reporte del mes, la recomendación primero y las alternativas
+    en el orden del reporte (dos o más)."""
     disp = disponibilidad(raiz / "historia", mes)
     out = {"version": VERSION, "mes": mes, "regla": REGLA, "disponibilidad": disp,
            "uso": "monitoreo retrospectivo; no modifica modelos, cortes ni salidas (R1)"}
@@ -142,8 +143,8 @@ def calcular(raiz: Path, mes: int, estrategias: list[dict]) -> dict:
                       "curva": puntos_curva(g, [k, kmax]),
                       "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"})
         out["estrategias"].append(r)
-    if en2 is not None and len(out["estrategias"]) == 2:
-        a, b = out["estrategias"]
+    if en2 is not None:   # contra la primera alternativa, el par de `coincidencia` (n-estrategias)
+        a, b = out["estrategias"][:2]
         out["diferencia_ganancia_recomendacion_menos_alternativa"] = a["ganancia"] - b["ganancia"]
     return out
 

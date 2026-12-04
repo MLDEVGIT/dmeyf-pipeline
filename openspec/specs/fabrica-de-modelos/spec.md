@@ -56,7 +56,7 @@ catálogo SHALL indicar cuál es la recomendada y qué significa el puntaje de c
 #### Scenario: Significado del puntaje
 - **WHEN** se consulta una estrategia del catálogo
 - **THEN** el catálogo dice qué es su puntaje (la probabilidad de irse en uno o dos meses, la de irse en dos meses, o
-  el puntaje de un objetivo con pesos por clase, nombrando los pesos) y si es la recomendada o la alternativa
+  el puntaje de un objetivo con pesos por clase, nombrando los pesos) y si es la recomendada o una de las alternativas
 
 #### Scenario: Puntaje de un objetivo con pesos
 - **WHEN** una estrategia se entrena con pesos por clase distintos de 1

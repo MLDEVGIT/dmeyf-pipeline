@@ -1,4 +1,5 @@
-"""Inferencia: carga y verifica los modelos del catálogo y predice con todas las semillas de las dos estrategias."""
+"""Inferencia: carga y verifica los modelos del catálogo y predice con todas las semillas de cada estrategia
+(dos o más)."""
 from __future__ import annotations
 
 import json
@@ -9,7 +10,8 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 
-from ..comun import HILOS, ROL_ALTERNATIVA, ROL_OFICIAL, Entorno, sha256
+from .. import catalogo as K
+from ..comun import HILOS, ROL_OFICIAL, Entorno, sha256
 from ..estrategias import FraccionClientes
 from ..features import q
 
@@ -32,9 +34,7 @@ def cargar_estrategias(env: Entorno) -> tuple[dict, list[dict]]:
         raise RuntimeError("el catálogo de la ejecución cambió desde que se preparó")
     pred = [c for c, _ in json.loads(Path(env.leer(env.raiz / "modelos" / "predictores.json"))
                                      .read_text(encoding="utf-8"))["predictores"]]
-    roles = sorted(e["rol"] for e in cat["estrategias"])
-    if roles != sorted([ROL_OFICIAL, ROL_ALTERNATIVA]):
-        raise ValueError(f"el catálogo debe tener una recomendación y una alternativa; tiene {roles}")
+    K.validar(cat)   # al menos dos estrategias, una sola recomendada (catalogo.validar)
     out = []
     for e in cat["estrategias"]:
         boosters = []
@@ -50,7 +50,7 @@ def cargar_estrategias(env: Entorno) -> tuple[dict, list[dict]]:
         out.append({**e, "boosters": boosters,
                     "estrategia": FraccionClientes(e["corte"]["fraccion"], nombre=e["id"],
                                                    nota=f"{e['candidato']}; corte de {e['corte']['fuente']}")})
-    out.sort(key=lambda e: e["rol"] != ROL_OFICIAL)  # la recomendación primero
+    out.sort(key=lambda e: e["rol"] != ROL_OFICIAL)  # la recomendación primero; después, el orden del catálogo
     return cat, out
 
 

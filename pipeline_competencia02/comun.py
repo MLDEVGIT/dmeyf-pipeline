@@ -17,6 +17,24 @@ ROL_OFICIAL = "recomendacion_provisional"
 ROL_ALTERNATIVA = "alternativa"
 
 
+def por_clave(estrategias: list[dict]) -> dict[str, dict]:
+    """Clave de cada estrategia en el reporte (n-estrategias, decisión 3), con la recomendada primero.
+
+    La recomendada es ROL_OFICIAL; la primera alternativa en el orden recibido, ROL_ALTERNATIVA; las demás, su id. Con
+    dos estrategias las claves son los roles, como antes: los datos del reporte no cambian, los reportes guardados
+    abren igual y las series siguen cuando cambia el catálogo (los ids cambian con él, los roles no). Sirve para
+    cualquier lista con `rol` (y `id` desde la tercera): el catálogo, reporte.json o la retrospectiva del mes."""
+    out, hay_alternativa = {}, False
+    for e in sorted(estrategias, key=lambda e: e["rol"] != ROL_OFICIAL):   # sort estable: respeta el orden
+        if e["rol"] == ROL_OFICIAL:
+            out[ROL_OFICIAL] = e
+        elif not hay_alternativa:
+            out[ROL_ALTERNATIVA], hay_alternativa = e, True
+        else:
+            out[e["id"]] = e
+    return out
+
+
 class Entorno:
     def __init__(self, raiz: Path):
         self.raiz = raiz.resolve()

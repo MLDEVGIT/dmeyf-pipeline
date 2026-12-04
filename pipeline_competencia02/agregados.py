@@ -80,9 +80,13 @@ def filas_del_mes(raiz: Path, mes: int) -> dict:
             "probabilidad_minima": e["probabilidad_minima_enviada"], "p50": d["cuantiles"]["0.5"],
             "p99": d["cuantiles"]["0.99"], "media": d["media"], "saturados": d["exactamente_0"] + d["exactamente_1"],
             "estado_clase": "pendiente"})
-    c = rep["coincidencia"]
-    out["h_coincidencia"].append({"mes": mes, "par": "recomendacion|alternativa", "interseccion": c["interseccion"],
-                                  "jaccard": c["jaccard"], "correlacion_rangos": c["correlacion_de_rangos"]})
+    # una fila por par: la recomendada contra la primera alternativa (el par de siempre) y contra cada alternativa
+    # extra, con su id en `par` (n-estrategias, decisión 4; la clave (mes, par) ya lo admite, sin migración)
+    pares = [("recomendacion|alternativa", rep["coincidencia"])]
+    pares += [(f"recomendacion|{i}", c) for i, c in rep.get("coincidencias_extra", {}).items()]
+    for par, c in pares:
+        out["h_coincidencia"].append({"mes": mes, "par": par, "interseccion": c["interseccion"],
+                                      "jaccard": c["jaccard"], "correlacion_rangos": c["correlacion_de_rangos"]})
     cuenta: dict = {}
     for i in rep.get("incidentes", []):
         nivel = "error" if i["accion"] == "rechazar" else ("aviso" if i["tipo"] == "calidad_datos" else "info")

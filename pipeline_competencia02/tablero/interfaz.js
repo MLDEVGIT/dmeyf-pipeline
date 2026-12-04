@@ -19,11 +19,13 @@
   function ponerReporte(R) {
     D = R; EST = {}; TODOS = [];
     if (!D) return;
-    D.catalogo.estrategias.forEach(function (e) { EST[e.rol] = e; });
+    // clave de cada estrategia (L.claves) y su color en el orden del catálogo: con dos, s1 y s2 como siempre
+    D.catalogo.estrategias.forEach(function (e, i) { var k = e.clave || e.rol; EST[k] = e; COLOR[k] = color(i); });
     TODOS = D.meses.map(function (m) { return m.mes; });
     U0.metMem = memInicial();
     if (U.metMem === null) U.metMem = U0.metMem;
   }
+  function color(i) { return "s" + (i % 7 + 1); }   // tablero.css define --s1 … --s7
   function memInicial() {
     var ks = ["pico_working_set_mb", "pico_commit_privado_mb", "rss_mb"];
     for (var i = 0; i < ks.length; i++) {
@@ -156,7 +158,7 @@
   function barrasTiempo(meses) {
     var W = 720, H = 270, ml = 52, mr = 132, mt = 12, mb = 28;
     var etapas = D.etapas.filter(function (e) { return !U.ocultas[e.clave]; });
-    var colores = {}; D.etapas.forEach(function (e, i) { colores[e.clave] = "s" + (i + 1); });
+    var colores = {}; D.etapas.forEach(function (e, i) { colores[e.clave] = color(i); });
     var tot = meses.map(function (m) { return etapas.reduce(function (a, e) { return a + (m.etapas[e.clave] || 0); }, 0); });
     var top = Math.max.apply(null, tot.concat([D.limites.limite_s * 1.05]));
     var yt = ticks(0, top, 5); top = yt[yt.length - 1];
@@ -271,7 +273,8 @@
       var on = S.meses === null || S.meses.indexOf(m.mes) >= 0;
       return '<button class="toggle" data-accion="mes" data-valor="' + m.mes + '" aria-pressed="' + on + '" title="target ' + esc(ETQ_T[m.target.estado] || m.target.estado) + '">' + L.mesTxt(m.mes) + " " + (ETQ_T[m.target.estado] || "").split(" ")[0] + "</button>";
     }).join("");
-    var estr = ["ambas", "binario", "multiclase"].map(function (e) { return '<button class="toggle" data-accion="estrategia" data-valor="' + e + '" aria-pressed="' + (S.e === e) + '">' + e + "</button>"; }).join("");
+    var cortos = D.catalogo.estrategias.map(function (e) { return e.corto; });
+    var estr = ["ambas"].concat(cortos).map(function (e) { return '<button class="toggle" data-accion="estrategia" data-valor="' + esc(e) + '" aria-pressed="' + (S.e === e) + '">' + esc(e === "ambas" && cortos.length > 2 ? "todas" : e) + "</button>"; }).join("");
     var tg = ["todos", "completa", "parcial", "pendiente"].map(function (t) { return '<option value="' + t + '"' + (S.t === t ? " selected" : "") + ">" + (t === "todos" ? "todos" : ETQ_T[t]) + "</option>"; }).join("");
     return '<div class="filtros"><div class="grupo"><span class="et">Meses</span>' + chips +
       '<button class="boton" data-accion="todos">todos</button><button class="boton" data-accion="ninguno">ninguno</button></div>' +
@@ -279,7 +282,17 @@
       '<div class="grupo"><span class="et">Target</span><select data-ctl="target">' + tg + "</select>" + ayuda("Estado de las etiquetas del mes <i>t</i>: completa con <i>t</i>+1 y <i>t</i>+2 recibidos; parcial con sólo <i>t</i>+1; pendiente sin ninguno. Ganancia y BAJA+2 sólo existen con target completo.") + "</div>" +
       '<button class="boton" data-accion="reset">↺ Restablecer filtros</button><span class="resumen-sel">' + meses.length + " de " + D.meses.length + " meses</span></div>";
   }
-  function rolesDeVista() { return L.rolesDe(S.e); }
+  // Coincidencia de la recomendada con cada alternativa: la primera en m.coincidencia (una sola serie, sin leyenda, con
+  // dos estrategias) y las extra en m.coincidencias_extra, por clave (n-estrategias).
+  function seriesCoincidencia(meses, dK) {
+    return L.claves(D).slice(1).map(function (k, i) {
+      var c = function (m) { return i === 0 ? m.coincidencia : (m.coincidencias_extra || {})[k]; };
+      var sola = L.claves(D).length === 2;
+      return { nombre: sola ? dK.nombre : EST[REC].corto + " – " + EST[k].corto, corto: "", color: sola ? "s1" : COLOR[k],
+               pts: L.serieSimple(meses, function (m) { return c(m) ? dK.f(c(m)) : null; }) };
+    });
+  }
+  function rolesDeVista() { return L.rolesDe(S.e, D); }
   function chipsAlertas(meses) {
     var con = meses.filter(function (m) { return m.calidad === "con_alertas"; });
     if (!con.length) return "";
@@ -313,6 +326,7 @@
     var series = roles.map(function (r) { return { nombre: EST[r].nombre, corto: EST[r].corto, color: COLOR[r], pts: L.serie(meses, r, def, D.importes) }; });
     var ayEv = U.metNeg === "auc" ? "AUC de BAJA+2 de cada mes, con la etiqueta reconstruida. No se promedia entre meses." :
       def.target ? "Requiere target completo; los meses sin target se marcan como huecos." : "No requiere target.";
+    var dif = roles.length === 2 ? esc(EST[roles[0]].corto + " − " + EST[roles[1]].corto) : "";
     var filas = meses.map(function (m) {
       var f = [td(L.mesTxt(m.mes))];
       var vs = roles.map(function (r) { var p = L.serie([m], r, def, D.importes)[0]; f.push(p.valor === null ? tdp(pendTxt(p)) : td(fmtv(p.valor, def.dec, def.unidad), true)); return p.valor; });
@@ -321,7 +335,7 @@
     });
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Evolución mensual</h2><div class="ctl">' + sel("metNeg", L.MET_NEGOCIO, U.metNeg, "Métrica") + ayuda(ayEv) + "</div></div>" +
       lineas({ titulo: def.nombre, x: meses.map(function (m) { return m.mes; }), series: series, dec: def.dec, unidad: def.unidad, decEje: def.dec > 2 ? 2 : def.dec === 2 ? 1 : 0 }) +
-      '<details class="mas"><summary>Tabla y diferencia binario − multiclase</summary>' + tabla(["Mes"].concat(roles.map(function (r) { return esc(EST[r].corto); })).concat(roles.length === 2 ? ["binario − multiclase"] : []), filas) + "</details></div>");
+      '<details class="mas"><summary>Tabla' + (dif ? " y diferencia " + dif : "") + "</summary>" + tabla(["Mes"].concat(roles.map(function (r) { return esc(EST[r].corto); })).concat(dif ? [dif] : []), filas) + "</details></div>");
     // curva
     var comp = meses.filter(L.conTarget);
     var mc = comp.filter(function (m) { return m.mes === S.c; })[0] || comp[comp.length - 1];
@@ -369,7 +383,7 @@
     var logOk = U.escala === "log" && !dS.entero;
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Scores</h2><div class="ctl">' + sel("metScore", L.MET_SCORE, U.metScore, "Estadístico") +
       '<button class="toggle" data-accion="escala" aria-pressed="' + logOk + '">log</button>' +
-      ayuda("Binario: " + esc(EST[REC].objetivo) + ". Multiclase: " + esc(EST[ALT].objetivo) + ". Estiman eventos distintos: comparar la evolución de cada uno, no sus niveles.") + "</div></div>" +
+      ayuda(D.catalogo.estrategias.map(function (e) { return esc(e.corto.charAt(0).toUpperCase() + e.corto.slice(1)) + ": " + esc(e.objetivo); }).join(". ") + ". Estiman eventos distintos: comparar la evolución de cada uno, no sus niveles.") + "</div></div>" +
       '<div class="leyenda">' + roles.map(function (r) { return '<span class="chip"><i style="background:var(--' + COLOR[r] + ');width:8px;height:8px;border-radius:2px;display:inline-block"></i>' + esc(EST[r].corto) + " = " + esc(EST[r].score) + "</span>"; }).join(" ") + "</div>" +
       lineas({ titulo: dS.nombre, x: x, log: logOk, series: roles.map(function (r) { return { nombre: EST[r].corto, corto: EST[r].corto, color: COLOR[r], pts: L.serieScore(meses, r, U.metScore) }; }), dec: dS.entero ? 0 : 4, decEje: dS.entero ? 0 : 3, fmtEje: logOk ? function (v) { return L.nd(v, Math.max(0, -Math.round(Math.log10(v)))); } : null }) + "</div>");
     var md = meses.filter(function (m) { return m.mes === U.mesDist; })[0] || meses[meses.length - 1];
@@ -398,23 +412,22 @@
       lineas({ titulo: dC.nombre, x: x, series: [{ nombre: dC.nombre, corto: "", color: "s1", pts: L.serieSimple(meses, dC.f) }], dec: dC.dec, unidad: dC.unidad, decEje: dC.dec ? 1 : 0 }) + "</div></div>");
     // coincidencia y deriva
     var dK = L.MET_COINC[U.metCoinc];
-    o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Coincidencia entre estrategias</h2><div class="ctl">' + sel("metCoinc", L.MET_COINC, U.metCoinc, "Métrica") + ayuda("Compara los clientes enviados por el binario y por el multiclase en cada mes; no depende del filtro de estrategia. Jaccard = enviados por ambas / enviados por alguna.") + "</div></div>" +
-      lineas({ titulo: dK.nombre, x: x, series: [{ nombre: dK.nombre, corto: "", color: "s1", pts: L.serieSimple(meses, function (m) { return m.coincidencia ? dK.f(m.coincidencia) : null; }) }], dec: dK.dec, decEje: dK.dec ? 2 : 0 }) + "</div>");
+    o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Coincidencia entre estrategias</h2><div class="ctl">' + sel("metCoinc", L.MET_COINC, U.metCoinc, "Métrica") + ayuda("Compara los clientes enviados por la recomendada y por cada alternativa en cada mes; no depende del filtro de estrategia. Jaccard = enviados por ambas / enviados por alguna.") + "</div></div>" +
+      lineas({ titulo: dK.nombre, x: x, series: seriesCoincidencia(meses, dK), dec: dK.dec, decEje: dK.dec ? 2 : 0 }) + "</div>");
     var um = D.limites.umbral_deriva_pp;
     var defs = "<ul><li><b>Δ nulos</b>: mayor cambio absoluto, en puntos porcentuales, de la tasa de faltantes de una variable contra el mes procesado anterior; &gt; " + um + " pp activa la alerta cambio_tasa_nulos.</li>" +
       "<li><b>Δ ceros</b>: lo mismo con el % de ceros entre observados, sólo para variables con al menos " + L.n0(D.limites.min_observados_deriva) + " observados en los dos meses (desde que se registran los ceros).</li><li><b>Mediana</b>: cociente de la mediana del score contra el mes anterior (1 = sin cambio).</li>" +
       "<li><b>Columnas en 0 inesperadas</b>: regla cero_anomalo (E06).</li><li><b>PSI 2019</b>: índice de estabilidad de cada variable contra 201903–201906 (los meses de entrenamiento del catálogo), en 10 intervalos por cuantiles más uno de faltantes; el mayor del mes, su variable y cuántas pasan " + L.nd(D.limites.umbral_psi, 2) + ". «no disponible»: mes procesado antes de que la etapa calidad lo guardara.</li></ul>";
-    o.push('<div class="panel"><div class="t"><h2>Indicadores de deriva</h2>' + ayuda(defs) + "</div>" + tabla(["Mes", "contra", "Δ nulos máx (pp)", "vars Δ nulos &gt; " + um + " pp", "Δ ceros máx (pp)", "vars Δ ceros &gt; " + um + " pp", "mediana binario", "mediana multiclase", "en 0 inesperadas", "PSI 2019"], meses.map(function (m) {
+    o.push('<div class="panel"><div class="t"><h2>Indicadores de deriva</h2>' + ayuda(defs) + "</div>" + tabla(["Mes", "contra", "Δ nulos máx (pp)", "vars Δ nulos &gt; " + um + " pp", "Δ ceros máx (pp)", "vars Δ ceros &gt; " + um + " pp"].concat(L.claves(D).map(function (r) { return "mediana " + esc(EST[r].corto); })).concat(["en 0 inesperadas", "PSI 2019"]), meses.map(function (m) {
       var d = m.deriva || {};
       return [td(L.mesTxt(m.mes)), d.contra ? td(L.mesTxt(d.contra)) : tdp("—"),
               d.nulos ? td(L.nd(d.nulos.max_pp, 1) + (d.nulos.variable ? ' <span class="sub">' + esc(d.nulos.variable) + "</span>" : ""), true) : tdp("—"),
               d.nulos ? td(String(d.nulos.sobre_umbral.length), true) : tdp("—"),
               d.ceros ? td(L.nd(d.ceros.max_pp, 1) + (d.ceros.variable ? ' <span class="sub">' + esc(d.ceros.variable) + "</span>" : ""), true) : tdp(d.contra ? "no disponible" : "—"),
-              d.ceros ? td(String(d.ceros.sobre_umbral.length), true) : tdp(d.contra ? "no disponible" : "—"),
-              d.mediana_score && d.mediana_score[REC] ? td(L.nd(d.mediana_score[REC], 2) + "×", true) : tdp("—"),
-              d.mediana_score && d.mediana_score[ALT] ? td(L.nd(d.mediana_score[ALT], 2) + "×", true) : tdp("—"),
+              d.ceros ? td(String(d.ceros.sobre_umbral.length), true) : tdp(d.contra ? "no disponible" : "—")].concat(
+              L.claves(D).map(function (r) { return d.mediana_score && d.mediana_score[r] ? td(L.nd(d.mediana_score[r], 2) + "×", true) : tdp("—"); })).concat([
               m.deteccion ? td(String(m.deteccion.detectadas.length), true) : tdp("no evaluada"),
-              m.psi && m.psi.variable ? td(L.nd(m.psi.max, 2) + ' <span class="sub">' + esc(m.psi.variable) + " · " + m.psi.sobre_umbral.length + " &gt; " + L.nd(D.limites.umbral_psi, 2) + "</span>", true) : tdp("no disponible")];
+              m.psi && m.psi.variable ? td(L.nd(m.psi.max, 2) + ' <span class="sub">' + esc(m.psi.variable) + " · " + m.psi.sobre_umbral.length + " &gt; " + L.nd(D.limites.umbral_psi, 2) + "</span>", true) : tdp("no disponible")]);
     })) + '<details class="mas"><summary>Definiciones</summary>' + defs + "</details></div></div>");
     o.push('<!--en vivo--><div class="grid g2">' + bloqueCatalogo(meses) + bloqueImportancia() + "</div>");
     return o.join("");
@@ -432,7 +445,7 @@
       '<div class="card"><div class="t"><span>Tiempo máximo por mes</span>' + ayuda("Reloj del proceso mensual: desde la copia de la entrada hasta la salida y el reporte. El arranque del intérprete se mide aparte, en el ensayo secuencial.") + '</div><div class="kpi"><div><b>' + (r.tmax === null ? "—" : L.n0(r.tmax) + " s") + "</b><small>" + est + "</small></div></div></div>" +
       '<div class="card"><div class="t">Meses sobre ' + lim.limite_s + ' s</div><div class="kpi"><div><b>' + r.sobreLimite.length + "</b><small>de " + r.meses + " completados</small></div></div></div>" +
       '<div class="card"><div class="t">Intentos</div><div class="kpi"><div><b>' + r.intentos + "</b><small>" + r.recuperados.length + " recuperados · " + r.rechazos + " rechazados o fallidos</small></div></div></div></div>");
-    var chipsE = D.etapas.map(function (e, i) { return '<button class="toggle" data-accion="etapa" data-valor="' + esc(e.clave) + '" aria-pressed="' + !U.ocultas[e.clave] + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s' + (i + 1) + ')"></i> ' + esc(e.nombre) + "</button>"; }).join(" ");
+    var chipsE = D.etapas.map(function (e, i) { return '<button class="toggle" data-accion="etapa" data-valor="' + esc(e.clave) + '" aria-pressed="' + !U.ocultas[e.clave] + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--' + color(i) + ')"></i> ' + esc(e.nombre) + "</button>"; }).join(" ");
     o.push('<div class="panel" style="margin-top:12px"><div class="t"><h2>Tiempo por mes y por etapa</h2>' + ayuda("Barras: etapas seleccionadas. Línea roja: límite de la consigna (" + lim.limite_s + " s).") + "</div>" +
       '<div class="ctl">' + chipsE + "</div>" + leyenda([{ nombre: "límite de la consigna " + lim.limite_s + " s", cls: "linea-lim" }]) +
       barrasTiempo(meses) + (meses.some(function (m) { return m.total_s === null || m.total_s === undefined; }) ? '<div class="nota">↻ mes recuperado: suma de las etapas del intento que publicó; su tiempo total no se registró.</div>' : "") +

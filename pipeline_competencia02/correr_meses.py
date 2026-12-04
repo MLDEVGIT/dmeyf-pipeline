@@ -1,4 +1,5 @@
-"""Ensayo secuencial del pipeline mensual con dos estrategias (mensual.py): un proceso por mes, y comprobación de cada uno.
+"""Ensayo secuencial del pipeline mensual (mensual.py, dos o más estrategias): un proceso por mes, y comprobación de
+cada uno.
 
 Por mes, en orden:
   1. verifica el insumo (sha256 contra su .json) ANTES de arrancar el reloj;
@@ -9,7 +10,7 @@ Por mes, en orden:
      - estado completado, integridad (sha256 de salida, historia y decisiones = reporte.json);
      - salida oficial: cabecera exacta, mismos clientes que input/<M>.csv, probabilidades en [0,1], igual a la
        recomendación de decisiones_<M>.csv (probabilidad y enviar);
-     - decisiones de las DOS estrategias: envíos = techo(fracción · n) y selección = prefijo del orden
+     - decisiones de CADA estrategia: envíos = techo(fracción · n) y selección = prefijo del orden
        (probabilidad descendente, numero_de_cliente ascendente);
      - historia: historia/foto_mes=<M> con los clientes de la entrada; la historia es la inicial más los meses
        completados, sin huecos; el mes sólo leyó su entrada, la historia anterior completa y los modelos;
@@ -53,10 +54,12 @@ from evaluacion.ganancia import envios as envios_fraccion
 from . import catalogo as K
 from . import retrospectiva as R
 from .config import RAIZ, RUTAS, mostrar
-from .comun import anterior
+from .comun import ROL_ALTERNATIVA, ROL_OFICIAL, anterior, por_clave
 from .estrategias import orden_por_score
 
-REC, ALT = "recomendacion_provisional", "alternativa"
+# nombre de cada estrategia en el resumen: los de siempre para la recomendada y la primera alternativa; las demás, su
+# id (comun.por_clave)
+NOMBRE = {ROL_OFICIAL: "recomendacion", ROL_ALTERNATIVA: "alternativa"}
 
 
 def meses_entre(desde: int, hasta: int) -> list[int]:
@@ -272,12 +275,14 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         k = envios_fraccion(e["corte"]["fraccion"], n)
         esperado = np.zeros(n, bool)
         esperado[orden_por_score(cli, p)[:k]] = True
-        estr[e["rol"]] = {"id": e["id"], "envios": int(env_.sum()), "envios_esperados": k,
+        estr[e["id"]] = {"id": e["id"], "envios": int(env_.sum()), "envios_esperados": k,
                           "seleccion_es_prefijo_del_orden": bool(np.array_equal(env_, esperado)),
                           "probabilidades_validas": bool(np.isfinite(p).all() and ((p >= 0) & (p <= 1)).all()),
                           "envios_igual_reporte": int(env_.sum()) == next(
                               x["envios"] for x in rep["estrategias"] if x["id"] == e["id"])}
-    rec_id = estr[REC]["id"]
+    claves = {c: e["id"] for c, e in por_clave(cat["estrategias"]).items()}   # clave -> id
+    rec_id = claves[ROL_OFICIAL]
+    prefijo = {ROL_OFICIAL: "rec", ROL_ALTERNATIVA: "alt"}   # columnas de reporte_acumulado.csv (estado_mes)
 
     hist_meses = sorted(int(p.stem.split("=")[1]) for p in (env / "historia").glob("foto_mes=*.parquet"))
     comp = completados(env)
@@ -312,7 +317,8 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         "salida_probabilidades_en_0_1": bool(np.isfinite(prob).all() and ((prob >= 0) & (prob <= 1)).all()),
         "salida_es_la_recomendacion": bool(np.array_equal(prob, d[f"probabilidad_{rec_id}"].to_numpy(np.float64))
                                            and np.array_equal(o["enviar"].to_numpy(), d[f"enviar_{rec_id}"].to_numpy())),
-        "decisiones_dos_estrategias": all(v["envios"] == v["envios_esperados"] and v["seleccion_es_prefijo_del_orden"]
+        "decisiones_de_cada_estrategia": all(v["envios"] == v["envios_esperados"]
+                                             and v["seleccion_es_prefijo_del_orden"]
                                           and v["probabilidades_validas"] and v["envios_igual_reporte"]
                                           for v in estr.values()),
         "historia_inicial_mas_completados_sin_huecos": hist_meses == sorted(inicial | set(comp))
@@ -320,17 +326,17 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         "lee_solo_entrada_historia_previa_y_modelos": permitidas and hist_leida == [m for m in hist_meses if m < mes],
         "reporte_una_fila_por_completado": [int(f["mes"]) for f in filas] == comp
         and all(f["integridad_ok"] == "True" for f in filas)
-        and int(filas_por_mes[mes]["rec_envios"]) == estr[REC]["envios"]
-        and int(filas_por_mes[mes]["alt_envios"]) == estr[ALT]["envios"],
+        and all(int(filas_por_mes[mes][f"{prefijo.get(c, c)}_envios"]) == estr[i]["envios"] for c, i in claves.items()),
         "retrospectiva_segun_meses_recibidos": all(retro_ok.values()),
         "reporte_html_con_todos_los_completados": html_meses(env) == comp,
     }
     cat_col = rep.get("categorias_columnas", {})
+    en_rep = por_clave(rep["estrategias"])
     return {
         "mes": mes, "ok": all(checks.values()), "checks": checks, "clientes": n,
-        "envios": {"recomendacion": estr[REC]["envios"], "alternativa": estr[ALT]["envios"]},
-        "probabilidad_minima_enviada": {x["rol"]: x["probabilidad_minima_enviada"] for x in rep["estrategias"]},
-        "distribucion": {x["rol"]: x["distribucion"] for x in rep["estrategias"]},
+        "envios": {NOMBRE.get(c, c): estr[i]["envios"] for c, i in claves.items()},
+        "probabilidad_minima_enviada": {c: x["probabilidad_minima_enviada"] for c, x in en_rep.items()},
+        "distribucion": {c: x["distribucion"] for c, x in en_rep.items()},
         "coincidencia": rep["coincidencia"], "estado_calidad": rep.get("estado_calidad"),
         "anomalias": {"clientes_sin_historia": rep["features"]["clientes_sin_historia"],
                       "lag_fila_distinto_calendario":

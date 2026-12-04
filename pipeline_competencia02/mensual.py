@@ -1,4 +1,4 @@
-"""Ejecución mensual con dos estrategias: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv + reporte acumulado.
+"""Ejecución mensual con dos o más estrategias: input/<yyyymm>.csv -> output/churn_<yyyymm>.csv + reporte acumulado.
 
 Estrategias (catálogo copiado en <ejecución>/modelos/estrategias.json; ver catalogo.py):
   recomendacion_provisional  binario_e01_300r        score = P(BAJA+1 ∪ BAJA+2) (objetivo binario)
@@ -6,14 +6,14 @@ Estrategias (catálogo copiado en <ejecución>/modelos/estrategias.json; ver cat
 El significado del score de cada estrategia es el que declara el catálogo (`score`, y `catalogo.score_corto` para el
 nombre corto): con pesos por clase (peso-de-baja1) el binario deja de ser P(BAJA+1 ∪ BAJA+2).
 Cada una promedia las probabilidades de sus semillas (5 en tc01, 20 en ce02) y corta en su propia fracción de clientes.
-La salida oficial lleva la recomendación (binario). Las predicciones y decisiones de las dos quedan en
+La salida oficial lleva la recomendación (binario). Las predicciones y decisiones de todas quedan en
 diagnosticos/<mes>/ y se comparan en el reporte. Al publicar, las métricas con target del mes son pendientes; se
 completan después en el reporte acumulado (retrospectiva.py) cuando llegan los dos meses siguientes, con la etiqueta
 reconstruida por presencia. Son monitoreo: no cambian modelos, cortes ni salidas.
 
 Etapas (una función `correr(ctx)` por módulo en etapas/, en orden; las corre ejecutor.py, que mide cada una y corta
 en la primera falla): recepcion -> validacion -> perfil -> features (la misma definición del entrenamiento) ->
-verificar_features (nombres, orden, tipos, lags) -> inferencia (semillas de las dos estrategias) -> estrategias ->
+verificar_features (nombres, orden, tipos, lags) -> inferencia (semillas de cada estrategia) -> estrategias ->
 escritura -> publicacion (todo o nada: diagnóstico, historia y, al final, la salida oficial; estado completado y
 reporte acumulado). Antes de las etapas, la admisión del mes (rechazos, candado y reconciliación, estado_mes.py).
 
@@ -141,7 +141,7 @@ def rechazar(env: Entorno, rep: dict, motivo: str, registro: dict | None = None)
 
 # --------------------------------------------------------------------------
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Pipeline mensual con dos estrategias (recomendación y alternativa).")
+    ap = argparse.ArgumentParser(description="Pipeline mensual con dos o más estrategias (una recomendación).")
     ap.add_argument("--ejecucion", type=Path, required=True, help="carpeta creada con preparar_ejecucion")
     ap.add_argument("--mes", type=int)
     ap.add_argument("--copiar-desde", type=Path, help="CSV a copiar a input/<mes>.csv; el reloj arranca antes de copiar")

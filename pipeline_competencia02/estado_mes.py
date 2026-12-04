@@ -16,7 +16,7 @@ import psutil
 from . import incidentes as I
 from . import reporte_html as H
 from . import retrospectiva as R
-from .comun import ROL_ALTERNATIVA, ROL_OFICIAL, Entorno, escribir_atomico, sha256
+from .comun import ROL_ALTERNATIVA, ROL_OFICIAL, Entorno, escribir_atomico, por_clave, sha256
 
 log = logging.getLogger("pipeline_competencia02.mensual")
 ULTIMO_HTML: dict = {"segundos": None, "error": None}  # medición del último reporte HTML generado
@@ -158,8 +158,9 @@ def reconciliar(env: Entorno, mes: int, ejecucion: str, pol: I.Politica, huellas
 
 def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -> dict:
     rep = json.loads((rutas_mes(env, mes)["diagnostico"] / "reporte.json").read_text(encoding="utf-8"))
-    e = {x["rol"]: x for x in rep["estrategias"]}
-    rec, alt = e[ROL_OFICIAL], e[ROL_ALTERNATIVA]
+    # columnas rec_* y alt_* como con dos estrategias; las alternativas extra, con su id de prefijo (n-estrategias)
+    estr = por_clave(rep["estrategias"])
+    prefijo = {ROL_OFICIAL: "rec", ROL_ALTERNATIVA: "alt"}
     cat = rep.get("categorias_columnas", {})
     t = rep.get("tiempos", {})
     fila = {"mes": mes, "ejecucion": rep["ejecucion"], "estado_operativo": est.get("estado"),
@@ -179,17 +180,19 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
             "variables_rotas": len((rep.get("calidad") or {}).get("rotas", [])) if "calidad" in rep else "no_evaluado",
             "mes_degradado": (rep.get("calidad") or {}).get("degradado", "no_evaluado"),
             "celdas_faltantes": rep["faltantes"]["celdas"]}
-    for pref, x in (("rec", rec), ("alt", alt)):
+    for clave, x in estr.items():
+        pref = prefijo.get(clave, clave)
         d = x["distribucion"]
         fila.update({f"{pref}_id": x["id"], f"{pref}_score": x["score_corto"], f"{pref}_p50": d["cuantiles"]["0.5"],
                      f"{pref}_p99": d["cuantiles"]["0.99"], f"{pref}_media": d["media"],
                      f"{pref}_saturados": d["exactamente_0"] + d["exactamente_1"], f"{pref}_fraccion": x["fraccion"],
                      f"{pref}_envios": x["envios"], f"{pref}_prob_minima_enviada": x["probabilidad_minima_enviada"],
                      f"{pref}_modelos_sha12": "|".join(m[:12] for m in x["modelos_sha256"])})
-    c = rep["coincidencia"]
-    fila.update({"coinc_interseccion": c["interseccion"], "coinc_solo_recomendacion": c["solo_recomendacion"],
-                 "coinc_solo_alternativa": c["solo_alternativa"], "coinc_jaccard": c["jaccard"],
-                 "coinc_correlacion_rangos": c["correlacion_de_rangos"]})
+    for pref, c in [("coinc", rep["coincidencia"])] + [(f"coinc_{i}", x) for i, x in
+                                                        rep.get("coincidencias_extra", {}).items()]:
+        fila.update({f"{pref}_interseccion": c["interseccion"], f"{pref}_solo_recomendacion": c["solo_recomendacion"],
+                     f"{pref}_solo_alternativa": c["solo_alternativa"], f"{pref}_jaccard": c["jaccard"],
+                     f"{pref}_correlacion_rangos": c["correlacion_de_rangos"]})
     # Métricas retrospectivas (retrospectiva.py): sólo cuando ya llegaron los meses que etiquetan este mes
     disp = (retro or {}).get("disponibilidad", {})
     estado_target = "error" if (retro or {}).get("error") else disp.get("estado", rep["metricas_con_target"]["estado"])
@@ -204,9 +207,9 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
                  "target_continua": cl.get("CONTINUA", "pendiente"),
                  "target_retornos_t1_ausente_t2_presente": cl.get("ausentes_en_t1_que_vuelven_en_t2", "pendiente"),
                  "provisional_ausentes_t1": prov.get("ausentes_en_t1", "")})
-    por_rol = {x["rol"]: x for x in (retro or {}).get("estrategias", [])}
-    for pref, rol in (("rec", ROL_OFICIAL), ("alt", ROL_ALTERNATIVA)):
-        r = por_rol.get(rol, {})
+    retro_por_clave = por_clave((retro or {}).get("estrategias", []))   # mismo orden que el reporte del mes
+    for clave in estr:
+        pref, r = prefijo.get(clave, clave), retro_por_clave.get(clave, {})
         for k in ("baja1_enviados", "baja2_enviados", "ganancia", "auc_baja2", "ganancia_maxima_ex_post",
                   "envios_ganancia_maxima_ex_post"):
             fila[f"{pref}_{k}"] = r.get(k, "pendiente")
