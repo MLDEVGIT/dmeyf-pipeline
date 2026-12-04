@@ -81,6 +81,15 @@ filas candidatas se midieron de a una contra `cf01`: sus S **no se suman** («en
 siguiente recomendado es un brazo combinado, declarado antes de fabricarlo, y aparte una medición del corte (§ 36,
 hallazgo sobre la curva de `cf01`). Ninguna fila es sumable todavía.
 
+**A01 — reajuste mensual contra estático** (`reajuste-mensual`; protocolo en `docs/PLAN_PRUEBAS.md` § 37, escrito el
+4-dic antes de calcular). No es una fila de la tabla de arriba: no compara un brazo contra el pool, sino modelos de
+los pliegues de `cf01` puntuados en meses posteriores al suyo (reajuste = el modelo del pliegue del mes; estático = el
+de un pliegue anterior), sin entrenar nada. Se informa como estimación ± 2·ee, con dos veredictos separados.
+
+| Medición | Qué compara | S = D(a) + D(c) + D(f) ± 2·ee | V_S (efecto de la ventana, a igual tamaño) | Costo de usar s₀ semillas | δ₈₀ (efecto detectable) | ¿Entra como alternativa? | ¿Evidencia para recomendada? | Sumable | Respaldo |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A01 | reajuste de s₀ = 7 semillas (provisorio) contra estático de 20, un mes de atraso, en 201907, 201908 y 201909 | por medir | por medir | por medir | por medir | por medir | por medir | no | `resultados/a01_reajuste.json` (todavía no existe) |
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
