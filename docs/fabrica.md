@@ -297,6 +297,37 @@ cruda (con `tratamiento` «ninguno» y bloques, error) y deja `fabrica.variables
 la pendiente con ejemplos a mano, la ventana 201911–202002, 201903 truncado, sin fuga (agregar meses posteriores no
 cambia nada), una variable rota dentro de la ventana, e igualdad bit a bit entre la fábrica y la corrida.
 
+## Receta de reajuste (cambio `reajuste-mensual`)
+
+Un catálogo puede traer una estrategia con `tipo: "reajuste"`: una alternativa **sin modelos**, con una `receta` que la
+corrida aplica cada mes (`pipeline_competencia02/reajuste.py`). La fábrica no la entrena ni la mira (su lista de
+modelos está vacía), y su candado de meses (201912) no cambia: reentrenar con los meses que llegan es de la corrida
+(consigna F1), que solo aplica la receta. Elegir algo de la receta sigue siendo cosa de 2019.
+
+`cf01_rj` se arma con `python -m pipeline_competencia02.catalogo derivar --catalogo cf01_rj [--semillas N] [--plazo S]`:
+las dos estrategias de `cf01` tal cual (mismos archivos, huellas y cortes; `catalogo bajar --catalogo cf01_rj` baja los
+modelos de `cf01`) y, al final, `reajuste_cf01`. Cada campo y su fuente (también escrita en `receta.fuentes`):
+
+| Campo | Valor en `cf01_rj` | De dónde sale |
+| --- | --- | --- |
+| `params`, `rondas` | los de `binario_cf01_20s`, 300 rondas | el binario de `cf01`, sin búsqueda (design, decisión 1) |
+| `semillas` | las primeras 7 de `binario_cf01_20s` | la cantidad la fija el tiempo, nunca la ganancia: `min(20, ⌊(0,75·(plazo − T_antes) − f) / t₅⌋)` (decisión 3). **Provisorio** hasta las tareas 2.1 y 8.2 |
+| `ventana` | `primer_mes` 201903, `max_meses` 5, `ultimo` «M-2» | de 201903 a M−2 mientras son cinco meses o menos; después los últimos cinco. Cinco es la ventana más larga que 2019 permite medir (decisión 2) |
+| `muestreo_continua` | `null` | todas las filas con peso 1: los brazos de muestreo no pasaron la regla y la receta no depende de ellos (decisión 7) |
+| `plazo_s` | 680 | segundos desde el inicio del comando: `900 − T_después − 120` (decisión 4). **Provisorio** hasta la tarea 8.2 |
+| `medido_en` | `PLAN_PRUEBAS.md` § A01 y `docs/tiempos.md` | la medición de 2019 (ganancia) y la de tiempo en la VM |
+| `tiempo` | segundos por semilla con cinco meses y lo fijo | lecturas de la etapa 1 de R01, marcadas como provisorias en el propio catálogo |
+| `corte` | 2,4 % de los clientes, `heredado_de: binario_cf01_20s` | el del binario estático; **no se volvió a derivar** para un ensamble de 7 semillas con otra ventana. Alcanza para una alternativa; una promoción tiene que derivarlo |
+
+Por qué no hay muestreo: `cf01_m25` no pasó la regla anterior y se está volviendo a puntuar con la del § 35; usarlo acá
+sería otra decisión con su propia medición. Cambiar `semillas` o `plazo_s` no necesita tocar código: se vuelve a
+derivar con `--semillas` y `--plazo` (cambia la huella del catálogo, como corresponde).
+
+`catalogo.validar` rechaza, antes de copiar modelos o de puntuar, un catálogo cuya estrategia de reajuste es la
+recomendada o la primera alternativa (es el par fijo de la coincidencia y tiene que estar todos los meses), trae
+modelos, no es binaria, tiene una receta a la que le falta un campo (el mensaje lo nombra), declara muestreo, o cuyo
+corte no es el de una estrategia estática del catálogo o cuyas semillas no son las primeras de esa estrategia.
+
 ## Costo de reentrenar
 
 En una `n2-highmem-8` con 8 hilos: binario ≈ 47 s y multiclase ≈ 140 s por modelo. La cadena desde el crudo
