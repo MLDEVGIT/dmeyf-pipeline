@@ -76,8 +76,7 @@ import numpy as np
 from evaluacion import particiones as P
 from pipeline_competencia02 import calidad
 from pipeline_competencia02 import catalogo as K
-from pipeline_competencia02.features import (KEYS, comprobar_bloques, crear_prev, metodo_relleno, sql_limpieza,
-                                             sql_mes, sql_razones, sql_rellena, sql_tratada)
+from pipeline_competencia02.features import KEYS, comprobar_bloques, crear_src, metodo_relleno, sql_mes
 from pipeline_competencia02.config import RUTAS, gcloud, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2, "BAJA+3": 3}   # BAJA+3: solo en la clase de un renglón con baja3
@@ -133,11 +132,7 @@ def vista_features(con, meses: list[int], tratamiento: str, historia: Path | Non
     cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
     props = calidad.proporciones_por_mes(con, "crudo", cols)
     rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
-    con.execute(f"CREATE TEMP VIEW src_tratada AS {sql_tratada('crudo', rotas, tratamiento)}")
-    con.execute(f"CREATE TEMP VIEW src_limpia AS {sql_limpieza('src_tratada', limpieza)}")
-    con.execute(f"CREATE TEMP VIEW src_rellena AS {sql_rellena('src_limpia', rotas, relleno, limpieza)}")
-    con.execute(f"CREATE TEMP TABLE src AS {sql_razones('src_rellena', bloques)}")
-    crear_prev(con, "src")
+    crear_src(con, "crudo", rotas, tratamiento, limpieza, relleno, bloques)
     con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m, bloques)})"
                                                                 for m in meses))
     return rotas

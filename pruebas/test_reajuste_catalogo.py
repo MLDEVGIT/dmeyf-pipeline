@@ -67,6 +67,10 @@ class TestCatalogoConReajuste(unittest.TestCase):
         self.cat["estrategias"] = [e[0], e[2], e[1]]
         self.rechaza("la primera alternativa no puede ser de reajuste")
 
+    def test_reajuste_con_bloques_de_variables_se_rechaza(self):
+        self.cat["variables"] = {"bloques": ["tendencia"]}   # las variables guardadas para el reajuste son las 760
+        self.rechaza("bloques de variables no puede traer una estrategia de reajuste")
+
     def test_receta_incompleta_nombra_el_campo(self):
         for campo in K.CAMPOS_RECETA:
             with self.subTest(campo):

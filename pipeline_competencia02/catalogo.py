@@ -625,6 +625,8 @@ def validar_reajuste(e: dict, cat: dict) -> None:
         raise ValueError(f"{i}: una estrategia de reajuste no trae modelos (se entrenan en la corrida)")
     if e.get("objetivo") != "binary":
         raise ValueError(f"{i}: el reajuste solo está definido para el objetivo binario")
+    if bloques(cat):   # reajuste.guardar_variables calcula las 760 de siempre; con bloques no se midió ni se probó
+        raise ValueError(f"{i}: un catálogo con bloques de variables no puede traer una estrategia de reajuste")
     receta = e.get("receta")
     if not isinstance(receta, dict):
         raise ValueError(f"{i}: falta el campo receta")
