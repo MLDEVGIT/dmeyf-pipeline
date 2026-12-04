@@ -7,21 +7,25 @@ código que usan. Las pruebas (`python -m unittest discover -s pruebas -t .`) pa
 
 ## 1. Protocolo, antes de medir
 
-- [ ] 1.1 Con `regla-de-mejora-con-pliegues` (PR #37) en `main`, copiar «Protocolo A01» de `design.md` a una sección
+- [x] 1.1 Con `regla-de-mejora-con-pliegues` (PR #37) en `main`, copiar «Protocolo A01» de `design.md` a una sección
   nueva de `docs/PLAN_PRUEBAS.md` («A01 — reajuste mensual contra estático (protocolo, escrito antes de calcular)», la
   siguiente libre) y agregar en `docs/MEJORAS.md`, Sección 2, la fila de A01 con todo «por medir». Verificación: el
   commit de esta tarea es anterior a cualquier commit de `experimentos/a01_reajuste.py` (`git log --oneline`).
 
 ## 2. Tiempo por semilla y cantidad de semillas (sin ninguna ganancia)
 
-- [ ] 2.1 Leer el tiempo por modelo de la etapa 1 de R01 (manifiestos o logs de `pliegues/<d>/cf01/` en el bucket) y
+- [x] 2.1 Leer el tiempo por modelo de la etapa 1 de R01 (manifiestos o logs de `pliegues/<d>/cf01/` en el bucket) y
   escribir en `docs/tiempos.md` la tabla de segundos por semilla con 2, 3, 4 y 5 meses y lo fijo de la fábrica
   (lectura y Dataset). Calcular s₀ con la fórmula de la decisión 3 y escribirlo en el protocolo de `PLAN_PRUEBAS.md`.
   Si esos tiempos no quedaron guardados, se miden con la fábrica (`--meses 201903 … 201907`, 3 semillas) **[VM]**.
   Verificación: `docs/tiempos.md` y el protocolo traen t₅, f y s₀, con el archivo del bucket del que salió cada número.
-- [ ] 2.2 Decidir la viabilidad: si s₀ ≥ 5 se sigue; si no, el cambio se detiene acá y se anota en `docs/MEJORAS.md`
+- [x] 2.2 Decidir la viabilidad: si s₀ ≥ 5 se sigue; si no, el cambio se detiene acá y se anota en `docs/MEJORAS.md`
   por qué (sin tocar la receta: nada de muestreo sin otra decisión). Verificación: la decisión está escrita y
   commiteada antes de la tarea 3.6.
+
+Nota de 1.1–2.2 (4-dic): el protocolo es el § 37 de `PLAN_PRUEBAS.md`; la tabla de tiempos y s₀ = 7 están en
+`docs/tiempos.md` con los segundos por semilla del § 36. Quedan provisorios: lo fijo (`carga_s` de la fábrica, que
+imprime `scripts/a01_vm.sh`) y todo lo que mide la tarea 8.2.
 
 ## 3. Medición A01 en 2019
 

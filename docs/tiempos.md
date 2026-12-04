@@ -79,3 +79,36 @@ La inferencia del multiclase es la etapa más larga (58–59 s), después el bin
 contra los 900 s de hoy, el 15 %). Las seis salidas tienen el mismo sha256 que las de `produccion` (mismo código y catálogo), y
 `produccion` no cambió: las mismas filas en la base y los mismos objetos en el bucket antes y después. La etapa `respaldo` subió el reporte (`gs://dmeyf-reporte-…/ensayo_general/index.html`) al
 terminar cada mes.
+
+## Reajuste mensual: tiempo por semilla y cantidad de semillas (`reajuste-mensual`, tareas 2.1 y 2.2)
+
+Escrito el 4-dic sin ninguna ganancia a la vista. **Provisorio**: los segundos por semilla son los de la fábrica en la
+etapa 1 de R01 (`docs/PLAN_PRUEBAS.md` § 36), una `n2-highmem-8` por pliegue; lo fijo y el resto del mes son
+estimaciones hasta `scripts/control_de_tiempo.py --catalogo cf01_rj --limite 900` (tarea 8.2).
+
+| Meses de train | Pliegue (validación) | Segundos por semilla del binario | De dónde sale |
+| --- | --- | --- | --- |
+| 2 (201903–201904) | 201906 | ≈ 26 | § 36; `entrenar_s` de `gs://<bucket>/pliegues/201906/cf01/fabrica_cf01.json` |
+| 3 (201903–201905) | 201907 | ≈ 38 | ídem, `pliegues/201907/cf01/` |
+| 4 (201903–201906) | 201908 | ≈ 47 | ídem, `pliegues/201908/cf01/` (los 60 del pool; los 20 del catálogo se copiaron) |
+| 5 (201903–201907) | 201909 | ≈ 57 (**t₅**) | ídem, `pliegues/201909/cf01/` |
+
+Son ≈ 10 a 12 s por semilla y por mes de train. Lo fijo de la fábrica (leer los meses y armar la matriz) está en
+`carga_s` de esos mismos archivos; todavía no se copió acá: `scripts/a01_vm.sh` lo imprime al bajar los pliegues
+(«tiempos de la fábrica»). En la corrida lo fijo es otro (lee `features/<mes>.parquet` ya calculadas): **f ≈ 60 s es
+una estimación**.
+
+    s₀ = min(20, ⌊(0,75·(plazo − T_antes) − f) / t₅⌋) = ⌊(0,75·(680 − 45) − 60) / 57⌋ = ⌊7,30⌋ = 7
+
+| Cantidad | Valor | Estado |
+| --- | --- | --- |
+| t₅ | 57 s | medido en la fábrica (§ 36); en la corrida, por medir |
+| T_antes (hasta tener las variables) | 45 s | estimado de `cf01` (arriba) |
+| f (lo fijo del reajuste) | 60 s | estimado |
+| plazo | 680 s = 900 − 100 − 120 | estimado (T_después ≈ 100 s por medir) |
+| **s₀** | **7** | provisorio; es el de `catalogo/estrategias_cf01_rj.json` |
+| Mes completo estimado | 45 + 60 + 7·57 + 100 ≈ 604 s | por medir (8.2) |
+
+**Viabilidad (2.2): se sigue.** El mínimo es 5 semillas. Con estos números s₀ = 7, y s₀ ≥ 5 se sostiene mientras lo
+fijo no pase de 191 s o, con f = 60 s, mientras la semilla no pase de 83 s. Si la medición de la VM diera menos de 5,
+el cambio se detiene (sin muestreo: es otra decisión).
