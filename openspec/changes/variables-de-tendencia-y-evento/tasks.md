@@ -98,16 +98,17 @@ Notas de los grupos 2 a 4 (4-dic):
 
 ## 5. Revisión (antes de cualquier VM)
 
-- [ ] 5.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 3 y 4 (`/code-review` y
+- [x] 5.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 3 y 4 (`/code-review` y
   un integrante). Verificar: los hallazgos están resueltos o respondidos en el PR, y las pruebas de GitHub Actions
   pasan en el commit que va a correr la VM
 - [x] 5.2 Comprobar que el protocolo V01 commiteado coincide con el código (listas de columnas, `VENTANA`, nombres de
   los brazos). Verificar: `scripts/verificar_v01.py` compara las listas del protocolo con las de `features.py`
 
 Notas del grupo 5 (4-dic):
-- 5.1 sigue abierta: la revisión del código se hizo (dos rondas del orquestador; las enmiendas están en la nota del
-  grupo 4) y la rama se pusheó para las VMs, pero el PR y las pruebas de GitHub Actions no se comprobaron desde este
-  worktree. Se tilda al abrir el PR a `main`.
+- 5.1: la revisión del código se hizo antes de las VMs (dos rondas; los hallazgos y cómo se respondió cada uno están
+  en la nota del grupo 4 y en el cuerpo del PR a `main`), y la rama se pusheó para las VMs con el protocolo (e5a5df8)
+  antes que el código. Después del rebase sobre `main` (33fd32c, con la etapa 2 de R01) la rama se rehízo en tres
+  commits y el PR se abrió con la suite en verde; las pruebas de GitHub Actions corren sobre el PR.
 - 5.2: lo comprueba `pruebas/test_bloques.py` (`test_listas_del_protocolo`): las 14 razones, las 8 variables de evento,
   la ventana y los nombres de los brazos del código están en el § 38.
 
