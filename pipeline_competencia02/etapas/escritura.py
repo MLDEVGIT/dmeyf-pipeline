@@ -1,4 +1,4 @@
-"""Escritura en el área de trabajo: predicciones por semilla, decisiones de las dos estrategias y la salida oficial.
+"""Escritura en el área de trabajo: predicciones por semilla, decisiones de cada estrategia y la salida oficial.
 Cierra la conexión de DuckDB: lo que sigue (publicación) solo mueve archivos."""
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def correr(ctx) -> dict:
     inf, decisiones = ctx.resultados["inferencia"], ctx.resultados["estrategias"]["decisiones"]
     estrategias, clientes, semillas, ensamble, n = (inf["estrategias"], inf["clientes"], inf["semillas"],
                                                     inf["ensamble"], inf["filas"])
-    rec = estrategias[0]
+    rec = estrategias[0]   # la recomendada (inferencia la ordena primero)
     orden = np.argsort(clientes, kind="stable")
     tabla = {"numero_de_cliente": clientes[orden], "foto_mes": np.full(n, mes, np.int64)}
     for e in estrategias:

@@ -61,6 +61,7 @@ def meses_entre(desde: int, hasta: int) -> list[int]:
 def copiar_catalogo(env: Path, nombre: str | None = None) -> dict:
     origen_cat = K.archivo(nombre)
     cat = K.cargar(origen_cat)
+    K.validar(cat)   # un catálogo mal formado se rechaza antes de copiar modelos e historia (n-estrategias)
     for e in cat["estrategias"]:
         for m in e["modelos"]:
             origen = RUTAS.modelos / m["archivo"]

@@ -33,6 +33,7 @@ from pathlib import Path
 
 from evaluacion.ganancia import COSTO_ENVIO, PREMIO_BRUTO
 
+from .comun import ROL_ALTERNATIVA, ROL_OFICIAL, por_clave
 from .tablero import pagina
 
 ARCHIVO = "reporte_seguimiento.html"
@@ -40,7 +41,7 @@ TABLERO = Path(__file__).with_name("tablero")   # la página (tablero/pagina.py)
 UMBRAL_DERIVA_PP = 20.0  # el mismo umbral que la regla cambio_tasa_nulos (politica_incidentes.json)
 UMBRAL_PSI = 0.25  # PSI de una variable contra 201903–201906 por encima del cual se cuenta como corrida (convención)
 MIN_OBSERVADOS_DERIVA = 1000  # Δ ceros sólo con variables observadas en al menos estos clientes en los dos meses
-REC, ALT = "recomendacion_provisional", "alternativa"
+REC, ALT = ROL_OFICIAL, ROL_ALTERNATIVA   # claves de la recomendada y de la primera alternativa (comun.por_clave)
 ESTRATEGIAS = {
     REC: {"corto": "binario", "nombre": "Recomendación (binario)",
           "objetivo": "BAJA+1 ∪ BAJA+2: el cliente se va en t+1 o en t+2",
@@ -89,15 +90,24 @@ def nombre_catalogo(nombre):
     return base.removeprefix("estrategias_")
 
 
+def etapas(extra: list[str]) -> list[tuple]:
+    """ETAPAS con una inferencia más por cada alternativa extra (n-estrategias), después de las dos de siempre."""
+    i = [k for k, _, _ in ETAPAS].index("inf_alt") + 1
+    return ETAPAS[:i] + [(f"inf_{c}", f"Inferencia {c}", ()) for c in extra] + ETAPAS[i:]
+
+
 def etapas_mes(rep: dict, est: dict, ids: dict) -> dict:
-    """Segundos por etapa. La última absorbe la publicación y lo que el reloj del mes mide fuera de las etapas."""
+    """Segundos por etapa. La última absorbe la publicación y lo que el reloj del mes mide fuera de las etapas.
+    `ids`: clave -> id de cada estrategia del mes; una alternativa extra tiene su propia etapa de inferencia."""
     t = rep.get("tiempos", {})
     out = {}
-    for clave, _, campos in ETAPAS:
+    for clave, _, campos in etapas([c for c in ids if c not in (REC, ALT)]):
         if clave == "inf_rec":
             v = t.get(f"inferencia_{ids.get(REC)}_s")
         elif clave == "inf_alt":
             v = t.get(f"inferencia_{ids.get(ALT)}_s")
+        elif clave.startswith("inf_"):
+            v = t.get(f"inferencia_{clave[4:]}_s")
         else:
             vals = [float(t[c]) for c in campos if t.get(c) is not None]
             v = sum(vals) if vals else None
@@ -175,9 +185,9 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
     if rep is None:
         return None
     retro = leer(raiz / "registro" / "retrospectiva" / f"{m}.json")
-    estr = {e["rol"]: e for e in rep.get("estrategias", [])}
+    estr = por_clave(rep.get("estrategias", []))   # con dos estrategias, por rol como antes (n-estrategias)
     ids = {r: e["id"] for r, e in estr.items()}
-    por_rol_retro = {e["rol"]: e for e in (retro or {}).get("estrategias", [])}
+    por_rol_retro = por_clave((retro or {}).get("estrategias", []))   # mismo orden que el reporte
     n = rep.get("validacion", {}).get("clientes")
     f = rep.get("features", {})
     fal = rep.get("faltantes", {})
@@ -211,6 +221,8 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
                                                                "ref": d.get("mes_referencia")} for d in det.get("detectadas", [])]},
         "psi": psi_mes(cal),
         "estr": {}}
+    if rep.get("coincidencias_extra"):   # solo con más de una alternativa: la recomendada contra cada extra, por id
+        out["coincidencias_extra"] = rep["coincidencias_extra"]
     for rol, e in estr.items():
         d = e.get("distribucion") or {}
         r = por_rol_retro.get(rol) or {}
@@ -229,8 +241,19 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
     return out
 
 
-def deriva(meses: list[dict]) -> None:
-    """Indicadores contra el mes procesado anterior (el PSI contra 201903–201906 va aparte: psi_mes)."""
+def estrategia_extra(clave: str, meses: list[dict]) -> dict:
+    """Una alternativa extra en `catalogo.estrategias` (n-estrategias, decisión 5): sin textos fijos, con lo que
+    declara el catálogo del último mes en que aparece. `clave` (su id) es lo que usa el tablero en lugar del rol."""
+    e = [x["estr"][clave] for x in meses if clave in x["estr"]][-1]
+    return {"rol": ALT, "clave": clave, "corto": clave, "nombre": f"Alternativa ({clave})",
+            "objetivo": e.get("score_largo") or e.get("score"), "score": e.get("score"),
+            "score_largo": e.get("score_largo") or e.get("score"), "id": e["id"], "fraccion": e.get("fraccion"),
+            "modelos": e.get("modelos", [])}
+
+
+def deriva(meses: list[dict], claves: list[str]) -> None:
+    """Indicadores contra el mes procesado anterior (el PSI contra 201903–201906 va aparte: psi_mes). `claves`: las de
+    todas las estrategias del reporte, para el cociente de la mediana del score."""
     prev = None
     for x in meses:
         d = {"contra": prev["mes"] if prev else None}
@@ -254,7 +277,7 @@ def deriva(meses: list[dict]) -> None:
                               "sobre_umbral": sorted(v for v, c in dz.items() if abs(c) > UMBRAL_DERIVA_PP)}
             d["mediana_score"] = {r: (round(x["estr"][r]["q"]["0.5"] / prev["estr"][r]["q"]["0.5"], 4)
                                       if r in x["estr"] and r in prev["estr"] and x["estr"][r]["q"].get("0.5")
-                                      and prev["estr"][r]["q"].get("0.5") else None) for r in (REC, ALT)}
+                                      and prev["estr"][r]["q"].get("0.5") else None) for r in claves}
         x["deriva"] = d
         prev = x
 
@@ -283,7 +306,11 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
             if x:
                 meses.append(x)
     meses.sort(key=lambda x: x["mes"])
-    deriva(meses)
+    # claves de las estrategias: las dos de siempre y las alternativas extra en el orden en que aparecen (n-estrategias)
+    extra = []
+    for x in meses:
+        extra += [c for c in x["estr"] if c not in (REC, ALT) and c not in extra]
+    deriva(meses, [REC, ALT] + extra)
     variables = [c for c, _ in cfg.get("esquema_crudo", []) if c not in ("numero_de_cliente", "foto_mes")]
     cat = cfg.get("catalogo", {})
     ultimo = meses[-1]["estr"] if meses else {}
@@ -298,13 +325,14 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
                                       **score_del_catalogo(ultimo.get(r, {})),
                                       "id": ultimo.get(r, {}).get("id"),
                                       "fraccion": ultimo.get(r, {}).get("fraccion"),
-                                      "modelos": ultimo.get(r, {}).get("modelos", [])} for r in (REC, ALT)]},
+                                      "modelos": ultimo.get(r, {}).get("modelos", [])} for r in (REC, ALT)]
+                    + [estrategia_extra(c, meses) for c in extra]},
         "importes": {"premio": PREMIO_BRUTO, "costo": COSTO_ENVIO, "fuente": "competencia 01",
                      "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"},
         "limites": {"limite_s": pagina.LIMITE_S,
                     "umbral_deriva_pp": UMBRAL_DERIVA_PP, "min_observados_deriva": MIN_OBSERVADOS_DERIVA, "umbral_psi": UMBRAL_PSI},
         "importancia": importancia_guardada(raiz),
-        "etapas": [{"clave": k, "nombre": n} for k, n, _ in ETAPAS],
+        "etapas": [{"clave": k, "nombre": n} for k, n, _ in etapas(extra)],
         "variables": variables, "meses": meses}
 
 

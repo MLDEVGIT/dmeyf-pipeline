@@ -1,4 +1,5 @@
-"""Estrategias: cada una corta su ensamble en su fracción de clientes; coincidencia entre las dos y salida oficial."""
+"""Estrategias: cada una corta su ensamble en su fracción de clientes; coincidencia de la recomendada con cada
+alternativa y salida oficial (la recomendada)."""
 from __future__ import annotations
 
 import numpy as np
@@ -48,9 +49,16 @@ def correr(ctx) -> dict:
             "fraccion": e["corte"]["fraccion"], "envios": int(dec.sum()), "proporcion": round(float(dec.sum()) / n, 6),
             "probabilidad_minima_enviada": umbral, "empates_en_el_corte": int((prob == umbral).sum()),
             "distribucion": dist})
-    rec, alt = estrategias[0], estrategias[1]
-    rep["coincidencia"] = coincidencia(decisiones[rec["id"]], decisiones[alt["id"]], ensamble[rec["id"]],
-                                       ensamble[alt["id"]])
+    # la recomendada es la primera (inferencia la ordena). `coincidencia`: contra la primera alternativa, como con dos
+    # estrategias; `coincidencias_extra`, solo si hay más, contra cada una de las demás (n-estrategias, decisión 4)
+    rec, alt, *extra = estrategias
+
+    def par(a):
+        return coincidencia(decisiones[rec["id"]], decisiones[a["id"]], ensamble[rec["id"]], ensamble[a["id"]])
+
+    rep["coincidencia"] = par(alt)
+    if extra:
+        rep["coincidencias_extra"] = {a["id"]: par(a) for a in extra}
     rep["salida_oficial"] = {"archivo": f"output/churn_{mes}.csv", "estrategia": rec["id"],
                              "columnas": "numero_de_cliente, probabilidad (= " + rec["score"] + "), enviar"}
     rep["metricas_con_target"] = {

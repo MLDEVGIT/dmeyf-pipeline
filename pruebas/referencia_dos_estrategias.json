@@ -1,0 +1,1750 @@
+{
+ "tablero": {
+  "datos": {
+   "ejecucion": "prueba",
+   "catalogo": {
+    "nombre": "ce02_b20m10",
+    "sha12": "cccccccccccc",
+    "tratamiento": "ninguno",
+    "tratamiento_nombre": "ninguno (se conserva el dato recibido)",
+    "cambios_score": [],
+    "estrategias": [
+     {
+      "rol": "recomendacion_provisional",
+      "corto": "binario",
+      "nombre": "Recomendación (binario)",
+      "objetivo": "BAJA+1 ∪ BAJA+2: el cliente se va en t+1 o en t+2",
+      "score": "P(BAJA+1 ∪ BAJA+2)",
+      "id": "b",
+      "fraccion": 0.0235,
+      "modelos": [
+       {
+        "semilla": 1,
+        "sha12": "aaaaaaaaaaaa"
+       },
+       {
+        "semilla": 2,
+        "sha12": "bbbbbbbbbbbb"
+       }
+      ]
+     },
+     {
+      "rol": "alternativa",
+      "corto": "multiclase",
+      "nombre": "Alternativa (multiclase)",
+      "objetivo": "BAJA+2: el cliente se va en t+2 (columna BAJA+2 del multiclase CONTINUA / BAJA+1 / BAJA+2)",
+      "score": "P(BAJA+2)",
+      "id": "m",
+      "fraccion": 0.0235,
+      "modelos": [
+       {
+        "semilla": 1,
+        "sha12": "aaaaaaaaaaaa"
+       },
+       {
+        "semilla": 2,
+        "sha12": "bbbbbbbbbbbb"
+       }
+      ]
+     }
+    ]
+   },
+   "importes": {
+    "premio": 1100000,
+    "costo": 27500,
+    "fuente": "competencia 01",
+    "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"
+   },
+   "limites": {
+    "limite_s": 900,
+    "umbral_deriva_pp": 20.0,
+    "min_observados_deriva": 1000,
+    "umbral_psi": 0.25
+   },
+   "importancia": [],
+   "etapas": [
+    {
+     "clave": "validacion",
+     "nombre": "Recepción y validación"
+    },
+    {
+     "clave": "calidad",
+     "nombre": "Calidad de datos"
+    },
+    {
+     "clave": "features",
+     "nombre": "Features"
+    },
+    {
+     "clave": "inf_rec",
+     "nombre": "Inferencia binario"
+    },
+    {
+     "clave": "inf_alt",
+     "nombre": "Inferencia multiclase"
+    },
+    {
+     "clave": "lectura",
+     "nombre": "Carga de modelos y lectura"
+    },
+    {
+     "clave": "escritura",
+     "nombre": "Escritura, publicación y reporte"
+    }
+   ],
+   "variables": [
+    "x"
+   ],
+   "meses": [
+    {
+     "mes": 202001,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "sin_alertas",
+     "alertas": [],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": null,
+     "con_lag2": null,
+     "lag_distinto": null,
+     "historia_meses": 1,
+     "etapas": {
+      "validacion": 10.0,
+      "calidad": null,
+      "features": 20.0,
+      "inf_rec": 100.0,
+      "inf_alt": 150.0,
+      "lectura": null,
+      "escritura": 20.0
+     },
+     "total_s": 300.0,
+     "memoria": {
+      "pico_working_set_mb": 3000
+     },
+     "versiones": null,
+     "tratamiento": null,
+     "salto_cierre": null,
+     "politica": null,
+     "catalogo_sha12": null,
+     "target": {
+      "estado": "completa",
+      "falta": [],
+      "clases": {
+       "BAJA+1": 5,
+       "BAJA+2": 9,
+       "CONTINUA": 986,
+       "clientes": 1000
+      }
+     },
+     "regla_target": 2,
+     "coincidencia": {
+      "jaccard": 0.7
+     },
+     "nulos": {
+      "x": 200
+     },
+     "ceros": null,
+     "deteccion": null,
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 24,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": {
+        "baja2": 3,
+        "baja1": null,
+        "ganancia": 2640000,
+        "auc": 0.93,
+        "max_ex_post": 3000000,
+        "k_max": 24,
+        "curva": {
+         "envios": [
+          1,
+          24,
+          50
+         ],
+         "ganancia": [
+          1072500,
+          3000000,
+          -500000
+         ]
+        }
+       },
+       "provisional_ausentes_enviados": null
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 28,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": {
+        "baja2": 2,
+        "baja1": null,
+        "ganancia": 1430000,
+        "auc": 0.91,
+        "max_ex_post": 3000000,
+        "k_max": 24,
+        "curva": {
+         "envios": [
+          1,
+          24,
+          50
+         ],
+         "ganancia": [
+          1072500,
+          3000000,
+          -500000
+         ]
+        }
+       },
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": null
+     }
+    },
+    {
+     "mes": 202002,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "sin_alertas",
+     "alertas": [],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": null,
+     "con_lag2": null,
+     "lag_distinto": null,
+     "historia_meses": 1,
+     "etapas": {
+      "validacion": 10.0,
+      "calidad": null,
+      "features": 20.0,
+      "inf_rec": 100.0,
+      "inf_alt": 150.0,
+      "lectura": null,
+      "escritura": 20.0
+     },
+     "total_s": 300.0,
+     "memoria": {
+      "pico_working_set_mb": 3000
+     },
+     "versiones": null,
+     "tratamiento": null,
+     "salto_cierre": null,
+     "politica": null,
+     "catalogo_sha12": null,
+     "target": {
+      "estado": "parcial",
+      "falta": [
+       202004
+      ],
+      "provisional_ausentes_t1": 7
+     },
+     "regla_target": null,
+     "coincidencia": {
+      "jaccard": 0.7
+     },
+     "nulos": {
+      "x": 200
+     },
+     "ceros": null,
+     "deteccion": null,
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 25,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": 2
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 29,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": 202001,
+      "nulos": {
+       "max_pp": 0.0,
+       "variable": "x",
+       "sobre_umbral": []
+      },
+      "mediana_score": {
+       "recomendacion_provisional": 1.0,
+       "alternativa": 1.0
+      }
+     }
+    },
+    {
+     "mes": 202003,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "sin_alertas",
+     "alertas": [],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": null,
+     "con_lag2": null,
+     "lag_distinto": null,
+     "historia_meses": 1,
+     "etapas": {
+      "validacion": 10.0,
+      "calidad": null,
+      "features": 20.0,
+      "inf_rec": 100.0,
+      "inf_alt": 150.0,
+      "lectura": null,
+      "escritura": 20.0
+     },
+     "total_s": 300.0,
+     "memoria": {
+      "pico_working_set_mb": 3000
+     },
+     "versiones": {
+      "python": "3.12.0"
+     },
+     "tratamiento": null,
+     "salto_cierre": null,
+     "politica": null,
+     "catalogo_sha12": null,
+     "target": {
+      "estado": "pendiente",
+      "falta": [
+       202004,
+       202005
+      ]
+     },
+     "regla_target": null,
+     "coincidencia": {
+      "jaccard": 0.7
+     },
+     "nulos": {
+      "x": 200
+     },
+     "ceros": {
+      "x": 400
+     },
+     "deteccion": null,
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 26,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 30,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": 202002,
+      "nulos": {
+       "max_pp": 0.0,
+       "variable": "x",
+       "sobre_umbral": []
+      },
+      "mediana_score": {
+       "recomendacion_provisional": 1.0,
+       "alternativa": 1.0
+      }
+     }
+    }
+   ]
+  }
+ },
+ "anterior": {
+  "datos": {
+   "ejecucion": "prueba",
+   "catalogo": {
+    "nombre": "ce02_b20m10",
+    "sha12": "cccccccccccc",
+    "tratamiento": "ninguno",
+    "tratamiento_nombre": "ninguno (se conserva el dato recibido)",
+    "cambios_score": [],
+    "estrategias": [
+     {
+      "rol": "recomendacion_provisional",
+      "corto": "binario",
+      "nombre": "Recomendación (binario)",
+      "objetivo": "BAJA+1 ∪ BAJA+2: el cliente se va en t+1 o en t+2",
+      "score": "P(BAJA+1 ∪ BAJA+2)",
+      "id": "b",
+      "fraccion": 0.0235,
+      "modelos": [
+       {
+        "semilla": 1,
+        "sha12": "aaaaaaaaaaaa"
+       },
+       {
+        "semilla": 2,
+        "sha12": "bbbbbbbbbbbb"
+       }
+      ]
+     },
+     {
+      "rol": "alternativa",
+      "corto": "multiclase",
+      "nombre": "Alternativa (multiclase)",
+      "objetivo": "BAJA+2: el cliente se va en t+2 (columna BAJA+2 del multiclase CONTINUA / BAJA+1 / BAJA+2)",
+      "score": "P(BAJA+2)",
+      "id": "m",
+      "fraccion": 0.0235,
+      "modelos": [
+       {
+        "semilla": 1,
+        "sha12": "aaaaaaaaaaaa"
+       },
+       {
+        "semilla": 2,
+        "sha12": "bbbbbbbbbbbb"
+       }
+      ]
+     }
+    ]
+   },
+   "importes": {
+    "premio": 1100000,
+    "costo": 27500,
+    "fuente": "competencia 01",
+    "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"
+   },
+   "limites": {
+    "limite_s": 900,
+    "umbral_deriva_pp": 20.0,
+    "min_observados_deriva": 1000,
+    "umbral_psi": 0.25
+   },
+   "importancia": [],
+   "etapas": [
+    {
+     "clave": "validacion",
+     "nombre": "Recepción y validación"
+    },
+    {
+     "clave": "calidad",
+     "nombre": "Calidad de datos"
+    },
+    {
+     "clave": "features",
+     "nombre": "Features"
+    },
+    {
+     "clave": "inf_rec",
+     "nombre": "Inferencia binario"
+    },
+    {
+     "clave": "inf_alt",
+     "nombre": "Inferencia multiclase"
+    },
+    {
+     "clave": "lectura",
+     "nombre": "Carga de modelos y lectura"
+    },
+    {
+     "clave": "escritura",
+     "nombre": "Escritura, publicación y reporte"
+    }
+   ],
+   "variables": [
+    "x"
+   ],
+   "meses": [
+    {
+     "mes": 202001,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "sin_alertas",
+     "alertas": [],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": 990,
+     "con_lag2": 980,
+     "lag_distinto": 2,
+     "historia_meses": 2,
+     "etapas": {
+      "validacion": 10.0,
+      "calidad": null,
+      "features": 20.0,
+      "inf_rec": 100.0,
+      "inf_alt": 150.0,
+      "lectura": null,
+      "escritura": 20.0
+     },
+     "total_s": 300.0,
+     "memoria": null,
+     "versiones": null,
+     "tratamiento": null,
+     "salto_cierre": null,
+     "politica": 3,
+     "catalogo_sha12": "cccccccccccc",
+     "target": {
+      "estado": "completa",
+      "falta": []
+     },
+     "regla_target": null,
+     "coincidencia": {
+      "jaccard": 0.7,
+      "interseccion": 20,
+      "solo_recomendacion": 3,
+      "solo_alternativa": 5,
+      "correlacion_de_rangos": 0.97
+     },
+     "nulos": {},
+     "ceros": null,
+     "deteccion": {
+      "candidatas": null,
+      "detectadas": []
+     },
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 24,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": {
+        "baja2": 3,
+        "baja1": null,
+        "ganancia": 2640000,
+        "auc": 0.93,
+        "max_ex_post": 3000000,
+        "k_max": 24,
+        "curva": {
+         "envios": [
+          1,
+          24,
+          50
+         ],
+         "ganancia": [
+          1072500,
+          3000000,
+          -500000
+         ]
+        }
+       },
+       "provisional_ausentes_enviados": null
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 28,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": {
+        "baja2": 3,
+        "baja1": null,
+        "ganancia": 2530000,
+        "auc": 0.92,
+        "max_ex_post": 3000000,
+        "k_max": 24,
+        "curva": {
+         "envios": [
+          1,
+          24,
+          50
+         ],
+         "ganancia": [
+          1072500,
+          3000000,
+          -500000
+         ]
+        }
+       },
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": null
+     }
+    },
+    {
+     "mes": 202002,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "con_alertas",
+     "alertas": [
+      {
+       "regla": "cero_anomalo",
+       "nombre": "columna en 0 inesperada (E06)",
+       "variables": [
+        "x"
+       ],
+       "detalle": null
+      },
+      {
+       "regla": "observados_en_cero",
+       "nombre": "todos los observados en 0",
+       "variables": [
+        "x"
+       ],
+       "detalle": null
+      }
+     ],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": 990,
+     "con_lag2": 980,
+     "lag_distinto": 2,
+     "historia_meses": 2,
+     "etapas": {
+      "validacion": 10.0,
+      "calidad": null,
+      "features": 20.0,
+      "inf_rec": 100.0,
+      "inf_alt": 150.0,
+      "lectura": null,
+      "escritura": 190.0
+     },
+     "total_s": 470.0,
+     "memoria": null,
+     "versiones": null,
+     "tratamiento": null,
+     "salto_cierre": null,
+     "politica": 3,
+     "catalogo_sha12": "cccccccccccc",
+     "target": {
+      "estado": "pendiente",
+      "falta": [
+       202003,
+       202004
+      ]
+     },
+     "regla_target": null,
+     "coincidencia": {
+      "jaccard": 0.7,
+      "interseccion": 20,
+      "solo_recomendacion": 3,
+      "solo_alternativa": 5,
+      "correlacion_de_rangos": 0.97
+     },
+     "nulos": {},
+     "ceros": null,
+     "deteccion": {
+      "candidatas": null,
+      "detectadas": [
+       {
+        "columna": "x",
+        "E": 500.0,
+        "ref": 202001
+       }
+      ]
+     },
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 24,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 28,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": 202001,
+      "nulos": {
+       "max_pp": 0.0,
+       "variable": null,
+       "sobre_umbral": []
+      },
+      "mediana_score": {
+       "recomendacion_provisional": 1.0,
+       "alternativa": 1.0
+      }
+     }
+    }
+   ]
+  },
+  "filas_del_mes": {
+   "202001": {
+    "dim_mes": [
+     {
+      "mes": 202001,
+      "clientes": 1000,
+      "degradado": false,
+      "catalogo": "ce02_b20m10",
+      "catalogo_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     }
+    ],
+    "dim_estrategia": [
+     {
+      "estrategia": "b",
+      "rol": "recomendacion_provisional",
+      "objetivo": "binary",
+      "score": "P(BAJA+1∪BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     },
+     {
+      "estrategia": "m",
+      "rol": "alternativa",
+      "objetivo": "binary",
+      "score": "P(BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     }
+    ],
+    "h_estrategia_mes": [
+     {
+      "mes": 202001,
+      "estrategia": "b",
+      "envios": 24,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     },
+     {
+      "mes": 202001,
+      "estrategia": "m",
+      "envios": 28,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     }
+    ],
+    "h_coincidencia": [
+     {
+      "mes": 202001,
+      "par": "recomendacion|alternativa",
+      "interseccion": 20,
+      "jaccard": 0.7,
+      "correlacion_rangos": 0.97
+     }
+    ],
+    "h_incidente": []
+   },
+   "202002": {
+    "dim_mes": [
+     {
+      "mes": 202002,
+      "clientes": 1000,
+      "degradado": false,
+      "catalogo": "ce02_b20m10",
+      "catalogo_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     }
+    ],
+    "dim_estrategia": [
+     {
+      "estrategia": "b",
+      "rol": "recomendacion_provisional",
+      "objetivo": "binary",
+      "score": "P(BAJA+1∪BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     },
+     {
+      "estrategia": "m",
+      "rol": "alternativa",
+      "objetivo": "binary",
+      "score": "P(BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     }
+    ],
+    "h_estrategia_mes": [
+     {
+      "mes": 202002,
+      "estrategia": "b",
+      "envios": 24,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     },
+     {
+      "mes": 202002,
+      "estrategia": "m",
+      "envios": 28,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     }
+    ],
+    "h_coincidencia": [
+     {
+      "mes": 202002,
+      "par": "recomendacion|alternativa",
+      "interseccion": 20,
+      "jaccard": 0.7,
+      "correlacion_rangos": 0.97
+     }
+    ],
+    "h_incidente": [
+     {
+      "mes": 202002,
+      "regla": "cero_anomalo",
+      "nivel": "aviso",
+      "cantidad": 1
+     },
+     {
+      "mes": 202002,
+      "regla": "observados_en_cero",
+      "nivel": "aviso",
+      "cantidad": 1
+     }
+    ]
+   }
+  }
+ },
+ "nueva": {
+  "datos": {
+   "ejecucion": "nueva",
+   "catalogo": {
+    "nombre": "cf01",
+    "sha12": "ffffffffffff",
+    "tratamiento": "ultimo_valor",
+    "tratamiento_nombre": "último valor",
+    "cambios_score": [],
+    "estrategias": [
+     {
+      "rol": "recomendacion_provisional",
+      "corto": "binario",
+      "nombre": "Recomendación (binario)",
+      "objetivo": "BAJA+1 ∪ BAJA+2: el cliente se va en t+1 o en t+2",
+      "score": "P(BAJA+1 ∪ BAJA+2)",
+      "id": "b",
+      "fraccion": 0.0235,
+      "modelos": [
+       {
+        "semilla": 1,
+        "sha12": "aaaaaaaaaaaa"
+       },
+       {
+        "semilla": 2,
+        "sha12": "bbbbbbbbbbbb"
+       }
+      ]
+     },
+     {
+      "rol": "alternativa",
+      "corto": "multiclase",
+      "nombre": "Alternativa (multiclase)",
+      "objetivo": "BAJA+2: el cliente se va en t+2 (columna BAJA+2 del multiclase CONTINUA / BAJA+1 / BAJA+2)",
+      "score": "P(BAJA+2)",
+      "id": "m",
+      "fraccion": 0.0235,
+      "modelos": [
+       {
+        "semilla": 1,
+        "sha12": "aaaaaaaaaaaa"
+       },
+       {
+        "semilla": 2,
+        "sha12": "bbbbbbbbbbbb"
+       }
+      ]
+     }
+    ]
+   },
+   "importes": {
+    "premio": 1100000,
+    "costo": 27500,
+    "fuente": "competencia 01",
+    "estado_c02": "pendiente de confirmación (docs/GANANCIA.md)"
+   },
+   "limites": {
+    "limite_s": 900,
+    "umbral_deriva_pp": 20.0,
+    "min_observados_deriva": 1000,
+    "umbral_psi": 0.25
+   },
+   "importancia": [],
+   "etapas": [
+    {
+     "clave": "validacion",
+     "nombre": "Recepción y validación"
+    },
+    {
+     "clave": "calidad",
+     "nombre": "Calidad de datos"
+    },
+    {
+     "clave": "features",
+     "nombre": "Features"
+    },
+    {
+     "clave": "inf_rec",
+     "nombre": "Inferencia binario"
+    },
+    {
+     "clave": "inf_alt",
+     "nombre": "Inferencia multiclase"
+    },
+    {
+     "clave": "lectura",
+     "nombre": "Carga de modelos y lectura"
+    },
+    {
+     "clave": "escritura",
+     "nombre": "Escritura, publicación y reporte"
+    }
+   ],
+   "variables": [
+    "x"
+   ],
+   "meses": [
+    {
+     "mes": 202005,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "sin_alertas",
+     "alertas": [],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": null,
+     "con_lag2": null,
+     "lag_distinto": null,
+     "historia_meses": 1,
+     "etapas": {
+      "validacion": 5.6,
+      "calidad": 13.0,
+      "features": 12.0,
+      "inf_rec": 16.0,
+      "inf_alt": 57.0,
+      "lectura": null,
+      "escritura": 0.5
+     },
+     "total_s": null,
+     "memoria": {
+      "rss_mb": 600.0,
+      "pico_working_set_mb": null,
+      "pico_commit_privado_mb": null
+     },
+     "versiones": {
+      "python": "3.12.13"
+     },
+     "tratamiento": {
+      "metodo": "ultimo_valor",
+      "rotas": [],
+      "regimen": [],
+      "degradado": false
+     },
+     "salto_cierre": null,
+     "politica": 6,
+     "catalogo_sha12": "ffffffffffff",
+     "target": {
+      "estado": "pendiente",
+      "falta": []
+     },
+     "regla_target": null,
+     "coincidencia": {
+      "jaccard": 0.73
+     },
+     "nulos": {},
+     "ceros": {},
+     "deteccion": null,
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 24,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 28,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": null
+     }
+    },
+    {
+     "mes": 202006,
+     "recuperado": false,
+     "intentos": [
+      null
+     ],
+     "rechazos": 0,
+     "calidad": "con_alertas",
+     "alertas": [
+      {
+       "regla": "variable_rota",
+       "nombre": "variable rota",
+       "variables": [
+        "x"
+       ],
+       "detalle": {
+        "tratamiento": "ultimo_valor"
+       }
+      }
+     ],
+     "clientes": 1000,
+     "nuevos": 10,
+     "con_lag1": null,
+     "con_lag2": null,
+     "lag_distinto": null,
+     "historia_meses": 1,
+     "etapas": {
+      "validacion": 5.6,
+      "calidad": 13.0,
+      "features": 12.0,
+      "inf_rec": 16.0,
+      "inf_alt": 57.0,
+      "lectura": null,
+      "escritura": 0.5
+     },
+     "total_s": null,
+     "memoria": {
+      "rss_mb": 600.0,
+      "pico_working_set_mb": null,
+      "pico_commit_privado_mb": null
+     },
+     "versiones": {
+      "python": "3.12.13"
+     },
+     "tratamiento": {
+      "metodo": "ultimo_valor",
+      "rotas": [
+       "x"
+      ],
+      "regimen": [],
+      "degradado": false
+     },
+     "salto_cierre": null,
+     "politica": 6,
+     "catalogo_sha12": "ffffffffffff",
+     "target": {
+      "estado": "pendiente",
+      "falta": []
+     },
+     "regla_target": null,
+     "coincidencia": {
+      "jaccard": 0.73
+     },
+     "nulos": {},
+     "ceros": {},
+     "deteccion": null,
+     "psi": null,
+     "estr": {
+      "recomendacion_provisional": {
+       "id": "b",
+       "envios": 24,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+1∪BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      },
+      "alternativa": {
+       "id": "m",
+       "envios": 28,
+       "fraccion": 0.0235,
+       "score": "P(BAJA+2)",
+       "score_largo": null,
+       "prob_min": 0.07,
+       "media": 0.01,
+       "mayor_0_5": 3,
+       "q": {
+        "0.5": 0.001,
+        "0.9": 0.01,
+        "0.99": 0.2
+       },
+       "modelos": [
+        {
+         "semilla": 1,
+         "sha12": "aaaaaaaaaaaa"
+        },
+        {
+         "semilla": 2,
+         "sha12": "bbbbbbbbbbbb"
+        }
+       ],
+       "retro": null,
+       "provisional_ausentes_enviados": null
+      }
+     },
+     "deriva": {
+      "contra": 202005,
+      "nulos": {
+       "max_pp": 0.0,
+       "variable": null,
+       "sobre_umbral": []
+      },
+      "ceros": {
+       "max_pp": 0.0,
+       "variable": null,
+       "sobre_umbral": []
+      },
+      "mediana_score": {
+       "recomendacion_provisional": 1.0,
+       "alternativa": 1.0
+      }
+     }
+    }
+   ]
+  },
+  "filas_del_mes": {
+   "202005": {
+    "dim_mes": [
+     {
+      "mes": 202005,
+      "clientes": 1000,
+      "degradado": false,
+      "catalogo": "cf01",
+      "catalogo_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+     }
+    ],
+    "dim_estrategia": [
+     {
+      "estrategia": "b",
+      "rol": "recomendacion_provisional",
+      "objetivo": "binary",
+      "score": "P(BAJA+1∪BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     },
+     {
+      "estrategia": "m",
+      "rol": "alternativa",
+      "objetivo": "binary",
+      "score": "P(BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     }
+    ],
+    "h_estrategia_mes": [
+     {
+      "mes": 202005,
+      "estrategia": "b",
+      "envios": 24,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     },
+     {
+      "mes": 202005,
+      "estrategia": "m",
+      "envios": 28,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     }
+    ],
+    "h_coincidencia": [
+     {
+      "mes": 202005,
+      "par": "recomendacion|alternativa",
+      "interseccion": 20,
+      "jaccard": 0.73,
+      "correlacion_rangos": 0.97
+     }
+    ],
+    "h_incidente": []
+   },
+   "202006": {
+    "dim_mes": [
+     {
+      "mes": 202006,
+      "clientes": 1000,
+      "degradado": false,
+      "catalogo": "cf01",
+      "catalogo_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+     }
+    ],
+    "dim_estrategia": [
+     {
+      "estrategia": "b",
+      "rol": "recomendacion_provisional",
+      "objetivo": "binary",
+      "score": "P(BAJA+1∪BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     },
+     {
+      "estrategia": "m",
+      "rol": "alternativa",
+      "objetivo": "binary",
+      "score": "P(BAJA+2)",
+      "semillas": 2,
+      "corte": 0.0235,
+      "fuente_corte": "prueba"
+     }
+    ],
+    "h_estrategia_mes": [
+     {
+      "mes": 202006,
+      "estrategia": "b",
+      "envios": 24,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     },
+     {
+      "mes": 202006,
+      "estrategia": "m",
+      "envios": 28,
+      "fraccion": 0.0235,
+      "probabilidad_minima": 0.07,
+      "p50": 0.001,
+      "p99": 0.2,
+      "media": 0.01,
+      "saturados": 0,
+      "estado_clase": "pendiente"
+     }
+    ],
+    "h_coincidencia": [
+     {
+      "mes": 202006,
+      "par": "recomendacion|alternativa",
+      "interseccion": 20,
+      "jaccard": 0.73,
+      "correlacion_rangos": 0.97
+     }
+    ],
+    "h_incidente": [
+     {
+      "mes": 202006,
+      "regla": "variable_rota",
+      "nivel": "aviso",
+      "cantidad": 1
+     }
+    ]
+   }
+  }
+ },
+ "fila_reporte": {
+  "sin_retro": {
+   "mes": 202001,
+   "ejecucion": "e202001",
+   "estado_operativo": "completado",
+   "recuperado": false,
+   "estado_calidad": "sin_alertas",
+   "integridad_ok": true,
+   "clientes": 100,
+   "clientes_sin_historia": 1,
+   "clientes_lag_fila_distinto_calendario": 2,
+   "reglas_activadas": "",
+   "columnas_100_nulas": 0,
+   "columnas_observados_en_cero": 0,
+   "columnas_constantes_no_nulas": 0,
+   "columnas_cero_anomalo": "no_evaluado",
+   "tratamiento": "no_evaluado",
+   "variables_rotas": "no_evaluado",
+   "mes_degradado": "no_evaluado",
+   "celdas_faltantes": 0,
+   "rec_id": "rec",
+   "rec_score": "s",
+   "rec_p50": 0.01,
+   "rec_p99": 0.2,
+   "rec_media": 0.02,
+   "rec_saturados": 0,
+   "rec_fraccion": 0.03,
+   "rec_envios": 10,
+   "rec_prob_minima_enviada": 0.1,
+   "rec_modelos_sha12": "aaaaaaaaaaaa",
+   "alt_id": "alt",
+   "alt_score": "s",
+   "alt_p50": 0.01,
+   "alt_p99": 0.2,
+   "alt_media": 0.02,
+   "alt_saturados": 0,
+   "alt_fraccion": 0.03,
+   "alt_envios": 10,
+   "alt_prob_minima_enviada": 0.1,
+   "alt_modelos_sha12": "aaaaaaaaaaaa",
+   "coinc_interseccion": 8,
+   "coinc_solo_recomendacion": 2,
+   "coinc_solo_alternativa": 2,
+   "coinc_jaccard": 0.67,
+   "coinc_correlacion_rangos": 0.9,
+   "metricas_con_target": "pendiente",
+   "etiqueta_falta_lista_de": "x y z",
+   "target_regla_version": "",
+   "target_baja1": "pendiente",
+   "target_baja2": "pendiente",
+   "target_continua": "pendiente",
+   "target_retornos_t1_ausente_t2_presente": "pendiente",
+   "provisional_ausentes_t1": "",
+   "rec_baja1_enviados": "pendiente",
+   "rec_baja2_enviados": "pendiente",
+   "rec_ganancia": "pendiente",
+   "rec_auc_baja2": "pendiente",
+   "rec_ganancia_maxima_ex_post": "pendiente",
+   "rec_envios_ganancia_maxima_ex_post": "pendiente",
+   "rec_provisional_ausentes_t1_enviados": "",
+   "alt_baja1_enviados": "pendiente",
+   "alt_baja2_enviados": "pendiente",
+   "alt_ganancia": "pendiente",
+   "alt_auc_baja2": "pendiente",
+   "alt_ganancia_maxima_ex_post": "pendiente",
+   "alt_envios_ganancia_maxima_ex_post": "pendiente",
+   "alt_provisional_ausentes_t1_enviados": "",
+   "catalogo_sha12": "bbbbbbbbbbbb",
+   "t_total_hasta_publicacion_s": 1.0,
+   "t_total_desde_entrada_s": null,
+   "pico_working_set_mb": 1.0
+  },
+  "parcial": {
+   "mes": 202001,
+   "ejecucion": "e202001",
+   "estado_operativo": "completado",
+   "recuperado": false,
+   "estado_calidad": "sin_alertas",
+   "integridad_ok": true,
+   "clientes": 100,
+   "clientes_sin_historia": 1,
+   "clientes_lag_fila_distinto_calendario": 2,
+   "reglas_activadas": "",
+   "columnas_100_nulas": 0,
+   "columnas_observados_en_cero": 0,
+   "columnas_constantes_no_nulas": 0,
+   "columnas_cero_anomalo": "no_evaluado",
+   "tratamiento": "no_evaluado",
+   "variables_rotas": "no_evaluado",
+   "mes_degradado": "no_evaluado",
+   "celdas_faltantes": 0,
+   "rec_id": "rec",
+   "rec_score": "s",
+   "rec_p50": 0.01,
+   "rec_p99": 0.2,
+   "rec_media": 0.02,
+   "rec_saturados": 0,
+   "rec_fraccion": 0.03,
+   "rec_envios": 10,
+   "rec_prob_minima_enviada": 0.1,
+   "rec_modelos_sha12": "aaaaaaaaaaaa",
+   "alt_id": "alt",
+   "alt_score": "s",
+   "alt_p50": 0.01,
+   "alt_p99": 0.2,
+   "alt_media": 0.02,
+   "alt_saturados": 0,
+   "alt_fraccion": 0.03,
+   "alt_envios": 10,
+   "alt_prob_minima_enviada": 0.1,
+   "alt_modelos_sha12": "aaaaaaaaaaaa",
+   "coinc_interseccion": 8,
+   "coinc_solo_recomendacion": 2,
+   "coinc_solo_alternativa": 2,
+   "coinc_jaccard": 0.67,
+   "coinc_correlacion_rangos": 0.9,
+   "metricas_con_target": "parcial",
+   "etiqueta_falta_lista_de": "202003",
+   "target_regla_version": 2,
+   "target_baja1": "pendiente",
+   "target_baja2": "pendiente",
+   "target_continua": "pendiente",
+   "target_retornos_t1_ausente_t2_presente": "pendiente",
+   "provisional_ausentes_t1": 7,
+   "rec_baja1_enviados": "pendiente",
+   "rec_baja2_enviados": "pendiente",
+   "rec_ganancia": "pendiente",
+   "rec_auc_baja2": "pendiente",
+   "rec_ganancia_maxima_ex_post": "pendiente",
+   "rec_envios_ganancia_maxima_ex_post": "pendiente",
+   "rec_provisional_ausentes_t1_enviados": 3,
+   "alt_baja1_enviados": "pendiente",
+   "alt_baja2_enviados": "pendiente",
+   "alt_ganancia": "pendiente",
+   "alt_auc_baja2": "pendiente",
+   "alt_ganancia_maxima_ex_post": "pendiente",
+   "alt_envios_ganancia_maxima_ex_post": "pendiente",
+   "alt_provisional_ausentes_t1_enviados": 2,
+   "catalogo_sha12": "bbbbbbbbbbbb",
+   "t_total_hasta_publicacion_s": 1.0,
+   "t_total_desde_entrada_s": null,
+   "pico_working_set_mb": 1.0
+  },
+  "completa": {
+   "mes": 202001,
+   "ejecucion": "e202001",
+   "estado_operativo": "completado",
+   "recuperado": false,
+   "estado_calidad": "sin_alertas",
+   "integridad_ok": true,
+   "clientes": 100,
+   "clientes_sin_historia": 1,
+   "clientes_lag_fila_distinto_calendario": 2,
+   "reglas_activadas": "",
+   "columnas_100_nulas": 0,
+   "columnas_observados_en_cero": 0,
+   "columnas_constantes_no_nulas": 0,
+   "columnas_cero_anomalo": "no_evaluado",
+   "tratamiento": "no_evaluado",
+   "variables_rotas": "no_evaluado",
+   "mes_degradado": "no_evaluado",
+   "celdas_faltantes": 0,
+   "rec_id": "rec",
+   "rec_score": "s",
+   "rec_p50": 0.01,
+   "rec_p99": 0.2,
+   "rec_media": 0.02,
+   "rec_saturados": 0,
+   "rec_fraccion": 0.03,
+   "rec_envios": 10,
+   "rec_prob_minima_enviada": 0.1,
+   "rec_modelos_sha12": "aaaaaaaaaaaa",
+   "alt_id": "alt",
+   "alt_score": "s",
+   "alt_p50": 0.01,
+   "alt_p99": 0.2,
+   "alt_media": 0.02,
+   "alt_saturados": 0,
+   "alt_fraccion": 0.03,
+   "alt_envios": 10,
+   "alt_prob_minima_enviada": 0.1,
+   "alt_modelos_sha12": "aaaaaaaaaaaa",
+   "coinc_interseccion": 8,
+   "coinc_solo_recomendacion": 2,
+   "coinc_solo_alternativa": 2,
+   "coinc_jaccard": 0.67,
+   "coinc_correlacion_rangos": 0.9,
+   "metricas_con_target": "completa",
+   "etiqueta_falta_lista_de": "",
+   "target_regla_version": 2,
+   "target_baja1": 3,
+   "target_baja2": 4,
+   "target_continua": 93,
+   "target_retornos_t1_ausente_t2_presente": 0,
+   "provisional_ausentes_t1": "",
+   "rec_baja1_enviados": 1,
+   "rec_baja2_enviados": 3,
+   "rec_ganancia": 3025000,
+   "rec_auc_baja2": 0.9,
+   "rec_ganancia_maxima_ex_post": 3100000,
+   "rec_envios_ganancia_maxima_ex_post": 8,
+   "rec_provisional_ausentes_t1_enviados": "",
+   "alt_baja1_enviados": 0,
+   "alt_baja2_enviados": 2,
+   "alt_ganancia": 1925000,
+   "alt_auc_baja2": 0.8,
+   "alt_ganancia_maxima_ex_post": 2000000,
+   "alt_envios_ganancia_maxima_ex_post": 5,
+   "alt_provisional_ausentes_t1_enviados": "",
+   "catalogo_sha12": "bbbbbbbbbbbb",
+   "t_total_hasta_publicacion_s": 1.0,
+   "t_total_desde_entrada_s": null,
+   "pico_working_set_mb": 1.0
+  }
+ }
+}

@@ -12,7 +12,9 @@
   var CORTO = {}; CORTO[REC] = "binario"; CORTO[ALT] = "multiclase";
   var VISTAS = ["corridas", "negocio", "modelo", "operacion", "avisos"];   // corridas y avisos: solo en vivo
   var VISTAS_EN_VIVO = ["corridas", "avisos"];
-  var ESTRATEGIAS = ["ambas", "binario", "multiclase"];
+  // Filtro de estrategia: «ambas» (todas) o el nombre corto de una (binario, multiclase y, con más de dos, el id de
+  // cada alternativa extra: n-estrategias). Sin reporte todavía se acepta cualquier nombre con esa forma.
+  var NOMBRE_CORTO = /^[A-Za-z0-9_.-]{1,80}$/;
   var TARGETS = ["todos", "completa", "parcial", "pendiente"];
 
   // ---------------------------------------------------------------- formato (es-AR)
@@ -38,7 +40,7 @@
       p[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? "" : decodeURIComponent(kv.slice(i + 1));
     });
     if (VISTAS.indexOf(p.v) >= 0) s.v = p.v;
-    if (ESTRATEGIAS.indexOf(p.e) >= 0) s.e = p.e;
+    if (p.e === "ambas" || (D ? D.catalogo.estrategias.some(function (x) { return x.corto === p.e; }) : NOMBRE_CORTO.test(p.e || ""))) s.e = p.e;
     if (TARGETS.indexOf(p.t) >= 0) s.t = p.t;
     if (/^[a-z][a-z0-9_]{0,62}$/.test(p.entorno || "")) s.entorno = p.entorno;
     // sin reporte todavía (el tablero en vivo lo pide después): los meses de la URL se conservan sin validar
@@ -55,7 +57,14 @@
   }
 
   // ---------------------------------------------------------------- selección
-  function rolesDe(e) { return e === "binario" ? [REC] : e === "multiclase" ? [ALT] : ROLES.slice(); }
+  // Clave de cada estrategia del reporte, en el orden del catálogo: la de reporte_html (`clave`) o, en las dos de
+  // siempre y en los reportes guardados antes de n-estrategias, el rol.
+  function claves(D) { return D ? D.catalogo.estrategias.map(function (x) { return x.clave || x.rol; }) : ROLES.slice(); }
+  function rolesDe(e, D) {
+    var x = D ? D.catalogo.estrategias.filter(function (y) { return y.corto === e; })[0] : null;
+    if (x) return [x.clave || x.rol];
+    return !D && e === "binario" ? [REC] : !D && e === "multiclase" ? [ALT] : claves(D);
+  }
   function seleccionar(D, s) {
     return D.meses.filter(function (m) {
       return (s.meses === null || s.meses.indexOf(m.mes) >= 0) && (s.t === "todos" || m.target.estado === s.t);
@@ -141,8 +150,8 @@
   var MET_COINC = {
     jaccard: { nombre: "Jaccard de enviados", dec: 3, f: function (c) { return c.jaccard; } },
     interseccion: { nombre: "Enviados por ambas", dec: 0, f: function (c) { return c.interseccion; } },
-    solo_recomendacion: { nombre: "Sólo binario", dec: 0, f: function (c) { return c.solo_recomendacion; } },
-    solo_alternativa: { nombre: "Sólo multiclase", dec: 0, f: function (c) { return c.solo_alternativa; } },
+    solo_recomendacion: { nombre: "Sólo la recomendada", dec: 0, f: function (c) { return c.solo_recomendacion; } },
+    solo_alternativa: { nombre: "Sólo la alternativa", dec: 0, f: function (c) { return c.solo_alternativa; } },
     correlacion_de_rangos: { nombre: "Correlación de rangos", dec: 3, f: function (c) { return c.correlacion_de_rangos; } }
   };
   function serieSimple(meses, f) {
@@ -257,7 +266,7 @@
   }
 
   var L = { REC: REC, ALT: ALT, ROLES: ROLES, CORTO: CORTO, VISTAS: VISTAS, nd: nd, n0: n0, mill: mill, mesTxt: mesTxt,
-            estadoInicial: estadoInicial, leerEstado: leerEstado, escribirEstado: escribirEstado, rolesDe: rolesDe,
+            estadoInicial: estadoInicial, leerEstado: leerEstado, escribirEstado: escribirEstado, rolesDe: rolesDe, claves: claves,
             seleccionar: seleccionar, conTarget: conTarget, agregarNegocio: agregarNegocio, MET_NEGOCIO: MET_NEGOCIO,
             serie: serie, MET_SCORE: MET_SCORE, serieScore: serieScore, MET_CLIENTES: MET_CLIENTES, MET_COINC: MET_COINC,
             serieSimple: serieSimple, pctNulos: pctNulos, pctCeros: pctCeros, alertasPorVariable: alertasPorVariable,

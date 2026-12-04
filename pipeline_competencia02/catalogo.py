@@ -20,6 +20,8 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_b3025   catalogo/estrategias_cf01_b3025.json  cf01 con el binario y BAJA+3 (201903–201905) a peso 0,25. Brazo de P03.
   cf01_b305    catalogo/estrategias_cf01_b305.json   cf01 con el binario y BAJA+3 (201903–201905) a peso 0,5. Brazo de P03.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
+Un catálogo puede tener más alternativas (n-estrategias): `validar` exige al menos dos estrategias, exactamente una
+recomendada y ids distintos.
 En tc01 los roles salen de la decisión registrada en su resumen (regla de E02 aplicada a los modelos corregidos);
 CE02 no los reevaluó y los conserva.
 
@@ -67,6 +69,7 @@ import duckdb
 import lightgbm as lgb
 import numpy as np
 
+from .comun import ROL_ALTERNATIVA, ROL_OFICIAL
 from .config import RAIZ, RUTAS, gcloud, mostrar
 
 CATALOGO = RAIZ / "catalogo" / "estrategias.json"  # e01 (se conserva)
@@ -314,8 +317,7 @@ def construir(e01: Path, nombre: str = "e01") -> dict:
                       "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
                       **{k: v for k, v in corte.items() if k != "fraccion"}},
             "modelos": modelos})
-    if sorted(x["rol"] for x in cat["estrategias"]) != ["alternativa", "recomendacion_provisional"]:
-        raise ValueError("el catálogo debe tener una recomendación y una alternativa")
+    validar(cat)
     spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return cat
 
@@ -465,6 +467,28 @@ def derivar(nombre: str) -> dict:
                         for m in e["modelos"]]
     spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return cat
+
+
+def validar(cat: dict) -> None:
+    """Forma de las estrategias del catálogo (n-estrategias, decisión 2): al menos dos, exactamente una
+    recomendada y las demás alternativas, sin ids repetidos. Solo lee `id` y `rol`. Un id no puede ser un rol: el
+    reporte usa los roles como clave de la recomendada y de la primera alternativa (comun.por_clave)."""
+    estr = cat.get("estrategias") or []
+    roles = [e.get("rol") for e in estr]
+    ids = [e.get("id") for e in estr]
+    if len(estr) < 2:
+        raise ValueError(f"el catálogo debe tener al menos dos estrategias; tiene {len(estr)}")
+    desconocidos = sorted({str(r) for r in roles} - {ROL_OFICIAL, ROL_ALTERNATIVA})
+    if desconocidos:
+        raise ValueError(f"rol desconocido {desconocidos}: cada estrategia es {ROL_OFICIAL} o {ROL_ALTERNATIVA}")
+    if roles.count(ROL_OFICIAL) != 1:
+        raise ValueError(f"el catálogo debe tener exactamente una estrategia {ROL_OFICIAL}; "
+                         f"tiene {roles.count(ROL_OFICIAL)}")
+    repetidos = sorted({str(i) for i in ids if ids.count(i) > 1})
+    if repetidos:
+        raise ValueError(f"ids de estrategia repetidos: {repetidos}")
+    if set(ids) & {ROL_OFICIAL, ROL_ALTERNATIVA}:
+        raise ValueError("el id de una estrategia no puede ser el nombre de un rol")
 
 
 def cargar(path: Path | None = None) -> dict:
