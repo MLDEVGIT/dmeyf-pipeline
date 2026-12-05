@@ -4192,3 +4192,57 @@ fila 0b se fabricó ni se puntuó antes de este commit.**
   199,27 y 237,54 M): +36,34 M en la suma, pool contra pool. Es descriptivo (dos pools con las mismas 60 semillas, no
   una regla), y es la cifra de R01 (+41,75 M) sin la suerte de las 20 semillas elegidas.
 
+### Etapa 2 (5-dic): los dos brazos y la fila 0b
+
+Respaldo: `resultados/r02_pliegues.json` (evaluación terminada 2026-12-05T16:36:03 UTC, 584,5 s). Corrida: tres
+`n2-highmem-8` nuevas sobre el commit de la etapa 1 (`0ecfd93`), una por catálogo (`scripts/r02_vm.sh brazos
+<catálogo>`): 20 modelos por catálogo y pliegue (semillas 20261224–20261243) en `gs://…/r02/pliegues/<mes>/<catálogo>/`,
+≈ 30 min cada una; después `evaluar cf01_m25_p05 cf01_m25_b305` en la de `cf01_m25_s2`. Regla: S > 9,85 M y ningún
+Δ_d por debajo de su veto (−6,26, −5,21, −3,88 y −6,42 M).
+
+| Fila | Catálogo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Intervalo (S ± 2·σ_S) | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `cf01_m25` (sus 20 semillas del catálogo) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | +5,41 M | −4,45 a +15,26 M | dentro del ruido |
+| 0b | `cf01_m25_s2` (la referencia con las semillas de los brazos) | +0,49 M | −2,45 M | +2,66 M | −0,20 M | +0,50 M | −9,36 a +10,35 M | dentro del ruido |
+| 1 | `cf01_m25_p05` (M25 y BAJA+1 a 0,5) | −0,11 M | −3,65 M | +3,78 M | +0,53 M | **+0,56 M** | −9,29 a +10,42 M | **no mejora** |
+| 2 | `cf01_m25_b305` (M25 y BAJA+3 a 0,5) | +0,84 M | −0,78 M | +4,85 M | +1,20 M | **+6,11 M** | −3,74 a +15,97 M | **no mejora** |
+| — | `cf01` (descriptivo, 20 semillas) | −7,45 M | −8,69 M | −8,54 M | −11,60 M | −36,28 M | −46,13 a −26,43 M | fuera de la regla |
+
+Lectura pareada, mismas semillas (cada brazo contra la fila 0b; descriptiva, no entra en la regla):
+
+| Brazo − fila 0b | 201906 | 201907 | 201908 | 201909 | Suma |
+| --- | --- | --- | --- | --- | --- |
+| `cf01_m25_p05` | −0,60 M | −1,19 M | +1,12 M | +0,74 M | +0,07 M |
+| `cf01_m25_b305` | +0,35 M | +1,67 M | +2,19 M | +1,40 M | +5,62 M |
+
+- **Ningún brazo mejora sobre M25.** Ninguno supera 9,85 M y ningún pliegue veta. La referencia de la medición sigue
+  siendo `cf01_m25` sola.
+- **`cf01_m25_p05`: el efecto desapareció.** Contra `cf01` el peso de BAJA+1 a 0,5 había dado +19,59 M (§ 36); encima
+  de M25 da +0,56 M, y +0,07 M contra la misma receta con las mismas semillas, con dos pliegues a favor y dos en
+  contra. La lectura más simple es que las dos palancas no se suman: lo que BAJA+1 a 0,5 aportaba sobre `cf01` ya lo
+  aporta M25. Es una lectura, no algo que esta medición pruebe.
+- **`cf01_m25_b305`: positivo, sin alcanzar la regla.** S = +6,11 M (≈ 1,2·σ_S; contra `cf01` había dado +20,99 M) y
+  la lectura pareada es positiva en los cuatro pliegues (+5,62 M en la suma). Para un efecto real de ese tamaño
+  (≈ +1,5 M por mes) la potencia de la regla es baja (32 % para +2 M por mes), así que el resultado es **«no
+  demostrado»**, no «sin efecto». La regla estaba escrita antes de mirar y no se relaja: no se adopta. La lectura
+  pareada no tiene un σ propio en el protocolo y se mira después del resultado: sirve como hipótesis para otra
+  medición declarada de antemano, no como veredicto.
+- **Fila 0b: +0,50 M.** La misma receta con las semillas de los brazos cae en el centro del ruido: esas 20 semillas
+  no favorecen ni perjudican, y el instrumento no ve una diferencia donde no la hay.
+- **Controles: cumplidos.** `nulo_igual_a_la_etapa_1` verdadero (R_d, σ_d y σ_S son los de la etapa 1, commiteados
+  antes); 60 huellas de filas distintas de 60 en los cuatro pliegues; semillas del protocolo; `cf01_m25` y `cf01`
+  iguales a `resultados/r01_pliegues.json` (mayor diferencia 0,0); cortes de `cf01` reproducidos (3163 envíos,
+  199,02 M).
+- **`cf01` descriptivo: −36,28 M** contra el pool de M25, con los cuatro pliegues entre −7,45 y −11,60 M. Coincide
+  con el +36,34 M pool contra pool de la etapa 1: la ventaja de M25 no depende de qué 20 semillas de `cf01` se miren.
+
+### Etapa 3: no corresponde
+
+El combinado `cf01_m25_p05_b305` se fabricaba solo si los dos brazos mejoraban (§ 39, punto 5). No mejoró ninguno: no
+se fabricó ni se puntuó.
+
+### Conclusión de R02
+
+Encima de `cf01_m25` no se suma ninguno de los dos pesos. Lo que queda para decidir con el equipo (tarea 8.2, otro
+cambio) es fabricar entero un catálogo con la receta de `cf01_m25` sola, con su control de tiempo contra los 900 s y
+su ensayo 202001–202006 (que comprueba, no elige). `cf01_m25_b305` queda anotado como candidato sin demostrar.

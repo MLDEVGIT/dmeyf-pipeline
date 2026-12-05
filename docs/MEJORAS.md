@@ -97,7 +97,7 @@ con los meses posteriores a 202006 sin medir y el tiempo creciendo con los clien
 no se toca: es idéntica byte a byte con y sin el reajuste, esté disponible o no. Llevarlo es pagar ≈ 8 minutos por mes
 por una alternativa de seguimiento, sin evidencia de que rinda más. Promoverlo a recomendada es otro cambio.
 
-## Sección 3 — encima de M25 (R02; `docs/PLAN_PRUEBAS.md` § 39; por medir)
+## Sección 3 — encima de M25 (R02; `docs/PLAN_PRUEBAS.md` § 39 y § 40; medida el 5-dic: ningún brazo mejora)
 
 En la Sección 2 cumplieron la regla cinco brazos (§ 36, etapa 2). Por «en orden, no en paralelo», el de mayor S
 (`cf01_m25`, +41,75 M) pasa a ser la **referencia de la medición** y los demás se vuelven a medir encima de él: **las
@@ -129,6 +129,16 @@ ningún pliegue; potencia del 80 % para +3,31 M por mes.
 | Fila | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Veredicto |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | `cf01_m25` con sus 20 semillas (control y efecto de selección) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | +5,41 M | dentro de ±2·σ_S: el instrumento pasa |
+| 0b | `cf01_m25_s2` (la referencia con las semillas de los brazos) | +0,49 M | −2,45 M | +2,66 M | −0,20 M | +0,50 M | dentro de ±2·σ_S |
+| 1 | `cf01_m25_p05` (M25 y BAJA+1 a 0,5) | −0,11 M | −3,65 M | +3,78 M | +0,53 M | +0,56 M | **no mejora** (pareado contra 0b: +0,07 M) |
+| 2 | `cf01_m25_b305` (M25 y BAJA+3 a 0,5) | +0,84 M | −0,78 M | +4,85 M | +1,20 M | +6,11 M | **no mejora**: positivo sin alcanzar 9,85 M (pareado contra 0b: +5,62 M, los cuatro pliegues a favor); no demostrado |
+| — | `cf01` (descriptivo) | −7,45 M | −8,69 M | −8,54 M | −11,60 M | −36,28 M | fuera de la regla |
+
+**Etapa 2 (5-dic, § 40).** Ninguno de los dos pesos se suma a M25: el de BAJA+1 desaparece (+19,59 M contra `cf01`,
++0,56 M encima de M25) y el de BAJA+3 queda positivo pero dentro del ruido. El combinado no se fabricó (etapa 3: solo
+si los dos mejoraban). **La referencia sigue siendo `cf01_m25` sola.** Pendiente de decidir con el equipo (otro
+cambio): fabricar entero el catálogo con la receta de `cf01_m25`, con su control de tiempo y su ensayo
+202001–202006. Respaldo: `resultados/r02_pliegues.json`.
 
 ## Orden planeado
 

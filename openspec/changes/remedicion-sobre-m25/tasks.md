@@ -82,17 +82,19 @@ revisado: los grupos 1 a 5 se hacen con datos sintéticos; los grupos 6 a 8 qued
 
 ## 7. Etapa 2 — los dos brazos y la fila 0b (después de 6)
 
-- [ ] 7.1 `scripts/r02_vm.sh brazos <catálogo>` en tres VMs (`cf01_m25_p05`, `cf01_m25_b305` y `cf01_m25_s2`) y
+- [x] 7.1 `scripts/r02_vm.sh brazos <catálogo>` en tres VMs (`cf01_m25_p05`, `cf01_m25_b305` y `cf01_m25_s2`) y
   `evaluar cf01_m25_p05 cf01_m25_b305` en una; borrarlas y anotarlas. Verificar: 20 modelos por catálogo y pliegue en
   el bucket y `nulo_igual_a_la_etapa_1` en verdadero
-- [ ] 7.2 Escribir los resultados (§ 40) y las filas de la Sección 3 de `docs/MEJORAS.md`; guardar
+- [x] 7.2 Escribir los resultados (§ 40) y las filas de la Sección 3 de `docs/MEJORAS.md`; guardar
   `resultados/r02_pliegues.json`, commitear y pushear. Verificar: cada cifra escrita está en el JSON
 
 ## 8. Etapa 3 — el brazo combinado (solo si los dos mejoran)
 
-- [ ] 8.1 `scripts/r02_vm.sh brazos cf01_m25_p05_b305` (se niega si el JSON de 7.2 no lo habilita) y
+- [x] 8.1 `scripts/r02_vm.sh brazos cf01_m25_p05_b305` (se niega si el JSON de 7.2 no lo habilita) y
   `R01_NOMBRE=r02_combinado scripts/r02_vm.sh evaluar` con los tres; resultados en el § 40 y en MEJORAS. Verificar:
   `resultados/r02_combinado.json` con `contra_el_mejor_componente`
+  - No corresponde (5-dic): ninguno de los dos brazos mejoró (§ 40, etapa 2), así que el combinado no se fabricó ni se
+    puntuó; no hay `resultados/r02_combinado.json`.
 - [ ] 8.2 Decidir con el equipo qué catálogo se fabrica entero (otro cambio). Verificar: decisión escrita en
   `docs/MEJORAS.md`
 
