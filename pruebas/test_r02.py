@@ -243,6 +243,13 @@ def catalogo_sintetico(nombre, semillas, fraccion=None, pesos=None, baja3=False,
     return {"tratamiento": "ultimo_valor", "target_version": 2, "estrategias": [e]}
 
 
+def predictores_sinteticos(nombres):
+    """La lista de variables de los modelos sintéticos en lugar de las 760: la fábrica la anota en el manifiesto y el
+    evaluador comprueba que cada modelo tiene esos nombres, en ese orden (V01, PLAN_PRUEBAS § 38)."""
+    lista = {"predictores": [[c, "DOUBLE"] for c in nombres], "sha256_nombres": K.sha_lista(list(nombres))}
+    return mock.patch.object(K, "predictores", lambda cat=None: lista)
+
+
 class TestR02Completo(unittest.TestCase):
     """El experimento con otra referencia, de punta a punta, con modelos LightGBM chicos y un mes sintético por
     pliegue. La referencia (cf01_m25) sortea filas y tiene sus 20 semillas y las 60 del pool; la fila 0b (cf01_m25_s2)
@@ -273,7 +280,8 @@ class TestR02Completo(unittest.TestCase):
     def fabricar(cls, d, cat, nombre, base=None):
         carpeta = (base or cls.base) / str(d) / nombre
         hechos = F.entrenar(F.plan(cat), cls.X, cls.clase, cls.pred, carpeta, 1, b3=cls.b3)
-        man = F.manifiesto(cat, hechos, "cf01", meses=PL.train_de(d))
+        with predictores_sinteticos(cls.pred):
+            man = F.manifiesto(cat, hechos, "cf01", meses=PL.train_de(d))
         (carpeta / f"estrategias_{nombre}.json").write_text(json.dumps(man), encoding="utf-8")
         (carpeta / f"fabrica_{nombre}.json").write_text(json.dumps({"resultado": hechos}), encoding="utf-8")
 
@@ -288,7 +296,7 @@ class TestR02Completo(unittest.TestCase):
             "vigente_como_brazo": {"catalogo": "cf01", "metrica": r["descriptivos"]["cf01"]["metrica"]},
             "brazos": {"cf01_m25": {"metrica": r["vigente_como_brazo"]["metrica"]}}}), encoding="utf-8")
 
-    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None):
+    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=()):
         (d,) = meses
         return {d: (self.X, self.clase, np.arange(len(self.clase)))}, {}
 
@@ -302,7 +310,8 @@ class TestR02Completo(unittest.TestCase):
                    mock.patch.dict(R.ANTERIOR, {"cf01_m25": self.anterior}),
                    # los catálogos versionados no son los de estos modelos sintéticos, ni cf01_cortes.json
                    mock.patch.object(R, "modelos_publicados", lambda n, man: None if n != "cf01_m25" else True),
-                   mock.patch.object(R, "reproduce_cf01", lambda *a: {"ok": True})]
+                   mock.patch.object(R, "reproduce_cf01", lambda *a: {"ok": True}),
+                   predictores_sinteticos(self.pred)]
         with contextlib.ExitStack() as pila:
             for p in parches:
                 pila.enter_context(p)
@@ -672,6 +681,7 @@ case "$*" in *--puede-fabricarse*) [ -z "${NO_MEJORAN:-}" ] || { echo "no se fab
             "resultados/r01_pliegues.json --experimento r01_pliegues --protocolo PLAN_PRUEBAS.md § 35",
             "gcloud storage cp resultados/r01_pliegues.json gs://b/r01/r01_pliegues_etapa1.json"])
         evaluar = self.correr("r01_vm.sh", "evaluar", "cf01_p05")
+        evaluar = [l for l in evaluar if "tiene_publicados" not in l]   # el candado de V01 (publicados)
         self.assertEqual(evaluar[:8], [f"gcloud storage rsync --recursive gs://b/pliegues/{d}/{c}/ /pl/{d}/{c}"
                                        for d in PL.VALIDACION for c in ("cf01", "cf01_p05")])
         self.assertEqual(evaluar[8:], [
@@ -716,6 +726,7 @@ case "$*" in *--puede-fabricarse*) [ -z "${NO_MEJORAN:-}" ] || { echo "no se fab
                           for d in PL.VALIDACION])
 
         evaluar = self.correr("r02_vm.sh", "evaluar", *BRAZOS)
+        evaluar = [l for l in evaluar if "tiene_publicados" not in l]   # el candado de V01 (publicados)
         self.assertEqual(evaluar[:16], [f"gcloud storage rsync --recursive gs://b/r02/pliegues/{d}/{c}/ /pl/{d}/{c}"
                                         for d in PL.VALIDACION for c in ("cf01_m25", FILA_0B, *BRAZOS)])
         self.assertEqual(evaluar[16:20], [f"gcloud storage rsync --recursive gs://b/pliegues/{d}/cf01/ /pl/{d}/cf01"
