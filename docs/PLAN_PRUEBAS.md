@@ -3954,8 +3954,8 @@ Rama `agustina/remedicion-sobre-m25` (cambio de OpenSpec `remedicion-sobre-m25`)
 `experimentos/r01_pliegues.py --referencia cf01_m25` (el mismo experimento de R01 con otra referencia),
 `scripts/r02_vm.sh` (fija las variables de `scripts/r01_vm.sh`), catálogos `cf01_m25_s2`, `cf01_m25_p05`,
 `cf01_m25_b305` y `cf01_m25_p05_b305`. **Este protocolo se commitea antes que el código que mide; ninguna VM se crea y
-ningún número se calcula hasta que el código esté revisado. Los lugares marcados ⟨etapa 1⟩ se completan con la etapa 1
-de R02 y se commitean antes de puntuar ningún brazo.** **Enmendado el 4-dic después de la revisión del código y antes
+ningún número se calcula hasta que el código esté revisado. Los lugares que dependían de la etapa 1 (la tabla del punto 8) se completaron
+el 5-dic con la etapa 1 de R02 (§ 40) y se commitearon antes de puntuar ningún brazo.** **Enmendado el 4-dic después de la revisión del código y antes
 de cualquier corrida:** los brazos pasan a usar 20 semillas nuevas, se agrega la fila 0b, la fila 0 cambia de
 significado, las 20 semillas de `cf01_m25` se reutilizan de R01 y se endurecen cuatro controles (puntos 3, 4, 5 y 9).
 
@@ -4084,11 +4084,11 @@ P(mejora) = Φ((4·δ − 2·σ_S) / (σ_S·√(2/3))). En función del σ_S nue
 
 | | Con el σ_S de R01 (5,72 M, pool de `cf01`; solo como guía) | Con el σ_S de R02 (pool de `cf01_m25`) |
 | --- | --- | --- |
-| σ_S | 5,72 M | ⟨etapa 1⟩ |
-| σ_d (201906, 201907, 201908, 201909) | 3,48, 2,43, 3,11 y 2,92 M | ⟨etapa 1⟩ |
-| Umbral: S > 2·σ_S | 11,45 M | ⟨etapa 1⟩ |
-| δ por mes con 50 %, 80 % y 90 % de potencia | 2,86, 3,84 y 4,36 M | ⟨etapa 1⟩ |
-| Potencia para +5 M y +10 M por mes | 97 % y ≈ 100 % | ⟨etapa 1⟩ |
+| σ_S | 5,72 M | 4,93 M |
+| σ_d (201906, 201907, 201908, 201909) | 3,48, 2,43, 3,11 y 2,92 M | 3,13, 2,60, 1,94 y 3,21 M |
+| Umbral: S > 2·σ_S | 11,45 M | 9,85 M (≈ +2,46 M por mes) |
+| δ por mes con 50 %, 80 % y 90 % de potencia | 2,86, 3,84 y 4,36 M | 2,46, 3,31 y 3,75 M |
+| Potencia para +5 M y +10 M por mes | 97 % y ≈ 100 % | 99 % y ≈ 100 % |
 
 - Se espera un σ_S mayor que el de R01 (se suma el sorteo de filas). Como guía: con σ_S = 7,44 M, +5 M por mes tiene
   80 % de potencia; con 8,58 M (1,5 veces el de R01), 66 %; con 10 M, 50 %.
@@ -4153,3 +4153,42 @@ reloj (≈ 6 h 30 min).
 - M25 no fue fiel como sustituto del train completo en M01 (§ 26: un experimento puede dar otro signo con f = 0,25 que
   con f = 1). Acá no se usa como sustituto: los brazos y la referencia entrenan los dos con f = 0,25, y la pregunta es
   cuál es mejor **con** M25. Si el equipo no adopta M25, esta medición no dice nada sobre `cf01`.
+
+## 40. Resultados de R02
+
+### Etapa 1 (5-dic): ruido, referencia y fila 0, antes de puntuar ningún brazo
+
+Respaldo: `resultados/r02_pliegues_etapa1.json` (experimento `r02_pliegues`, protocolo «PLAN_PRUEBAS.md § 39»,
+referencia `cf01_m25`; evaluación iniciada 2026-12-05T01:07:22 UTC, 396,9 s). Corrida: cuatro `n2-highmem-8` nuevas,
+una por pliegue (`scripts/r02_vm.sh referencia-pliegue <mes>`): las 20 semillas del catálogo de `cf01_m25` copiadas
+de los pliegues de R01 y comprobadas contra su manifiesto, y las 60 del pool (20261144–20261203) entrenadas ahí; 80
+modelos por pliegue en `gs://…/r02/pliegues/<mes>/cf01_m25/`. Después, `nulo` en la VM de 201909. **Ningún brazo ni la
+fila 0b se fabricó ni se puntuó antes de este commit.**
+
+| Pliegue (validación) | 201906 | 201907 | 201908 | 201909 | Suma |
+| --- | --- | --- | --- | --- | --- |
+| Referencia R_d (media de los sorteos del pool) | 229,44 M | 289,60 M | 205,99 M | 249,92 M | |
+| σ_d | 3,13 M | 2,60 M | 1,94 M | 3,21 M | σ_S = 4,93 M |
+| Veto: Δ_d < −2·σ_d | −6,26 M | −5,21 M | −3,88 M | −6,42 M | |
+| Fila 0: `cf01_m25` con sus 20 semillas del catálogo | +0,67 M | −0,44 M | +3,59 M | +1,58 M | **S = +5,41 M** |
+
+- **Regla para los brazos:** S > 2·σ_S = **9,85 M** (≈ +2,46 M por mes) y ningún pliegue por debajo de su veto.
+- **Fila 0:** S = +5,41 M, intervalo −4,45 M a +15,26 M: dentro de ±2·σ_S, así que el instrumento pasa la compuerta.
+  Es positiva, como se esperaba de un ensamble elegido por ser el mejor de nueve (efecto de selección), y vale ≈ 1,1·σ_S:
+  **de los +41,75 M que `cf01_m25` mostró contra `cf01` en R01, del orden de 5 M pueden ser suerte de esas 20 semillas;
+  el resto no.** Es una lectura, no una corrección medida: una sola realización, con ±9,85 M de intervalo.
+- **Potencia** (solo ruido del pool, sin el veto): +2,46 M por mes pasa el 50 % de las veces; +3,31 M, el 80 %;
+  +3,75 M, el 90 %; +5 M, el 99 %; +2 M, el 32 %; +3 M, el 70 %.
+- **σ_S salió menor que el de R01 (4,93 contra 5,72 M), al revés de lo que el § 39 esperaba** (se suponía que el
+  sorteo de filas sumaría ruido). Cada σ se estima con un error relativo de ≈ 9 %, así que una diferencia del 14 % no
+  alcanza para afirmar que M25 es menos ruidoso; alcanza para decir que el sorteo de filas no agrega un ruido grande.
+  El cambio está casi todo en 201908 (1,94 contra 3,11 M). No se tocó nada por esto: el protocolo decía que la
+  medición sigue cualquiera sea σ_S.
+- **Controles: cumplidos.** Los 20 modelos de `cf01_m25` en 201908 son los del catálogo versionado; las semillas son
+  las del protocolo en los cuatro pliegues; cada uno de los 60 modelos del pool sorteó otras filas (60 huellas
+  distintas de 60, en los cuatro pliegues); la métrica por pliegue de `cf01_m25` es la misma que en
+  `resultados/r01_pliegues.json` (mayor diferencia 0,0).
+- **Contra R01:** la referencia de M25 queda +9,97, +7,27, +6,72 y +12,38 M por encima de la de `cf01` (219,47, 282,33,
+  199,27 y 237,54 M): +36,34 M en la suma, pool contra pool. Es descriptivo (dos pools con las mismas 60 semillas, no
+  una regla), y es la cifra de R01 (+41,75 M) sin la suerte de las 20 semillas elegidas.
+

@@ -69,14 +69,14 @@ revisado: los grupos 1 a 5 se hacen con datos sintéticos; los grupos 6 a 8 qued
 
 ## 6. Etapa 1 — referencia y ruido nulo (después de la revisión; no en este PR)
 
-- [ ] 6.1 **Primero: actualizar la rama con `main`** (el PR #40 ya está mergeado; hace falta
+- [x] 6.1 **Primero: actualizar la rama con `main`** (el PR #40 ya está mergeado; hace falta
   `resultados/r01_pliegues.json` con los nueve brazos) y pushearla. Verificar:
   `python -m experimentos.r01_pliegues --referencia cf01_m25 --comprobar-anterior` termina sin error, y las pruebas
-- [ ] 6.2 `scripts/r02_vm.sh referencia-pliegue <mes>` en cuatro `n2-highmem-8` y `nulo` en una; traer
+- [x] 6.2 `scripts/r02_vm.sh referencia-pliegue <mes>` en cuatro `n2-highmem-8` y `nulo` en una; traer
   `resultados/r02_pliegues.json`, borrar las VMs y anotarlas en `docs/nube.md`. Verificar: 80 modelos por pliegue en
   `gs://<bucket>/r02/pliegues/<mes>/cf01_m25/`, los controles del resumen en verdadero y `muestras_distintas` con 60
   de 60 en los cuatro pliegues
-- [ ] 6.3 Completar los ⟨etapa 1⟩ del § 39, escribir el § 40 (σ, referencia, fila 0, potencia), guardar
+- [x] 6.3 Completar los ⟨etapa 1⟩ del § 39, escribir el § 40 (σ, referencia, fila 0, potencia), guardar
   `resultados/r02_pliegues_etapa1.json`, commitear y pushear **antes** de puntuar ningún brazo. Verificar: `grep -c
   "⟨etapa 1⟩" docs/PLAN_PRUEBAS.md` da 0
 

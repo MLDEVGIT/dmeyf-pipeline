@@ -122,7 +122,14 @@ filas (cada modelo sortea sus CONTINUA con su semilla). Misma banda, mismos cuat
 - **Es la tercera lectura de 201908 y 201909 y la segunda de 201906 y 201907**, con brazos elegidos por haber pasado
   ahí: pasar esta sección no es una confirmación independiente de la Sección 2 (§ 39, limitaciones).
 
-Sin filas todavía: la etapa 1 (σ, referencia y fila 0) se escribe antes de puntuar ningún brazo.
+**Etapa 1 (5-dic, § 40; escrita antes de puntuar ningún brazo).** σ_S = 4,93 M; σ_d = 3,13, 2,60, 1,94 y 3,21 M;
+R_d = 229,44, 289,60, 205,99 y 249,92 M. Un brazo mejora con S > 9,85 M (≈ +2,46 M por mes) sin caer más de 2·σ_d en
+ningún pliegue; potencia del 80 % para +3,31 M por mes.
+
+| Fila | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `cf01_m25` con sus 20 semillas (control y efecto de selección) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | +5,41 M | dentro de ±2·σ_S: el instrumento pasa |
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
