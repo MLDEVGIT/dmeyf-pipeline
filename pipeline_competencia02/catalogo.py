@@ -23,6 +23,9 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_vr      catalogo/estrategias_cf01_vr.json     cf01 con el bloque de variables «razones». Brazo de V01.
   cf01_ve      catalogo/estrategias_cf01_ve.json     cf01 con el bloque de variables «evento». Brazo de V01.
   cf01_rj      catalogo/estrategias_cf01_rj.json     cf01 (mismos modelos y huellas) más una alternativa de reajuste mensual.
+  cf01_m25_p05, cf01_m25_b305, cf01_m25_p05_b305     cf01_m25 con el binario a BAJA+1 peso 0,5, con BAJA+3 a peso 0,5, y
+                                                     con los dos (este, solo si los otros dos mejoran). Brazos de R02,
+                                                     con 20 semillas nuevas. cf01_m25_s2: cf01_m25 con esas semillas.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 Un catálogo puede tener más alternativas (n-estrategias): `validar` exige al menos dos estrategias, exactamente una
 recomendada y ids distintos.
@@ -147,6 +150,30 @@ for _w, _sufijo in ((0.25, "cf01_b3025"), (0.5, "cf01_b305")):   # P03 (peso-de-
         "estado": (f"BRAZO DE P03, no activo: cf01 con el binario entrenado además con BAJA+3 (se va al tercer mes; "
                    f"solo 201903–201905) como positiva a peso {_w:g}; el multiclase es el de cf01 (peso-de-baja3, "
                    "PLAN_PRUEBAS.md § 33)")}
+# R02 (remedicion-sobre-m25, PLAN_PRUEBAS.md § 39): los cambios de P01 y P03 encima de cf01_m25. Derivan de cf01_m25,
+# así que traen su muestreo de CONTINUA; pesos y BAJA+3 solo en el binario. El combinado se fabrica solo si los otros
+# dos mejoran (§ 39, punto 5). Los binarios usan 20 semillas nuevas (evaluacion.pliegues.SEMILLAS_NUEVAS), no las del
+# catálogo: cf01_m25_s2 es cf01_m25 con esas semillas y nada más (la fila 0b, el control nulo de los brazos).
+SEMILLAS_R02 = (20261224, 20261243)
+CATALOGOS["cf01_m25_s2"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_s2.json", "deriva_de": "cf01_m25", "objetivos": ("binary",),
+    "semillas": SEMILLAS_R02, "sufijo": "cf01_m25_s2", "target_version": 2,
+    "evaluador": "el cambio que lo adopte (R02 mide en la banda, sin corte por brazo)",
+    "estado": ("FILA 0b DE R02, no activo: el binario de cf01_m25 sin ningún cambio, con las 20 semillas nuevas de los "
+               "brazos (control nulo de esas semillas; remedicion-sobre-m25, PLAN_PRUEBAS.md § 39)")}
+for _sufijo, _b1, _b3, _texto in (("cf01_m25_p05", 0.5, None, "BAJA+1 a peso 0,5"),
+                                  ("cf01_m25_b305", 1, 0.5, "BAJA+3 (201903–201905) como positiva a peso 0,5"),
+                                  ("cf01_m25_p05_b305", 0.5, 0.5,
+                                   "BAJA+1 a peso 0,5 y BAJA+3 (201903–201905) como positiva a peso 0,5")):
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01_m25",
+        "pesos_clase": {"CONTINUA": 1, "BAJA+1": _b1, "BAJA+2": 1, **({} if _b3 is None else {"BAJA+3": _b3})},
+        "baja3": _b3 is not None, "objetivos": ("binary",), "sufijo": _sufijo, "target_version": 2,
+        "semillas": SEMILLAS_R02,
+        "evaluador": "el cambio que lo adopte (R02 mide en la banda, sin corte por brazo)",
+        "estado": (f"BRAZO DE R02{', CONDICIONADO' if _b1 != 1 and _b3 else ''}, no activo: cf01_m25 (todas las bajas "
+                   f"y el 25 % de CONTINUA con peso 4) con el binario entrenado además con {_texto}, con 20 semillas "
+                   "nuevas; el multiclase es el de cf01_m25 (remedicion-sobre-m25, PLAN_PRUEBAS.md § 39)")}
 LISTAS_L01 = RAIZ / "resultados" / "l01_series.json"   # las listas de L01 (PLAN_PRUEBAS.md § 29, punto 6)
 for _sufijo, _patrones, _texto in (("cf01_lt", ("cierre_trimestre",), "cierre de trimestre"),
                                    ("cf01_ltd", ("cierre_trimestre", "cambio_definicion"),
@@ -482,7 +509,8 @@ def derivar(nombre: str) -> dict:
     - `relleno` (I01): `relleno` en el catálogo, aprendido con el train de 2019 (`relleno_de_train`); reentrena todas
       las estrategias.
     - `bloques` (V01): `variables.bloques` en el catálogo, y en `features` la cantidad y la huella de la lista de
-      variables que resulta (`predictores`); reentrena todas las estrategias."""
+      variables que resulta (`predictores`); reentrena todas las estrategias.
+    - `semillas` (R02): las estrategias de `objetivos` llevan esas semillas en vez de las de la base."""
     spec = CATALOGOS[nombre]
     if spec.get("reajuste"):
         return derivar_reajuste(nombre)
@@ -521,8 +549,9 @@ def derivar(nombre: str) -> dict:
                                                   "entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 "
                                                   "(entrenamiento.fabrica.muestra_continua)")}
         if baja3 is not None:
-            e["candidato"] = (f"{e['candidato']}; BAJA+3 ({texto_meses(baja3['meses'])}) a peso "
-                              f"{float(pesos['BAJA+3']):g}")
+            b1 = float(pesos.get("BAJA+1", 1))   # R02: el combinado lleva además el peso de BAJA+1
+            e["candidato"] = (f"{e['candidato']}" + (f"; BAJA+1 a peso {b1:g}" if b1 != 1 else "")
+                              + f"; BAJA+3 ({texto_meses(baja3['meses'])}) a peso {float(pesos['BAJA+3']):g}")
             e["pesos_clase"] = dict(pesos)
             e["baja3"] = dict(baja3)
             e["score"] = score_con_pesos(pesos, baja3)
@@ -538,14 +567,18 @@ def derivar(nombre: str) -> dict:
             e["candidato"] = f"{e['candidato']}; relleno I01: {spec['relleno']}"
         if spec.get("bloques"):
             e["candidato"] = f"{e['candidato']}; variables V01: {', '.join(spec['bloques'])}"
-        evaluador = ("experimentos/r01_pliegues (no deriva cortes)" if spec.get("bloques")
-                     else "experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
-                     else "experimentos/p01_peso_baja1" if pesos is not None
-                     else "experimentos/i01_relleno" if spec.get("relleno") else "experimentos/l01_limpieza")
+        evaluador = spec.get("evaluador") or (
+            "experimentos/r01_pliegues (no deriva cortes)" if spec.get("bloques")
+            else "experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
+            else "experimentos/p01_peso_baja1" if pesos is not None
+            else "experimentos/i01_relleno" if spec.get("relleno") else "experimentos/l01_limpieza")
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}
-        e["modelos"] = [{"semilla": m["semilla"], "archivo": f"{e['id']}/semilla_{m['semilla']}.txt", "sha256": None}
-                        for m in e["modelos"]]
+        semillas = [m["semilla"] for m in e["modelos"]]
+        if spec.get("semillas"):   # R02: otras semillas que las de la base (primera y última, consecutivas)
+            semillas = list(range(spec["semillas"][0], spec["semillas"][1] + 1))
+            e["candidato"] = f"{e['candidato']}; semillas {semillas[0]}–{semillas[-1]}"
+        e["modelos"] = [{"semilla": s, "archivo": f"{e['id']}/semilla_{s}.txt", "sha256": None} for s in semillas]
     spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return cat
 
@@ -735,6 +768,32 @@ def copiar_publicados(nombre: str, origen: Path, destino: Path, objetivo: str = 
     return [m["archivo"] for m in modelos]
 
 
+def copiar_de_pliegue(nombre: str, origen: Path, destino: Path, meses, objetivo: str = "binary") -> list[str]:
+    """Reutiliza los modelos que otra medición fabricó para un pliegue (R02 toma de R01 las 20 semillas de cf01_m25).
+    `origen`: la carpeta de ese pliegue bajada del bucket, con su manifiesto (estrategias_<nombre>.json) y su marca
+    (meses_de_train.json). Copia a `destino` los modelos de `objetivo` del manifiesto y la marca, si el manifiesto y
+    la marca dicen los `meses` pedidos, el catálogo de la marca es el versionado de hoy y cada archivo tiene el sha256
+    de su manifiesto. Si algo no coincide, ValueError y no se copia nada. El manifiesto no se copia: lo escribe la
+    fábrica, que reanuda estos modelos y entrena los que falten."""
+    meses = [int(m) for m in meses]
+    man = cargar(origen / f"estrategias_{nombre}.json")
+    marca = json.loads((origen / "meses_de_train.json").read_text(encoding="utf-8"))
+    esperada = {"meses": meses, "catalogo": nombre, "catalogo_sha256": sha256(archivo(nombre))}
+    if (man.get("fabrica") or {}).get("meses") != meses or marca != esperada:
+        raise ValueError(f"{nombre}: la carpeta es de {marca} (manifiesto: {(man.get('fabrica') or {}).get('meses')}) "
+                         f"y se pide {esperada}")
+    modelos = [m for e in man["estrategias"] if e["objetivo"] == objetivo for m in e["modelos"]]
+    malos = [m["archivo"] for m in modelos if not m.get("sha256") or not (origen / m["archivo"]).exists()
+             or sha256(origen / m["archivo"]) != m["sha256"]]
+    if malos or not modelos:
+        raise ValueError(f"{nombre}: modelos del pliegue que faltan o no tienen el sha256 de su manifiesto: {malos}")
+    for m in modelos:
+        (destino / m["archivo"]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origen / m["archivo"], destino / m["archivo"])
+    shutil.copyfile(origen / "meses_de_train.json", destino / "meses_de_train.json")
+    return [m["archivo"] for m in modelos]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Catálogos de estrategias: bajar del bucket, verificar o construir.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -747,6 +806,11 @@ def main(argv=None) -> int:
     p.add_argument("--origen", type=Path, required=True)
     p.add_argument("--destino", type=Path, required=True)
     p.add_argument("--objetivo", default="binary")
+    p = sub.add_parser("copiar-de-pliegue", help="de la carpeta de un pliegue de otra medición, sus modelos comprobados")
+    p.add_argument("--catalogo", choices=sorted(CATALOGOS), required=True)
+    p.add_argument("--origen", type=Path, required=True)
+    p.add_argument("--destino", type=Path, required=True)
+    p.add_argument("--meses", type=int, nargs="+", required=True)
     p = sub.add_parser("derivar", help="brazo de un experimento desde su base (muestreo, pesos por clase o limpieza)")
     p.add_argument("--catalogo", choices=sorted(k for k, v in CATALOGOS.items() if "deriva_de" in v), required=True)
     p.add_argument("--semillas", type=int, help="solo con reajuste: cuántas semillas (las primeras del binario)")
@@ -758,6 +822,10 @@ def main(argv=None) -> int:
     if a.cmd == "copiar-publicados":
         copiados = copiar_publicados(a.catalogo, a.origen, a.destino, a.objetivo)
         print(f"{a.catalogo}: {len(copiados)} modelos de {a.objetivo} comprobados y copiados a {a.destino}")
+        return 0
+    if a.cmd == "copiar-de-pliegue":
+        copiados = copiar_de_pliegue(a.catalogo, a.origen, a.destino, a.meses)
+        print(f"{a.catalogo}: {len(copiados)} modelos del pliegue {a.meses} comprobados y copiados a {a.destino}")
         return 0
     if a.cmd == "derivar":
         con_reajuste = bool(CATALOGOS[a.catalogo].get("reajuste"))

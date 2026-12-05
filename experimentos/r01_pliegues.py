@@ -14,18 +14,36 @@ manifiesto), y se predice.
 
 Lecturas de cada brazo:
   - contra la referencia del pool (la regla): Δ_d, S, intervalo;
-  - contra cf01 con las mismas 20 semillas (descriptiva, no entra en la regla): por pliegue y sumada.
+  - contra la referencia con las mismas 20 semillas (descriptiva, no entra en la regla): por pliegue y sumada.
 NO_ELEGIBLES: brazos declarados de antemano que se puntúan e informan pero no se adoptan por esta medición.
+
+R02 (PLAN_PRUEBAS.md § 39) es este mismo experimento con otra referencia, --referencia cf01_m25, y cuatro cosas más:
+  - --nulo-brazos cf01_m25_s2 (fila 0b): la referencia fabricada con las 20 semillas NUEVAS de los brazos
+    (pliegues.SEMILLAS_NUEVAS). Los brazos tienen que usar exactamente esas semillas (ni las del catálogo de la
+    referencia ni las del pool); la lectura pareada de cada brazo es contra la fila 0b, no contra la fila 0; y si la
+    fila 0 o la 0b quedan fuera de ±K·σ_S, ningún brazo es adoptable;
+  - --descriptivos cf01: catálogos que se puntúan con sus 20 primeras semillas contra la referencia, fuera de la regla
+    y nunca adoptables (su manifiesto puede traer además su propio pool, que no se usa);
+  - CONDICIONADOS: un brazo que combina otros dos solo se puntúa junto con ellos; además de la regla se lee contra el
+    mejor de los dos (`contra_el_mejor_componente`) y es adoptable solo si los dos mejoran y esa diferencia cumple;
+  - --salida, --experimento y --protocolo propios: con otra referencia el script se niega a escribir el resumen de R01.
 
 Controles (el script termina con error si fallan, salvo --sin-controles con datos de prueba):
   - 201908: el sha256 de las 20 semillas de cada catálogo es el del catálogo versionado (son los modelos publicados);
+    un brazo recién derivado no tiene modelos publicados y el control no le aplica (queda en null);
   - 201908: la ganancia del ensamble de las 20 semillas de cf01 en el corte de cf01 es la de
-    resultados/cf01_cortes.json (datos, clase, modelos y orden son los de siempre);
-  - las semillas de cf01 y del pool son las del protocolo (pliegues.SEMILLAS_BRAZO y SEMILLAS_POOL);
-  - con --brazos: el ruido nulo y la referencia recalculados son los de la etapa 1
-    (resultados/r01_pliegues_etapa1.json, PLAN_PRUEBAS § 36).
-Un brazo recién derivado, sin modelos publicados (los de V01, § 38), no tiene el primer control: sus cuatro pliegues
-se fabrican.
+    resultados/cf01_cortes.json (datos, clase, modelos y orden son los de siempre), si cf01 se puntúa;
+  - en los cuatro pliegues, las semillas de la referencia y del pool son las del protocolo, en su orden
+    (pliegues.SEMILLAS_BRAZO y SEMILLAS_POOL), y las de la fila 0b, pliegues.SEMILLAS_NUEVAS;
+  - una referencia con muestreo de CONTINUA: los 60 modelos del pool de cada pliegue tienen, en el informe de la
+    fábrica (fabrica_<catálogo>.json), la huella de sus filas, y las 60 son distintas. Si la fábrica se relanzó, los
+    modelos reanudados no tienen huella y el control falla: el pliegue se rehace en una carpeta vacía;
+  - una referencia que ya se puntuó en una medición anterior (ANTERIOR): la métrica por pliegue de cada catálogo que
+    esté en las dos es la misma;
+  - con brazos o descriptivos: el ruido nulo y la referencia recalculados son los de la etapa 1 escrita de esa
+    referencia (ETAPA_1; la de cf01 es resultados/r01_pliegues_etapa1.json, PLAN_PRUEBAS § 36).
+Un brazo recién derivado, sin modelos publicados (los de V01, § 38, y los de R02, § 39), no tiene el primer control:
+sus cuatro pliegues se fabrican.
 
 Antes de predecir se comprueba además que la lista de variables de los bloques del manifiesto es la que la fábrica
 anotó (`fabrica.variables.sha256_nombres`) y que cada modelo tiene esos nombres, en ese orden.
@@ -37,6 +55,11 @@ referencia, potencia y fila 0).
 Uso: python -m experimentos.r01_pliegues --modelos <dir>/pliegues [--brazos cf01_b305 …] [--hilos 8]
      python -m experimentos.r01_pliegues --modelos <dir>/pliegues --brazos cf01_vt cf01_vr cf01_ve \
             --salida resultados/v01_variables.json --experimento v01_variables --protocolo "PLAN_PRUEBAS.md § 38"
+     python -m experimentos.r01_pliegues --modelos <dir>/pliegues --referencia cf01_m25 --descriptivos cf01 \\
+            --nulo-brazos cf01_m25_s2 --brazos cf01_m25_p05 cf01_m25_b305 --salida resultados/r02_pliegues.json --experimento r02_pliegues \\
+            --protocolo "PLAN_PRUEBAS.md § 39"
+     python -m experimentos.r01_pliegues --referencia cf01_m25 --comprobar-anterior     (antes de bajar nada)
+     python -m experimentos.r01_pliegues --puede-fabricarse cf01_m25_p05_b305 --salida resultados/r02_pliegues.json
 """
 from __future__ import annotations
 
@@ -57,7 +80,12 @@ from pipeline_competencia02.config import RAIZ, RUTAS, mostrar
 REFERENCIA = "cf01"
 SALIDA = RAIZ / "resultados" / "r01_pliegues.json"
 CORTES_REF = RAIZ / "resultados" / "cf01_cortes.json"
-ETAPA_1 = RAIZ / "resultados" / "r01_pliegues_etapa1.json"   # σ y referencia escritos en el § 36
+# Por referencia: el resumen de su etapa 1 (σ y R_d escritos antes de puntuar ningún brazo: § 36 y § 40) y, si antes
+# fue un brazo, el resumen de esa medición (R02: cf01_m25 fue un brazo de R01).
+ETAPA_1 = {"cf01": RAIZ / "resultados" / "r01_pliegues_etapa1.json",
+           "cf01_m25": RAIZ / "resultados" / "r02_pliegues_etapa1.json"}
+ANTERIOR = {"cf01_m25": RAIZ / "resultados" / "r01_pliegues.json"}
+TOLERANCIA = 1e-9               # relativa, al comparar con un resumen escrito: la aritmética de otra máquina
 MES_PUBLICADO = 201908          # el pliegue cuyos modelos son los del catálogo publicado (train 201903–201906)
 EFECTOS = (5e6, 10e6)           # potencia para +5 M y +10 M por mes
 # Declarados antes de correr (PLAN_PRUEBAS § 35, punto 6): se puntúan y se informan, pero no se adoptan por esta medición.
@@ -66,6 +94,12 @@ NO_ELEGIBLES = {"cf01_ld": {
     "motivo": ("la fecha de su cambio de definición (201906) se detectó con datos del mes validado (201906) o del "
                "anterior (201907), y en esos pliegues el brazo entrena con las dos columnas en NULL mientras la "
                "referencia entrena con la definición vieja y se puntúa con la nueva")}}
+# Declarado antes de fabricar (PLAN_PRUEBAS § 39, punto 5): el brazo que combina otros dos se fabrica solo si los dos
+# mejoran, se puntúa junto con ellos y se lee además contra el mejor de los dos.
+CONDICIONADOS = {"cf01_m25_p05_b305": ("cf01_m25_p05", "cf01_m25_b305")}
+# Por referencia: el catálogo que es la referencia con las semillas de los brazos (fila 0b). Con esa referencia, los
+# brazos no se puntúan sin él (§ 39, punto 3).
+NULO_DE_BRAZOS = {"cf01_m25": "cf01_m25_s2"}
 
 
 def binario(man: dict) -> dict:
@@ -73,12 +107,14 @@ def binario(man: dict) -> dict:
     return e
 
 
-def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int) -> tuple:
+def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primeros: int | None = None) -> tuple:
     """(matriz semillas × clientes, es_baja2, clientes, manifiesto) del binario de `nombre` en el pliegue d.
-    `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos y sus bloques."""
+    `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos y sus bloques.
+    `primeros`: solo los N primeros modelos del manifiesto (un descriptivo: sus 20 semillas del catálogo, sin su
+    pool)."""
     man = json.loads((carpeta / f"estrategias_{nombre}.json").read_text(encoding="utf-8"))
     PL.comprobar_ventana((man.get("fabrica") or {}).get("meses"), d)   # candado: antes de leer la clase
-    modelos = verificar_modelos(nombre, carpeta, man, d)
+    modelos = verificar_modelos(nombre, carpeta, man, d)[:primeros]
     bloques, pr = K.bloques(man), K.predictores(man)
     pred = [c for c, _ in pr["predictores"]]
     declarada = ((man.get("fabrica") or {}).get("variables") or {}).get("sha256_nombres")
@@ -109,6 +145,11 @@ def verificar_modelos(nombre: str, carpeta: Path, man: dict, d: int) -> list[dic
     return modelos
 
 
+def de(rango: tuple[int, int]) -> list[int]:
+    """(primera, última) -> la lista de semillas consecutivas."""
+    return list(range(rango[0], rango[1] + 1))
+
+
 def semillas(man: dict) -> list[int]:
     return [m["semilla"] for m in binario(man)["modelos"]]
 
@@ -122,6 +163,29 @@ def modelos_publicados(nombre: str, man: dict) -> bool | None:
     return [m["sha256"] for m in binario(man)["modelos"][:len(versionado)]] == versionado
 
 
+def muestras_distintas(nombre: str, carpeta: Path, man: dict) -> dict | None:
+    """Para una referencia con muestreo de CONTINUA: ¿cada modelo del pool de esta carpeta sorteó otras filas? Busca,
+    para cada uno de los 60, la huella que la fábrica anotó al entrenarlo (`muestra.sha256_filas` en su informe) y
+    exige las 60 y distintas. Un modelo reanudado o copiado no tiene huella: si la fábrica se relanzó sobre la
+    carpeta, el control falla y lo dice. None si el catálogo no sortea filas. Es lo que hace que el ruido del pool
+    incluya el del sorteo (PLAN_PRUEBAS § 39, punto 2)."""
+    if (binario(man).get("muestreo_continua") or {}).get("fraccion", 1) >= 1:
+        return None
+    informe = carpeta / f"fabrica_{nombre}.json"
+    if not informe.exists():
+        return {"ok": False, "motivo": f"falta {informe.name}"}
+    hechos = {h["archivo"]: h for h in json.loads(informe.read_text(encoding="utf-8"))["resultado"]}
+    del_pool = [hechos.get(m["archivo"], {}) for m in binario(man)["modelos"][PL.TAM:]]
+    huellas = [(h.get("muestra") or {}).get("sha256_filas") if h.get("origen") == "fabrica" else None for h in del_pool]
+    sin = sum(h is None for h in huellas)
+    out = {"del_pool": len(huellas), "con_huella": len(huellas) - sin, "distintas": len(set(huellas) - {None}),
+           "ok": bool(len(huellas) == PL.POOL and not sin and len(set(huellas)) == len(huellas))}
+    if sin:
+        out["motivo"] = (f"{sin} modelos del pool sin huella en {informe.name}: la fábrica se relanzó sobre la carpeta "
+                         "(los reanudados no la tienen); rehacer el pliegue en una carpeta vacía")
+    return out
+
+
 def reproduce_cf01(P_: np.ndarray, es_baja2, cli) -> dict:
     """La ganancia de las 20 semillas de cf01 en el corte de cf01, contra cf01_cortes.json."""
     r = json.loads(CORTES_REF.read_text(encoding="utf-8"))["estrategias"]["binario"]
@@ -132,13 +196,83 @@ def reproduce_cf01(P_: np.ndarray, es_baja2, cli) -> dict:
             "ok": bool(k == esperada["envios"] and float(g[k - 1]) == esperada["ganancia"])}
 
 
-def nulo_de_la_etapa_1(nulo: dict) -> dict:
-    """¿σ por pliegue, σ de la suma y la referencia recalculados son los de la etapa 1 (§ 36)? Mismos modelos, mismos
-    datos y mismo sorteo: tienen que coincidir (tolerancia relativa 1e-9, por la aritmética de otra máquina)."""
-    e1 = json.loads(ETAPA_1.read_text(encoding="utf-8"))["nulo"]
+def casi_igual(a: float, b: float) -> bool:
+    return abs(a - b) <= TOLERANCIA * abs(b)
+
+
+def nulo_de_la_etapa_1(referencia: str, nulo: dict) -> dict:
+    """¿σ por pliegue, σ de la suma y la referencia recalculados son los de la etapa 1 de esa referencia? Mismos
+    modelos, mismos datos y mismo sorteo: tienen que coincidir."""
+    archivo = ETAPA_1.get(referencia)
+    if archivo is None or not archivo.exists():
+        raise SystemExit(f"{referencia}: falta el resumen de su etapa 1 ({mostrar(archivo) if archivo else 'ETAPA_1'}); "
+                         "se escribe y se commitea antes de puntuar ningún brazo")
+    e1 = json.loads(archivo.read_text(encoding="utf-8"))["nulo"]
     pares = [(nulo["sigma_suma"], e1["sigma_suma"])]
     pares += [(nulo[k][d], e1[k][str(d)]) for k in ("sigma", "referencia") for d in nulo[k]]
-    return {"archivo": mostrar(ETAPA_1), "ok": all(abs(a - b) <= 1e-9 * abs(b) for a, b in pares)}
+    return {"archivo": mostrar(archivo), "ok": all(casi_igual(x, y) for x, y in pares)}
+
+
+def metricas_anteriores(referencia: str) -> dict:
+    """catálogo -> métrica por pliegue del resumen de la medición en la que la referencia fue un brazo (ANTERIOR).
+    Termina con error si ese resumen no la trae: se comprueba al empezar, antes de puntuar nada."""
+    archivo = ANTERIOR[referencia]
+    r = json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else {"brazos": {}}
+    antes = {n: b["metrica"] for n, b in r["brazos"].items()}
+    if referencia not in antes:
+        raise SystemExit(f"{mostrar(archivo)} no trae a {referencia}: hace falta el resumen de la medición en la que "
+                         "fue un brazo (R01, etapa 2: PR #40, ya en main; actualizar la rama)")
+    return {r["vigente_como_brazo"]["catalogo"]: r["vigente_como_brazo"]["metrica"], **antes}
+
+
+def igual_a_la_medicion_anterior(referencia: str, metrica: dict) -> dict:
+    """La referencia fue un brazo de otra medición con los mismos pliegues (ANTERIOR): cada catálogo puntuado ahora
+    que esté en aquel resumen tiene que dar la misma métrica por pliegue (mismos modelos y mismos datos)."""
+    antes = metricas_anteriores(referencia)
+    iguales = {n: all(casi_igual(m[d], antes[n][str(d)]) for d in m) for n, m in metrica.items() if n in antes}
+    peor = max((abs(m[d] - antes[n][str(d)]) for n, m in metrica.items() if n in antes for d in m), default=0.0)
+    return {"archivo": mostrar(ANTERIOR[referencia]), "catalogos": iguales, "mayor_diferencia": peor,
+            "ok": all(iguales.values())}
+
+
+def puede_fabricarse(nombre: str, resultado: Path) -> list[str]:
+    """Motivos por los que un brazo condicionado no se fabrica todavía (lista vacía: se puede). Un brazo sin
+    condición siempre se puede. El condicionado necesita el resumen de la etapa 2 con sus dos componentes en
+    `mejora` (§ 39, punto 5)."""
+    if nombre not in CONDICIONADOS:
+        return []
+    if not resultado.exists():
+        return [f"falta {mostrar(resultado)} (el resumen de la etapa 2, commiteado)"]
+    brazos = json.loads(resultado.read_text(encoding="utf-8")).get("brazos", {})
+    return [f"{c} no está en {mostrar(resultado)}" if c not in brazos else f"{c} no mejora"
+            for c in CONDICIONADOS[nombre] if c not in brazos or not brazos[c]["mejora"]]
+
+
+def contra_el_mejor(nombre: str, metrica: dict, brazos: dict, nulo: dict) -> dict:
+    """Lectura que decide para un brazo condicionado (§ 39, punto 5): la regla de siempre, con la métrica del mejor
+    de sus dos componentes (el de mayor S) en el lugar de la referencia. `brazos`: las lecturas de los componentes."""
+    componentes = CONDICIONADOS[nombre]
+    mejor = max(componentes, key=lambda c: brazos[c]["suma"])
+    r = PL.regla(metrica[nombre], {**nulo, "referencia": metrica[mejor]})
+    no_mejoran = [c for c in componentes if not brazos[c]["mejora"]]
+    return {"componentes": list(componentes), "componentes_que_no_mejoran": no_mejoran, "mejor_componente": mejor,
+            "diferencia": {str(d): v for d, v in r["diferencia"].items()}, "suma": r["suma"],
+            "intervalo": r["intervalo"], "pliegues_que_vetan": r["pliegues_que_vetan"], "agrega": r["mejora"]}
+
+
+def aplicar_condicionados(brazos: dict, metrica: dict, nulo: dict) -> None:
+    """Agrega a cada brazo condicionado su lectura contra el mejor componente y decide. Corre después de la compuerta
+    de las filas 0 y 0b (el `adoptable` de cada brazo ya la incluye). El combinado es adoptable solo si ya lo era, sus
+    dos componentes mejoran y agrega. `candidato`: el combinado si es adoptable; si no, el mejor componente si los dos
+    mejoran y ese es adoptable; si no, ninguno (None)."""
+    for n, r in brazos.items():
+        if n not in CONDICIONADOS:
+            continue
+        c = r["contra_el_mejor_componente"] = contra_el_mejor(n, metrica, brazos, nulo)
+        r["adoptable"] = bool(r["adoptable"] and c["agrega"] and not c["componentes_que_no_mejoran"])
+        mejor = c["mejor_componente"]
+        c["candidato"] = (n if r["adoptable"] else
+                          mejor if not c["componentes_que_no_mejoran"] and brazos[mejor]["adoptable"] else None)
 
 
 def lectura(nombre: str, metrica: dict, nulo: dict, vigente: dict | None, mismas_semillas: bool) -> dict:
@@ -166,78 +300,147 @@ def main(argv=None) -> int:
                     help="carpeta con <mes>/<catálogo>/ por pliegue")
     ap.add_argument("--referencia", default=REFERENCIA, help="el catálogo vigente, con sus 20 semillas y el pool")
     ap.add_argument("--brazos", nargs="*", default=[])
+    ap.add_argument("--nulo-brazos", help="fila 0b: la referencia con las semillas de los brazos (R02: cf01_m25_s2)")
+    ap.add_argument("--comprobar-anterior", action="store_true",
+                    help="solo comprueba que está el resumen de la medición anterior de la referencia, y termina")
+    ap.add_argument("--puede-fabricarse", metavar="CATÁLOGO",
+                    help="solo dice si ese brazo se puede fabricar según el resumen de --salida, y termina")
+    ap.add_argument("--descriptivos", nargs="*", default=[],
+                    help="catálogos puntuados con sus 20 primeras semillas, fuera de la regla (R02: cf01)")
     ap.add_argument("--hilos", type=int, default=8)
     ap.add_argument("--salida", type=Path, default=SALIDA)
-    ap.add_argument("--experimento", default="r01_pliegues", help="nombre en el resumen (V01: v01_variables)")
-    ap.add_argument("--protocolo", default="PLAN_PRUEBAS.md § 35", help="sección del protocolo (V01: … § 38)")
+    ap.add_argument("--experimento", default="r01_pliegues",
+                    help="nombre en el resumen (V01: v01_variables; R02: r02_pliegues)")
+    ap.add_argument("--protocolo", default="PLAN_PRUEBAS.md § 35",
+                    help="sección del protocolo (V01: … § 38; R02: … § 39)")
     ap.add_argument("--sin-controles", action="store_true", help="datos de prueba: sin los controles de 201908 y semillas")
     a = ap.parse_args(argv)
+    if a.puede_fabricarse:
+        if motivos := puede_fabricarse(a.puede_fabricarse, a.salida):
+            raise SystemExit(f"{a.puede_fabricarse} no se fabrica: {'; '.join(motivos)}")
+        return 0
+    if a.referencia in ANTERIOR and not a.sin_controles:   # al empezar: falla en segundos, no después de puntuar
+        metricas_anteriores(a.referencia)
+    if a.comprobar_anterior:
+        return 0
+    todos = [a.referencia, *([a.nulo_brazos] if a.nulo_brazos else []), *a.brazos, *a.descriptivos]
+    if len(set(todos)) != len(todos):
+        ap.error(f"catálogos repetidos entre la referencia, la fila 0b, los brazos y los descriptivos: {todos}")
+    if a.brazos and not a.sin_controles and a.nulo_brazos != NULO_DE_BRAZOS.get(a.referencia):
+        ap.error(f"con la referencia {a.referencia} los brazos se puntúan con --nulo-brazos "
+                 f"{NULO_DE_BRAZOS.get(a.referencia)} (o sin él, si no tiene)")
+    for n in a.brazos:   # un brazo condicionado no se puntúa sin sus componentes
+        if n in CONDICIONADOS and not set(CONDICIONADOS[n]) <= set(a.brazos):
+            ap.error(f"{n} se puntúa junto con {list(CONDICIONADOS[n])}")
+    if a.referencia != REFERENCIA and a.salida.resolve() == SALIDA.resolve():
+        ap.error(f"con la referencia {a.referencia} hacen falta --salida, --experimento y --protocolo propios: "
+                 f"{mostrar(SALIDA)} es el resumen de R01")
     # el resumen de R01 es de sus nueve brazos (modelos publicados en 201908): otro experimento no lo pisa
     ajenos = [n for n in a.brazos if n in K.CATALOGOS and not K.tiene_publicados(n)]
     if ajenos and (a.salida.resolve() == SALIDA.resolve() or a.experimento == "r01_pliegues"):
         ap.error(f"{ajenos} no son brazos de R01: hacen falta --salida y --experimento propios")
     t0 = time.perf_counter()
-    todos = [a.referencia, *a.brazos]
-    pool, meta, metrica, controles, pliegues = {}, {}, {n: {} for n in todos}, {"modelos_publicados": {}}, {}
+    pool, meta, metrica, pliegues = {}, {}, {n: {} for n in todos}, {}
+    controles: dict = {"modelos_publicados": {}, "muestras_distintas": {}, "semillas_del_protocolo": True}
     mismas = {n: True for n in a.brazos}
     for d in PL.VALIDACION:
         cache: dict = {}   # variables del mes, por tratamiento + limpieza + relleno; se libera al cambiar de pliegue
         for n in todos:
-            P_, b2, cli, man = puntajes(n, a.modelos / str(d) / n, d, cache, a.hilos)
+            carpeta = a.modelos / str(d) / n
+            P_, b2, cli, man = puntajes(n, carpeta, d, cache, a.hilos,
+                                        primeros=PL.TAM if n in a.descriptivos else None)
             if n == a.referencia:   # las 20 del catálogo (un brazo más) y, aparte, el pool
                 if len(P_) != PL.TAM + PL.POOL:
                     raise SystemExit(f"{n} en {d}: {len(P_)} modelos; tienen que ser {PL.TAM} + {PL.POOL} del pool")
                 meta[d], pool[d], P_ = (b2, cli), P_[PL.TAM:], P_[:PL.TAM]
                 propias, del_pool = semillas(man)[:PL.TAM], semillas(man)[PL.TAM:]
-                if d == MES_PUBLICADO and not a.sin_controles:
-                    controles["reproduce_cf01_cortes"] = reproduce_cf01(P_, b2, cli)
-                    controles["semillas_del_protocolo"] = bool(
-                        propias == list(range(PL.SEMILLAS_BRAZO[0], PL.SEMILLAS_BRAZO[1] + 1))
-                        and del_pool == list(range(PL.SEMILLAS_POOL[0], PL.SEMILLAS_POOL[1] + 1)))
+                # en los cuatro pliegues: las semillas del protocolo, en su orden
+                controles["semillas_del_protocolo"] &= propias == de(PL.SEMILLAS_BRAZO) and del_pool == de(PL.SEMILLAS_POOL)
+                if not a.sin_controles and (sorteo := muestras_distintas(n, carpeta, man)) is not None:
+                    controles["muestras_distintas"][str(d)] = sorteo
+            elif n in a.descriptivos:   # sus 20 del catálogo; su pool, si lo tiene, son otros modelos y no se usa
+                if len(P_) != PL.TAM or not np.array_equal(cli, meta[d][1]) or not np.array_equal(b2, meta[d][0]):
+                    raise SystemExit(f"{n} en {d}: {len(P_)} semillas (tienen que ser {PL.TAM}) u otros clientes")
             else:
                 en_el_pool = sorted(set(semillas(man)) & set(del_pool))
                 if en_el_pool:
                     raise SystemExit(f"{n} en {d}: usa semillas del pool de la referencia: {en_el_pool}")
                 if len(P_) != PL.TAM or not np.array_equal(cli, meta[d][1]) or not np.array_equal(b2, meta[d][0]):
                     raise SystemExit(f"{n} en {d}: {len(P_)} semillas (tienen que ser {PL.TAM}) u otros clientes")
-                mismas[n] &= semillas(man) == propias
+                if not a.nulo_brazos:        # R01: los brazos usan las 20 del catálogo de la referencia
+                    mismas[n] &= semillas(man) == propias
+                elif n == a.nulo_brazos:     # fila 0b: semillas que no son ni las del catálogo ni las del pool
+                    nuevas = semillas(man)
+                    controles["semillas_del_protocolo"] &= nuevas == de(PL.SEMILLAS_NUEVAS)
+                    if set(nuevas) & set(propias):
+                        raise SystemExit(f"{n} en {d}: usa semillas del catálogo de la referencia")
+                elif semillas(man) != nuevas:   # R02: cada brazo, exactamente las semillas de la fila 0b
+                    raise SystemExit(f"{n} en {d}: no usa las semillas de la fila 0b ({a.nulo_brazos})")
             metrica[n][d] = PL.ganancia_banda(P_.mean(axis=0), *meta[d])
             if d == MES_PUBLICADO and not a.sin_controles:
                 controles["modelos_publicados"][n] = modelos_publicados(n, man)
+                if n == REFERENCIA:   # cf01, sea la referencia o un descriptivo: sus 20 semillas del catálogo
+                    controles["reproduce_cf01_cortes"] = reproduce_cf01(P_, b2, cli)
         pliegues[str(d)] = {"train": list(PL.train_de(d)), "clientes": int(len(meta[d][1])),
                             "baja2": int(meta[d][0].sum()), "semillas_pool": int(len(pool[d]))}
         print(f"{d}: train {PL.train_de(d)[0]}–{PL.train_de(d)[-1]}, pool de {len(pool[d])} semillas", flush=True)
-    if not a.sin_controles and not (all(v is not False for v in controles["modelos_publicados"].values())
-                                    and controles["reproduce_cf01_cortes"]["ok"] and controles["semillas_del_protocolo"]):
-        raise SystemExit(f"controles fallidos: {json.dumps(controles)}")
-
     nulo = PL.ruido_nulo(pool, meta)
-    if a.brazos and not a.sin_controles:   # los brazos se miden contra el ruido y la referencia ya escritos
-        controles["nulo_igual_a_la_etapa_1"] = nulo_de_la_etapa_1(nulo)
-        if not controles["nulo_igual_a_la_etapa_1"]["ok"]:
-            raise SystemExit(f"el ruido nulo recalculado no es el de la etapa 1: {json.dumps(controles)}")
+    if not a.sin_controles:
+        if a.referencia in ANTERIOR:
+            controles["igual_a_la_medicion_anterior"] = igual_a_la_medicion_anterior(a.referencia, metrica)
+        if a.brazos or a.descriptivos:   # se miden contra el ruido y la referencia ya escritos
+            controles["nulo_igual_a_la_etapa_1"] = nulo_de_la_etapa_1(a.referencia, nulo)
+        fallan = ([f"modelos_publicados de {n}" for n, v in controles["modelos_publicados"].items() if v is False]
+                  + [f"muestras_distintas en {d}" for d, v in controles["muestras_distintas"].items() if not v["ok"]]
+                  + [k for k in ("reproduce_cf01_cortes", "igual_a_la_medicion_anterior", "nulo_igual_a_la_etapa_1")
+                     if k in controles and not controles[k]["ok"]]
+                  + ([] if controles["semillas_del_protocolo"] else ["semillas_del_protocolo"])
+                  + ([] if a.referencia != REFERENCIA or "reproduce_cf01_cortes" in controles
+                     else ["reproduce_cf01_cortes (no se calculó)"]))
+        if fallan:
+            raise SystemExit(f"controles fallidos: {fallan}: {json.dumps(controles, ensure_ascii=False)}")
     jul = RUTAS.target_2019_jul
-    res = {"experimento": a.experimento, "protocolo": a.protocolo,
+    res = {"experimento": a.experimento, "protocolo": a.protocolo, "referencia": a.referencia,
            "inicio_utc": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
            "banda": list(PL.BANDA), "k": PL.K, "pliegues": pliegues, "controles": controles,
            "entradas": {"target_2019_jul": {"archivo": mostrar(jul),
                                             "sha256": K.sha256(jul) if jul.exists() else None}},
            "nulo": {**nulo, "referencia": {str(d): v for d, v in nulo["referencia"].items()},
                     "sigma": {str(d): v for d, v in nulo["sigma"].items()},
-                    "que_mide": "solo el ruido de las semillas de entrenamiento, no el de los meses"},
+                    "que_mide": ("solo el ruido de las semillas de entrenamiento (si la referencia sortea filas, "
+                                 "también el de ese sorteo: una muestra por semilla), no el de los meses")},
            "potencia": {f"{e / 1e6:g} M por mes": PL.potencia(e, nulo["sigma_suma"], pool=nulo["semillas"])
                         for e in EFECTOS}}
     # fila 0: el vigente con sus 20 semillas, puntuado como un brazo; su suma debería quedar dentro de ±K·σ_suma
     fila0 = lectura(a.referencia, metrica[a.referencia], nulo, None, True)
     res["vigente_como_brazo"] = {"catalogo": a.referencia, **fila0,
                                  "dentro_de_k_sigma": bool(abs(fila0["suma"]) <= PL.K * nulo["sigma_suma"])}
-    res["brazos"] = {n: lectura(n, metrica[n], nulo, metrica[a.referencia], mismas[n]) for n in a.brazos}
-    for r in res["brazos"].values():   # § 35: con el control nulo afuera no se adopta nada hasta entender por qué
-        r["adoptable"] = bool(r["adoptable"] and res["vigente_como_brazo"]["dentro_de_k_sigma"])
-    for n, r in [(a.referencia, fila0), *res["brazos"].items()]:
+    compuerta = res["vigente_como_brazo"]["dentro_de_k_sigma"]
+    filas_0 = [(a.referencia, fila0)]
+    par = a.referencia   # con qué ensamble se parea cada brazo: el que tiene sus mismas semillas
+    if a.nulo_brazos:    # fila 0b: la referencia con las semillas de los brazos; el control nulo de esas semillas
+        par, fila0b = a.nulo_brazos, lectura(a.nulo_brazos, metrica[a.nulo_brazos], nulo, None, True)
+        res["nulo_de_los_brazos"] = {"catalogo": par, **fila0b,
+                                     "dentro_de_k_sigma": bool(abs(fila0b["suma"]) <= PL.K * nulo["sigma_suma"])}
+        compuerta = compuerta and res["nulo_de_los_brazos"]["dentro_de_k_sigma"]
+        filas_0.append((par, fila0b))
+    res["brazos"] = {n: lectura(n, metrica[n], nulo, metrica[par], mismas[n]) for n in a.brazos}
+    for r in res["brazos"].values():   # § 35: con un control nulo afuera no se adopta nada hasta entender por qué
+        r["contra_vigente_mismas_semillas"]["contra"] = par
+        r["adoptable"] = bool(r["adoptable"] and compuerta)
+    aplicar_condicionados(res["brazos"], metrica, nulo)   # § 39, punto 5
+    # descriptivos: la misma cuenta, fuera de la regla y nunca adoptables
+    res["descriptivos"] = {n: {**lectura(n, metrica[n], nulo, None, True),
+                               "entra_en_la_regla": False, "adoptable": False} for n in a.descriptivos}
+    for n, r in [*filas_0, *res["brazos"].items(), *res["descriptivos"].items()]:
         print(f"{n}: suma {r['suma'] / 1e6:+.2f} M, intervalo [{r['intervalo'][0] / 1e6:+.2f}, "
-              f"{r['intervalo'][1] / 1e6:+.2f}] M: {'MEJORA' if r['mejora'] else 'no mejora'}"
+              f"{r['intervalo'][1] / 1e6:+.2f}] M: "
+              f"{'descriptivo' if n in a.descriptivos else 'MEJORA' if r['mejora'] else 'no mejora'}"
               f"{'' if r['elegible'] else ' (no elegible)'}", flush=True)
+        if "contra_el_mejor_componente" in r:
+            c = r["contra_el_mejor_componente"]
+            print(f"  contra {c['mejor_componente']}: {c['suma'] / 1e6:+.2f} M: "
+                  f"{'agrega' if c['agrega'] else 'no agrega'}; candidato {c['candidato']}", flush=True)
     res["segundos"] = round(time.perf_counter() - t0, 1)
     a.salida.write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"σ de la suma {nulo['sigma_suma'] / 1e6:.2f} M; resumen en {mostrar(a.salida)}")

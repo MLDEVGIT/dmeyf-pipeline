@@ -3946,3 +3946,303 @@ código como opción que un catálogo puede declarar (`variables.bloques`); `cf0
 los meses; los cuatro pliegues comparten meses de train y dos ya se habían mirado; los tres brazos comparten sus 20
 semillas entre sí y con la fila 0 de `cf01` (S = +0,07 M), así que los tres veredictos no son independientes; con 60
 semillas en el pool, σ tiene un error relativo de ≈ 9 %.
+
+## 39. R02 — remedición sobre M25 (protocolo, escrito antes de calcular)
+
+Rama `agustina/remedicion-sobre-m25` (cambio de OpenSpec `remedicion-sobre-m25`). Los § 37 y § 38 son de A01
+(`agustina/reajuste-mensual`) y de V01 (`agustina/variables-de-tendencia-y-evento`), en otras ramas. Código:
+`experimentos/r01_pliegues.py --referencia cf01_m25` (el mismo experimento de R01 con otra referencia),
+`scripts/r02_vm.sh` (fija las variables de `scripts/r01_vm.sh`), catálogos `cf01_m25_s2`, `cf01_m25_p05`,
+`cf01_m25_b305` y `cf01_m25_p05_b305`. **Este protocolo se commitea antes que el código que mide; ninguna VM se crea y
+ningún número se calcula hasta que el código esté revisado. Los lugares que dependían de la etapa 1 (la tabla del punto 8) se completaron
+el 5-dic con la etapa 1 de R02 (§ 40) y se commitearon antes de puntuar ningún brazo.** **Enmendado el 4-dic después de la revisión del código y antes
+de cualquier corrida:** los brazos pasan a usar 20 semillas nuevas, se agrega la fila 0b, la fila 0 cambia de
+significado, las 20 semillas de `cf01_m25` se reutilizan de R01 y se endurecen cuatro controles (puntos 3, 4, 5 y 9).
+
+**De dónde sale.** En R01 (§ 36, etapa 2; PR #40) cinco brazos cumplieron la regla contra `cf01`: `cf01_m25`
+(S = +41,75 M), `cf01_b305` (+20,99 M), `cf01_p05` (+19,59 M), `cf01_p03` (+14,39 M) y `cf01_i2` (+12,07 M). El § 35,
+punto 6, decía para ese caso: «se adopta el de mayor S y los demás se vuelven a medir encima». Esta es esa medición.
+«Adoptar» acá quiere decir **tomar `cf01_m25` como referencia de la medición**; el catálogo de la corrida sigue siendo
+`cf01` hasta que otro cambio fabrique el nuevo entero y repita cortes, tiempo y ensayo.
+
+**Lo que no cambia respecto del § 35** (y vale tal cual): los cuatro pliegues (201906, 201907, 201908 y 201909, con
+train 201903…d − 2), la clase de 201907, las fugas revisadas, la métrica (promedio de la curva de ganancia entre
+⌈0,020·n⌉ y ⌈0,035·n⌉), ensambles de **20 semillas**, las **60 semillas** del pool (20261144–20261203), los **1.000
+sorteos** con semilla 20261203, K = 2 y la regla: un brazo **mejora** si S > 2·σ_S y Δ_d ≥ −2·σ_d en los cuatro
+pliegues. Solo el binario. 201910 y lo posterior siguen bloqueados; nada de 2020.
+
+**1. Referencia: `cf01_m25`.** El pool son 60 modelos del binario de `cf01_m25` por pliegue, con las semillas
+20261144–20261203, que ningún brazo usa: `fabrica --catalogo cf01_m25 --objetivo binary --semillas-extra 60`. R_d, σ_d
+y σ_S se calculan igual que en el § 35, punto 4, con esos 60. La medición comprueba **en los cuatro pliegues** que las
+semillas de la referencia y del pool son esas, en ese orden.
+
+**2. Cómo se sortean las filas de M25, y por qué el ruido del pool ahora las incluye.** `cf01_m25` entrena cada modelo
+con todas las bajas y el 25 % de las CONTINUA, con peso 4. La muestra la elige `entrenamiento/fabrica.muestra_continua`
+con `numpy.random.default_rng(semilla)`, donde `semilla` es **la semilla del modelo** (la misma que recibe LightGBM
+como `seed`): `round(0,25 · n_continua)` índices sin reposición entre las CONTINUA del train del pliegue, en el orden
+(mes, cliente). O sea, **cada modelo sortea sus propias filas**: los 60 del pool tienen 60 muestras distintas, y la
+diferencia entre dos ensambles de 20 del pool mezcla las dos fuentes de ruido (semilla de LightGBM y filas), que no se
+pueden separar porque son el mismo número. En R01 el pool era de `cf01`, que entrena con todas las filas: su σ no
+incluía el sorteo, y M25 se midió contra él (limitación escrita en el § 35). Los bins (`max_bin`, `data_random_seed`)
+no cambian con la semilla: salen una vez del train completo del pliegue. Comprobaciones: una prueba fija que semillas
+distintas dan muestras distintas (las 100 del protocolo, de a pares) y que la muestra no depende de nada más; y la
+fábrica anota la huella de las filas de cada modelo que entrena. Control `muestras_distintas`: **los 60 modelos del
+pool de cada pliegue tienen que tener su huella, y las 60 tienen que ser distintas.** Un modelo que la fábrica reanuda
+no deja huella: si una fábrica se corta y se relanza sobre la misma carpeta, el control falla y lo dice; ese pliegue
+se rehace en una carpeta vacía (no se acepta un subconjunto).
+
+**3. Fila 0 y fila 0b.** Hay dos filas de `cf01_m25` sin ningún cambio, y no quieren decir lo mismo.
+
+- **Fila 0: `cf01_m25` con sus 20 semillas del catálogo (20261124–20261143) contra su pool.** Esas 20 semillas son el
+  ensamble que **se eligió por ser el mejor de nueve** en R01: su S contra el pool no es un control nulo limpio, es la
+  **lectura directa del efecto de selección**. Se espera S₀ ≥ 0 (lo que esas semillas tuvieron de suerte en R01 lo
+  siguen teniendo, porque son los mismos modelos y los mismos meses). Sigue siendo, además, la comprobación del
+  instrumento: **si |S₀| > 2·σ_S, ningún brazo es adoptable** hasta entender por qué.
+- **Fila 0b: `cf01_m25_s2`**, la misma receta de `cf01_m25` fabricada con las **20 semillas nuevas de los brazos**
+  (punto 4) en los cuatro pliegues. Es el control nulo verdadero de esas semillas: no cambia nada respecto del pool
+  salvo las semillas, que nadie eligió. Su S debería quedar dentro de ±2·σ_S; si queda afuera, tampoco se adopta nada.
+- **Las 20 semillas del catálogo no se vuelven a fabricar:** se copian de la carpeta de cada pliegue de R01
+  (`gs://…/pliegues/<mes>/cf01_m25/`), con cada archivo comprobado contra el sha256 del manifiesto de ese pliegue y con
+  la marca de meses y catálogo de esa carpeta; acá se entrenan solo las 60 del pool. Son los mismos archivos que
+  puntuó R01, así que la métrica de la fila 0 en cada pliegue **tiene que ser** la que R01 escribió para `cf01_m25`
+  (`resultados/r01_pliegues.json`; control `igual_a_la_medicion_anterior`, tolerancia relativa 1e-9, que informa la
+  mayor diferencia). Si no coincide, la medición termina con error. En 201908 son además los modelos publicados
+  (sha256 del catálogo versionado).
+
+**4. Brazos: dos, declarados antes de fabricar, con 20 semillas nuevas.**
+
+| Brazo | Qué cambia respecto de `cf01_m25` | Peso de cada fila de train |
+| --- | --- | --- |
+| `cf01_m25_p05` | BAJA+1 a peso 0,5 en el binario (el de `cf01_p05`) | CONTINUA conservada 4; BAJA+1 0,5; BAJA+2 1 |
+| `cf01_m25_b305` | BAJA+3 como positiva a peso 0,5 en el binario (el de `cf01_b305`) | CONTINUA conservada 4; BAJA+1 1; BAJA+2 1; BAJA+3 0,5 |
+
+- **Semillas: 20261224–20261243**, las mismas para los dos brazos, el combinado del punto 5 y la fila 0b. Ningún
+  catálogo ni experimento las usó (20261204–20261208 se dejan libres: el plan de H01 las reserva para su curva de
+  rondas y A01 usa 20261204 para un sorteo).
+- **Por qué no las 20 del catálogo** (enmienda de la revisión). Si los brazos compartieran las semillas de la fila 0,
+  heredarían su sesgo de selección: en R01 los cuatro brazos sin efecto repitieron el signo por pliegue de la fila 0
+  en 14 de 16 lecturas. El 0,7 % de falsos positivos del punto 7 no valdría condicionado al S₀ que todos habremos
+  visto, y `cf01_m25_p05` heredaría más que `cf01_m25_b305` (que sortea otras filas). Con semillas que nadie eligió,
+  **el 0,7 % por brazo vale también condicionado a S₀**.
+- **Lectura pareada, descriptiva (no entra en la regla):** M_d(brazo) − M_d(fila 0b), las mismas semillas con y sin el
+  cambio. **Nunca contra la fila 0.** La medición exige que cada brazo use exactamente las semillas de la fila 0b y se
+  detiene si un brazo usa una semilla del catálogo de la referencia o del pool.
+- Las BAJA+3 se conservan todas (son positivas: no entran al sorteo) y solo en los meses que caben en el horizonte del
+  pliegue, como en el § 35: 201903; 201903–201904; 201903–201905; 201903–201905.
+- **Una diferencia entre los dos brazos, conocida de antemano:** `cf01_m25_p05` sortea, semilla por semilla,
+  exactamente las mismas CONTINUA que la fila 0b (el sorteo depende de la clase y de la semilla, y la clase no
+  cambia). `cf01_m25_b305` no: las BAJA+3 salen del conjunto de CONTINUA antes de sortear, así que con la misma semilla
+  la muestra es otra (y tiene ≈ 0,25 · n_BAJA+3 filas menos). Su lectura pareada comparte la semilla de LightGBM pero
+  no las filas: es más débil. La regla no cambia por eso (es contra el pool).
+- Ningún brazo tiene modelos publicados: los cuatro pliegues se fabrican, 201908 incluido.
+- **`cf01_p03` y `cf01_i2` no se vuelven a medir**, aunque cumplieron la regla de R01 y la letra del § 35 pedía medir
+  «los demás». Es un apartamiento de esa letra, declarado acá antes de calcular nada de R02, y se apoya en la lectura
+  de sensibilidad a la banda del § 36, que es **posterior al resultado** (post hoc): `cf01_p03` pasa en 3 de 6 bandas y
+  es el mismo parámetro que `cf01_p05` con menor S (no se adoptarían los dos); `cf01_i2` pasa en 4 de 6, por 0,62 M en
+  la del protocolo, no gana en 201908 ni en 201909 y agrega ≈ 10,6 s por mes al cálculo de variables. Dejarlos afuera
+  achica la familia (menos oportunidades de un falso positivo); no rescata a ningún brazo. Si el equipo los quiere
+  medir, es otra medición declarada aparte.
+
+**5. Segundo paso, condicionado: `cf01_m25_p05_b305`.** Se fabrica **solo si los dos brazos del punto 4 mejoran**
+(los dos con la regla completa). Si mejora uno solo, ese es el candidato y no hay segundo paso; si no mejora ninguno,
+queda `cf01_m25`. El brazo combinado (CONTINUA conservada 4; BAJA+1 0,5; BAJA+2 1; BAJA+3 0,5; las mismas 20 semillas
+nuevas) se puntúa contra **el mismo pool** (mismos R_d, σ_d y σ_S; el ruido recalculado tiene que ser el de la etapa
+1). Dos lecturas:
+
+- contra la referencia (la regla de siempre): se informa; si sus componentes mejoran, se espera que pase;
+- **la que decide:** C_d = M_d(combinado) − M_d(mejor de los dos), con «el mejor» = el brazo del punto 4 con mayor S,
+  y C = Σ_d C_d. El combinado **agrega** si C > 2·σ_S y C_d ≥ −2·σ_d en los cuatro pliegues. Si agrega (y es
+  adoptable), el candidato es el combinado; si no, el candidato es el mejor de los dos y el otro cambio queda como «no
+  agrega encima». Si algún componente no mejora o alguna fila 0 quedó fuera del ruido, no hay candidato.
+- Por qué ese umbral: σ_S es, por construcción, el desvío de la diferencia entre dos ensambles de 20 independientes.
+  Los dos brazos comparten las 20 semillas, así que su diferencia debería tener un desvío menor o igual: el umbral es
+  conservador si la correlación es positiva, y no se midió. Se usa el σ del pool de `cf01_m25`, no el de un pool del
+  mejor brazo (que no existe): se supone el mismo ruido.
+- **Candados:** `scripts/r02_vm.sh brazos cf01_m25_p05_b305` se niega a fabricarlo si
+  `resultados/r02_pliegues.json` (el de la etapa 2, commiteado en la rama) no dice que los dos componentes mejoran;
+  `R01_FORZAR=1` lo salta, y usarlo es apartarse de este protocolo: se escribe en el § 40 con el motivo. La medición se
+  niega a puntuarlo sin los otros dos y lo marca no adoptable si alguno de los dos no mejora.
+
+**6. Lectura descriptiva: `cf01` contra el pool de M25.** Las 20 semillas de `cf01` (las de R01, que ya están en el
+bucket) se puntúan contra R_d de `cf01_m25`. No entra en la regla ni decide nada: sirve para releer el efecto de M25
+(≈ −41,75 M si se repite el de R01, con el signo invertido) con un σ que incluye su sorteo de filas. **Limitaciones:**
+`cf01` no sortea filas, así que su ruido no es el del pool; el cociente contra σ_S es una escala, no una prueba; y son
+las semillas del catálogo, con el mismo efecto de selección que la fila 0 (del otro lado de la resta). Control: su
+métrica por pliegue tiene que ser la de la fila 0 de R01.
+
+**7. Error de la familia.** Sin efecto y solo con el ruido que mide el pool, un brazo cumple la condición 1 el 0,7 % de
+las veces (2·σ_S son 2,45 desvíos de brazo − referencia, § 35); los dos brazos, a lo sumo 1,4 % (cota de la unión;
+comparten semillas entre sí, no son independientes). Como las semillas de los brazos son nuevas, esos porcentajes valen
+también después de mirar la fila 0. El segundo paso solo existe si los dos pasaron; si los dos efectos son reales y el
+combinado no agrega nada, «agrega» sale a lo sumo ≈ 2,3 % de las veces (2 desvíos, con el supuesto del punto 5). **Lo
+que esas cuentas no cubren:** R01 ya hizo nueve pruebas con estos mismos meses (cota 6,4 %) y estos dos brazos se
+eligieron **porque** pasaron ahí. Los porcentajes son del ruido de semillas y de filas, no de los meses.
+
+**8. Potencia** (misma fórmula del § 35; solo ruido del pool, sin el veto). Para un efecto verdadero de δ por mes:
+P(mejora) = Φ((4·δ − 2·σ_S) / (σ_S·√(2/3))). En función del σ_S nuevo: 50 % con δ = 0,500·σ_S; 80 % con
+δ = 0,672·σ_S; 90 % con δ = 0,762·σ_S.
+
+| | Con el σ_S de R01 (5,72 M, pool de `cf01`; solo como guía) | Con el σ_S de R02 (pool de `cf01_m25`) |
+| --- | --- | --- |
+| σ_S | 5,72 M | 4,93 M |
+| σ_d (201906, 201907, 201908, 201909) | 3,48, 2,43, 3,11 y 2,92 M | 3,13, 2,60, 1,94 y 3,21 M |
+| Umbral: S > 2·σ_S | 11,45 M | 9,85 M (≈ +2,46 M por mes) |
+| δ por mes con 50 %, 80 % y 90 % de potencia | 2,86, 3,84 y 4,36 M | 2,46, 3,31 y 3,75 M |
+| Potencia para +5 M y +10 M por mes | 97 % y ≈ 100 % | 99 % y ≈ 100 % |
+
+- Se espera un σ_S mayor que el de R01 (se suma el sorteo de filas). Como guía: con σ_S = 7,44 M, +5 M por mes tiene
+  80 % de potencia; con 8,58 M (1,5 veces el de R01), 66 %; con 10 M, 50 %.
+- **La medición sigue cualquiera sea σ_S** (no hay una decisión intermedia que dependa de él: sería un camino más que
+  elegir). Si la potencia para +5 M por mes queda debajo de 50 %, se escribe que un «no mejora» no dice casi nada.
+- **Qué se espera:** en R01, contra `cf01`, los dos cambios dieron ≈ +5 M por mes (S = +19,59 M y +20,99 M), con las
+  semillas del catálogo. Encima de M25 y con semillas nuevas se espera lo mismo o menos: los dos cambian los pesos del
+  mismo binario que M25 ya repesó, y parte de lo que ganaron contra `cf01` puede ser lo mismo que ganó M25. No
+  sorprendería que pase uno solo, o ninguno.
+
+**9. Etapas** (`scripts/r02_vm.sh`, que llama a `scripts/r01_vm.sh` con `R01_REFERENCIA=cf01_m25`,
+`R01_NOMBRE=r02_pliegues`, `R01_PROTOCOLO="PLAN_PRUEBAS.md § 39"`, `R01_NULO_BRAZOS=cf01_m25_s2`,
+`R01_DESCRIPTIVOS=cf01`, `R01_PLIEGUES=r02/pliegues` y `R01_REUSAR=pliegues`). Los modelos de R02 van a
+`gs://…/r02/pliegues/<mes>/<catálogo>/`: **las carpetas de R01 (`gs://…/pliegues/…`) no se tocan**; de ahí solo se
+leen las 20 semillas de `cf01_m25` y las de `cf01`. Con otra referencia que `cf01`, `scripts/r01_vm.sh` se niega a
+correr con el nombre o la carpeta de R01. Tiempo por semilla del binario de M25 en una `n2-highmem-8`: ≈ 19 s con 2
+meses de train (medido en R01); con 3, 4 y 5 meses, entre ≈ 13, 16 y 20 s (los de `cf01`, 38, 47 y 57 s, divididos por
+2,9) y ≈ 28, 34 y 42 s (los 19 s escalados como los de `cf01`); se presupuesta lo segundo.
+
+0. **Antes de crear ninguna VM:** actualizar la rama con `main` (el PR #40 ya está mergeado:
+   `resultados/r01_pliegues.json` trae los nueve brazos). `nulo` lo comprueba al empezar y termina en segundos si
+   falta.
+1. **Referencia y ruido nulo:** 4 VMs en paralelo, una por pliegue (`referencia-pliegue <mes>`): copian las 20 de R01
+   y entrenan las 60 del pool. ≈ 35, 45, 50 y 60 min. Después, en una de ellas, `nulo` (≈ 30 min): σ_d, σ_S, R_d, la
+   potencia, la fila 0 y los controles (semillas del protocolo en los cuatro pliegues, modelos publicados, métrica
+   igual a la de R01, 60 muestras distintas por pliegue). Se escriben en el § 40 y en la tabla del punto 8, se guarda
+   `resultados/r02_pliegues_etapa1.json` y se commitea **antes de puntuar ningún brazo**.
+2. **Los dos brazos y la fila 0b:** 3 VMs en paralelo, una por catálogo (`brazos cf01_m25_p05`, `brazos
+   cf01_m25_b305` y `brazos cf01_m25_s2`; 80 modelos y ≈ 1 h 15 min cada una), y `evaluar cf01_m25_p05
+   cf01_m25_b305` en una de ellas (≈ 50 min): la fila 0b, la regla para los dos, la lectura pareada contra la fila 0b
+   y la descriptiva de `cf01`. El ruido recalculado tiene que ser el de `r02_pliegues_etapa1.json` (control
+   `nulo_igual_a_la_etapa_1`). Se guarda `resultados/r02_pliegues.json` y se commitea.
+3. **Solo si los dos mejoran:** 1 VM para `cf01_m25_p05_b305` (≈ 1 h 15 min) y `evaluar` con los tres
+   (`R01_NOMBRE=r02_combinado`, ≈ 50 min).
+
+Total, contando ≈ 12 min de creación por VM: ≈ 10 horas de VM (≈ 12 con el paso 3; ≈ US$ 5,5 y 6,5) y ≈ 4 h 15 min de
+reloj (≈ 6 h 30 min).
+
+**Limitaciones conocidas de antemano:**
+
+- **Es la tercera lectura de 201908 y 201909 y la segunda de 201906 y 201907.** 201908 y 201909 se miraron al diseñar
+  los brazos (regla anterior, § 27–34), en R01 y ahora; 201906 y 201907, en R01 y ahora. Y los dos brazos llegan acá
+  **elegidos por haber pasado en R01 con estos mismos clientes**: lo que un mes tuvo de favorable para BAJA+1 a 0,5 o
+  para BAJA+3 a 0,5 contra `cf01` puede seguir siéndolo contra `cf01_m25`, y eso no es ruido de semillas ni de filas:
+  σ no lo ve, y las semillas nuevas tampoco lo arreglan (sacan la suerte de las semillas elegidas, no la de los
+  meses). Entonces: pasar R02 dice «el cambio sigue aportando encima de M25, más allá del ruido de semillas y del
+  sorteo de filas, en estos cuatro meses»; **no es una confirmación independiente** de R01 y no dice que se repita en
+  2020. Un mes no mirado solo lo dan el ensayo de 202001–202006 (que no sirve para elegir) o 201910 (reservado).
+- **La referencia misma se eligió por su S en R01**, y eso no se corrige: el pool (60 semillas que nadie eligió) mide
+  la receta de M25, no su ensamble afortunado, y la fila 0 dice cuánto de los +41,75 M era de esas 20 semillas.
+- **σ mide solo semillas** (la de LightGBM y, ahora, la del sorteo de filas, que son la misma por modelo). El ruido
+  entre meses no se mide; los cuatro pliegues comparten meses de train y no son cuatro muestras independientes.
+- **Los brazos comparten sus 20 semillas** entre sí y con la fila 0b: si esas semillas tienen suerte en un pliegue, se
+  mueven juntos, y los dos veredictos no son independientes. La fila 0b y la lectura pareada están para verlo.
+- El ruido de cada brazo se supone igual al del pool. Ahora es más creíble que en R01 (brazos y pool sortean filas),
+  pero no se midió: un brazo con BAJA+1 a 0,5 o con ≈ 1.800 positivas más podría tener otra varianza.
+- La banda es la del § 35, fijada después de ver los cortes de los nueve brazos de R01; la sensibilidad del § 36 dice
+  que `cf01_p05` y `cf01_b305` no dependían de ella contra `cf01`. Encima de M25 no se sabe.
+- 60 semillas: el σ estimado tiene un error relativo de ≈ 9 %.
+- Los pliegues de 201906 y 201907 entrenan con 2 y 3 meses; el catálogo, con 4. La suma pesa más los meses con más
+  BAJA+2.
+- M25 no fue fiel como sustituto del train completo en M01 (§ 26: un experimento puede dar otro signo con f = 0,25 que
+  con f = 1). Acá no se usa como sustituto: los brazos y la referencia entrenan los dos con f = 0,25, y la pregunta es
+  cuál es mejor **con** M25. Si el equipo no adopta M25, esta medición no dice nada sobre `cf01`.
+
+## 40. Resultados de R02
+
+### Etapa 1 (5-dic): ruido, referencia y fila 0, antes de puntuar ningún brazo
+
+Respaldo: `resultados/r02_pliegues_etapa1.json` (experimento `r02_pliegues`, protocolo «PLAN_PRUEBAS.md § 39»,
+referencia `cf01_m25`; evaluación iniciada 2026-12-05T01:07:22 UTC, 396,9 s). Corrida: cuatro `n2-highmem-8` nuevas,
+una por pliegue (`scripts/r02_vm.sh referencia-pliegue <mes>`): las 20 semillas del catálogo de `cf01_m25` copiadas
+de los pliegues de R01 y comprobadas contra su manifiesto, y las 60 del pool (20261144–20261203) entrenadas ahí; 80
+modelos por pliegue en `gs://…/r02/pliegues/<mes>/cf01_m25/`. Después, `nulo` en la VM de 201909. **Ningún brazo ni la
+fila 0b se fabricó ni se puntuó antes de este commit.**
+
+| Pliegue (validación) | 201906 | 201907 | 201908 | 201909 | Suma |
+| --- | --- | --- | --- | --- | --- |
+| Referencia R_d (media de los sorteos del pool) | 229,44 M | 289,60 M | 205,99 M | 249,92 M | |
+| σ_d | 3,13 M | 2,60 M | 1,94 M | 3,21 M | σ_S = 4,93 M |
+| Veto: Δ_d < −2·σ_d | −6,26 M | −5,21 M | −3,88 M | −6,42 M | |
+| Fila 0: `cf01_m25` con sus 20 semillas del catálogo | +0,67 M | −0,44 M | +3,59 M | +1,58 M | **S = +5,41 M** |
+
+- **Regla para los brazos:** S > 2·σ_S = **9,85 M** (≈ +2,46 M por mes) y ningún pliegue por debajo de su veto.
+- **Fila 0:** S = +5,41 M, intervalo −4,45 M a +15,26 M: dentro de ±2·σ_S, así que el instrumento pasa la compuerta.
+  Es positiva, como se esperaba de un ensamble elegido por ser el mejor de nueve (efecto de selección), y vale ≈ 1,1·σ_S:
+  **de los +41,75 M que `cf01_m25` mostró contra `cf01` en R01, del orden de 5 M pueden ser suerte de esas 20 semillas;
+  el resto no.** Es una lectura, no una corrección medida: una sola realización, con ±9,85 M de intervalo.
+- **Potencia** (solo ruido del pool, sin el veto): +2,46 M por mes pasa el 50 % de las veces; +3,31 M, el 80 %;
+  +3,75 M, el 90 %; +5 M, el 99 %; +2 M, el 32 %; +3 M, el 70 %.
+- **σ_S salió menor que el de R01 (4,93 contra 5,72 M), al revés de lo que el § 39 esperaba** (se suponía que el
+  sorteo de filas sumaría ruido). Cada σ se estima con un error relativo de ≈ 9 %, así que una diferencia del 14 % no
+  alcanza para afirmar que M25 es menos ruidoso; alcanza para decir que el sorteo de filas no agrega un ruido grande.
+  El cambio está casi todo en 201908 (1,94 contra 3,11 M). No se tocó nada por esto: el protocolo decía que la
+  medición sigue cualquiera sea σ_S.
+- **Controles: cumplidos.** Los 20 modelos de `cf01_m25` en 201908 son los del catálogo versionado; las semillas son
+  las del protocolo en los cuatro pliegues; cada uno de los 60 modelos del pool sorteó otras filas (60 huellas
+  distintas de 60, en los cuatro pliegues); la métrica por pliegue de `cf01_m25` es la misma que en
+  `resultados/r01_pliegues.json` (mayor diferencia 0,0).
+- **Contra R01:** la referencia de M25 queda +9,97, +7,27, +6,72 y +12,38 M por encima de la de `cf01` (219,47, 282,33,
+  199,27 y 237,54 M): +36,34 M en la suma, pool contra pool. Es descriptivo (dos pools con las mismas 60 semillas, no
+  una regla), y es la cifra de R01 (+41,75 M) sin la suerte de las 20 semillas elegidas.
+
+### Etapa 2 (5-dic): los dos brazos y la fila 0b
+
+Respaldo: `resultados/r02_pliegues.json` (evaluación terminada 2026-12-05T16:36:03 UTC, 584,5 s). Corrida: tres
+`n2-highmem-8` nuevas sobre el commit de la etapa 1 (`0ecfd93`), una por catálogo (`scripts/r02_vm.sh brazos
+<catálogo>`): 20 modelos por catálogo y pliegue (semillas 20261224–20261243) en `gs://…/r02/pliegues/<mes>/<catálogo>/`,
+≈ 30 min cada una; después `evaluar cf01_m25_p05 cf01_m25_b305` en la de `cf01_m25_s2`. Regla: S > 9,85 M y ningún
+Δ_d por debajo de su veto (−6,26, −5,21, −3,88 y −6,42 M).
+
+| Fila | Catálogo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Intervalo (S ± 2·σ_S) | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `cf01_m25` (sus 20 semillas del catálogo) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | +5,41 M | −4,45 a +15,26 M | dentro del ruido |
+| 0b | `cf01_m25_s2` (la referencia con las semillas de los brazos) | +0,49 M | −2,45 M | +2,66 M | −0,20 M | +0,50 M | −9,36 a +10,35 M | dentro del ruido |
+| 1 | `cf01_m25_p05` (M25 y BAJA+1 a 0,5) | −0,11 M | −3,65 M | +3,78 M | +0,53 M | **+0,56 M** | −9,29 a +10,42 M | **no mejora** |
+| 2 | `cf01_m25_b305` (M25 y BAJA+3 a 0,5) | +0,84 M | −0,78 M | +4,85 M | +1,20 M | **+6,11 M** | −3,74 a +15,97 M | **no mejora** |
+| — | `cf01` (descriptivo, 20 semillas) | −7,45 M | −8,69 M | −8,54 M | −11,60 M | −36,28 M | −46,13 a −26,43 M | fuera de la regla |
+
+Lectura pareada, mismas semillas (cada brazo contra la fila 0b; descriptiva, no entra en la regla):
+
+| Brazo − fila 0b | 201906 | 201907 | 201908 | 201909 | Suma |
+| --- | --- | --- | --- | --- | --- |
+| `cf01_m25_p05` | −0,60 M | −1,19 M | +1,12 M | +0,74 M | +0,07 M |
+| `cf01_m25_b305` | +0,35 M | +1,67 M | +2,19 M | +1,40 M | +5,62 M |
+
+- **Ningún brazo mejora sobre M25.** Ninguno supera 9,85 M y ningún pliegue veta. La referencia de la medición sigue
+  siendo `cf01_m25` sola.
+- **`cf01_m25_p05`: el efecto desapareció.** Contra `cf01` el peso de BAJA+1 a 0,5 había dado +19,59 M (§ 36); encima
+  de M25 da +0,56 M, y +0,07 M contra la misma receta con las mismas semillas, con dos pliegues a favor y dos en
+  contra. La lectura más simple es que las dos palancas no se suman: lo que BAJA+1 a 0,5 aportaba sobre `cf01` ya lo
+  aporta M25. Es una lectura, no algo que esta medición pruebe.
+- **`cf01_m25_b305`: positivo, sin alcanzar la regla.** S = +6,11 M (≈ 1,2·σ_S; contra `cf01` había dado +20,99 M) y
+  la lectura pareada es positiva en los cuatro pliegues (+5,62 M en la suma). Para un efecto real de ese tamaño
+  (≈ +1,5 M por mes) la potencia de la regla es baja (32 % para +2 M por mes), así que el resultado es **«no
+  demostrado»**, no «sin efecto». La regla estaba escrita antes de mirar y no se relaja: no se adopta. La lectura
+  pareada no tiene un σ propio en el protocolo y se mira después del resultado: sirve como hipótesis para otra
+  medición declarada de antemano, no como veredicto.
+- **Fila 0b: +0,50 M.** La misma receta con las semillas de los brazos cae en el centro del ruido: esas 20 semillas
+  no favorecen ni perjudican, y el instrumento no ve una diferencia donde no la hay.
+- **Controles: cumplidos.** `nulo_igual_a_la_etapa_1` verdadero (R_d, σ_d y σ_S son los de la etapa 1, commiteados
+  antes); 60 huellas de filas distintas de 60 en los cuatro pliegues; semillas del protocolo; `cf01_m25` y `cf01`
+  iguales a `resultados/r01_pliegues.json` (mayor diferencia 0,0); cortes de `cf01` reproducidos (3163 envíos,
+  199,02 M).
+- **`cf01` descriptivo: −36,28 M** contra el pool de M25, con los cuatro pliegues entre −7,45 y −11,60 M. Coincide
+  con el +36,34 M pool contra pool de la etapa 1: la ventaja de M25 no depende de qué 20 semillas de `cf01` se miren.
+
+### Etapa 3: no corresponde
+
+El combinado `cf01_m25_p05_b305` se fabricaba solo si los dos brazos mejoraban (§ 39, punto 5). No mejoró ninguno: no
+se fabricó ni se puntuó.
+
+### Conclusión de R02
+
+Encima de `cf01_m25` no se suma ninguno de los dos pesos. Lo que queda para decidir con el equipo (tarea 8.2, otro
+cambio) es fabricar entero un catálogo con la receta de `cf01_m25` sola, con su control de tiempo contra los 900 s y
+su ensayo 202001–202006 (que comprueba, no elige). `cf01_m25_b305` queda anotado como candidato sin demostrar.

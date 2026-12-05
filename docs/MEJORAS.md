@@ -97,6 +97,49 @@ con los meses posteriores a 202006 sin medir y el tiempo creciendo con los clien
 no se toca: es idéntica byte a byte con y sin el reajuste, esté disponible o no. Llevarlo es pagar ≈ 8 minutos por mes
 por una alternativa de seguimiento, sin evidencia de que rinda más. Promoverlo a recomendada es otro cambio.
 
+## Sección 3 — encima de M25 (R02; `docs/PLAN_PRUEBAS.md` § 39 y § 40; medida el 5-dic: ningún brazo mejora)
+
+En la Sección 2 cumplieron la regla cinco brazos (§ 36, etapa 2). Por «en orden, no en paralelo», el de mayor S
+(`cf01_m25`, +41,75 M) pasa a ser la **referencia de la medición** y los demás se vuelven a medir encima de él: **las
+diferencias de esta sección son contra `cf01_m25` y no se suman con las de la Sección 2 medidas contra `cf01`.** El
+catálogo de la corrida sigue siendo `cf01` hasta que otro cambio fabrique el nuevo entero.
+
+**Protocolo de esta sección** (§ 39, escrito antes de calcular). El de la Sección 2 con otra referencia: R_d, σ_d y σ_S
+salen de un pool de 60 semillas del binario de `cf01_m25` (20261144–20261203), que incluye el ruido de su sorteo de
+filas (cada modelo sortea sus CONTINUA con su semilla). Misma banda, mismos cuatro pliegues, K = 2.
+
+- **Fila 0:** `cf01_m25` con sus 20 semillas del catálogo contra su pool. Esas semillas son el ensamble elegido por
+  ser el mejor de nueve en R01: es la lectura del efecto de selección (se espera ≥ 0) y la comprobación del
+  instrumento (fuera de ±2·σ_S, nada es adoptable).
+- **Fila 0b:** `cf01_m25_s2`, la misma receta con las 20 semillas nuevas de los brazos (20261224–20261243): el control
+  nulo de esas semillas. La lectura pareada de cada brazo es contra la fila 0b, nunca contra la fila 0.
+- **Brazos declarados**, con esas 20 semillas nuevas: `cf01_m25_p05` (M25 y BAJA+1 a 0,5) y `cf01_m25_b305` (M25 y
+  BAJA+3 a 0,5). `cf01_p03` y `cf01_i2` no se vuelven a medir (lectura de sensibilidad del § 36, posterior al
+  resultado; § 39, punto 4).
+- **Segundo paso, solo si los dos mejoran:** `cf01_m25_p05_b305`, contra el mismo pool; agrega si supera al mejor de
+  los dos por más de 2·σ_S sin perder más de 2·σ_d en ningún pliegue.
+- **Descriptivo:** `cf01` (20 semillas) contra el pool de M25.
+- **Es la tercera lectura de 201908 y 201909 y la segunda de 201906 y 201907**, con brazos elegidos por haber pasado
+  ahí: pasar esta sección no es una confirmación independiente de la Sección 2 (§ 39, limitaciones).
+
+**Etapa 1 (5-dic, § 40; escrita antes de puntuar ningún brazo).** σ_S = 4,93 M; σ_d = 3,13, 2,60, 1,94 y 3,21 M;
+R_d = 229,44, 289,60, 205,99 y 249,92 M. Un brazo mejora con S > 9,85 M (≈ +2,46 M por mes) sin caer más de 2·σ_d en
+ningún pliegue; potencia del 80 % para +3,31 M por mes.
+
+| Fila | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `cf01_m25` con sus 20 semillas (control y efecto de selección) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | +5,41 M | dentro de ±2·σ_S: el instrumento pasa |
+| 0b | `cf01_m25_s2` (la referencia con las semillas de los brazos) | +0,49 M | −2,45 M | +2,66 M | −0,20 M | +0,50 M | dentro de ±2·σ_S |
+| 1 | `cf01_m25_p05` (M25 y BAJA+1 a 0,5) | −0,11 M | −3,65 M | +3,78 M | +0,53 M | +0,56 M | **no mejora** (pareado contra 0b: +0,07 M) |
+| 2 | `cf01_m25_b305` (M25 y BAJA+3 a 0,5) | +0,84 M | −0,78 M | +4,85 M | +1,20 M | +6,11 M | **no mejora**: positivo sin alcanzar 9,85 M (pareado contra 0b: +5,62 M, los cuatro pliegues a favor); no demostrado |
+| — | `cf01` (descriptivo) | −7,45 M | −8,69 M | −8,54 M | −11,60 M | −36,28 M | fuera de la regla |
+
+**Etapa 2 (5-dic, § 40).** Ninguno de los dos pesos se suma a M25: el de BAJA+1 desaparece (+19,59 M contra `cf01`,
++0,56 M encima de M25) y el de BAJA+3 queda positivo pero dentro del ruido. El combinado no se fabricó (etapa 3: solo
+si los dos mejoraban). **La referencia sigue siendo `cf01_m25` sola.** Pendiente de decidir con el equipo (otro
+cambio): fabricar entero el catálogo con la receta de `cf01_m25`, con su control de tiempo y su ensayo
+202001–202006. Respaldo: `resultados/r02_pliegues.json`.
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):

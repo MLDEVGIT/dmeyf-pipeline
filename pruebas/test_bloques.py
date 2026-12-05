@@ -485,10 +485,10 @@ class TestMedicionDeUnBrazoSinPublicados(unittest.TestCase):
 
     def test_el_nulo_tiene_que_ser_el_de_la_etapa_1(self):
         from experimentos import r01_pliegues as R
-        e1 = json.loads(R.ETAPA_1.read_text(encoding="utf-8"))["nulo"]
+        e1 = json.loads(R.ETAPA_1["cf01"].read_text(encoding="utf-8"))["nulo"]
         nulo = {"sigma_suma": e1["sigma_suma"], "sigma": {int(d): v for d, v in e1["sigma"].items()},
                 "referencia": {int(d): v for d, v in e1["referencia"].items()}}
-        self.assertTrue(R.nulo_de_la_etapa_1(nulo)["ok"])
+        self.assertTrue(R.nulo_de_la_etapa_1("cf01", nulo)["ok"])
         for cambiar in (lambda n: n["sigma"].__setitem__(201908, n["sigma"][201908] * 1.001),
                         lambda n: n.__setitem__("sigma_suma", n["sigma_suma"] * 1.001),
                         lambda n: n["referencia"].__setitem__(201906, n["referencia"][201906] + 1.0)):
@@ -496,7 +496,7 @@ class TestMedicionDeUnBrazoSinPublicados(unittest.TestCase):
             otro = {**otro, "sigma": {int(d): v for d, v in otro["sigma"].items()},
                     "referencia": {int(d): v for d, v in otro["referencia"].items()}}
             cambiar(otro)
-            self.assertFalse(R.nulo_de_la_etapa_1(otro)["ok"])
+            self.assertFalse(R.nulo_de_la_etapa_1("cf01", otro)["ok"])
 
     def test_no_escribe_el_resumen_de_r01(self):
         """Con un brazo sin modelos publicados, el evaluador se niega (antes de leer nada) si no se le da una salida
@@ -581,7 +581,7 @@ class TestElEvaluadorCompruebaLasVariables(unittest.TestCase):
         """Los números del § 38, punto 7, recalculados con la σ de la etapa 1."""
         from evaluacion import pliegues as PL
         from experimentos import r01_pliegues as R
-        s = json.loads(R.ETAPA_1.read_text(encoding="utf-8"))["nulo"]["sigma_suma"]
+        s = json.loads(R.ETAPA_1["cf01"].read_text(encoding="utf-8"))["nulo"]["sigma_suma"]
         self.assertAlmostEqual(2 * s / 1e6, 11.45, places=2)
         for efecto, esperada in ((2.86e6, 0.50), (3.84e6, 0.80), (5e6, 0.97), (2e6, 0.23)):
             self.assertAlmostEqual(PL.potencia(efecto, s), esperada, places=2)

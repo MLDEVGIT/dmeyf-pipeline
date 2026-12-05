@@ -3,8 +3,8 @@
 # NO CORRER antes de que el código del cambio regla-de-mejora-con-pliegues esté revisado (tasks.md, grupo 7).
 # Este script no borra ni apaga la VM: eso lo hace quien la creó, después de mirar el log.
 #
-#   referencia-pliegue <mes>   etapa 1: cf01 en ese pliegue, sus 20 semillas y las 60 del pool (una VM por pliegue)
-#   nulo                       etapa 1: baja los cuatro pliegues de cf01 y calcula σ, referencia, potencia y fila 0
+#   referencia-pliegue <mes>   etapa 1: la referencia en ese pliegue, sus 20 semillas y las 60 del pool (una VM por pliegue)
+#   nulo                       etapa 1: baja los cuatro pliegues de la referencia y calcula σ, referencia, potencia y fila 0
 #   brazos <catálogos>         etapa 2: fabrica esos brazos en los cuatro pliegues (4 VMs en paralelo)
 #   evaluar <catálogos>        etapa 2: baja todos los pliegues y aplica la regla a esos brazos (1 VM)
 #
@@ -42,19 +42,45 @@
 #     nohup bash scripts/r01_vm.sh evaluar cf01_vt cf01_vr cf01_ve > /srv/r01_evaluar.log 2>&1 &"
 #   Deja resultados/v01_variables.json y gs://…/v01/v01_variables.json.
 #
+# Otra medición con las mismas acciones (R02, PLAN_PRUEBAS.md § 39: scripts/r02_vm.sh fija estas variables). Sin
+# ninguna, el script hace lo de R01, con sus rutas de siempre:
+#   R01_REFERENCIA     catálogo de referencia: sus 20 semillas y las 60 del pool (cf01)
+#   R01_NOMBRE         experimento: resultados/<nombre>.json y gs://…/<prefijo del nombre>/ (r01_pliegues)
+#   R01_PROTOCOLO      sección del protocolo que queda escrita en el resumen (PLAN_PRUEBAS.md § 35)
+#   R01_DESCRIPTIVOS   catálogos que «evaluar» puntúa fuera de la regla, con sus 20 semillas; se bajan de la carpeta
+#                      de R01, gs://…/pliegues/ (ninguno)
+#   R01_PLIEGUES       carpeta del bucket con los modelos por pliegue de la referencia y los brazos (pliegues)
+#   R01_NULO_BRAZOS    fila 0b: la referencia con las semillas de los brazos; «evaluar» la baja y la puntúa (ninguna)
+#   R01_REUSAR         carpeta del bucket de la que «referencia-pliegue» copia las 20 semillas del catálogo de la
+#                      referencia, ya fabricadas por otra medición y comprobadas contra su manifiesto; solo se entrenan
+#                      las 60 del pool (vacío: se fabrican o, en 201908, se copian del catálogo publicado)
+#   R01_FORZAR=1       «brazos» fabrica un brazo condicionado aunque el resumen de la etapa 2 no diga que sus dos
+#                      componentes mejoran (sin esto se niega; usarlo es apartarse del protocolo y hay que escribirlo)
+# Con otra referencia que cf01, el script se niega a correr con el nombre o la carpeta de R01.
+# Un brazo sin modelos publicados (catálogo versionado sin sha256) se entrena también en el pliegue de 201908.
+#
 # Avance (cada 10 minutos o menos): bash scripts/vm.sh entrar <vm> "tail -n 4 /srv/r01.log"
 # Cada línea «== hora paso» es un paso; la fábrica escribe una línea por modelo. La última línea es «== … fin» si
 # terminó bien y «== … FALLO en la línea N (código C)» si no.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
-PY=.venv/bin/python
+PY="${DMEYF_PYTHON:-.venv/bin/python}"
 HILOS="$(nproc)"
 BUCKET="${DMEYF_BUCKET:-gs://agustinarazanov_buckito2026}"
 PL="${DMEYF_PLIEGUES:-/srv/datos/pliegues}"       # <mes>/<catálogo>/: una carpeta por pliegue y catálogo
 PUBLICADO=201908                                   # el pliegue con el train del catálogo publicado (201903–201906)
-POOL=60                                            # semillas extra de cf01: el pool del ruido nulo (§ 35)
-NOMBRE="${R01_NOMBRE:-r01_pliegues}"               # experimento de «evaluar»: resultados/<nombre>.json (V01: v01_variables)
+POOL=60                                            # semillas extra de la referencia: el pool del ruido nulo (§ 35)
+REF="${R01_REFERENCIA:-cf01}"                      # el catálogo de referencia
+NOMBRE="${R01_NOMBRE:-r01_pliegues}"               # experimento: resultados/<nombre>.json (V01: v01_variables; R02: r02_pliegues)
 PROTOCOLO="${R01_PROTOCOLO:-PLAN_PRUEBAS.md § 35}"  # sección del protocolo que queda escrita en el resumen
+DESCRIPTIVOS="${R01_DESCRIPTIVOS:-}"               # catálogos puntuados fuera de la regla (R02: cf01)
+EN_BUCKET="${R01_PLIEGUES:-pliegues}"              # carpeta del bucket de la referencia y los brazos (R02: r02/pliegues)
+NULO_BRAZOS="${R01_NULO_BRAZOS:-}"                 # fila 0b (R02: cf01_m25_s2)
+REUSAR="${R01_REUSAR:-}"                           # de dónde se copian las 20 del catálogo de la referencia (R02: pliegues)
+if [ "$REF" != cf01 ] && { [ "$EN_BUCKET" = pliegues ] || [ "$NOMBRE" = r01_pliegues ]; }; then
+  echo "con la referencia $REF hacen falta R01_NOMBRE y R01_PLIEGUES propios: r01_pliegues y pliegues/ son de R01" >&2
+  exit 2
+fi
 paso() { echo "== $(date -u +%FT%TZ) $*"; }
 trap 'c=$?; echo "== $(date -u +%FT%TZ) FALLO en la línea $LINENO (código $c)"' ERR
 
@@ -83,7 +109,15 @@ fabricar() {   # fabricar <catálogo> <semillas extra> <mes>: el binario en ese 
   # los modelos publicados: a una carpeta temporal, y de ahí solo los propios. Un brazo sin modelos publicados (su
   # catálogo versionado no tiene sha256: los de V01) se entrena también en este pliegue
   pub="$(publicados "$c")"
-  if [ "$d" = "$PUBLICADO" ] && [ "$pub" = si ]; then
+  if [ "$c" = "$REF" ] && [ -n "$REUSAR" ]; then   # las 20 del catálogo, de la otra medición; se entrena solo el pool
+    paso "$c $d: sus 20 modelos de $REUSAR/, comprobados contra el manifiesto de ese pliegue"
+    tmp="$(mktemp -d)"
+    gcloud storage rsync --recursive "$BUCKET/$REUSAR/$d/$c/" "$tmp"
+    # shellcheck disable=SC2086
+    $PY -m pipeline_competencia02.catalogo copiar-de-pliegue --catalogo "$c" --origen "$tmp" --destino "$carpeta" \
+      --meses $meses
+    rm -rf "$tmp"
+  elif [ "$d" = "$PUBLICADO" ] && [ "$pub" = si ]; then
     paso "$c $d: modelos publicados, comprobados contra el catálogo versionado"
     tmp="$(mktemp -d)"
     gcloud storage rsync --recursive "$BUCKET/catalogo/$c/" "$tmp"
@@ -95,15 +129,16 @@ fabricar() {   # fabricar <catálogo> <semillas extra> <mes>: el binario en ese 
   $PY -m entrenamiento.fabrica --catalogo "$c" --objetivo binary --semillas-extra "$extra" \
     --meses $meses --modelos "$carpeta" --hilos "$HILOS"
   paso "$c $d: al bucket"
-  gcloud storage rsync --recursive "$carpeta" "$BUCKET/pliegues/$d/$c/"
+  gcloud storage rsync --recursive "$carpeta" "$BUCKET/$EN_BUCKET/$d/$c/"
 }
 
-bajar_pliegues() {   # bajar_pliegues <catálogos>: sus cuatro carpetas del bucket, cada una a la suya
-  local c d
+bajar_pliegues() {   # bajar_pliegues <carpeta del bucket> <catálogos>: sus cuatro carpetas, cada una a la suya
+  local de="$1" c d
+  shift
   for d in 201906 201907 201908 201909; do
     for c in "$@"; do
       mkdir -p "$PL/$d/$c"
-      gcloud storage rsync --recursive "$BUCKET/pliegues/$d/$c/" "$PL/$d/$c"
+      gcloud storage rsync --recursive "$BUCKET/$de/$d/$c/" "$PL/$d/$c"
     done
   done
 }
@@ -113,17 +148,25 @@ case "$ACCION" in
   referencia-pliegue)
     [ $# -eq 1 ] || { echo "falta el mes de validación" >&2; exit 2; }
     preparar
-    fabricar cf01 "$POOL" "$1"
+    fabricar "$REF" "$POOL" "$1"
     ;;
   nulo)
-    paso "pliegues de cf01 del bucket"
-    bajar_pliegues cf01
-    paso "ruido nulo, referencia, potencia y fila 0"
-    $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS"
-    gcloud storage cp resultados/r01_pliegues.json "$BUCKET/r01/r01_pliegues_etapa1.json"
+    paso "entradas: el resumen de la medición anterior, si la referencia tiene una"
+    $PY -m experimentos.r01_pliegues --referencia "$REF" --comprobar-anterior --salida "resultados/$NOMBRE.json"
+    paso "pliegues de $REF del bucket"
+    bajar_pliegues "$EN_BUCKET" "$REF"
+    paso "ruido nulo, referencia, potencia y fila 0 ($NOMBRE, $PROTOCOLO)"
+    $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS" --referencia "$REF" \
+      --salida "resultados/$NOMBRE.json" --experimento "$NOMBRE" --protocolo "$PROTOCOLO"
+    gcloud storage cp "resultados/$NOMBRE.json" "$BUCKET/${NOMBRE%%_*}/${NOMBRE}_etapa1.json"   # r01/… o r02/…
     ;;
   brazos)
     [ $# -ge 1 ] || { echo "faltan los catálogos" >&2; exit 2; }
+    if [ "${R01_FORZAR:-}" != 1 ]; then   # un brazo condicionado: solo si la etapa 2 escrita dice que corresponde
+      for c in "$@"; do
+        $PY -m experimentos.r01_pliegues --puede-fabricarse "$c" --salida "resultados/$NOMBRE.json"
+      done
+    fi
     preparar
     for c in "$@"; do
       for d in 201906 201907 201908 201909; do fabricar "$c" 0 "$d"; done
@@ -139,11 +182,15 @@ case "$ACCION" in
       fi
     done
     paso "pliegues del bucket"
-    bajar_pliegues cf01 "$@"
+    # shellcheck disable=SC2086
+    bajar_pliegues "$EN_BUCKET" "$REF" $NULO_BRAZOS "$@"
+    # shellcheck disable=SC2086
+    [ -z "$DESCRIPTIVOS" ] || bajar_pliegues pliegues $DESCRIPTIVOS
     paso "regla ($NOMBRE, $PROTOCOLO)"
-    $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS" --brazos "$@" \
-      --salida "resultados/$NOMBRE.json" --experimento "$NOMBRE" --protocolo "$PROTOCOLO"
-    gcloud storage cp "resultados/$NOMBRE.json" "$BUCKET/${NOMBRE%%_*}/$NOMBRE.json"   # r01/… o v01/…
+    # shellcheck disable=SC2086
+    $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS" --referencia "$REF" --brazos "$@" \
+      ${NULO_BRAZOS:+--nulo-brazos "$NULO_BRAZOS"} --descriptivos $DESCRIPTIVOS --salida "resultados/$NOMBRE.json" --experimento "$NOMBRE" --protocolo "$PROTOCOLO"
+    gcloud storage cp "resultados/$NOMBRE.json" "$BUCKET/${NOMBRE%%_*}/$NOMBRE.json"   # r01/…, v01/… o r02/…
     ;;
   humo)
     [ $# -eq 1 ] || { echo "falta el catálogo" >&2; exit 2; }

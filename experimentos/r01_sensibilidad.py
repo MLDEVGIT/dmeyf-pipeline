@@ -39,7 +39,6 @@ def main(argv=None) -> int:
     ap.add_argument("--brazos", nargs="+", required=True)
     ap.add_argument("--hilos", type=int, default=8)
     a = ap.parse_args(argv)
-    pred = [c for c, _ in json.loads(K.PREDICTORES.read_text(encoding="utf-8"))["predictores"]]
     todos = ["cf01", *a.brazos]
     corte = {n: R1.binario(K.cargar(K.archivo(n)))["corte"]["fraccion"] for n in todos}
     curva, nulo = {n: {} for n in todos}, {b: [] for b in BANDAS}
@@ -48,7 +47,7 @@ def main(argv=None) -> int:
     for d in PL.VALIDACION:
         cache: dict = {}
         for n in todos:
-            P_, b2, cli, _ = R1.puntajes(n, a.modelos / str(d) / n, d, pred, cache, a.hilos)
+            P_, b2, cli, _ = R1.puntajes(n, a.modelos / str(d) / n, d, cache, a.hilos)
             curva[n][d] = G.curva(P_[:PL.TAM].mean(axis=0), b2, cli)
             if n == "cf01":
                 pool = P_[PL.TAM:]
