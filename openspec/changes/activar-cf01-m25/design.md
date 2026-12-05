@@ -1,0 +1,75 @@
+# Design
+
+## Context
+
+Ver `proposal.md` para el porqué. Estado actual:
+
+- `pipeline_competencia02/catalogo.py`: `ACTIVO = "cf01"`; lo leen `preparar_ejecucion`, `correr_meses` y el propio
+  `catalogo` como valor por defecto de `--catalogo`. Una carpeta ya preparada guarda su copia del catálogo.
+- `catalogo/estrategias_cf01_m25.json`: dos estrategias (`binario_cf01_m25_20s`, recomendada, corte 2,325 % de los
+  clientes; `multiclase_p1_cf01_m25_20s`, alternativa, corte 3,525 %), 20 modelos cada una, cortes derivados en el
+  § 25 de `docs/PLAN_PRUEBAS.md` con el procedimiento de los § 13–14. Su texto de estado dice «BRAZO DE M01, no
+  activo». R02 comprobó que sus modelos publicados son los del manifiesto.
+- La regla de pliegues midió solo el **binario** (la recomendada). El multiclase de `cf01_m25` no se midió con ella.
+- `scripts/reajuste_vm.sh` ya hace, para `cf01_rj`, lo que acá hace falta para `cf01_m25`: bajar los modelos,
+  `control_de_tiempo.py` en 202001 y 202006 y el ensayo de seis meses en carpetas nuevas sin base de registro.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Que la corrida use por defecto `cf01_m25`, con el tiempo y el ensayo medidos y escritos antes de activar.
+- Que volver atrás sea una línea.
+
+**Non-Goals:**
+- Entrenar, cambiar cortes o tocar los modelos.
+- Comparar `cf01` y `cf01_m25` en 2020.
+- Reajuste con la receta de M25, hiperparámetros, etiqueta de la clase.
+
+## Decisions
+
+1. **Se usa `cf01_m25` tal como está, no un catálogo nuevo con otro nombre.** Los modelos son los que midieron R01 y
+   R02 (mismas 20 semillas del catálogo) y ya están publicados con sha256. Alternativa descartada: refabricar como
+   `cf02`; no agrega nada medido y obliga a volver a comprobar que es el mismo modelo.
+2. **El manifiesto JSON no se reescribe si algo fija su sha256.** Antes de tocar el texto de estado se busca quién
+   referencia el sha del manifiesto de `cf01_m25` (catálogos derivados, resultados, pruebas). Si alguien lo fija, el
+   estado nuevo va solo en `catalogo.py` y en los documentos, y el manifiesto conserva su texto histórico con una
+   nota en `docs/fabrica.md`. Si nadie lo fija, se regenera con el estado nuevo y se comprueba que los sha de los
+   modelos no cambian.
+3. **Los cortes quedan como están** (2,325 % y 3,525 %). Se derivaron con 2019 por el procedimiento vigente; volver a
+   derivarlos es otro cambio (la «medición del corte declarada de antemano» anotada como posible seguimiento).
+4. **Medir antes de activar, en una sola VM y en este orden:** modelos bajados y verificados → control de tiempo en
+   202001 y 202006 con `--limite 900` → se escribe el tiempo → ensayo 202001–202006. Un script nuevo,
+   `scripts/activar_vm.sh`, con las acciones `tiempo` y `ensayo`, copiado de la parte correspondiente de
+   `reajuste_vm.sh` con el catálogo como única diferencia. Alternativa descartada: parametrizar `reajuste_vm.sh`; ese
+   script documenta una medición ya hecha y conviene no moverlo.
+5. **El ensayo comprueba, no compara.** Mira que los seis meses terminen, que pasen las verificaciones de la salida y
+   cuánto tardan. No calcula la ganancia de `cf01_m25` contra la de `cf01` en 2020: eso sería elegir con 2020. Se
+   anota solo la cantidad de envíos por mes, que sale del corte y no de la clase.
+6. **La activación es el último paso de código** y es una línea (`ACTIVO`), más los textos de estado y las pruebas que
+   suponen `cf01`. Va en un commit aparte para que revertirla sea revertir ese commit.
+7. **`cf01_rj` no cambia.** Sigue siendo `cf01` más el reajuste, pedido por nombre. Un reajuste sobre M25 no se midió.
+
+## Risks / Trade-offs
+
+- [El multiclase de `cf01_m25` no pasó por la regla de pliegues y su corte (3,525 %) es bastante más alto que el de
+  `cf01` (2,575 %)] → es la alternativa, no la recomendada: no decide la salida. Se deja escrito en `docs/MEJORAS.md`
+  como no medido; si el equipo quiere medirlo, es otro cambio.
+- [La ventaja se midió en 2019 y puede no repetirse en 2020–2021] → es el límite de toda la medición, ya escrito en
+  el § 39; el pool contra pool (+36,34 M) descuenta la suerte de las 20 semillas, no la de los meses.
+- [Pruebas o scripts que suponen `cf01` por defecto] → se buscan antes de activar; la suite tiene que pasar entera
+  con `ACTIVO` nuevo.
+- [Un integrante prepara una carpeta nueva sin haber bajado los modelos de `cf01_m25`] → `preparar_ejecucion` ya
+  verifica los modelos contra el manifiesto y falla con un mensaje; el README dice el comando para bajarlos.
+- [El tiempo] → se espera igual al de `cf01` (misma cantidad de modelos y de rondas; el muestreo solo existe al
+  entrenar), pero se mide igual.
+
+## Migration Plan
+
+1. Medir tiempo y ensayo con `--catalogo cf01_m25` (no cambia nada para nadie).
+2. Activar en un commit aparte, con la suite en verde.
+3. Volver atrás: revertir ese commit. Las carpetas preparadas con `cf01_m25` siguen funcionando.
+
+## Open Questions
+
+- La etiqueta de versión de la clase: si se crea una nueva al activar o al cerrar el resto de los cambios. No cambia
+  este cambio; se decide con el equipo.
