@@ -49,6 +49,33 @@ Ver `proposal.md` para el porqué. Estado actual:
    suponen `cf01`. Va en un commit aparte para que revertirla sea revertir ese commit.
 7. **`cf01_rj` no cambia.** Sigue siendo `cf01` más el reajuste, pedido por nombre. Un reajuste sobre M25 no se midió.
 
+### Relevamiento de la tarea 1.1 (5-dic)
+
+**Quién fija el sha256 del manifiesto de `cf01_m25`** (`cc6793fa…3c32`): los cuatro catálogos de R02 que derivan de
+él, `catalogo/estrategias_cf01_m25_s2.json`, `_p05.json`, `_b305.json` y `_p05_b305.json` (campo `deriva_de.sha256`).
+`copiar_de_pliegue` compara además el sha del manifiesto con el que dejó cada pliegue en `meses_de_train.json`
+(`gs://…/pliegues/<d>/cf01_m25/` y `gs://…/r02/pliegues/`). **Decisión 2 resuelta: el manifiesto no se reescribe.**
+Conserva su texto «BRAZO DE M01, no activo»; el estado nuevo va en `CATALOGOS["cf01_m25"]["estado"]` de
+`catalogo.py` (que solo se escribe en un manifiesto al derivar, y `cf01_m25` no se vuelve a derivar) y en los
+documentos, con una nota en `docs/fabrica.md`. La huella que registra cada corrida (`huella_catalogo`) es la de la
+copia en la carpeta, igual al manifiesto: no cambia.
+
+**Qué supone `cf01` como predeterminado:**
+- Código: `catalogo.ACTIVO`, que leen `catalogo.archivo()` sin nombre, los `--catalogo` por defecto de
+  `catalogo bajar|verificar|construir`, `preparar_ejecucion` (función y argumento) y `correr_meses --catalogo`.
+- Pruebas: `pruebas/test_catalogo.py::test_el_activo_es_el_congelado_cf01` (`ACTIVO == "cf01"`); la verificación de
+  `cf01` que hace sigue valiendo y se separa de la del activo. `pruebas/test_target.py` solo pide que el activo exista.
+- Scripts: ninguno usa el valor por defecto. Todos nombran el catálogo (`humo.sh`, `ensayo_plan_b.sh`,
+  `control_de_tiempo.py`, `matriz_de_fallas.py`, `medir_tiempos_catalogos.py` con `tc01 ce02 ce02_b20m10`) salvo
+  `probar_reintentos.py`, que sin `--catalogo` usa el activo y así queda.
+- **La clase no cambia con `ACTIVO`.** `scripts/vm_clase.sh` baja y prueba `cf01` por nombre, la etiqueta vigente es
+  `clase-cf01-v5` y la carpeta `produccion` del bucket se preparó con `cf01`, que conserva (requisito «sin efecto
+  hacia atrás»). Que la clase use `cf01_m25` necesita una carpeta `produccion` nueva, `vm_clase.sh` con `cf01_m25` y
+  una etiqueta nueva: es la decisión de equipo de la tarea 4.3, no este cambio.
+- Documentos: `README.md` (§ 1 «Catálogo predeterminado», § 4, Windows «--catalogo cf01 es el predeterminado»),
+  `docs/INTEGRACION.md`, `docs/fabrica.md`, `CLAUDE.md`.
+- Resultados: los `resultados/*.json` que nombran `cf01_m25` (M01, R01, R02) son mediciones cerradas; no se tocan.
+
 ## Risks / Trade-offs
 
 - [El multiclase de `cf01_m25` no pasó por la regla de pliegues y su corte (3,525 %) es bastante más alto que el de

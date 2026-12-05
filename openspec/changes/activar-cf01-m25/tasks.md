@@ -2,14 +2,14 @@
 
 ## 1. Antes de medir
 
-- [ ] 1.1 Buscar todo lo que supone `cf01` como predeterminado o fija el sha256 del manifiesto de `cf01_m25`
+- [x] 1.1 Buscar todo lo que supone `cf01` como predeterminado o fija el sha256 del manifiesto de `cf01_m25`
   (código, pruebas, scripts, catálogos derivados, resultados). Verificar: lista escrita en `design.md` (decisión 2
   resuelta: se reescribe el manifiesto o no)
-- [ ] 1.2 `scripts/activar_vm.sh` con las acciones `tiempo` (bajar y verificar los modelos de `cf01_m25`,
+- [x] 1.2 `scripts/activar_vm.sh` con las acciones `tiempo` (bajar y verificar los modelos de `cf01_m25`,
   `control_de_tiempo.py --catalogo cf01_m25 --limite 900` en 202001 y 202006) y `ensayo` (202001–202006 en carpetas
   nuevas, sin base de registro; resumen con verificaciones, segundos y envíos por mes, sin ganancias). Verificar:
   `bash -n scripts/activar_vm.sh` y una prueba que comprueba que el resumen del ensayo no trae ninguna ganancia
-- [ ] 1.3 Revisión del script y de la prueba por otra persona o agente antes de correr. Verificar: revisión anotada
+- [x] 1.3 Revisión del script y de la prueba por otra persona o agente antes de correr. Verificar: revisión anotada
   en el PR
 
 ## 2. Medición en la VM
