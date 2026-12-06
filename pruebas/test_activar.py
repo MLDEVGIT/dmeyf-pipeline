@@ -1,5 +1,8 @@
 """activar-cf01-m25: el resumen del ensayo no trae ninguna ganancia (tarea 1.2, decisión 5) y scripts/activar_vm.sh
-llama lo que dice, con python y gcloud falsos que solo anotan cómo los llamaron."""
+llama lo que dice, con python y gcloud falsos que solo anotan cómo los llamaron. Y lo que encontró el control de
+tiempo en la VM (5-dic): los catálogos de la fábrica no dicen `arboles` por modelo y la inferencia lo pedía, así que
+cf01_m25 no corría; ahora catalogo.arboles_esperados lo deriva de las rondas y catalogo.validar lo comprueba al
+preparar la carpeta, con una corrida sintética de punta a punta en el formato de la fábrica."""
 from __future__ import annotations
 
 import json
@@ -10,6 +13,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from unittest import mock
+
+from pipeline_competencia02 import catalogo as K
+from pipeline_competencia02.comun import sha256
 from scripts import resumen_activar as RA
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -164,6 +171,73 @@ echo "gcloud $*" >> "$REGISTRO"
             with self.subTest(accion):
                 llamadas = self.correr(accion, codigo=1, RESUMEN_FALLA="1")
                 self.assertTrue(llamadas[-1].startswith("gcloud storage cp"), llamadas)
+
+
+class TestArbolesEsperados(unittest.TestCase):
+    def test_del_modelo_o_de_las_rondas(self):
+        b = {"id": "b", "objetivo": "binary", "num_class": None, "rondas": 300}
+        mc = {"id": "m", "objetivo": "multiclass", "num_class": 3, "rondas": 300}
+        self.assertEqual(K.arboles_esperados(b, {"arboles": 120}), 120)   # el campo del modelo manda
+        self.assertEqual(K.arboles_esperados(b, {"archivo": "x"}), 300)
+        self.assertEqual(K.arboles_esperados(mc, {"archivo": "x"}), 900)
+        for e in ({"id": "s"}, {"id": "s", "rondas": 0}, {"id": "s", "rondas": "300"}):
+            with self.subTest(e=e), self.assertRaises(ValueError):
+                K.arboles_esperados(e, {"archivo": "x"})
+
+    def test_validar_rechaza_un_modelo_sin_arboles_ni_rondas(self):
+        cat = {"estrategias": [{"id": "a", "rol": "recomendacion_provisional", "modelos": [{"archivo": "a/1.txt"}]},
+                               {"id": "b", "rol": "alternativa", "rondas": 10, "modelos": [{"archivo": "b/1.txt"}]}]}
+        with self.assertRaisesRegex(ValueError, "a/1.txt"):
+            K.validar(cat)
+        cat["estrategias"][0]["rondas"] = 10
+        K.validar(cat)
+
+    def test_todos_los_catalogos_versionados_se_pueden_verificar(self):
+        # el control que faltaba: un catálogo con modelos publicados tiene que poder pasar por la inferencia
+        for nombre in sorted(K.CATALOGOS):
+            cat = K.cargar(K.archivo(nombre))
+            if not all(m.get("sha256") for e in cat["estrategias"] for m in e.get("modelos") or []):
+                continue   # un brazo recién derivado, sin modelos: no se puede preparar una carpeta con él
+            with self.subTest(nombre):
+                K.validar(cat)
+
+    def test_la_cuenta_da_lo_que_dicen_los_modelos_de_cf01(self):
+        # en los catálogos que sí escriben `arboles`, la cuenta sin el campo da lo mismo
+        for nombre in ("cf01", "ce02", "tc01"):
+            for e in K.cargar(K.archivo(nombre))["estrategias"]:
+                for m in e["modelos"]:
+                    with self.subTest(nombre=nombre, modelo=m["archivo"]):
+                        sin = {k: v for k, v in m.items() if k != "arboles"}
+                        self.assertEqual(K.arboles_esperados(e, sin), m["arboles"])
+
+
+class TestCatalogoDeLaFabricaCorre(unittest.TestCase):
+    """Un catálogo con el formato de la fábrica (modelos sin `rondas` ni `arboles`) se prepara y corre un mes con el
+    código real, y da la misma salida que el mismo catálogo con esos campos."""
+
+    def test_punta_a_punta(self):
+        from pipeline_competencia02 import preparar_ejecucion as PE
+        from pruebas import sinteticos_reajuste as S
+        with tempfile.TemporaryDirectory() as t:
+            D = S.datos(Path(t) / "datos")
+            base = json.loads((D.modelos / "estrategias_base.json").read_text(encoding="utf-8"))
+            fab = {**base, "estrategias": [{**e, "modelos": [{k: v for k, v in m.items() if k not in ("rondas", "arboles")}
+                                                              for m in e["modelos"]]} for e in base["estrategias"]]}
+            self.assertFalse([m for e in fab["estrategias"] for m in e["modelos"] if "arboles" in m])
+            (D.modelos / "estrategias_fab.json").write_text(json.dumps(fab), encoding="utf-8")
+            salidas = {}
+            for nombre in ("base", "fab"):
+                env = S.preparar(D, f"corrida_{nombre}", nombre)
+                p = S.correr_mes(D, env, 202001)
+                self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
+                salidas[nombre] = (env / "output" / "churn_202001.csv").read_bytes()
+            self.assertEqual(salidas["fab"], salidas["base"])
+            # y uno que no dice ni árboles ni rondas se rechaza al preparar, antes de copiar nada
+            mal = {**fab, "estrategias": [{k: v for k, v in e.items() if k != "rondas"} for e in fab["estrategias"]]}
+            (D.modelos / "estrategias_mal.json").write_text(json.dumps(mal), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "no dice cuántos árboles"):
+                S.preparar(D, "corrida_mal", "mal")
+            self.assertEqual(list((D.entornos / "corrida_mal" / "modelos").iterdir()), [])
 
 
 if __name__ == "__main__":

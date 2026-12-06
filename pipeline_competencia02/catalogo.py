@@ -699,11 +699,27 @@ def validar_reajuste(e: dict, cat: dict) -> None:
         raise ValueError(f"{i}: las semillas de la receta son las primeras de {de['id']}, en su orden")
 
 
+def arboles_esperados(e: dict, m: dict) -> int:
+    """Cuántos árboles tiene que tener el modelo `m` de la estrategia estática `e` (la inferencia lo verifica).
+    El campo `arboles` del modelo, si está (lo escriben `construir` y el reajuste); si no, `rondas` de la estrategia
+    por la cantidad de clases (1 en el binario): la fábrica entrena un número fijo de rondas, sin parada temprana, y no
+    escribe `arboles` (activar-cf01-m25: cf01_m25 y los demás catálogos de la fábrica no lo tienen; cf01 dice 300 y
+    900 con 300 rondas). Sin ninguno de los dos, error: el catálogo no se puede verificar."""
+    if m.get("arboles") is not None:
+        return int(m["arboles"])
+    if not isinstance(e.get("rondas"), int) or isinstance(e.get("rondas"), bool) or e["rondas"] < 1:
+        raise ValueError(f"{e.get('id')}: el modelo {m.get('archivo')} no dice cuántos árboles tiene y la estrategia "
+                         f"no dice cuántas rondas (`arboles` del modelo o `rondas` de la estrategia)")
+    return e["rondas"] * (e.get("num_class") or 1)
+
+
 def validar(cat: dict) -> None:
     """Forma de las estrategias del catálogo (n-estrategias, decisión 2): al menos dos, exactamente una
-    recomendada y las demás alternativas, sin ids repetidos. De una estrategia estática solo lee `id` y `rol`; una de
-    reajuste (`tipo`) pasa además por validar_reajuste. Un id no puede ser un rol: el reporte usa los roles como clave
-    de la recomendada y de la primera alternativa (comun.por_clave)."""
+    recomendada y las demás alternativas, sin ids repetidos. De una estrategia estática lee `id` y `rol` y, de cada
+    modelo, que se sepa cuántos árboles tiene (arboles_esperados: así un manifiesto que la inferencia no puede
+    verificar se rechaza al preparar la carpeta y no en el primer mes); una de reajuste (`tipo`) pasa además por
+    validar_reajuste. Un id no puede ser un rol: el reporte usa los roles como clave de la recomendada y de la primera
+    alternativa (comun.por_clave)."""
     estr = cat.get("estrategias") or []
     roles = [e.get("rol") for e in estr]
     ids = [e.get("id") for e in estr]
@@ -725,6 +741,9 @@ def validar(cat: dict) -> None:
     for e in estr:
         if es_reajuste(e):
             validar_reajuste(e, cat)
+        else:
+            for m in e.get("modelos") or []:
+                arboles_esperados(e, m)
 
 
 def cargar(path: Path | None = None) -> dict:

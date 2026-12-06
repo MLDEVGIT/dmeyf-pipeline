@@ -49,6 +49,20 @@ Ver `proposal.md` para el porqué. Estado actual:
    suponen `cf01`. Va en un commit aparte para que revertirla sea revertir ese commit.
 7. **`cf01_rj` no cambia.** Sigue siendo `cf01` más el reajuste, pedido por nombre. Un reajuste sobre M25 no se midió.
 
+8. **Los árboles de cada modelo se derivan de las rondas cuando el manifiesto no los dice** (agregada el 5-dic,
+   después del primer control de tiempo). El control de 202001 y 202006 en la VM falló antes de medir nada: la
+   inferencia verificaba `b.num_trees() == m["arboles"]` y ningún catálogo de la fábrica (`cf01_m25`, ni los demás
+   brazos) escribe `arboles` por modelo; solo los de `construir` (`cf01`, `ce02`, `tc01`) y el reajuste. Ningún brazo
+   había pasado nunca por la corrida mensual: R01 y R02 los puntúan con el código de evaluación. Arreglo, decidido por
+   Agustina: `catalogo.arboles_esperados(e, m)` devuelve `arboles` si está y si no `rondas × (num_class o 1)` de la
+   estrategia (la fábrica entrena un número fijo de rondas, sin parada temprana; en `cf01` la cuenta da exactamente
+   los 300 y 900 registrados). La verificación no se afloja: sigue comparando contra un número fijado antes de
+   correr. Para que no vuelva a pasar, `catalogo.validar` (que `preparar_ejecucion` corre antes de copiar nada)
+   rechaza un modelo que no permite saber cuántos árboles tiene, y las pruebas recorren todos los catálogos
+   versionados con modelos publicados y corren de punta a punta un catálogo sintético con el formato de la fábrica.
+   Alternativa descartada: escribir `arboles` en el manifiesto de `cf01_m25`, que cambia el sha256 que fijan R02 y
+   los pliegues (decisión 2).
+
 ### Relevamiento de la tarea 1.1 (5-dic)
 
 **Quién fija el sha256 del manifiesto de `cf01_m25`** (`cc6793fa…3c32`): los cuatro catálogos de R02 que derivan de
