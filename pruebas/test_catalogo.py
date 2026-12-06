@@ -27,9 +27,10 @@ class TestCatalogoCE02(unittest.TestCase):
         cls.tc01 = leer(K.archivo("tc01"))
         cls.comp = leer(RAIZ / "resultados" / "ce02_composicion.json")
 
-    def test_el_activo_es_el_congelado_cf01(self):
-        # 7.7: el catálogo de la clase es cf01 (ce02 reentrenado con último valor, cortes vueltos a derivar)
-        self.assertEqual(K.ACTIVO, "cf01")
+    def test_cf01_congelado_sigue_disponible(self):
+        # 7.7: cf01 (ce02 reentrenado con último valor, cortes vueltos a derivar). Desde activar-cf01-m25 no es el
+        # predeterminado (pruebas/test_activar.py) pero se pide por nombre y no cambia
+        self.assertIn("cf01", K.CATALOGOS)
         cf01 = leer(K.archivo("cf01"))
         self.assertEqual(cf01["tratamiento"], "ultimo_valor")
         cortes = leer(RAIZ / "resultados" / "cf01_cortes.json")["estrategias"]

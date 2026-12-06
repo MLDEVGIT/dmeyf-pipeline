@@ -22,12 +22,12 @@
 
 ## 3. Activación (solo si 2.1 y 2.2 pasan)
 
-- [ ] 3.1 `ACTIVO = "cf01_m25"` y los textos de estado (y el manifiesto, según 1.1), en un commit aparte. Verificar:
+- [x] 3.1 `ACTIVO = "cf01_m25"` y los textos de estado (y el manifiesto, según 1.1), en un commit aparte. Verificar:
   la suite entera pasa; `python -m pipeline_competencia02.catalogo` sin `--catalogo` muestra `cf01_m25`
-- [ ] 3.2 Prueba de los escenarios del requisito: carpeta nueva sin catálogo queda con `cf01_m25`; carpeta preparada
+- [x] 3.2 Prueba de los escenarios del requisito: carpeta nueva sin catálogo queda con `cf01_m25`; carpeta preparada
   con `cf01` sigue usando `cf01`; `--catalogo cf01` da las mismas salidas que antes. Verificar: pruebas nuevas en
   verde
-- [ ] 3.3 Si 2.1 o 2.2 no pasan: no activar y escribir el motivo en `docs/MEJORAS.md`. Verificar: `ACTIVO` sigue en
+- [x] 3.3 (No corresponde: 2.1 y 2.2 pasaron el 6-dic.) Si 2.1 o 2.2 no pasan: no activar y escribir el motivo en `docs/MEJORAS.md`. Verificar: `ACTIVO` sigue en
   `cf01` y el motivo está escrito
 
 ## 4. Documentación y cierre

@@ -240,5 +240,70 @@ class TestCatalogoDeLaFabricaCorre(unittest.TestCase):
             self.assertEqual(list((D.entornos / "corrida_mal" / "modelos").iterdir()), [])
 
 
+class TestPredeterminadoCf01M25(unittest.TestCase):
+    """Tarea 3.2: los escenarios de los requisitos «Catálogo predeterminado respaldado» y «Cambio de predeterminado
+    sin efecto hacia atrás», con datos sintéticos (pruebas/sinteticos_reajuste.py) y el código real de
+    preparar_ejecucion y mensual. Los nombres cf01 y cf01_m25 apuntan a dos catálogos sintéticos distintos."""
+
+    @classmethod
+    def setUpClass(cls):
+        from pruebas import sinteticos_reajuste as S
+        cls.S = S
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.D = S.datos(Path(cls.tmp.name) / "datos")
+        base = json.loads((cls.D.modelos / "estrategias_base.json").read_text(encoding="utf-8"))
+        nuevo = {**base, "nombre": "m25_sintetico",   # otro catálogo: otro corte en el binario
+                 "estrategias": [{**base["estrategias"][0], "corte": {**base["estrategias"][0]["corte"], "fraccion": 0.08}},
+                                 base["estrategias"][1]]}
+        (cls.D.modelos / "estrategias_m25.json").write_text(json.dumps(nuevo), encoding="utf-8")
+        cls.nombres = {"cf01": cls.D.modelos / "estrategias_base.json", "cf01_m25": cls.D.modelos / "estrategias_m25.json"}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def preparar(self, nombre, catalogo=None, activo=None):
+        from pipeline_competencia02 import catalogo as K
+        from pipeline_competencia02 import preparar_ejecucion as PE
+        cats = {n: {**K.CATALOGOS[n], "archivo": a} for n, a in self.nombres.items()}
+        with mock.patch.dict(K.CATALOGOS, cats), mock.patch.object(PE, "RUTAS", self.D), \
+                mock.patch.object(K, "PREDICTORES", self.D.modelos / "predictores.json"), \
+                mock.patch.object(K, "ACTIVO", activo or K.ACTIVO):
+            return PE.crear(nombre, 201912, catalogo)
+
+    def entorno(self, env):
+        return json.loads((env / "entorno.json").read_text(encoding="utf-8"))
+
+    def salida(self, env, mes=202001):
+        p = self.S.correr_mes(self.D, env, mes)
+        self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
+        return (env / "output" / f"churn_{mes}.csv").read_bytes()
+
+    def test_el_activo_es_cf01_m25_y_cf01_sigue_disponible(self):
+        from pipeline_competencia02 import catalogo as K
+        self.assertEqual(K.ACTIVO, "cf01_m25")
+        self.assertEqual(K.archivo(), K.CATALOGOS["cf01_m25"]["archivo"])
+        self.assertTrue(K.archivo("cf01").exists())
+        self.assertIn("ACTIVO", K.CATALOGOS["cf01_m25"]["estado"])
+        self.assertNotIn("ACTIVO,", K.CATALOGOS["cf01"]["estado"])
+
+    def test_carpeta_nueva_sin_pedir_catalogo(self):
+        env = self.preparar("sin_catalogo")
+        cfg = self.entorno(env)
+        self.assertEqual(cfg["catalogo"]["nombre"], "cf01_m25")
+        self.assertEqual(cfg["catalogo"]["sha256"], sha256(self.nombres["cf01_m25"]))
+
+    def test_carpeta_preparada_antes_y_cf01_pedido_por_nombre(self):
+        antes = self.preparar("antes_del_cambio", activo="cf01")   # sin catálogo, cuando el activo era cf01
+        por_nombre = self.preparar("cf01_por_nombre", catalogo="cf01")
+        nueva = self.preparar("activo_nuevo")
+        for env in (antes, por_nombre):
+            self.assertEqual(self.entorno(env)["catalogo"]["nombre"], "cf01")
+            self.assertEqual(self.entorno(env)["catalogo"]["sha256"], sha256(self.nombres["cf01"]))
+        a, b, c = self.salida(antes), self.salida(por_nombre), self.salida(nueva)
+        self.assertEqual(a, b)   # las mismas salidas que antes del cambio
+        self.assertNotEqual(a, c)   # y el activo nuevo es otro catálogo (si no, la prueba no distingue nada)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,11 +3,11 @@
 Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 rondas, sin optimización:
   e01          catalogo/estrategias.json             E01, 5 semillas, target versión 1 (experimento_sampling/03). Se conserva.
   tc01         catalogo/estrategias_tc01.json        TC01, 5 semillas, target versión 2 (evaluacion/target.py).
-  cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. ACTIVO, CONGELADO.
+  cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. CONGELADO (clase-cf01-v5); se pide por nombre.
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
   cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
-  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Brazo de M01.
+  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). ACTIVO desde el 6-dic (activar-cf01-m25).
   cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
   ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
   cf01_p03     catalogo/estrategias_cf01_p03.json    cf01 con el binario a BAJA+1 peso 0,3 (multiclase de cf01). Brazo de P01.
@@ -120,7 +120,7 @@ CATALOGOS = {
              "resumen": RAIZ / "resultados" / "cf01_cortes.json", "sufijo": "cf01", "target_version": 2,
              "semillas": {"binario": 20, "multiclase_p1": 20},
              "candidato": "300 rondas, sin optimización (ce02 con el tratamiento de variables rotas de C02)",
-             "estado": "CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor"},
+             "estado": ("CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor; fue el predeterminado hasta el 6-dic (activar-cf01-m25) y se sigue pidiendo por nombre")},
 }
 for _f, _sufijo in ((0.5, "cf01_m50"), (0.25, "cf01_m25"), (0.1, "cf01_m10")):
     CATALOGOS[_sufijo] = {
@@ -218,7 +218,15 @@ CATALOGOS["cf01_rj"] = {
                  "ventana": {"primer_mes": 201903, "max_meses": 5, "ultimo": "M-2"}},
     "estado": ("ALTERNATIVA DE REAJUSTE, no activo: cf01 con los mismos modelos y huellas, más el binario reentrenado "
                "en cada corrida con los últimos meses con clase (reajuste-mensual); la salida es la de cf01")}
-ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
+# El predeterminado de las carpetas nuevas (activar-cf01-m25): cf01_m25 ganó la regla de pliegues contra cf01 (R01,
+# PLAN_PRUEBAS.md § 36; R02, § 40: +36,34 M pool contra pool, los cuatro pliegues a favor) y pasó el control de tiempo
+# (202006 en 129,3 s de 900) y el ensayo 202001–202006 (docs/tiempos.md). Su manifiesto conserva el texto de estado
+# «BRAZO DE M01» porque los catálogos de R02 fijan su sha256 (design.md, decisión 2); el estado vigente es este.
+# Volver atrás es revertir el commit que cambió esta línea; las carpetas ya preparadas conservan su catálogo.
+CATALOGOS["cf01_m25"]["estado"] = ("ACTIVO desde el 6-dic (activar-cf01-m25): cf01 entrenado con todas las bajas y el "
+                                   "25 % de CONTINUA con peso 4; ganó la regla de pliegues contra cf01 (PLAN_PRUEBAS.md "
+                                   "§ 36 y § 40) y pasó el control de tiempo y el ensayo 202001–202006")
+ACTIVO = "cf01_m25"
 
 
 def limpieza_l01(patrones) -> dict:
