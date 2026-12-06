@@ -771,12 +771,28 @@ def verificar(destino: Path, nombre: str | None = None) -> list[str]:
     return sorted(set(malos))
 
 
+def carpetas_de_modelos(cat: dict) -> list[str]:
+    """Las carpetas de los modelos del manifiesto (una por estrategia, p. ej. binario_cf01_m25_20s), en orden."""
+    carpetas = {Path(m["archivo"]).parent.as_posix() for e in cat["estrategias"] for m in e.get("modelos") or []}
+    if "." in carpetas:
+        raise ValueError("un modelo del manifiesto no está en la carpeta de su estrategia")
+    return sorted(carpetas)
+
+
 def bajar(nombre: str, destino: Path) -> list[str]:
-    """Copia los modelos del bucket a `destino` (gcloud storage rsync) y los verifica contra el manifiesto."""
+    """Copia los modelos del bucket a `destino` y los verifica contra el manifiesto. Solo las carpetas de los modelos
+    del manifiesto (gcloud storage rsync de cada una) y los .json del primer nivel de la carpeta publicada (manifiestos
+    fabricados e informes de la fábrica: scripts/vm_clase.sh, ensayo_general.sh y cadena_desde_crudo.sh preparan con
+    <modelos>/estrategias_<nombre>.json). La carpeta publicada trae además los modelos de otros catálogos que había en
+    la máquina que la subió: la de cf01_m25 pesa 856 MB y su catálogo usa 163 MB (activar-cf01-m25, al probar el
+    README sobre la muestra chica, la bajada entera se colgó horas)."""
     destino.mkdir(parents=True, exist_ok=True)
     origen = CATALOGOS[nombre].get("modelos_de", nombre)   # cf01_rj no tiene modelos propios: son los de cf01
-    subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{origen}/", str(destino)],
-                   check=True)
+    subprocess.run([gcloud(), "storage", "cp", f"{BUCKET}/catalogo/{origen}/*.json", str(destino)], check=True)
+    for carpeta in carpetas_de_modelos(cargar(archivo(nombre))):
+        (destino / carpeta).mkdir(parents=True, exist_ok=True)
+        subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{origen}/{carpeta}/",
+                        str(destino / carpeta)], check=True)
     return verificar(destino, nombre)
 
 

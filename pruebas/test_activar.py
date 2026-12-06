@@ -211,6 +211,21 @@ class TestArbolesEsperados(unittest.TestCase):
                         self.assertEqual(K.arboles_esperados(e, sin), m["arboles"])
 
 
+class TestBajarSoloLoDelManifiesto(unittest.TestCase):
+    def test_carpetas(self):
+        with mock.patch.object(K.subprocess, "run") as run, tempfile.TemporaryDirectory() as tmp:
+            K.bajar("cf01_m25", Path(tmp))
+        self.assertEqual(run.call_args_list[0][0][0][1:], ["storage", "cp", f"{K.BUCKET}/catalogo/cf01_m25/*.json", tmp])
+        self.assertEqual([c[0][0][4:] for c in run.call_args_list[1:]], [
+            [f"{K.BUCKET}/catalogo/cf01_m25/binario_cf01_m25_20s/", str(Path(tmp) / "binario_cf01_m25_20s")],
+            [f"{K.BUCKET}/catalogo/cf01_m25/multiclase_p1_cf01_m25_20s/", str(Path(tmp) / "multiclase_p1_cf01_m25_20s")]])
+        for nombre in sorted(K.CATALOGOS):   # todos los manifiestos tienen cada modelo en la carpeta de su estrategia
+            with self.subTest(nombre):
+                self.assertTrue(K.carpetas_de_modelos(K.cargar(K.archivo(nombre))) or nombre == "cf01_rj")
+        with self.assertRaises(ValueError):
+            K.carpetas_de_modelos({"estrategias": [{"modelos": [{"archivo": "suelto.txt"}]}]})
+
+
 class TestCatalogoDeLaFabricaCorre(unittest.TestCase):
     """Un catálogo con el formato de la fábrica (modelos sin `rondas` ni `arboles`) se prepara y corre un mes con el
     código real, y da la misma salida que el mismo catálogo con esos campos."""

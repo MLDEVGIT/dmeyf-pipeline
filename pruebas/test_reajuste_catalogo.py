@@ -139,7 +139,8 @@ class TestCatalogoConReajuste(unittest.TestCase):
         self.assertEqual(K.CATALOGOS["cf01_rj"]["modelos_de"], "cf01")
         with mock.patch.object(K.subprocess, "run") as run, tempfile.TemporaryDirectory() as tmp:
             K.bajar("cf01_rj", Path(tmp))
-        self.assertIn(f"{K.BUCKET}/catalogo/cf01/", run.call_args[0][0])
+        self.assertEqual([c[0][0][4] for c in run.call_args_list[1:]],   # solo las carpetas de su manifiesto, de cf01
+                         [f"{K.BUCKET}/catalogo/cf01/binario_cf01_20s/", f"{K.BUCKET}/catalogo/cf01/multiclase_p1_cf01_20s/"])
 
     def test_sin_tipo_es_estatica(self):
         e = copy.deepcopy(self.rj)
