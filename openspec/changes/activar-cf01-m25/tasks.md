@@ -14,11 +14,11 @@
 
 ## 2. Medición en la VM
 
-- [ ] 2.1 Control de tiempo en una `n2-highmem-8` nueva. Verificar: `resultados/activar_tiempo.json` con los dos
+- [x] 2.1 Control de tiempo en una `n2-highmem-8` nueva. Verificar: `resultados/activar_tiempo.json` con los dos
   meses por debajo de 900 s; segundos que sobran escritos en `docs/tiempos.md`
-- [ ] 2.2 Ensayo 202001–202006. Verificar: `resultados/activar_ensayo.json` con los seis meses en `ok` y todas las
+- [x] 2.2 Ensayo 202001–202006. Verificar: `resultados/activar_ensayo.json` con los seis meses en `ok` y todas las
   verificaciones de la salida en verdadero; ningún mes por encima de 900 s
-- [ ] 2.3 Borrar la VM y anotarla en `docs/nube.md`. Verificar: `bash scripts/vm.sh lista` vacío
+- [x] 2.3 Borrar la VM y anotarla en `docs/nube.md`. Verificar: `bash scripts/vm.sh lista` vacío
 
 ## 3. Activación (solo si 2.1 y 2.2 pasan)
 

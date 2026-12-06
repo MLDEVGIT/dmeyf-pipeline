@@ -1,0 +1,27 @@
+{
+ "catalogo": "cf01_m25",
+ "limite_s": 900.0,
+ "meses": {
+  "202001": {
+   "mes": 202001,
+   "codigo": 0,
+   "pared_s": 117.5,
+   "limite_s": 900.0,
+   "sobra_s": 782.5,
+   "hasta_publicar_s": 114.7,
+   "ok": true
+  },
+  "202006": {
+   "mes": 202006,
+   "codigo": 0,
+   "pared_s": 129.3,
+   "limite_s": 900.0,
+   "sobra_s": 770.7,
+   "hasta_publicar_s": 126.5,
+   "ok": true
+  }
+ },
+ "mes_mas_largo_s": 129.3,
+ "sobra_minima_s": 770.7,
+ "pasa": true
+}

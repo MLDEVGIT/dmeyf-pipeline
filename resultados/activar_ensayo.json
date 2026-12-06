@@ -1,0 +1,186 @@
+{
+ "ejecucion": "pipeline_competencia02/entornos/m25_ensayo_20261206T153603",
+ "desde": 202001,
+ "hasta": 202006,
+ "catalogo": {
+  "nombre": "cf01_m25",
+  "sha256": "cc6793fa392dd6c46bb3e536db1a617f96e6d658c5e88eb3135f192b30003c32",
+  "estrategias": [
+   "binario_cf01_m25_20s",
+   "multiclase_p1_cf01_m25_20s"
+  ]
+ },
+ "preparacion_s": 14.6,
+ "reloj": "pared del proceso mensual: desde antes de lanzarlo (incluye arranque e imports y la copia a input/) hasta que termina, con la salida publicada y el reporte acumulado regenerado",
+ "limite_s": 900.0,
+ "meses": [
+  {
+   "mes": 202001,
+   "ok": true,
+   "checks": {
+    "completado": true,
+    "integridad_sha256": true,
+    "salida_cabecera_exacta": true,
+    "salida_clientes_igual_entrada": true,
+    "features_decisiones_historia_igual_entrada": true,
+    "salida_probabilidades_en_0_1": true,
+    "salida_es_la_recomendacion": true,
+    "todas_las_estrategias_del_catalogo": true,
+    "decisiones_de_cada_estrategia": true,
+    "historia_inicial_mas_completados_sin_huecos": true,
+    "lee_solo_entrada_historia_previa_y_modelos": true,
+    "reporte_una_fila_por_completado": true,
+    "retrospectiva_segun_meses_recibidos": true,
+    "reporte_html_con_todos_los_completados": true
+   },
+   "clientes": 142929,
+   "envios": {
+    "recomendacion": 3324,
+    "alternativa": 5039
+   },
+   "tiempo_total_s": 116.2,
+   "total_interno_desde_entrada_s": 114.1
+  },
+  {
+   "mes": 202002,
+   "ok": true,
+   "checks": {
+    "completado": true,
+    "integridad_sha256": true,
+    "salida_cabecera_exacta": true,
+    "salida_clientes_igual_entrada": true,
+    "features_decisiones_historia_igual_entrada": true,
+    "salida_probabilidades_en_0_1": true,
+    "salida_es_la_recomendacion": true,
+    "todas_las_estrategias_del_catalogo": true,
+    "decisiones_de_cada_estrategia": true,
+    "historia_inicial_mas_completados_sin_huecos": true,
+    "lee_solo_entrada_historia_previa_y_modelos": true,
+    "reporte_una_fila_por_completado": true,
+    "retrospectiva_segun_meses_recibidos": true,
+    "reporte_html_con_todos_los_completados": true
+   },
+   "clientes": 146184,
+   "envios": {
+    "recomendacion": 3399,
+    "alternativa": 5153
+   },
+   "tiempo_total_s": 119.3,
+   "total_interno_desde_entrada_s": 117.2
+  },
+  {
+   "mes": 202003,
+   "ok": true,
+   "checks": {
+    "completado": true,
+    "integridad_sha256": true,
+    "salida_cabecera_exacta": true,
+    "salida_clientes_igual_entrada": true,
+    "features_decisiones_historia_igual_entrada": true,
+    "salida_probabilidades_en_0_1": true,
+    "salida_es_la_recomendacion": true,
+    "todas_las_estrategias_del_catalogo": true,
+    "decisiones_de_cada_estrategia": true,
+    "historia_inicial_mas_completados_sin_huecos": true,
+    "lee_solo_entrada_historia_previa_y_modelos": true,
+    "reporte_una_fila_por_completado": true,
+    "retrospectiva_segun_meses_recibidos": true,
+    "reporte_html_con_todos_los_completados": true
+   },
+   "clientes": 148313,
+   "envios": {
+    "recomendacion": 3449,
+    "alternativa": 5229
+   },
+   "tiempo_total_s": 121.2,
+   "total_interno_desde_entrada_s": 118.9
+  },
+  {
+   "mes": 202004,
+   "ok": true,
+   "checks": {
+    "completado": true,
+    "integridad_sha256": true,
+    "salida_cabecera_exacta": true,
+    "salida_clientes_igual_entrada": true,
+    "features_decisiones_historia_igual_entrada": true,
+    "salida_probabilidades_en_0_1": true,
+    "salida_es_la_recomendacion": true,
+    "todas_las_estrategias_del_catalogo": true,
+    "decisiones_de_cada_estrategia": true,
+    "historia_inicial_mas_completados_sin_huecos": true,
+    "lee_solo_entrada_historia_previa_y_modelos": true,
+    "reporte_una_fila_por_completado": true,
+    "retrospectiva_segun_meses_recibidos": true,
+    "reporte_html_con_todos_los_completados": true
+   },
+   "clientes": 148831,
+   "envios": {
+    "recomendacion": 3461,
+    "alternativa": 5247
+   },
+   "tiempo_total_s": 122.6,
+   "total_interno_desde_entrada_s": 120.2
+  },
+  {
+   "mes": 202005,
+   "ok": true,
+   "checks": {
+    "completado": true,
+    "integridad_sha256": true,
+    "salida_cabecera_exacta": true,
+    "salida_clientes_igual_entrada": true,
+    "features_decisiones_historia_igual_entrada": true,
+    "salida_probabilidades_en_0_1": true,
+    "salida_es_la_recomendacion": true,
+    "todas_las_estrategias_del_catalogo": true,
+    "decisiones_de_cada_estrategia": true,
+    "historia_inicial_mas_completados_sin_huecos": true,
+    "lee_solo_entrada_historia_previa_y_modelos": true,
+    "reporte_una_fila_por_completado": true,
+    "retrospectiva_segun_meses_recibidos": true,
+    "reporte_html_con_todos_los_completados": true
+   },
+   "clientes": 150267,
+   "envios": {
+    "recomendacion": 3494,
+    "alternativa": 5297
+   },
+   "tiempo_total_s": 123.9,
+   "total_interno_desde_entrada_s": 121.5
+  },
+  {
+   "mes": 202006,
+   "ok": true,
+   "checks": {
+    "completado": true,
+    "integridad_sha256": true,
+    "salida_cabecera_exacta": true,
+    "salida_clientes_igual_entrada": true,
+    "features_decisiones_historia_igual_entrada": true,
+    "salida_probabilidades_en_0_1": true,
+    "salida_es_la_recomendacion": true,
+    "todas_las_estrategias_del_catalogo": true,
+    "decisiones_de_cada_estrategia": true,
+    "historia_inicial_mas_completados_sin_huecos": true,
+    "lee_solo_entrada_historia_previa_y_modelos": true,
+    "reporte_una_fila_por_completado": true,
+    "retrospectiva_segun_meses_recibidos": true,
+    "reporte_html_con_todos_los_completados": true
+   },
+   "clientes": 152712,
+   "envios": {
+    "recomendacion": 3551,
+    "alternativa": 5384
+   },
+   "tiempo_total_s": 129.2,
+   "total_interno_desde_entrada_s": 126.7
+  }
+ ],
+ "los_seis_meses": true,
+ "todas_las_verificaciones": true,
+ "mes_mas_largo_s": 129.2,
+ "ningun_mes_sobre_el_limite": true,
+ "pasa": true,
+ "nota": "comprueba que corre; sin ganancias: 2020 no se usa para elegir (activar-cf01-m25, decisión 5)"
+}
