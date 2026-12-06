@@ -84,22 +84,34 @@ Termina con «carpeta y base coinciden» (código 0) o dice qué no coincide (c�
 
 ## Versión de la clase
 
-La etiqueta `clase-cf01-v5` (2-dic, `main` después del PR de `techo-de-600-segundos`) es la versión de la clase; la
-`v4` (1-dic, PR #24) se borra al etiquetarla. La `v5` solo cambia el techo propio de 450 s a 600 s (aviso, reporte y
-tablero) y no trae migraciones, así que `produccion` sigue armado con la `v4` y no se rehace: su reporte guardado
-muestra 450 s hasta el primer mes que corra desde la `v5`, mientras el tablero en vivo ya muestra 600 s. El cambio
-`sin-techo-propio` (3-dic) quita el techo: al mergearlo, el tablero en vivo muestra solo el límite de 900 s, y el
-reporte guardado de `produccion` sigue con su línea de margen hasta el primer mes que corra desde la versión de la
-clase siguiente (todavía sin etiquetar). `produccion`
-**no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en `produccion` solo desde un commit con
-etiqueta y sin cambios sin commitear (`registro_corrida`, tarea 10.8).
+La etiqueta `clase-cf01-m25-v6` (6-dic, `main` después del PR del cambio `clase-con-cf01-m25`) es la versión de la
+clase, con el catálogo `cf01_m25`; la `clase-cf01-v5` (2-dic, `cf01`) se borró al etiquetarla. **Por qué:** `cf01_m25`
+le ganó a `cf01` por +36,34 M en los cuatro pliegues de validación de 2019 (201906–201909; `PLAN_PRUEBAS.md` § 36 y
+§ 40) y es el predeterminado desde el 6-dic (`activar-cf01-m25`); Agustina decidió llevarlo a la clase (tarea 4.3 de
+ese cambio). La etiqueta va sobre `main` y no sobre la `v5` más un arreglo porque el código de la `v5` no puede correr
+`cf01_m25` (la inferencia pedía `arboles` en cada modelo; decisión 8 de `activar-cf01-m25`) y `main` es lo que corrió
+el ensayo 202001–202006 de ese cambio. Trae también lo mergeado desde la `v5` (reajuste, n estrategias, sin techo
+propio, bloques de variables, pesos por clase), que solo actúa si el catálogo lo pide; `cf01_m25` no lo pide. Las
+migraciones son las mismas (0001–0005), pero `produccion` **se rehízo** igual: una carpeta no cambia de catálogo y un
+mes completado no se reprocesa (procedimiento de abajo, pasos 2 a 4; lo hecho, con fechas, en «Rehecho de `produccion`
+con la `v6`»). Fuera de eso, `produccion` **no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en
+`produccion` solo desde un commit con etiqueta y sin cambios sin commitear (`registro_corrida`, tarea 10.8).
+
+**Volver a `cf01`** (si la clase tuviera que correr la versión anterior): etiquetar de nuevo el commit de la `v5`
+(`bdd3c0c`) y borrar la `v6`; vaciar `produccion` (paso 3); devolver la carpeta archivada a su lugar (`gcloud storage
+rsync --recursive --exclude='^reporte_publico/' gs://agustinarazanov_buckito2026/archivo/produccion-v5
+gs://agustinarazanov_buckito2026/entornos/produccion`) y el reporte (`archivo/produccion-v5/reporte_publico/index.html` a
+`gs://dmeyf-reporte-…/produccion/index.html`), y cargar la base con `respaldo restaurar --bucket
+gs://agustinarazanov_buckito2026 --nombre produccion --destino <carpeta>` (lee `exportaciones/ultima/` de la carpeta; la
+exportación hecha antes de vaciar está además en `~/datos/archivo/produccion-v5-2026-12-06/`). `vm_clase.sh` de ese
+commit baja `cf01`.
 
 El registro exige exactamente las migraciones del código (`registro.comprobar_version`): con una migración nueva en
 `main`, la etiqueta vieja se niega a correr sobre un esquema migrado. **Cada migración nueva obliga a decidir, en su PR,
 si entra a la versión de la clase.** Si no entra, `produccion` no la tiene (así pasó con la 0005: se notó al ver vacía
 la vista Modelos). Para que entre:
 
-1. mergear y etiquetar la versión siguiente (`clase-cf01-v5`); borrar la etiqueta vieja (`produccion` acepta
+1. mergear y etiquetar la versión siguiente (`clase-cf01-m25-v6`); borrar la etiqueta vieja (`produccion` acepta
    cualquier etiqueta, así que no conviene dejar viejas);
 2. exportar `produccion` (`python -m pipeline_competencia02.registro exportar --entorno produccion --destino …`) y copiar
    su respaldo a `gs://agustinarazanov_buckito2026/archivo/`;

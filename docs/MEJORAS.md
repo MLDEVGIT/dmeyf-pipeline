@@ -150,8 +150,11 @@ encima de él); `cf01_p03` y `cf01_i2`, no (§ 36). Lo que queda escrito sin med
   recomendada). El multiclase es la alternativa: no decide la salida, y su corte (3,525 %) es más alto que el de
   `cf01` (2,575 %). Medirlo es otro cambio.
 - **La ventaja se midió en 2019** y puede no repetirse en 2020–2021 (§ 39, limitaciones).
-- **La clase no cambia sola.** La etiqueta vigente (`clase-cf01-v5`), `scripts/vm_clase.sh` y la carpeta `produccion`
-  siguen con `cf01`; llevar `cf01_m25` a la clase pide una carpeta nueva y otra etiqueta (tarea 4.3, del equipo).
+- **La clase no cambia sola.** La etiqueta `clase-cf01-v5`, `scripts/vm_clase.sh` y la carpeta `produccion` seguían
+  con `cf01`; llevar `cf01_m25` a la clase pedía una carpeta nueva y otra etiqueta (tarea 4.3, del equipo).
+  **Cerrada el 6-dic** (decidió Agustina; cambio `clase-con-cf01-m25`): etiqueta `clase-cf01-m25-v6` sobre `main`
+  (la `v5` no puede correr `cf01_m25`: le faltan los árboles por modelo), `vm_clase.sh` con `cf01_m25` y `produccion`
+  rehecho con él (`docs/OPERACION.md` § Versión de la clase).
 - **`busqueda-de-hiperparametros` mide contra `cf01_m25`**: es la referencia con su pool de 60 y σ_S = 4,93 M (§ 40).
   Su propuesta todavía dice `cf01`; se actualiza al empezarla.
 - **Encontrado al activar:** ningún catálogo de la fábrica había corrido un mes; sus manifiestos no dicen los árboles

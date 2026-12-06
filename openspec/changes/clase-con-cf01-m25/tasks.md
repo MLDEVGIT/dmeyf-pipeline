@@ -2,10 +2,10 @@
 
 ## 1. Código y documentos (rama y PR)
 
-- [ ] 1.1 `scripts/vm_clase.sh` con `cf01_m25` en los pasos 2 y 5 y en sus comentarios, y el ejemplo de uso con
+- [x] 1.1 `scripts/vm_clase.sh` con `cf01_m25` en los pasos 2 y 5 y en sus comentarios, y el ejemplo de uso con
   `clase-cf01-m25-v6`. Verificar: `bash -n scripts/vm_clase.sh` y una prueba que comprueba que el script no nombra
   `cf01` salvo como `cf01_m25`
-- [ ] 1.2 `README.md` (§ 3, VM de la clase), `docs/OPERACION.md` (§ Versión de la clase: la `v6`, por qué, cómo se
+- [x] 1.2 `README.md` (§ 3, VM de la clase), `docs/OPERACION.md` (§ Versión de la clase: la `v6`, por qué, cómo se
   rehízo `produccion` y cómo volver a `cf01`), `docs/MEJORAS.md` (cierra la 4.3 de `activar-cf01-m25`) y el mapa de
   `CLAUDE.md`. Verificar: la suite pasa; `openspec validate clase-con-cf01-m25 --strict` pasa
 - [ ] 1.3 PR a `main`, CI en verde y merge

@@ -8,10 +8,10 @@ cualquiera de los tres, solo, desde su cuenta de Google.
 - **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2) con el
   catálogo de la clase; con otro catálogo, lo que diga su campo `score`) y multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
   elegida con 2019. Catálogo predeterminado desde el 6-dic: `cf01_m25` (la receta de `cf01` entrenada con todas las
-  bajas y el 25 % de CONTINUA con peso 4, cortes 2,325 % y 3,525 %), que procesa un mes en 116–130 s en la VM. La
-  etiqueta de la clase vigente (`clase-cf01-v5`) sigue con `cf01` (20 + 20 semillas con el tratamiento de variables
-  rotas «último valor», cortes 2,40 % y 2,575 %, 110–123 s) hasta que el equipo decida otra (`docs/tiempos.md`,
-  `docs/calidad.md`).
+  bajas y el 25 % de CONTINUA con peso 4, cortes 2,325 % y 3,525 %), que procesa un mes en 116–130 s en la VM. Es
+  también el de la clase desde la etiqueta `clase-cf01-m25-v6` (cambio `clase-con-cf01-m25`); hasta la `v5` la clase
+  usaba `cf01` (20 + 20 semillas con el tratamiento de variables rotas «último valor», cortes 2,40 % y 2,575 %,
+  110–123 s; `docs/tiempos.md`, `docs/calidad.md`).
 - **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL) si la carpeta
   nombra un esquema; sin base corre igual (registro en archivos). Un solo tablero: pestañas Corridas, Negocio, Modelo y
   datos, Operación y Avisos, con filtros. Las cifras por mes salen de la carpeta de ejecución; lo que pasa en vivo,
@@ -210,8 +210,9 @@ creados; los dos scripts son idempotentes.
 clase no depende de que GitHub y PyPI respondan esa mañana.
 
 ```bash
-bash scripts/vm_clase.sh dmeyf-clase clase-cf01-v5    # etiqueta, catálogo, produccion comparado con su base, sin GitHub
-                                                      # ni PyPI, un mes de prueba contra el Postgres local, y la apaga
+bash scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v6  # etiqueta, catálogo cf01_m25, produccion comparado con su base,
+                                                        # sin GitHub ni PyPI, un mes de prueba contra el Postgres local,
+                                                        # y la apaga
 gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c --project=proj-uba-261012163242176  # el 10-dic
 bash scripts/vm.sh entrar dmeyf-clase
 ```
@@ -221,15 +222,15 @@ bash scripts/vm.sh entrar dmeyf-clase
 Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
 
 ```bash
-python -m pipeline_competencia02.catalogo bajar                       # el predeterminado (cf01_m25), al RUTAS.modelos de config.toml, verificando cada sha256
-python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # el de la etiqueta de la clase vigente
+python -m pipeline_competencia02.catalogo bajar                       # el predeterminado y el de la clase (cf01_m25), al RUTAS.modelos de config.toml, verificando cada sha256
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # el de la clase hasta la v5
 ```
 
 Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh cf01` en la VM
 ([docs/fabrica.md](docs/fabrica.md)).
 
 `cf01_rj` es `cf01` (los mismos modelos y huellas: `catalogo bajar --catalogo cf01_rj` baja los de `cf01`) más una
-alternativa que **se reentrena en cada corrida** (abajo, «Reajuste mensual»). El catálogo de la clase sigue siendo `cf01`.
+alternativa que **se reentrena en cada corrida** (abajo, «Reajuste mensual»). La clase no usa el reajuste: su catálogo es `cf01_m25`.
 
 ## 5. Procesar meses
 
