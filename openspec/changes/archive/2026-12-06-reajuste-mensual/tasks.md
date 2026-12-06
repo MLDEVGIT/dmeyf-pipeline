@@ -92,13 +92,14 @@ tiempo, 8.2); sin evidencia para recomendada. `scripts/verificar_a01.py`: 0 falt
   estrategia de reajuste, disponible o no (decisión 10). Pruebas: con `cf01_rj` en la muestra chica la salida es
   idéntica byte a byte a la de `cf01`, con el reajuste disponible y con plazo 0; el reporte guardado muestra «no
   disponible» con el motivo, y la ventana, las semillas y el tiempo cuando lo estuvo (abrirlo en el navegador).
-- [ ] 6.4 Documentación: `README.md` (qué es el reajuste, `DMEYF_REAJUSTE_PLAZO_S`, qué pasa en una notebook),
+- [x] 6.4 Documentación: `README.md` (qué es el reajuste, `DMEYF_REAJUSTE_PLAZO_S`, qué pasa en una notebook),
   `docs/INTEGRACION.md` (la etapa y el plazo) y el mapa de `CLAUDE.md`. Verificación: los comandos escritos corren
   tal cual sobre la muestra chica.
   - Hecho: `README.md` (§ 4 y § 5 «Reajuste mensual»), `docs/INTEGRACION.md` § Reajuste mensual, `docs/OPERACION.md`
     (fila del aviso) y `docs/fabrica.md` § Receta de reajuste.
   - Falta: el mapa de `CLAUDE.md` (lo edita Agustina: `reajuste.py`, `etapas/reajuste.py`, `cf01_rj`) y correr los
     comandos del README sobre la muestra chica (acá solo corrieron con datos sintéticos).
+  - Marcada el 6-dic al archivar: `cf01_rj` está en el mapa de `CLAUDE.md`, y los comandos del README («Reajuste mensual») corrieron tal cual sobre la muestra chica (sin `--registro`, que necesita Postgres): `catalogo bajar --catalogo cf01_rj`, `preparar_ejecucion --catalogo cf01_rj`, 202001 completado con el reajuste disponible (7 semillas, 69,6 s) y 202002 con `DMEYF_REAJUSTE_PLAZO_S=0` completado con la estrategia «no disponible» y su motivo.
 
 Nota de los grupos 5 y 6: las pruebas son con datos sintéticos (`pruebas/sinteticos_reajuste.py`, design I10). La
 prueba con la muestra chica (`pruebas.test_reajuste.TestMuestraConReajuste`) está escrita y no corrió.
@@ -145,9 +146,10 @@ cerrados (fila de A01 en `docs/MEJORAS.md` con el tiempo y el veredicto, y el re
 no muestra ganancia (A01), en la VM entra en el tiempo, y la salida de la recomendada no se toca. La promoción a
 recomendada es otro cambio.
 
-- [ ] 8.4 Cerrar los documentos: fila de `docs/MEJORAS.md` con el tiempo medido y el veredicto de alternativa; en
+- [x] 8.4 Cerrar los documentos: fila de `docs/MEJORAS.md` con el tiempo medido y el veredicto de alternativa; en
   `docs/TAREAS.md` o `MEJORAS.md`, la pregunta al equipo de si `cf01_rj` pasa a ser el catálogo de la clase, y que la
   promoción a recomendada es otro cambio. Verificación: `openspec validate reajuste-mensual --strict` pasa.
+  - Marcada el 6-dic al archivar: `docs/MEJORAS.md` tiene la fila de A01 con el tiempo medido y el veredicto de alternativa, y la pregunta al equipo de si `cf01_rj` va a la clase (sin decidir; la clase va con `cf01_m25`, cambio `clase-con-cf01-m25`).
 
 ## Workflow follow-up
 
