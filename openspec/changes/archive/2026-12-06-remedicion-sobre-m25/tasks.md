@@ -95,8 +95,9 @@ revisado: los grupos 1 a 5 se hacen con datos sintéticos; los grupos 6 a 8 qued
   `resultados/r02_combinado.json` con `contra_el_mejor_componente`
   - No corresponde (5-dic): ninguno de los dos brazos mejoró (§ 40, etapa 2), así que el combinado no se fabricó ni se
     puntuó; no hay `resultados/r02_combinado.json`.
-- [ ] 8.2 Decidir con el equipo qué catálogo se fabrica entero (otro cambio). Verificar: decisión escrita en
+- [x] 8.2 Decidir con el equipo qué catálogo se fabrica entero (otro cambio). Verificar: decisión escrita en
   `docs/MEJORAS.md`
+  - Cerrada el 6-dic por la tarea 4.2 de `activar-cf01-m25`: no hizo falta fabricar nada; se adoptó `cf01_m25` tal como estaba publicado (`docs/MEJORAS.md`, Sección 3, «Decisión de adopción»).
 
 ## Workflow follow-up
 

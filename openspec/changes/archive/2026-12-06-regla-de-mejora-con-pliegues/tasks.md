@@ -122,8 +122,9 @@ que el código esté revisado: los grupos 1 a 6 se hacen con datos sintéticos; 
   - Hecho (4-dic): § 36 «Etapa 2 — los nueve brazos» y «Lectura crítica y sensibilidad a la banda» (esta, posterior
     al resultado: `experimentos/r01_sensibilidad.py`, `resultados/r01_sensibilidad.json`), filas 1 a 9 de la
     Sección 2 y nota en § Orden planeado; el verificador termina con 0 faltantes
-- [ ] 8.3 Decidir con el equipo qué se hace con lo que pase la regla (catálogo completo, corte, tiempo y ensayo: otro
+- [x] 8.3 Decidir con el equipo qué se hace con lo que pase la regla (catálogo completo, corte, tiempo y ensayo: otro
   cambio). Verificar: decisión escrita en `docs/MEJORAS.md`
+  - Cerrada el 6-dic por la tarea 4.2 de `activar-cf01-m25`: se adopta `cf01_m25`; `cf01_p05` y `cf01_b305` no suman encima de él (R02); `cf01_p03` y `cf01_i2`, no (`docs/MEJORAS.md`).
 
 ## Workflow follow-up
 
