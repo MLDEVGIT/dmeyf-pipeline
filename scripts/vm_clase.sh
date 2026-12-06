@@ -2,11 +2,12 @@
 # VM de la clase (tarea 10.8; diseño, decisión 13 «Versión congelada»): se arma el día anterior desde la etiqueta de
 # la clase, se prueba sin GitHub ni PyPI y se deja apagada, no borrada. A la mañana se prende y ya tiene todo.
 #
-#   bash scripts/vm_clase.sh <nombre> [etiqueta]      p. ej.  bash scripts/vm_clase.sh dmeyf-clase clase-cf01-v5
+#   bash scripts/vm_clase.sh <nombre> [etiqueta]      p. ej.  bash scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v6
 #
 # Corre desde la notebook de la administradora (gcloud con su cuenta). Pasos:
 #   1. la VM con scripts/vm.sh crear, clonada en la etiqueta (sin rama: HEAD es la etiqueta, como exige produccion);
-#   2. lo que necesita red, de una vez: la historia de 2019 en parquet y el catálogo cf01 verificado;
+#   2. lo que necesita red, de una vez: la historia de 2019 en parquet y el catálogo cf01_m25 verificado
+#      (el de la clase desde la v6: cambio clase-con-cf01-m25);
 #   3. la carpeta de `produccion` desde el bucket, comparada con su base (vm_clase_produccion.py: solo lee Cloud SQL);
 #   4. GitHub, PyPI y el instalador de uv bloqueados en /etc/hosts (quedan así para la clase), comprobado con curl;
 #   5. la prueba: un mes completo (202001) contra el Postgres local de la VM, en un esquema nuevo (repetible);
@@ -26,9 +27,9 @@ echo "== 1. VM $NOMBRE desde $ETIQUETA"
 bash "$AQUI/vm.sh" crear "$NOMBRE" "$ETIQUETA"
 en_vm "git describe --exact-match --tags HEAD"
 
-echo "== 2. historia de 2019 y catálogo cf01"
+echo "== 2. historia de 2019 y catálogo cf01_m25"
 en_vm "python entrenamiento/legado/02_convertir_parquet.py >/dev/null \
-  && python -m pipeline_competencia02.catalogo bajar --catalogo cf01"
+  && python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25"
 
 echo "== 3. carpeta de produccion desde el bucket, comparada con su base (solo lectura)"
 D=/srv/datos/pipeline_competencia02/entornos/produccion
@@ -50,7 +51,7 @@ en_vm "export DMEYF_PG_URL=postgresql://dmeyf:dmeyf@localhost:5433/dmeyf && N=pr
   && python -m pipeline_competencia02.registro migrar --entorno \$N \
   && python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202001 >/dev/null \
   && python -m pipeline_competencia02.preparar_ejecucion --nombre \$N --hasta 201912 --registro \$N \
-       --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01.json >/dev/null \
+       --catalogo /srv/datos/pipeline_competencia02/modelos/estrategias_cf01_m25.json >/dev/null \
   && python -m pipeline_competencia02.mensual --ejecucion /srv/datos/pipeline_competencia02/entornos/\$N --mes 202001 \
        --copiar-desde /srv/datos/pipeline_competencia02/insumos/competencia_02_202001_crudo.csv >/dev/null \
   && python -m pipeline_competencia02.registro estado --entorno \$N"
