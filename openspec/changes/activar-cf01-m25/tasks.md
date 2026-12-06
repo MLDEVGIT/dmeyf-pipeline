@@ -32,10 +32,10 @@
 
 ## 4. Documentación y cierre
 
-- [ ] 4.1 `README.md`, `docs/INTEGRACION.md`, `docs/fabrica.md`, `docs/tiempos.md` y el mapa de `CLAUDE.md` con
+- [x] 4.1 `README.md`, `docs/INTEGRACION.md`, `docs/fabrica.md`, `docs/tiempos.md` y el mapa de `CLAUDE.md` con
   `cf01_m25` como catálogo de la corrida, el comando para bajar sus modelos y el porqué (§ 36 y § 40). Verificar: los
   comandos escritos corren tal cual sobre la muestra chica
-- [ ] 4.2 `docs/MEJORAS.md`: decisión de adopción (cierra la 8.2 de `remedicion-sobre-m25` y la 8.3 de
+- [x] 4.2 `docs/MEJORAS.md`: decisión de adopción (cierra la 8.2 de `remedicion-sobre-m25` y la 8.3 de
   `regla-de-mejora-con-pliegues`), el multiclase de `cf01_m25` como no medido con la regla, y `cf01_m25` como
   referencia de `busqueda-de-hiperparametros`. Verificar: `openspec validate activar-cf01-m25 --strict` pasa
 - [ ] 4.3 Decidir con el equipo la etiqueta de versión de la clase. Verificar: decisión escrita en `docs/MEJORAS.md`

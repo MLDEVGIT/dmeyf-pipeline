@@ -7,9 +7,11 @@ cualquiera de los tres, solo, desde su cuenta de Google.
 
 - **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2) con el
   catálogo de la clase; con otro catálogo, lo que diga su campo `score`) y multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
-  elegida con 2019. Catálogo de la clase, congelado: `cf01` (20 + 20 semillas entrenadas con el tratamiento de
-  variables rotas «último valor», cortes 2,40 % y 2,575 %), que procesa un mes en 110–123 s en la VM
-  (`docs/tiempos.md`, `docs/calidad.md`).
+  elegida con 2019. Catálogo predeterminado desde el 6-dic: `cf01_m25` (la receta de `cf01` entrenada con todas las
+  bajas y el 25 % de CONTINUA con peso 4, cortes 2,325 % y 3,525 %), que procesa un mes en 116–130 s en la VM. La
+  etiqueta de la clase vigente (`clase-cf01-v5`) sigue con `cf01` (20 + 20 semillas con el tratamiento de variables
+  rotas «último valor», cortes 2,40 % y 2,575 %, 110–123 s) hasta que el equipo decida otra (`docs/tiempos.md`,
+  `docs/calidad.md`).
 - **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL) si la carpeta
   nombra un esquema; sin base corre igual (registro en archivos). Un solo tablero: pestañas Corridas, Negocio, Modelo y
   datos, Operación y Avisos, con filtros. Las cifras por mes salen de la carpeta de ejecución; lo que pasa en vivo,
@@ -20,10 +22,16 @@ cualquiera de los tres, solo, desde su cuenta de Google.
   selector por entorno). La copia sin conexión de cada entorno queda en el bucket público
   (`…/dmeyf-reporte-proj-uba-261012163242176/<esquema>/index.html`) y en la carpeta de ejecución.
 - Consigna: [docs/CONSIGNA.md](docs/CONSIGNA.md). Plan: OpenSpec (`openspec list`). Decisiones con su fuente en `docs/`.
-- **Catálogo predeterminado: `cf01`** (`catalogo.ACTIVO`) para las carpetas de ejecución **nuevas**. Se usa tal como
-  lo fabricó Agustina (modelos, cortes y tratamiento, `catalogo/estrategias_cf01.json`). Las carpetas ya preparadas
-  no se migran: cada una sigue con el catálogo copiado en su `modelos/estrategias.json` (y su tratamiento, que es
-  `ninguno` si el catálogo no lo declara); los demás catálogos siguen disponibles con `--catalogo`.
+- **Catálogo predeterminado: `cf01_m25`** (`catalogo.ACTIVO`, cambio `activar-cf01-m25`) para las carpetas de
+  ejecución **nuevas**. Por qué: con la regla de cuatro pliegues de 2019 le ganó a `cf01` por +36,34 M en la suma de
+  los cuatro meses de validación (201906 a 201909), pool de 60 semillas contra pool de 60, con los cuatro pliegues a
+  favor (`docs/PLAN_PRUEBAS.md` § 36 y § 40), y pasó el control de tiempo y el ensayo 202001–202006 sin comparar
+  ganancias en 2020 (`docs/tiempos.md`). Se usa tal como lo fabricó `muestreo-de-continua`
+  (`catalogo/estrategias_cf01_m25.json`; su texto de estado todavía dice «BRAZO DE M01» porque otros catálogos fijan
+  su sha256). Hay que bajar sus modelos una vez: `python -m pipeline_competencia02.catalogo bajar` (sin
+  `--catalogo`, baja el predeterminado). Las carpetas ya preparadas no se migran: cada una sigue con el catálogo
+  copiado en su `modelos/estrategias.json` (y su tratamiento, que es `ninguno` si el catálogo no lo declara); `cf01`
+  y los demás siguen disponibles con `--catalogo`. Volver atrás es revertir el commit que cambió `ACTIVO`.
 - **Variables que llegan rotas** (todas en cero): las detecta la etapa `calidad` (`calidad.py`, `docs/calidad.md`).
   - **E06** (`docs/PLAN_PRUEBAS.md` § 19–20, `main`) simuló en 2019 advertir, faltantes y último valor con
     `ce02_b20m10` fijo, sin reentrenar: ninguno cumplió su criterio (último valor perdió más de 2 BAJA+2 en dos
@@ -213,7 +221,8 @@ bash scripts/vm.sh entrar dmeyf-clase
 Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
 
 ```bash
-python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # al RUTAS.modelos de config.toml, verificando cada sha256
+python -m pipeline_competencia02.catalogo bajar                       # el predeterminado (cf01_m25), al RUTAS.modelos de config.toml, verificando cada sha256
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # el de la etiqueta de la clase vigente
 ```
 
 Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh cf01` en la VM
@@ -262,9 +271,9 @@ python -m pipeline_competencia02.correr_meses --nueva secuencia_agus --desde 202
 En Windows, los mismos comandos con `.\.venv\Scripts\python.exe` y el acento grave (`` ` ``) para seguir la línea:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pipeline_competencia02.catalogo bajar --catalogo cf01      # requiere acceso al bucket
+.\.venv\Scripts\python.exe -m pipeline_competencia02.catalogo bajar                     # cf01_m25; requiere acceso al bucket
 .\.venv\Scripts\python.exe -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_martin --hasta 201912 `
-    --registro pruebas_martin                                    # --catalogo cf01 es el predeterminado
+    --registro pruebas_martin                                    # --catalogo cf01_m25 es el predeterminado
 .\.venv\Scripts\python.exe -m pipeline_competencia02.registro migrar --entorno pruebas_martin
 .\.venv\Scripts\python.exe -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
 .\.venv\Scripts\python.exe -m pipeline_competencia02.mensual --ejecucion ejecuciones\entornos\ensayo_martin `

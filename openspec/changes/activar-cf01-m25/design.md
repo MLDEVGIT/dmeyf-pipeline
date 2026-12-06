@@ -63,6 +63,14 @@ Ver `proposal.md` para el porqué. Estado actual:
    Alternativa descartada: escribir `arboles` en el manifiesto de `cf01_m25`, que cambia el sha256 que fijan R02 y
    los pliegues (decisión 2).
 
+9. **`catalogo bajar` trae solo lo que el catálogo usa** (agregada el 6-dic, al verificar la tarea 4.1 sobre la
+   muestra chica). Hacía `gcloud storage rsync` de la carpeta publicada entera, que trae además los modelos de otros
+   catálogos que había en la máquina que la subió: la de `cf01_m25` pesa 856 MB y su catálogo usa 163 MB (la de `cf01`,
+   450 MB). En la Mac la bajada quedó horas reintentando errores de red con los modelos ajenos. Ahora baja los `.json`
+   del primer nivel (los scripts de la VM preparan con `<modelos>/estrategias_<nombre>.json`) y, con rsync, solo las
+   carpetas de los modelos del manifiesto: 23 s y 170 MB para `cf01_m25`, los 40 verificados. Es lo que tienen que
+   correr Martín y José para usar el predeterminado nuevo.
+
 ### Relevamiento de la tarea 1.1 (5-dic)
 
 **Quién fija el sha256 del manifiesto de `cf01_m25`** (`cc6793fa…3c32`): los cuatro catálogos de R02 que derivan de

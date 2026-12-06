@@ -13,6 +13,10 @@ Ramas `martin/integracion-estrategias`, `martin/ensayo-secuencia` (24-nov-2026) 
 
 ## Estrategias integradas
 
+> **Vigente desde el 6-dic:** el catálogo predeterminado es `cf01_m25` (sección «Catálogo predeterminado `cf01_m25`»,
+> abajo); la etiqueta de la clase vigente usa `cf01`. Lo que sigue en esta sección es la integración original (24-nov),
+> con los catálogos de entonces.
+
 Hay **dos catálogos** (`pipeline_competencia02/catalogo.py`, `CATALOGOS`). Cada carpeta de ejecución
 copia uno (`preparar_ejecucion --catalogo`). Los dos tienen candidatos de 300 rondas, con
 hiperparámetros fijos y **sin optimización**.
@@ -631,6 +635,31 @@ más); el reajuste, 449 a 488 s, con un pico de 6,6 a 7,2 GB en el proceso hijo,
 Las seis salidas son idénticas byte a byte a las de `cf01`. El tiempo crece con las filas de la ventana (≈ 0,67 ms por
 fila): los meses posteriores a 202006 no están medidos. Si el reajuste no entra, el mes tarda a lo sumo
 `plazo + T_después` y la alternativa queda no disponible; la salida no cambia.
+
+## Catálogo predeterminado `cf01_m25` (cambio `activar-cf01-m25`, 6-dic)
+
+`catalogo.ACTIVO = "cf01_m25"`: una carpeta nueva preparada sin `--catalogo` copia `catalogo/estrategias_cf01_m25.json`.
+Es la receta de `cf01` (mismas semillas, hiperparámetros, 300 rondas y tratamiento «último valor») entrenada con todas
+las bajas y el 25 % de CONTINUA con peso 4 (`muestreo-de-continua`).
+
+| | Recomendada | Alternativa |
+|---|---|---|
+| Id | `binario_cf01_m25_20s` | `multiclase_p1_cf01_m25_20s` |
+| Probabilidad | P(BAJA+1 ∪ BAJA+2) | P(BAJA+2) |
+| Semillas | 20 | 20 |
+| Corte | 2,325 % de los clientes del mes | 3,525 % |
+
+- **Por qué.** La regla de mejora con pliegues (cuatro meses de validación de 2019, 201906 a 201909) midió el binario
+  contra el de `cf01`: +36,34 M en la suma, pool de 60 semillas contra pool de 60, con los cuatro pliegues a favor y
+  σ_S = 4,93 M (`PLAN_PRUEBAS.md` § 36 y § 40). Los otros brazos que pasaron R01 no suman encima (R02). El multiclase
+  **no se midió con la regla**: es la alternativa y no decide la salida.
+- **Tiempo y ensayo** (`docs/tiempos.md`): 202006, el mes más largo, en 129,3 s de 900; ensayo 202001–202006 con los
+  seis meses en `ok` y las 14 verificaciones de la salida en verdadero. El ensayo comprobó que corre: no se compararon
+  ganancias de 2020 con las de `cf01`.
+- **Árboles por modelo.** El manifiesto de la fábrica no dice `arboles`; la inferencia espera rondas × clases (300 en
+  el binario, 900 en el multiclase) y `catalogo.validar` lo comprueba al preparar la carpeta (decisión 8 del cambio).
+- **Sin efecto hacia atrás.** Las carpetas ya preparadas (`produccion` incluida) siguen con su catálogo; `cf01` se
+  pide con `--catalogo cf01`, y `cf01_rj` sigue derivando de `cf01`.
 
 ## Pendientes
 

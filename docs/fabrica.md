@@ -95,6 +95,15 @@ de siempre, sin subconjunto ni pesos, y los modelos son los mismos byte a byte (
   hiperparámetros y tratamiento, el campo declarado y su propia carpeta de modelos (`binario_cf01_m50_20s/…`), porque
   la fábrica reanuda por existencia de archivo. Sus sha256 quedan vacíos hasta fabricarlos. El manifiesto fabricado
   resume la fracción de cada estrategia en `fabrica.muestreo_continua`.
+- **`cf01_m25` es el catálogo predeterminado de la corrida desde el 6-dic** (`activar-cf01-m25`; `README.md`). Su
+  manifiesto **no se regeneró** al activarlo y conserva el texto de estado «BRAZO DE M01, no activo»: los cuatro
+  catálogos de R02 (`cf01_m25_s2`, `_p05`, `_b305`, `_p05_b305`) fijan su sha256 en `deriva_de`, y los pliegues lo
+  registran en `meses_de_train.json`. El estado vigente está en `CATALOGOS["cf01_m25"]["estado"]` de `catalogo.py`.
+- **Árboles por modelo**: la fábrica no escribe `rondas` ni `arboles` en cada modelo del manifiesto (los catálogos de
+  `construir`, como `cf01`, sí). Como entrena un número fijo de rondas, sin parada temprana, la corrida espera
+  `rondas × (num_class o 1)` de la estrategia (`catalogo.arboles_esperados`), y `catalogo.validar` rechaza al preparar
+  la carpeta un modelo que no dice ninguno de los dos. Lo encontró el primer control de tiempo de `cf01_m25` (5-dic):
+  ningún catálogo de la fábrica había corrido antes un mes.
 - **Medir tiempo**: `python -m entrenamiento.fabrica --catalogo cf01 --primeros 3 --modelos <carpeta vacía>` entrena
   solo los 3 primeros modelos de cada estrategia y deja `fabrica_cf01_primeros3.json`, sin manifiesto ni subida
   (protocolo M01, `docs/PLAN_PRUEBAS.md` § 25).
@@ -319,8 +328,9 @@ modelos de `cf01`) y, al final, `reajuste_cf01`. Cada campo y su fuente (tambié
 | `tiempo` | segundos por semilla con cinco meses y lo fijo | las lecturas previas a la medición (etapa 1 de R01; el catálogo las llama «PROVISORIO»). **No se regeneró el catálogo** después de medir: cambiar ese texto cambia su huella, y el catálogo versionado es exactamente el que se midió en la VM. Los valores medidos están en `docs/tiempos.md`; con `fijo_s` = 60 el mínimo para lanzar es más exigente que con lo medido (≈ 25 s), que es el lado prudente |
 | `corte` | 2,4 % de los clientes, `heredado_de: binario_cf01_20s` | el del binario estático; **no se volvió a derivar** para un ensamble de 7 semillas con otra ventana. Alcanza para una alternativa; una promoción tiene que derivarlo |
 
-Por qué no hay muestreo: `cf01_m25` no pasó la regla anterior y se está volviendo a puntuar con la del § 35; usarlo acá
-sería otra decisión con su propia medición. Cambiar `semillas` o `plazo_s` no necesita tocar código: se vuelve a
+Por qué no hay muestreo: cuando se decidió, `cf01_m25` no había pasado la regla anterior y se estaba volviendo a
+puntuar con la del § 35 (después la pasó, § 36 y § 40, y es el predeterminado desde el 6-dic). Un reajuste con su
+receta sería otra decisión con su propia medición: `cf01_rj` sigue derivando de `cf01`. Cambiar `semillas` o `plazo_s` no necesita tocar código: se vuelve a
 derivar con `--semillas` y `--plazo` (cambia la huella del catálogo, como corresponde).
 
 `catalogo.validar` rechaza, antes de copiar modelos o de puntuar, un catálogo cuya estrategia de reajuste es la

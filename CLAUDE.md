@@ -8,6 +8,8 @@ los cambios siguientes tienen su propuesta en `openspec/changes/` y su orden en 
 
 - `pipeline_competencia02/`: el pipeline mensual (`preparar_ejecucion`, `mensual`, `correr_meses`, `catalogo`, `reajuste`: la alternativa reentrenada cada mes, catálogo `cf01_rj`, …).
 - `catalogo/`: manifiestos de los catálogos de estrategias (`estrategias_<nombre>.json`, con el sha256 de cada modelo).
+  El predeterminado de las carpetas nuevas es `cf01_m25` desde el 6-dic (`catalogo.ACTIVO`, cambio `activar-cf01-m25`:
+  ganó la regla de pliegues, PLAN_PRUEBAS § 36 y § 40); la etiqueta de la clase vigente, `clase-cf01-v5`, usa `cf01`.
 - `entrenamiento/legado/`, `evaluacion/` (target, ganancia, particiones), `experimentos/` (sobre 2019),
   `resultados/` (lo que dejó cada experimento), `referencia/`, `scripts/` (verificaciones y mediciones).
 - `pruebas/`: `python -m unittest discover -s pruebas -t .`
