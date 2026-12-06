@@ -39,7 +39,7 @@ def cargar_modelos(env: Entorno, carpeta: Path, e: dict, pred: list[str]) -> lis
             raise RuntimeError(f"{m['archivo']}: sha256 distinto del catálogo")
         b = lgb.Booster(model_file=env.leer(p))
         obj = objetivo_del_modelo(str(p))
-        if b.feature_name() != pred or b.num_trees() != m["arboles"] or obj != e["objetivo"]:
+        if b.feature_name() != pred or b.num_trees() != K.arboles_esperados(e, m) or obj != e["objetivo"]:
             raise ValueError(f"{m['archivo']}: nombres, árboles u objetivo distintos del catálogo")
         boosters.append(b)
     return boosters

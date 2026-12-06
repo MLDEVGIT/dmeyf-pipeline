@@ -191,3 +191,41 @@ disponible» ese mes y la salida, que es la de la recomendada, no cambia.** La m
 
 **No se rehízo** `resultados/p01_matriz_de_fallas_muestra.json` (la lista de etapas tiene una más, `reajuste`): queda
 anotado en las tareas del cambio.
+
+## `cf01_m25` como catálogo de la corrida (`activar-cf01-m25`, tareas 2.1 y 2.2; 6-dic)
+
+`bash scripts/activar_vm.sh tiempo` en `dmeyf-vm-activar` (n2-highmem-8, 8 hilos, CPU libre), que corre
+`scripts/control_de_tiempo.py --catalogo cf01_m25 --limite 900` en una carpeta nueva por mes
+(`resultados/activar_tiempo.json`):
+
+| Mes | Pared (s) | Hasta publicar (s) | Sobra de 900 s | `cf01` (7.7) |
+| --- | --- | --- | --- | --- |
+| 202001 | 117,5 | 114,7 | 782,5 | 110,1 |
+| 202006 | **129,3** | 126,5 | **770,7** | 122,6 |
+
+**Pasa: el mes más largo, 202006, deja 770,7 s de los 900.** Tarda unos 7 s más que `cf01`, lo esperable: misma
+cantidad de modelos (20 + 20) y de rondas (300), y el muestreo solo existe al entrenar. Las dos mediciones son de
+máquinas distintas, un día aparte, así que esos 7 s no son una diferencia medida con cuidado.
+
+El primer intento (5-dic) no llegó a medir: la inferencia pedía `arboles` en cada modelo y los catálogos de la
+fábrica no lo escriben (`KeyError('arboles')` en los dos meses, nada publicado). Se arregló antes de repetir
+(`activar-cf01-m25`, decisión 8 del diseño: los árboles salen de rondas × clases y `catalogo.validar` lo comprueba al
+preparar la carpeta).
+
+`bash scripts/activar_vm.sh ensayo`: la secuencia 202001–202006 con `cf01_m25` en una carpeta nueva, sin base de
+registro (`resultados/activar_ensayo.json`; el resumen no trae ganancias: el ensayo comprueba que corre, no compara con
+`cf01` ni elige nada).
+
+| Mes | Pared (s) | Clientes | Envíos recomendada (2,325 %) | Envíos alternativa (3,525 %) | Verificaciones |
+| --- | --- | --- | --- | --- | --- |
+| 202001 | 116,2 | 142.929 | 3.324 | 5.039 | 14 de 14 |
+| 202002 | 119,3 | 146.184 | 3.399 | 5.153 | 14 de 14 |
+| 202003 | 121,2 | 148.313 | 3.449 | 5.229 | 14 de 14 |
+| 202004 | 122,6 | 148.831 | 3.461 | 5.247 | 14 de 14 |
+| 202005 | 123,9 | 150.267 | 3.494 | 5.297 | 14 de 14 |
+| 202006 | **129,2** | 152.712 | 3.551 | 5.384 | 14 de 14 |
+
+**Pasa: los seis meses en `ok`, todas las verificaciones de la salida en verdadero, y el mes más largo deja 770,8 s de
+los 900.** La preparación de la carpeta tardó 14,6 s (fuera del tiempo del mes). Como con `cf01`, el tiempo sube unos
+2,6 s por mes con los clientes y la historia (de 116,2 a 129,2 s); a ese ritmo, el mes de 202108 rondaría los 166 s (14 meses después de 202006):
+extrapolación, no medición.

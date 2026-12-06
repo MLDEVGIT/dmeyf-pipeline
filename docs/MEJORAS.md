@@ -61,15 +61,15 @@ sus pliegues de 201906 y 201907 están contaminados (§ 35, punto 6); se informa
 | # | Cambio y experimento | Referencia → candidato | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S (suma) e intervalo ± 2·σ_S | Peor pliegue contra −2·σ_d | S contra `cf01` con las mismas semillas (descriptivo) | Mejora | Adoptado | Sumable | Respaldo en `resultados/` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | `regla-de-mejora-con-pliegues`: `cf01` con sus 20 semillas contra el pool de 60 (control nulo; R_d = 219,47, 282,33, 199,27 y 237,54 M; σ_d = 3,48, 2,43, 3,11 y 2,92 M; σ_S = 5,72 M) | pool → `cf01` | +2,52 M | −1,42 M | −1,82 M | +0,79 M | +0,07 M (−11,38 M a +11,52 M) | −0,59 σ_d (201907): no veta | — (es `cf01`) | no (dentro del ruido, como se esperaba) | — | — (es la base) | `r01_pliegues_etapa1.json`; PLAN_PRUEBAS § 36 |
-| 1 | `regla-de-mejora-con-pliegues`: R01, M01 con f = 0,25 (todas las bajas y el 25 % de CONTINUA con peso 4) | `cf01` → `cf01_m25` | +10,64 M | +6,83 M | +10,32 M | +13,97 M | +41,75 M (+30,31 M a +53,20 M) | +2,81 σ_d (201907): no veta | +41,69 M | sí | pendiente del equipo (8.3): candidato; pasa en las seis bandas de la sensibilidad | pendiente | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
-| 2 | `regla-de-mejora-con-pliegues`: R01, P01 con BAJA+1 a 0,5 | `cf01` → `cf01_p05` | +8,71 M | +2,01 M | +2,88 M | +5,98 M | +19,59 M (+8,14 M a +31,04 M) | +0,83 σ_d (201907): no veta | +19,53 M | sí | pendiente del equipo (8.3): candidato; pasa en las seis bandas; hay que medirlo encima de `cf01_m25` | pendiente | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
+| 1 | `regla-de-mejora-con-pliegues`: R01, M01 con f = 0,25 (todas las bajas y el 25 % de CONTINUA con peso 4) | `cf01` → `cf01_m25` | +10,64 M | +6,83 M | +10,32 M | +13,97 M | +41,75 M (+30,31 M a +53,20 M) | +2,81 σ_d (201907): no veta | +41,69 M | sí | **sí** (6-dic, `activar-cf01-m25`): pasa en las seis bandas de la sensibilidad y R02 lo confirmó pool contra pool (+36,34 M, § 40); catálogo predeterminado desde el 6-dic | sí: es la referencia de lo que sigue | `r01_pliegues.json`, `r01_sensibilidad.json`, `activar_tiempo.json`, `activar_ensayo.json`; PLAN_PRUEBAS § 36 y § 40 |
+| 2 | `regla-de-mejora-con-pliegues`: R01, P01 con BAJA+1 a 0,5 | `cf01` → `cf01_p05` | +8,71 M | +2,01 M | +2,88 M | +5,98 M | +19,59 M (+8,14 M a +31,04 M) | +0,83 σ_d (201907): no veta | +19,53 M | sí | no: encima de `cf01_m25` no mejora (R02, Sección 3: +0,56 M contra 9,85 M) | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`, `r02_pliegues.json`; PLAN_PRUEBAS § 36 y § 40 |
 | 3 | `regla-de-mejora-con-pliegues`: R01, P01 con BAJA+1 a 0,3 | `cf01` → `cf01_p03` | +6,55 M | +3,75 M | +0,95 M | +3,14 M | +14,39 M (+2,95 M a +25,84 M) | +0,31 σ_d (201908): no veta | +14,33 M | sí | no (recomendación, a confirmar en 8.3): es el mismo parámetro que `cf01_p05` con menor S, y pasa solo en 3 de las 6 bandas de la sensibilidad | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
 | 4 | `regla-de-mejora-con-pliegues`: R01, L01 paso 1, cierre de trimestre | `cf01` → `cf01_lt` | +0,95 M | −1,13 M | −0,92 M | +1,49 M | +0,39 M (−11,06 M a +11,84 M) | −0,46 σ_d (201907): no veta | +0,32 M | no | no: no cumple la regla del § 35 (S dentro del ruido) | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
 | 5 | `regla-de-mejora-con-pliegues`: R01, L01 paso 2, cambio de definición (**no elegible**: pliegues de 201906 y 201907 contaminados, § 35 punto 6) | `cf01` → `cf01_ld` | +4,25 M | −1,50 M | −0,77 M | +1,96 M | +3,94 M (−7,51 M a +15,39 M) | −0,62 σ_d (201907): no veta | +3,87 M | no | no: no elegible, y además no cumple la regla del § 35 | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
 | 6 | `regla-de-mejora-con-pliegues`: R01, I01 paso 1, I1 (último valor) | `cf01` → `cf01_i1` | +3,32 M | −2,29 M | −0,60 M | −0,79 M | −0,36 M (−11,81 M a +11,09 M) | −0,94 σ_d (201907): no veta | −0,42 M | no | no: no cumple la regla del § 35 (S dentro del ruido) | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
 | 7 | `regla-de-mejora-con-pliegues`: R01, I01 paso 2, I2 (último valor y mediana del train del pliegue) | `cf01` → `cf01_i2` | +5,20 M | +7,75 M | −1,17 M | +0,30 M | +12,07 M (+0,62 M a +23,52 M) | −0,38 σ_d (201908): no veta | +12,00 M | sí (por 0,62 M) | no (recomendación, a confirmar en 8.3): frágil; la ganancia está en los pliegues con 2 y 3 meses de train, no gana en 201908 ni en 201909, pasa en 4 de las 6 bandas y agrega tiempo al cálculo de variables | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
 | 8 | `regla-de-mejora-con-pliegues`: R01, P03 con BAJA+3 a 0,25 | `cf01` → `cf01_b3025` | +3,32 M | −2,57 M | +0,07 M | +2,43 M | +3,25 M (−8,20 M a +14,70 M) | −1,06 σ_d (201907): no veta | +3,18 M | no | no: no cumple la regla del § 35 (S dentro del ruido) | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
-| 9 | `regla-de-mejora-con-pliegues`: R01, P03 con BAJA+3 a 0,5 | `cf01` → `cf01_b305` | +9,03 M | +4,56 M | +2,37 M | +5,03 M | +20,99 M (+9,54 M a +32,44 M) | +0,76 σ_d (201908): no veta | +20,92 M | sí | pendiente del equipo (8.3): candidato; pasa en las seis bandas; hay que medirlo encima de `cf01_m25` | pendiente | `r01_pliegues.json`, `r01_sensibilidad.json`; PLAN_PRUEBAS § 36 |
+| 9 | `regla-de-mejora-con-pliegues`: R01, P03 con BAJA+3 a 0,5 | `cf01` → `cf01_b305` | +9,03 M | +4,56 M | +2,37 M | +5,03 M | +20,99 M (+9,54 M a +32,44 M) | +0,76 σ_d (201908): no veta | +20,92 M | sí | no: encima de `cf01_m25` no mejora (R02, Sección 3: +6,11 M contra 9,85 M; positivo y no demostrado) | — (no adoptado) | `r01_pliegues.json`, `r01_sensibilidad.json`, `r02_pliegues.json`; PLAN_PRUEBAS § 36 y § 40 |
 | V01-1 | `variables-de-tendencia-y-evento`: V01, bloque «tendencia» (912 variables) | `cf01` → `cf01_vt` | −3,60 M | +1,06 M | −1,06 M | +4,18 M | +0,58 M (−10,87 M a +12,03 M) | −1,03 σ_d (201906): no veta | +0,52 M | no | no | — (no adoptado) | `v01_variables.json`; PLAN_PRUEBAS § 38 |
 | V01-2 | `variables-de-tendencia-y-evento`: V01, bloque «razones del mes» (830 variables) | `cf01` → `cf01_vr` | +3,74 M | +1,03 M | −7,17 M | +0,78 M | −1,62 M (−13,07 M a +9,83 M) | −2,31 σ_d (201908): veta | −1,68 M | no | no | — (no adoptado) | `v01_variables.json`; PLAN_PRUEBAS § 38 |
 | V01-3 | `variables-de-tendencia-y-evento`: V01, bloque «evento» (777 variables) | `cf01` → `cf01_ve` | +0,69 M | +0,88 M | −0,56 M | −2,18 M | −1,17 M (−12,61 M a +10,28 M) | −0,75 σ_d (201909): no veta | −1,23 M | no | no | — (no adoptado) | `v01_variables.json`; PLAN_PRUEBAS § 38 |
@@ -102,7 +102,7 @@ por una alternativa de seguimiento, sin evidencia de que rinda más. Promoverlo 
 En la Sección 2 cumplieron la regla cinco brazos (§ 36, etapa 2). Por «en orden, no en paralelo», el de mayor S
 (`cf01_m25`, +41,75 M) pasa a ser la **referencia de la medición** y los demás se vuelven a medir encima de él: **las
 diferencias de esta sección son contra `cf01_m25` y no se suman con las de la Sección 2 medidas contra `cf01`.** El
-catálogo de la corrida sigue siendo `cf01` hasta que otro cambio fabrique el nuevo entero.
+catálogo de la corrida siguió siendo `cf01` hasta el 6-dic, cuando `activar-cf01-m25` activó `cf01_m25` (abajo).
 
 **Protocolo de esta sección** (§ 39, escrito antes de calcular). El de la Sección 2 con otra referencia: R_d, σ_d y σ_S
 salen de un pool de 60 semillas del binario de `cf01_m25` (20261144–20261203), que incluye el ruido de su sorteo de
@@ -136,9 +136,27 @@ ningún pliegue; potencia del 80 % para +3,31 M por mes.
 
 **Etapa 2 (5-dic, § 40).** Ninguno de los dos pesos se suma a M25: el de BAJA+1 desaparece (+19,59 M contra `cf01`,
 +0,56 M encima de M25) y el de BAJA+3 queda positivo pero dentro del ruido. El combinado no se fabricó (etapa 3: solo
-si los dos mejoraban). **La referencia sigue siendo `cf01_m25` sola.** Pendiente de decidir con el equipo (otro
-cambio): fabricar entero el catálogo con la receta de `cf01_m25`, con su control de tiempo y su ensayo
-202001–202006. Respaldo: `resultados/r02_pliegues.json`.
+si los dos mejoraban). **La referencia sigue siendo `cf01_m25` sola.** Respaldo: `resultados/r02_pliegues.json`.
+
+**Decisión de adopción (6-dic, cambio `activar-cf01-m25`; decidida por Agustina al aplicarlo).** `cf01_m25` es el
+catálogo predeterminado de la corrida (`catalogo.ACTIVO`) para las carpetas nuevas. No hizo falta fabricarlo: el
+catálogo publicado es el que midieron R01 y R02. Antes de activarlo pasó el control de tiempo (202006 en 129,3 s de
+900) y el ensayo 202001–202006 (seis meses en `ok`, 14 de 14 verificaciones), sin comparar ganancias de 2020 con las
+de `cf01` (`docs/tiempos.md`). Cierra la tarea 8.2 de `remedicion-sobre-m25` y la 8.3 de
+`regla-de-mejora-con-pliegues`: de los candidatos de R01 se adopta `cf01_m25`; `cf01_p05` y `cf01_b305` no (no suman
+encima de él); `cf01_p03` y `cf01_i2`, no (§ 36). Lo que queda escrito sin medir:
+
+- **El multiclase de `cf01_m25` no pasó por la regla de pliegues.** R01 y R02 midieron solo el binario (la
+  recomendada). El multiclase es la alternativa: no decide la salida, y su corte (3,525 %) es más alto que el de
+  `cf01` (2,575 %). Medirlo es otro cambio.
+- **La ventaja se midió en 2019** y puede no repetirse en 2020–2021 (§ 39, limitaciones).
+- **La clase no cambia sola.** La etiqueta vigente (`clase-cf01-v5`), `scripts/vm_clase.sh` y la carpeta `produccion`
+  siguen con `cf01`; llevar `cf01_m25` a la clase pide una carpeta nueva y otra etiqueta (tarea 4.3, del equipo).
+- **`busqueda-de-hiperparametros` mide contra `cf01_m25`**: es la referencia con su pool de 60 y σ_S = 4,93 M (§ 40).
+  Su propuesta todavía dice `cf01`; se actualiza al empezarla.
+- **Encontrado al activar:** ningún catálogo de la fábrica había corrido un mes; sus manifiestos no dicen los árboles
+  de cada modelo y la inferencia los pedía. Ahora salen de rondas × clases y `catalogo.validar` lo comprueba al
+  preparar la carpeta (decisión 8 del cambio; `docs/fabrica.md`).
 
 ## Orden planeado
 
@@ -183,11 +201,13 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    `cf01_p05` y `cf01_b305`; antes de adoptar más de uno, un brazo combinado medido contra `cf01` con la misma regla
    y declarado antes de fabricarlo (los tres se midieron de a uno y sus ganancias pueden no sumarse); y, aparte, una
    medición declarada del corte. Hasta esa decisión `cf01` sigue de referencia.
+   **Decidido el 6-dic (`activar-cf01-m25`):** se adopta `cf01_m25`, catálogo predeterminado desde ese día; `cf01_p05`
+   y `cf01_b305` no suman encima de él (R02). Sección 3, «Decisión de adopción».
 5. `variables-de-tendencia-y-evento`.
    **Resultado de V01 (4-dic, `PLAN_PRUEBAS.md` § 38):** ningún bloque mejora (tendencia S = +0,58 M, razones
    −1,62 M con 201908 vetando, evento −1,17 M; umbral 11,45 M). `cf01` sigue de referencia, con su pool
    y su σ; no hay nada que volver a medir en orden. Los bloques quedan en el código como opción del catálogo.
-6. `busqueda-de-hiperparametros`: la búsqueda con Optuna.
+6. `busqueda-de-hiperparametros`: la búsqueda con Optuna, **con `cf01_m25` de referencia** (Sección 3).
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
 8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).

@@ -3,11 +3,11 @@
 Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 rondas, sin optimización:
   e01          catalogo/estrategias.json             E01, 5 semillas, target versión 1 (experimento_sampling/03). Se conserva.
   tc01         catalogo/estrategias_tc01.json        TC01, 5 semillas, target versión 2 (evaluacion/target.py).
-  cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. ACTIVO, CONGELADO.
+  cf01         catalogo/estrategias_cf01.json        ce02 con el tratamiento último valor; cortes 2,40 % / 2,575 %. CONGELADO (clase-cf01-v5); se pide por nombre.
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
   cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
-  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Brazo de M01.
+  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). ACTIVO desde el 6-dic (activar-cf01-m25).
   cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
   ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
   cf01_p03     catalogo/estrategias_cf01_p03.json    cf01 con el binario a BAJA+1 peso 0,3 (multiclase de cf01). Brazo de P01.
@@ -120,7 +120,7 @@ CATALOGOS = {
              "resumen": RAIZ / "resultados" / "cf01_cortes.json", "sufijo": "cf01", "target_version": 2,
              "semillas": {"binario": 20, "multiclase_p1": 20},
              "candidato": "300 rondas, sin optimización (ce02 con el tratamiento de variables rotas de C02)",
-             "estado": "CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor"},
+             "estado": ("CONGELADO para la clase (7.7): ce02 reentrenado con el tratamiento último valor; fue el predeterminado hasta el 6-dic (activar-cf01-m25) y se sigue pidiendo por nombre")},
 }
 for _f, _sufijo in ((0.5, "cf01_m50"), (0.25, "cf01_m25"), (0.1, "cf01_m10")):
     CATALOGOS[_sufijo] = {
@@ -218,7 +218,15 @@ CATALOGOS["cf01_rj"] = {
                  "ventana": {"primer_mes": 201903, "max_meses": 5, "ultimo": "M-2"}},
     "estado": ("ALTERNATIVA DE REAJUSTE, no activo: cf01 con los mismos modelos y huellas, más el binario reentrenado "
                "en cada corrida con los últimos meses con clase (reajuste-mensual); la salida es la de cf01")}
-ACTIVO = "cf01"   # el catálogo congelado para la clase (7.7)
+# El predeterminado de las carpetas nuevas (activar-cf01-m25): cf01_m25 ganó la regla de pliegues contra cf01 (R01,
+# PLAN_PRUEBAS.md § 36; R02, § 40: +36,34 M pool contra pool, los cuatro pliegues a favor) y pasó el control de tiempo
+# (202006 en 129,3 s de 900) y el ensayo 202001–202006 (docs/tiempos.md). Su manifiesto conserva el texto de estado
+# «BRAZO DE M01» porque los catálogos de R02 fijan su sha256 (design.md, decisión 2); el estado vigente es este.
+# Volver atrás es revertir el commit que cambió esta línea; las carpetas ya preparadas conservan su catálogo.
+CATALOGOS["cf01_m25"]["estado"] = ("ACTIVO desde el 6-dic (activar-cf01-m25): cf01 entrenado con todas las bajas y el "
+                                   "25 % de CONTINUA con peso 4; ganó la regla de pliegues contra cf01 (PLAN_PRUEBAS.md "
+                                   "§ 36 y § 40) y pasó el control de tiempo y el ensayo 202001–202006")
+ACTIVO = "cf01_m25"
 
 
 def limpieza_l01(patrones) -> dict:
@@ -699,11 +707,27 @@ def validar_reajuste(e: dict, cat: dict) -> None:
         raise ValueError(f"{i}: las semillas de la receta son las primeras de {de['id']}, en su orden")
 
 
+def arboles_esperados(e: dict, m: dict) -> int:
+    """Cuántos árboles tiene que tener el modelo `m` de la estrategia estática `e` (la inferencia lo verifica).
+    El campo `arboles` del modelo, si está (lo escriben `construir` y el reajuste); si no, `rondas` de la estrategia
+    por la cantidad de clases (1 en el binario): la fábrica entrena un número fijo de rondas, sin parada temprana, y no
+    escribe `arboles` (activar-cf01-m25: cf01_m25 y los demás catálogos de la fábrica no lo tienen; cf01 dice 300 y
+    900 con 300 rondas). Sin ninguno de los dos, error: el catálogo no se puede verificar."""
+    if m.get("arboles") is not None:
+        return int(m["arboles"])
+    if not isinstance(e.get("rondas"), int) or isinstance(e.get("rondas"), bool) or e["rondas"] < 1:
+        raise ValueError(f"{e.get('id')}: el modelo {m.get('archivo')} no dice cuántos árboles tiene y la estrategia "
+                         f"no dice cuántas rondas (`arboles` del modelo o `rondas` de la estrategia)")
+    return e["rondas"] * (e.get("num_class") or 1)
+
+
 def validar(cat: dict) -> None:
     """Forma de las estrategias del catálogo (n-estrategias, decisión 2): al menos dos, exactamente una
-    recomendada y las demás alternativas, sin ids repetidos. De una estrategia estática solo lee `id` y `rol`; una de
-    reajuste (`tipo`) pasa además por validar_reajuste. Un id no puede ser un rol: el reporte usa los roles como clave
-    de la recomendada y de la primera alternativa (comun.por_clave)."""
+    recomendada y las demás alternativas, sin ids repetidos. De una estrategia estática lee `id` y `rol` y, de cada
+    modelo, que se sepa cuántos árboles tiene (arboles_esperados: así un manifiesto que la inferencia no puede
+    verificar se rechaza al preparar la carpeta y no en el primer mes); una de reajuste (`tipo`) pasa además por
+    validar_reajuste. Un id no puede ser un rol: el reporte usa los roles como clave de la recomendada y de la primera
+    alternativa (comun.por_clave)."""
     estr = cat.get("estrategias") or []
     roles = [e.get("rol") for e in estr]
     ids = [e.get("id") for e in estr]
@@ -725,6 +749,9 @@ def validar(cat: dict) -> None:
     for e in estr:
         if es_reajuste(e):
             validar_reajuste(e, cat)
+        else:
+            for m in e.get("modelos") or []:
+                arboles_esperados(e, m)
 
 
 def cargar(path: Path | None = None) -> dict:
@@ -744,12 +771,28 @@ def verificar(destino: Path, nombre: str | None = None) -> list[str]:
     return sorted(set(malos))
 
 
+def carpetas_de_modelos(cat: dict) -> list[str]:
+    """Las carpetas de los modelos del manifiesto (una por estrategia, p. ej. binario_cf01_m25_20s), en orden."""
+    carpetas = {Path(m["archivo"]).parent.as_posix() for e in cat["estrategias"] for m in e.get("modelos") or []}
+    if "." in carpetas:
+        raise ValueError("un modelo del manifiesto no está en la carpeta de su estrategia")
+    return sorted(carpetas)
+
+
 def bajar(nombre: str, destino: Path) -> list[str]:
-    """Copia los modelos del bucket a `destino` (gcloud storage rsync) y los verifica contra el manifiesto."""
+    """Copia los modelos del bucket a `destino` y los verifica contra el manifiesto. Solo las carpetas de los modelos
+    del manifiesto (gcloud storage rsync de cada una) y los .json del primer nivel de la carpeta publicada (manifiestos
+    fabricados e informes de la fábrica: scripts/vm_clase.sh, ensayo_general.sh y cadena_desde_crudo.sh preparan con
+    <modelos>/estrategias_<nombre>.json). La carpeta publicada trae además los modelos de otros catálogos que había en
+    la máquina que la subió: la de cf01_m25 pesa 856 MB y su catálogo usa 163 MB (activar-cf01-m25, al probar el
+    README sobre la muestra chica, la bajada entera se colgó horas)."""
     destino.mkdir(parents=True, exist_ok=True)
     origen = CATALOGOS[nombre].get("modelos_de", nombre)   # cf01_rj no tiene modelos propios: son los de cf01
-    subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{origen}/", str(destino)],
-                   check=True)
+    subprocess.run([gcloud(), "storage", "cp", f"{BUCKET}/catalogo/{origen}/*.json", str(destino)], check=True)
+    for carpeta in carpetas_de_modelos(cargar(archivo(nombre))):
+        (destino / carpeta).mkdir(parents=True, exist_ok=True)
+        subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{origen}/{carpeta}/",
+                        str(destino / carpeta)], check=True)
     return verificar(destino, nombre)
 
 
