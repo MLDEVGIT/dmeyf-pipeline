@@ -23,12 +23,12 @@ medir.
   búsqueda usa solo los dos primeros (validación 201906 y 201907); 201908 y 201909 no los lee nunca. Un candado en el
   código lo impide.
 - **Lo barato primero:**
-  1. Curva de rondas **sin reentrenar** sobre los modelos de `cf01` que ya existen (`num_iteration=k`, 50 a 300), en
+  1. Curva de rondas **sin reentrenar** sobre los modelos de la referencia que ya existen (`num_iteration=k`, 50 a 300), en
      los pliegues de búsqueda: dice si a 300 rondas la ganancia sigue subiendo.
-  2. Curva larga: los hiperparámetros de `cf01` hasta 3.000 rondas, 5 semillas, un solo entrenamiento por semilla y
-     pliegue. De ahí sale el brazo **H1 «más rondas»** (`cf01_hr`).
+  2. Curva larga: la receta de la referencia hasta 3.000 rondas, 5 semillas, un solo entrenamiento por semilla y
+     pliegue. De ahí sale el brazo **H1 «más rondas»** (`cf01_m25_hr`).
   3. Búsqueda acotada con Optuna (60 pruebas o 4 horas, lo que ocurra primero; 4 hiperparámetros y las rondas por
-     curva), sobre una muestra uniforme del 10 % del train. De ahí sale el brazo **H2 «búsqueda»** (`cf01_hb`).
+     curva), sobre una muestra uniforme del 10 % del train. De ahí sale el brazo **H2 «búsqueda»** (`cf01_m25_hb`).
 - **Dos brazos declarados de antemano, uno por etapa**, cada uno con una sola configuración. Se confirman con la regla
   de pliegues (20 semillas, cuatro pliegues, S > 2σ_S y ningún Δ_d < −2σ_d) **más una tercera condición**: la suma de
   los dos pliegues que la búsqueda no vio (201908 y 201909) tiene que superar por sí sola 2 desvíos nulos de esa suma.
@@ -43,8 +43,9 @@ medir.
 - **El estudio es reanudable**: interrumpirlo y retomarlo no repite pruebas terminadas.
 - **La región de Abregú** (hojas chicas con `min_data_in_leaf` alto, lr 0,042) entra como una prueba inicial.
 - **Resultado de `variables-de-tendencia-y-evento` (4-dic, `docs/PLAN_PRUEBAS.md` § 38):** ningún bloque de
-  variables mejoró; el catálogo vigente sobre el que busca este cambio sigue siendo `cf01`, con las 760 variables, su
-  pool y su σ.
+  variables mejoró. **Actualizado el 6-dic (tarea 1.2):** después, R02 (§ 39–40) pasó la referencia a `cf01_m25`,
+  que es el catálogo activo y el de la clase; la búsqueda mide contra él, con su pool de 60 y σ_S = 4,93 M (§ 40), y
+  los brazos se llaman `cf01_m25_hr` y `cf01_m25_hb`. El protocolo es el § 41 de `docs/PLAN_PRUEBAS.md`.
 - **Relación con `variables-de-tendencia-y-evento`**: la búsqueda corre después de la decisión de ese cambio y sobre
   el catálogo vigente que deje. Si los dos se midieron contra la misma referencia y los dos pasan, primero se adoptan
   las variables y la configuración se vuelve a medir encima, sin repetir la búsqueda.
