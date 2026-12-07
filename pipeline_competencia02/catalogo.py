@@ -942,6 +942,11 @@ def derivar_reajuste(nombre: str, semillas: int | None = None, plazo_s: int | No
     return cat
 
 
+# La fórmula de N de TR01 (a), la de experimentos/tr01_tiempo (MAXIMO, FRACCION); catalogo no importa ese módulo
+# (lo importa a él, vía reajuste): el texto se lee de resultados/tr01_tiempo.json y, sin medir, es este.
+FORMULA_N = "N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)"
+
+
 def tiempo_de_tr01() -> dict:
     """Lo que TR01 (a) midió en la VM con la ventana sintética de 17 meses (resultados/tr01_tiempo.json: N, f₁₇, t₁₇ y
     el pico de memoria) o, si todavía no se midió, la estimación del § 47, marcada PROVISORIO."""
@@ -950,10 +955,10 @@ def tiempo_de_tr01() -> dict:
         return {"estado": f"medido en TR01 (a), {mostrar(TR01_TIEMPO)}", "semillas": t["N"],
                 "fijo_s": t["fijo_s"], "s_por_semilla": t["s_por_semilla"], "antes_s": t["antes_s"],
                 "despues_s": t["despues_s"], "pico_memoria_mb": t.get("pico_memoria_mb"),
-                "ventana_medida": t["ventana"]}
+                "ventana_medida": t["ventana"], "formula": t.get("formula") or FORMULA_N}
     return {"estado": ("PROVISORIO: estimación del § 47 (17 meses ≈ 2,5 millones de filas, M25 ≈ 0,26 de las filas "
                        "por semilla); se fija con TR01 (a), tarea 8.2 de todos-los-meses"),
-            "semillas": None, "fijo_s": 90, "s_por_semilla": 62, "antes_s": 31, "despues_s": 90}
+            "semillas": None, "fijo_s": 90, "s_por_semilla": 62, "antes_s": 31, "despues_s": 90, "formula": FORMULA_N}
 
 
 def derivar_reajuste_recomendado(nombre: str, semillas: int | None = None, plazo_s: int | None = None) -> dict:
@@ -995,12 +1000,13 @@ def derivar_reajuste_recomendado(nombre: str, semillas: int | None = None, plazo
             "fuentes": {
                 "params, rondas y muestreo": f"los de la sustituta {de['id']} (catálogo {base}), sin búsqueda",
                 "semillas": (f"las primeras {n} de {de['id']}; la cantidad la fija el tiempo de la ventana de 17 meses: "
-                             "min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋), mínimo 5 (§ 47, TR01 (a))"),
+                             f"{tiempo['formula']}, mínimo {REAJUSTE_MIN_SEMILLAS} y nunca más que los "
+                             f"{len(de['modelos'])} modelos de la sustituta (§ 47, TR01 (a))"),
                 "ventana": ("de 201903 a M−2, sin tope: todos los meses con clase madura (decisión del 7-dic; "
                             "design de todos-los-meses, decisión 8)"),
                 "plazo_s": ("segundos desde el inicio del comando: 900 − T_después − 120; se puede pisar con "
                             "DMEYF_REAJUSTE_PLAZO_S (0: la salida es la de la sustituta en cualquier máquina)")},
-            "tiempo": {k: x for k, x in tiempo.items() if k != "semillas"}},
+            "tiempo": {k: x for k, x in tiempo.items() if k not in ("semillas", "formula")}},
         "corte": {"tipo": "fraccion_clientes", "fraccion": de["corte"]["fraccion"],
                   "redondeo": de["corte"]["redondeo"], "heredado_de": de["id"],
                   "fuente": f"heredado de {de['id']} ({de['corte']['fuente']})",

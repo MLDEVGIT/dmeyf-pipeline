@@ -336,6 +336,25 @@ class TestTM01Completo(unittest.TestCase):
         for b, u in r["umbrales"].items():
             self.assertAlmostEqual(u["U"], 2 * r["nulo"]["sigma_suma"] - u["S4"])
 
+    def test_solo_hr_y_hb_pueden_ser_la_receta(self):
+        # tarea 1.4: un b305 o un rango_bz que mejoran (y se recomiendan) se informan, pero no son candidato de receta
+        def con(mejoran):
+            sumas = {"cf01_m25_b305": 50e6, "rango_bz": 60e6, "cf01_m25_hr": 10e6, "cf01_m25_hb": 20e6}
+
+            def falsa(nombre, metrica, nulo, fila_0b, antes):
+                return {"suma": sumas.get(nombre, 0.0), "mejora": nombre in mejoran, "delta_201910": 0.0,
+                        "metrica": {}, "diferencia": {}}
+            with mock.patch.object(TM, "lectura", falsa), \
+                    mock.patch.object(TM.EP, "recomendado", lambda b, adoptable, s40: adoptable):
+                return self.correr("--brazos", *TM.BRAZOS)
+        r = con({"cf01_m25_b305", "rango_bz", "cf01_m25_hr", "cf01_m25_hb"})
+        self.assertTrue(r["brazos"]["cf01_m25_b305"]["recomendado"] and r["brazos"]["rango_bz"]["recomendado"])
+        self.assertEqual((r["candidato"], r["receta"]), ("cf01_m25_hb", "cf01_m25_hb"))   # el de mayor S5 de hr y hb
+        r = con({"cf01_m25_b305", "rango_bz"})
+        self.assertTrue(r["brazos"]["cf01_m25_b305"]["recomendado"])
+        self.assertEqual((r["candidato"], r["receta"]), (None, "cf01_m25"))
+        self.assertEqual(TM.CAMBIAN_LA_RECETA, ("cf01_m25_hr", "cf01_m25_hb"))
+
     def test_re01_con_los_pools_de_los_pliegues(self):
         from experimentos import cf01_cortes as CF
         salida = self.dir / "re01.json"
@@ -560,6 +579,12 @@ class TestCatalogos(unittest.TestCase):
             cat = K.derivar_reajuste("cf01_m25_t10_rj")
         r = cat["estrategias"][0]["receta"]
         self.assertEqual((len(r["semillas"]), r["tiempo"]["s_por_semilla"], r["tiempo"]["fijo_s"]), (7, 61.0, 88.0))
+        self.assertNotIn("formula", r["tiempo"])
+        # la fórmula escrita es la de TR01 (sin medir, la vigente de experimentos/tr01_tiempo) y dice el tope de 20
+        self.assertIn(K.FORMULA_N, r["fuentes"]["semillas"])
+        self.assertIn("nunca más que los 20 modelos de la sustituta", r["fuentes"]["semillas"])
+        self.assertEqual(K.FORMULA_N, f"N = min({TR.MAXIMO}, ⌊({TR.FRACCION:.2f}·(plazo − T_antes) − f₁₇) / t₁₇⌋)"
+                         .replace(".", ","))
 
     def rechaza(self, cambiar, texto):
         cat = copy.deepcopy(self.rj())
@@ -1013,6 +1038,39 @@ class TestCorridaConEnsambleRodante(unittest.TestCase):
         shutil.copytree(env, otra)
         (otra / R.CARPETA / R.guardado(otra, 202003)["modelos"][0]["archivo"]).write_text("cambiado")
         self.assertEqual([p["mes"] for p in R.anteriores(otra, 202004, e, huella_cat)], [202002])
+
+
+class TestSecuenciaConUnMesDeLaSustituta(unittest.TestCase):
+    """correr_meses de 202001 a 202003 con el reajuste recomendado y 202002 en plazo 0: la secuencia llega al final, el
+    mes de la sustituta pasa las comprobaciones y se imprime («no medido (sustituta)») sin caerse, y escribe el
+    resumen."""
+
+    def test_secuencia_completa(self):
+        from pipeline_competencia02 import correr_meses as CM
+        with tempfile.TemporaryDirectory() as tmp:
+            D = S.datos(Path(tmp) / "datos")
+            catalogos_recomendado(D.modelos)
+            env = S.preparar(D, "secuencia", "rr")
+            lanzar = CM.lanzar
+
+            def lanzar_con_plazo(env_, mes, origen, falla=None):
+                with mock.patch.dict(os.environ, {R.PLAZO_ENV: "0"} if mes == 202002 else {}):
+                    return lanzar(env_, mes, origen, falla)
+            resumen, impreso = Path(tmp) / "resumen.json", []
+            entorno = {k: v for k, v in os.environ.items() if k not in ("DMEYF_PG_URL", "PIPELINE_C02_FALLA")}
+            with mock.patch.dict(os.environ, {**entorno, "DMEYF_HILOS": "2"}, clear=True), \
+                    mock.patch.object(CM, "insumo", lambda mes: D.insumos / f"{mes}.csv"), \
+                    mock.patch.object(CM, "lanzar", lanzar_con_plazo), \
+                    mock.patch("builtins.print", lambda *a, **k: impreso.append(" ".join(map(str, a)))):
+                codigo = CM.main(["--ejecucion", str(env), "--desde", "202001", "--hasta", "202003",
+                                  "--resumen", str(resumen)])
+            r = json.loads(resumen.read_text(encoding="utf-8"))
+            self.assertEqual(codigo, 0, impreso)
+            self.assertTrue(r["ok"])
+            self.assertEqual([(m["mes"], m["ok"]) for m in r["meses"]], [(202001, True), (202002, True), (202003, True)])
+            self.assertEqual([m["salida_de"]["origen"] for m in r["meses"]], ["reajuste", "sustituta", "reajuste"])
+            self.assertIsNone(r["meses"][1]["coincidencia"])
+            self.assertTrue(any("[202002] OK" in x and "no medido (sustituta)" in x for x in impreso), impreso)
 
 
 class TestEquivalenciaYReintento(unittest.TestCase):
