@@ -126,14 +126,19 @@ def correr(ctx) -> dict:
     info = {"estrategia": e["id"], "disponible": bool(res["disponible"]), "origen": origen}
     if plazo:   # el plazo que se aplicó y de dónde salió (declarado, y lo que tardan las etapas siguientes acá)
         info["plazo"] = plazo
+    modelos = res.get("modelos", []) if res["disponible"] else []
     if res["disponible"]:
         info.update({"ventana": res["ventana"], "semillas": len(res["modelos"]), "filas": res["filas"],
                      "positivos": res["positivos"], "segundos": res["segundos"],
                      "pico_memoria_mb": res.get("pico_memoria_mb")})
+        if e.get("rodante"):   # RE01: con los reajustes completos de los meses anteriores (solo si este mes estuvo)
+            previos = R.anteriores(env.raiz, ctx.mes, e, env.cfg["catalogo"]["sha256"])
+            modelos = [{**m, "mes": p["mes"]} for p in [res, *previos] for m in p["modelos"]]
+            info["rodante"] = {"meses": [ctx.mes, *[p["mes"] for p in previos]], "modelos": len(modelos)}
         log.info("[reajuste] %s disponible (%s): ventana %s–%s, %d semillas, %s s", e["id"], origen,
                  res["ventana"][0], res["ventana"][-1], len(res["modelos"]), res["segundos"])
     else:
         info["motivo"] = res["motivo"]
         d["pol"].registrar("reajuste_no_disponible", detalle=f"{e['id']}: {res['motivo']}")
     rep["reajuste"] = info
-    return {**info, "modelos": res.get("modelos", []) if res["disponible"] else []}
+    return {**info, "modelos": modelos}

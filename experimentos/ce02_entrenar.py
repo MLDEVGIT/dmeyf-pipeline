@@ -92,7 +92,7 @@ def main(argv=None) -> int:
            "composicion_sha256": sha256(REGISTRO), "semillas": SEMILLAS, "reutilizadas_de_tc01": SEMILLAS_TC01,
            "nuevas": SEMILLAS_NUEVAS, "tc01": mostrar(tc), "params": PARAMS, "rondas": 300,
            "target": {"archivo": mostrar(RUTAS.target_2019_v2), "sha256": meta_t["salida"]["sha256"]},
-           "particiones": {"train": P.ENTRENAMIENTO, "desarrollo": P.DESARROLLO, "no_leido": P.EVALUACION_FINAL},
+           "particiones": {"train": P.ENTRENAMIENTO, "desarrollo": P.DESARROLLO, "no_leido": P.NO_LEIDO_ANTES_DEL_7DIC},
            "hilos_entrenamiento": a.hilos, "hilos_prediccion": a.hilos_prediccion,
            "maquina": {"cpu_logicos": psutil.cpu_count(), "ram_gb": round(psutil.virtual_memory().total / 2**30, 1),
                        "plataforma": platform.platform(), "lightgbm": lgb.__version__, "duckdb": duckdb.__version__},

@@ -270,8 +270,10 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
 
     # las estrategias del catálogo que el mes puntuó: todas, salvo una de reajuste que no estuvo disponible ese mes
     # (reajuste-mensual), que no tiene columnas en las decisiones ni fila en el reporte
-    puntuadas = {x["id"] for x in rep["estrategias"]}
-    del_mes = [e for e in cat["estrategias"] if e["id"] in puntuadas]
+    puntuadas = {x["id"]: x for x in rep["estrategias"]}
+    # con el rol del mes: si el reajuste recomendado no estuvo, la sustituta es la recomendada (todos-los-meses)
+    del_mes = [{**e, **{k: puntuadas[e["id"]][k] for k in ("rol", "sustituye_a") if k in puntuadas[e["id"]]}}
+               for e in cat["estrategias"] if e["id"] in puntuadas]
     no_disponibles = [x["id"] for x in rep.get("estrategias_no_disponibles", [])]
     estr = {}
     for e in del_mes:
@@ -297,6 +299,7 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
     # entrena lee features/ e historia/ de su ventana; sus lecturas no figuran acá)
     permitidas = all(p == f"input/{mes}.csv" or p.startswith((f"tmp/{rep['ejecucion']}/", "historia/", "modelos/",
                                                               f"modelos_reajuste/{mes}/"))
+                     or (p.startswith("modelos_reajuste/") and int(p.split("/")[1]) < mes)   # RE01: meses anteriores
                      for p in lect)
     filas = acumulado(env)
     filas_por_mes = {int(f["mes"]): f for f in filas}
@@ -325,7 +328,7 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         "salida_probabilidades_en_0_1": bool(np.isfinite(prob).all() and ((prob >= 0) & (prob <= 1)).all()),
         "salida_es_la_recomendacion": bool(np.array_equal(prob, d[f"probabilidad_{rec_id}"].to_numpy(np.float64))
                                            and np.array_equal(o["enviar"].to_numpy(), d[f"enviar_{rec_id}"].to_numpy())),
-        "todas_las_estrategias_del_catalogo": sorted(puntuadas | set(no_disponibles)) == sorted(
+        "todas_las_estrategias_del_catalogo": sorted(set(puntuadas) | set(no_disponibles)) == sorted(
             e["id"] for e in cat["estrategias"]) and all(K.es_reajuste(e) for e in cat["estrategias"]
                                                         if e["id"] in no_disponibles),
         "decisiones_de_cada_estrategia": all(v["envios"] == v["envios_esperados"]
@@ -350,6 +353,7 @@ def comprobar(env: Path, mes: int, inicial: set[int]) -> dict:
         "distribucion": {c: x["distribucion"] for c, x in en_rep.items()},
         "coincidencia": rep["coincidencia"], "estado_calidad": rep.get("estado_calidad"),
         **({"reajuste": rep["reajuste"]} if rep.get("reajuste") else {}),   # disponible o no, con su motivo
+        **({"salida_de": rep["salida_de"]} if rep.get("salida_de") else {}),   # reajuste o sustituta (todos-los-meses)
         "anomalias": {"clientes_sin_historia": rep["features"]["clientes_sin_historia"],
                       "lag_fila_distinto_calendario":
                           rep["verificacion_features"]["lags"]["clientes_con_algun_lag_distinto_del_calendario"],

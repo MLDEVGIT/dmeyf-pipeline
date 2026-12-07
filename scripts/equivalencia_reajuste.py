@@ -3,6 +3,13 @@ de la corrida, tiene que dar los modelos del pliegue que valida 201909 (train 20
 para R01, con las mismas semillas. Se compara el sha256 de cada modelo; si alguno difiere, la diferencia máxima de
 puntaje (por semilla y del ensamble) sobre las variables guardadas del mes anterior.
 
+TR01 (c) de todos-los-meses (PLAN_PRUEBAS.md § 47) usa el mismo script con el catálogo cf01_m25_t10_rj: el reajuste de
+201910 contra el pliegue de 201910 de TM01 (--catalogo-pliegue cf01_m25), el de 201909 contra el de R01, y el de 201912
+contra el catálogo estático cf01_m25_t10 (su carpeta publicada, --catalogo-pliegue cf01_m25_t10). Con --determinismo,
+además, en la misma carpeta y con el mismo código (reajuste.cargar, dataset_binado y un_modelo): las N semillas otra vez
+(mismos sha256: `dos_veces_iguales`) y solo las primeras 3 con un Dataset nuevo (los mismos 3 primeros modelos:
+`tres_contra_n_iguales`; cada modelo depende solo de su semilla).
+
 Pasos (sin correr ningún mes del pipeline y sin leer ninguna clase: la etiqueta sale de la presencia):
   1. carpeta de ejecución nueva con el catálogo con reajuste e historia hasta el mes anterior (preparar_ejecucion,
      que guarda features/ de los meses de la ventana);
@@ -12,6 +19,8 @@ Pasos (sin correr ningún mes del pipeline y sin leer ninguna clase: la etiqueta
 
 Uso: python scripts/equivalencia_reajuste.py --pliegue /srv/datos/pliegues/201909/cf01 [--mes 201909]
                                              [--catalogo cf01_rj] [--salida resultados/reajuste_equivalencia.json]
+     python scripts/equivalencia_reajuste.py --pliegue <dir>/201910/cf01_m25 --mes 201910 --catalogo cf01_m25_t10_rj \
+            --catalogo-pliegue cf01_m25 --determinismo --salida resultados/tr01_equivalencia_201910.json
 """
 from __future__ import annotations
 
@@ -28,8 +37,9 @@ import duckdb  # noqa: E402
 import lightgbm as lgb  # noqa: E402
 import numpy as np  # noqa: E402
 
+from entrenamiento import fabrica as F  # noqa: E402
 from pipeline_competencia02 import reajuste as R  # noqa: E402
-from pipeline_competencia02.comun import HILOS, anterior, sha256  # noqa: E402
+from pipeline_competencia02.comun import HILOS, Entorno, anterior, sha256  # noqa: E402
 from pipeline_competencia02.config import RUTAS, mostrar  # noqa: E402
 
 SALIDA = RAIZ / "resultados" / "reajuste_equivalencia.json"
@@ -93,6 +103,30 @@ def comparar(env: Path, mes: int, actual: Path, pliegue: Path, catalogo_pliegue:
     return out
 
 
+def determinismo(env: Path, mes: int, actual: Path, man: dict, hilos: int = HILOS, primeros: int = 3) -> dict:
+    """Con el mismo código del hijo y en la misma carpeta: las semillas del reajuste otra vez sobre el mismo Dataset
+    (¿mismos sha256?) y solo las `primeros` primeras con un Dataset nuevo (¿los mismos primeros modelos?)."""
+    e = Entorno(env)
+    cat = json.loads((env / "modelos" / "estrategias.json").read_text(encoding="utf-8"))
+    rj = R.estrategia(cat)
+    pred = [c for c, _ in json.loads((env / "modelos" / "predictores.json").read_text(encoding="utf-8"))["predictores"]]
+    con = duckdb.connect()
+    try:
+        X, y, _ = R.cargar(con, e, mes, man["ventana"], rj["receta"], actual, pred)
+    finally:
+        con.close()
+    out = {}
+    for nombre, semillas in (("dos_veces", rj["receta"]["semillas"]), ("tres", rj["receta"]["semillas"][:primeros])):
+        destino = env / "tmp" / f"determinismo_{nombre}"
+        destino.mkdir(parents=True, exist_ok=True)
+        datos = F.dataset_binado(X, y, pred, rj["receta"]["params"])   # un Dataset nuevo cada vez
+        out[nombre] = [R.un_modelo(datos, y, rj["receta"], s, rj["objetivo"], hilos, destino, nombre)["sha256"]
+                       for s in semillas]
+    antes = [m["sha256"] for m in man["modelos"]]
+    return {"dos_veces_iguales": out["dos_veces"] == antes, "tres_contra_n_iguales": out["tres"] == antes[:primeros],
+            "sha256_otra_vez": out["dos_veces"], "sha256_tres": out["tres"]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pliegue", type=Path, required=True, help="carpeta del pliegue: <dir>/201909/cf01")
@@ -100,6 +134,8 @@ def main(argv=None) -> int:
     ap.add_argument("--catalogo", default="cf01_rj", help="catálogo con reajuste para la carpeta de ejecución")
     ap.add_argument("--catalogo-pliegue", default="cf01")
     ap.add_argument("--salida", type=Path, default=SALIDA)
+    ap.add_argument("--determinismo", action="store_true",
+                    help="además, las semillas otra vez y solo las 3 primeras, en la misma carpeta (TR01 (c))")
     a = ap.parse_args(argv)
     nombre = f"equivalencia_{a.mes}_{time.strftime('%Y%m%dT%H%M%S')}"
     t = time.perf_counter()
@@ -107,7 +143,10 @@ def main(argv=None) -> int:
                     str(anterior(a.mes)), "--catalogo", a.catalogo], cwd=RAIZ, check=True)
     env = RUTAS.entornos / nombre
     cfg = json.loads((env / "entorno.json").read_text(encoding="utf-8"))
-    r = comparar(env, a.mes, mes_tipado(env, a.mes, RUTAS.historico_2019), a.pliegue.resolve(), a.catalogo_pliegue)
+    actual = mes_tipado(env, a.mes, RUTAS.historico_2019)
+    r = comparar(env, a.mes, actual, a.pliegue.resolve(), a.catalogo_pliegue)
+    if a.determinismo:
+        r["determinismo"] = determinismo(env, a.mes, actual, R.guardado(env, a.mes))
     r.update({"carpeta": mostrar(env), "preparar_s": round(time.perf_counter() - t - r["reajuste_s"], 1),
               "guardar_variables": cfg["catalogo"]["reajuste"]["variables"]})
     a.salida.write_text(json.dumps(r, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

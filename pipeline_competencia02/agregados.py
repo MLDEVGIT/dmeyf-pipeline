@@ -35,7 +35,7 @@ import pandas as pd
 from evaluacion.ganancia import COSTO_ENVIO, PREMIO_BRUTO, curva
 from evaluacion.target import etiquetar
 from . import retrospectiva as R
-from .comun import anterior, sha256
+from .comun import ROL_ALTERNATIVA, anterior, sha256
 from .registro import insertar_lote
 
 PASO_CURVA = 250           # la curva de ganancia se guarda cada 250 envíos
@@ -72,7 +72,10 @@ def filas_del_mes(raiz: Path, mes: int) -> dict:
            "dim_estrategia": [], "h_estrategia_mes": [], "h_coincidencia": [], "h_incidente": []}
     for e in rep["estrategias"]:
         d = e["distribucion"]
-        out["dim_estrategia"].append({"estrategia": e["id"], "rol": e["rol"], "objetivo": e["objetivo"],
+        # el rol del catálogo: un mes con la sustituta (todos-los-meses) es la recomendada del mes (`sustituye_a`),
+        # pero en la dimensión sigue siendo una alternativa; el rol del mes queda en el reporte del mes
+        rol = ROL_ALTERNATIVA if e.get("sustituye_a") else e["rol"]
+        out["dim_estrategia"].append({"estrategia": e["id"], "rol": rol, "objetivo": e["objetivo"],
                                       "score": e["score_corto"], "semillas": len(e["semillas"]),
                                       "corte": e["fraccion"], "fuente_corte": e["corte"].get("fuente")})
         out["h_estrategia_mes"].append({
@@ -85,6 +88,8 @@ def filas_del_mes(raiz: Path, mes: int) -> dict:
     pares = [("recomendacion|alternativa", rep["coincidencia"])]
     pares += [(f"recomendacion|{i}", c) for i, c in rep.get("coincidencias_extra", {}).items()]
     for par, c in pares:
+        if c is None:   # mes con la sustituta: el par de siempre no se midió, sin fila
+            continue
         out["h_coincidencia"].append({"mes": mes, "par": par, "interseccion": c["interseccion"],
                                       "jaccard": c["jaccard"], "correlacion_rangos": c["correlacion_de_rangos"]})
     cuenta: dict = {}

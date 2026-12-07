@@ -1,11 +1,14 @@
 """Reajuste mensual (cambio reajuste-mensual): el binario del catálogo reentrenado en cada corrida con los últimos
-meses que ya tienen clase, aplicando la receta fija del catálogo. Es una estrategia ALTERNATIVA: la salida publicada
-no depende de ella, y un mes puede no estar disponible.
+meses que ya tienen clase, aplicando la receta fija del catálogo. En cf01_rj es una ALTERNATIVA: la salida publicada
+no depende de ella, y un mes puede no estar disponible. Desde todos-los-meses (PLAN_PRUEBAS.md § 47) puede ser la
+RECOMENDADA con una sustituta estática (cf01_m25_t10_rj): si un mes no está disponible, la salida es la de la sustituta
+(etapas/inferencia.py); este módulo entrena igual en los dos casos.
 
 Qué hace para el mes M (design.md, decisiones 1 a 5 y 8):
   ventana    los meses con clase madura que la receta define a partir de M: de `primer_mes` a M−2 mientras no pasen de
-             `max_meses`; después, los últimos `max_meses` (M−6…M−2 con cinco). Termina en M−2 porque la clase de t
-             necesita t+1 y t+2, y el archivo de M acaba de llegar.
+             `max_meses`; después, los últimos `max_meses` (M−6…M−2 con cinco). Sin tope (`max_meses: null`,
+             todos-los-meses), de `primer_mes` a M−2 entera (para 202009: 201903–202007, 17 meses). Termina en M−2
+             porque la clase de t necesita t+1 y t+2, y el archivo de M acaba de llegar.
   variables  las guardadas de cada mes de la ventana, features/<mes>.parquet (las deja la etapa `features` de cada
              corrida; las de los meses anteriores al primero, `guardar_variables` al preparar la carpeta). No se
              recalculan acá: si falta un mes, el reajuste no está disponible.
@@ -13,9 +16,17 @@ Qué hace para el mes M (design.md, decisiones 1 a 5 y 8):
              positivo = BAJA+1 o BAJA+2 = el cliente de t no está en t+2.
   modelos    un Dataset binado y un modelo por semilla, con las mismas funciones que la fábrica
              (entrenamiento.fabrica: matriz, dataset_binado, parametros): con las mismas filas dan el mismo modelo.
+             Con muestreo de CONTINUA en la receta (la de la sustituta, M25), cada semilla entrena como en la fábrica:
+             el Dataset binado con TODAS las filas de la ventana, las filas y pesos de filas_y_pesos (todas las bajas
+             y round(f · n_continua) CONTINUA sorteadas con la semilla, con peso 1/f) y Dataset.subset con esos pesos.
   resultado  todo o nada: se entrena en modelos_reajuste/.tmp-<M>-<pid>/ y, solo si terminaron todas las semillas, se
              escribe reajuste.json (ventana, filas, positivos, semillas, sha256 de cada modelo, segundos) y la carpeta
              pasa a modelos_reajuste/<M>/.
+
+Ensamble rodante (RE01, PLAN_PRUEBAS.md § 47; opción `rodante` de la estrategia, apagada si no está): cuando el
+reajuste del mes estuvo disponible, la etapa promedia sus modelos con los de los reajustes completos de los `rodante`
+meses anteriores que estén en la carpeta (`anteriores`); el reporte dice de qué meses son. Si el del mes no estuvo,
+nada cambia (no se usan los viejos solos).
 
 Candado: no entrena si la ventana tiene un mes posterior a M−2 o no es la que da `ventana(M, receta)`, ni si el
 catálogo de la carpeta no es el que se verificó al prepararla. El comando no acepta hiperparámetros, rondas, semillas,
@@ -108,11 +119,17 @@ def estrategia(cat: dict) -> dict | None:
     return next((e for e in cat["estrategias"] if K.es_reajuste(e)), None)
 
 
+def tope(receta: dict) -> float:
+    """El máximo de meses de la ventana: `max_meses`, o infinito si la receta no tiene tope (null)."""
+    v = receta["ventana"]["max_meses"]
+    return float("inf") if v is None else int(v)
+
+
 def ventana(mes: int, receta: dict) -> list[int]:
     """Meses de entrenamiento del reajuste de `mes`: de `primer_mes` a M−2 y, como mucho, los últimos `max_meses`."""
     v = receta["ventana"]
     meses, m = [], anterior(anterior(mes))
-    while m >= int(v["primer_mes"]) and len(meses) < int(v["max_meses"]):
+    while m >= int(v["primer_mes"]) and len(meses) < tope(receta):
         meses.append(m)
         m = anterior(m)
     return meses[::-1]
@@ -132,10 +149,10 @@ def comprobar_ventana(meses, mes: int, receta: dict) -> None:
 def meses_a_guardar(hasta: int, receta: dict) -> list[int]:
     """Meses de la historia inicial (termina en `hasta`) cuyas variables puede pedir alguna ventana: los `max_meses`
     + 1 últimos (seis con cinco: el primer mes a procesar pide hasta−5…hasta−1 y el segundo, hasta−4…hasta), sin
-    pasar de `primer_mes`."""
+    pasar de `primer_mes`. Sin tope, todos desde `primer_mes` (201903–201912 para una carpeta que empieza en 202001)."""
     v = receta["ventana"]
     meses, m = [], hasta
-    while m >= int(v["primer_mes"]) and len(meses) < int(v["max_meses"]) + 1:
+    while m >= int(v["primer_mes"]) and len(meses) < tope(receta) + 1:
         meses.append(m)
         m = anterior(m)
     return meses[::-1]
@@ -232,13 +249,31 @@ def plazo_efectivo(receta: dict, raiz: Path) -> dict:
     t = receta.get("tiempo") or {}
     return {"declarado_s": declarado, "despues_s": round(despues, 1), "despues_medido": medido is not None,
             "plazo_s": 0.0 if declarado == 0 else max(0.0, min(declarado, LIMITE_S - despues - RESERVA_S)),
-            "minimo_s": float(t.get("fijo_s") or 0) + float(t.get("s_por_semilla_5_meses") or 0)}
+            "minimo_s": float(t.get("fijo_s") or 0) + float(t.get("s_por_semilla") or t.get("s_por_semilla_5_meses") or 0)}
 
 
 def guardado(raiz: Path, mes: int) -> dict | None:
     """El resultado del reajuste de `mes` que quedó en la carpeta (disponible o no), o None si no se intentó."""
     p = carpeta(raiz, mes) / MANIFIESTO
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def anteriores(raiz: Path, mes: int, e: dict, huella: str) -> list[dict]:
+    """RE01 (ensamble rodante, PLAN_PRUEBAS.md § 47): los reajustes de los `e["rodante"]` meses anteriores a `mes` que
+    sirven para promediar con el de este mes: guardados en la carpeta, disponibles, del mismo catálogo (`huella`), con
+    las semillas de la receta y cada modelo con el sha256 de su manifiesto. Un mes que no cumple se saltea (no se
+    rehace ni se busca otro más viejo). Del más reciente al más viejo."""
+    out, m = [], mes
+    for _ in range(int(e.get("rodante") or 0)):
+        m = anterior(m)
+        res = guardado(raiz, m)
+        if not res or not res.get("disponible") or res.get("catalogo_sha256") != huella \
+                or [x["semilla"] for x in res["modelos"]] != list(e["receta"]["semillas"]):
+            continue
+        if all((Path(raiz) / CARPETA / x["archivo"]).exists() and sha256(Path(raiz) / CARPETA / x["archivo"]) == x["sha256"]
+               for x in res["modelos"]):
+            out.append(res)
+    return out
 
 
 def marcar_fallido(raiz: Path, mes: int, motivo: str) -> None:
@@ -283,9 +318,11 @@ def cargar(con, env: Entorno, mes: int, meses: list[int], receta: dict, actual: 
     historia o en `actual`, el archivo tipado del mes que se procesa)."""
     comprobar_ventana(meses, mes, receta)
     faltan = [m for m in meses if not ruta_variables(env.raiz, m).exists()]
-    if faltan:
+    if faltan:   # el motivo va al reporte: sin rutas de la máquina
         raise NoDisponible(f"faltan las variables guardadas de {faltan} ({VARIABLES}/<mes>.parquet); no se "
-                           "recalculan dentro del plazo")
+                           "recalculan dentro del plazo. Se repite en cada mes siguiente cuya ventana incluya ese mes "
+                           "(sin tope de meses, en todos) hasta rehacerlas con `python -m "
+                           "pipeline_competencia02.reajuste variables --ejecucion <carpeta>`")
     hist = archivos_historia(env.raiz)
     hist[mes] = Path(actual)   # la lista de clientes de M es la que madura la clase de M−2
     en_actual = con.execute(f"SELECT list(DISTINCT foto_mes ORDER BY foto_mes) FROM "
@@ -318,6 +355,36 @@ def cargar(con, env: Entorno, mes: int, meses: list[int], receta: dict, actual: 
     por_mes = {str(m): {"filas": int((r["foto_mes"] == m).sum()),
                         "positivos": int(positivo[r["foto_mes"] == m].sum())} for m in meses}
     return F.matriz(con, predictores, n), positivo.astype("int8"), por_mes
+
+
+def datos_de_la_semilla(datos: lgb.Dataset, etiqueta: np.ndarray, receta: dict, semilla: int) -> tuple:
+    """El Dataset con que entrena la semilla, como en la fábrica (fabrica.entrenar): sin muestreo, el completo; con
+    muestreo de CONTINUA, Dataset.subset de las filas de fabrica.filas_y_pesos (hereda los bins del completo) y sus
+    pesos, puestos después de construct. La etiqueta binaria alcanza: muestra_continua separa CONTINUA (0) de las bajas
+    (distinto de 0), igual que con la clase de tres valores de la fábrica. Devuelve también la huella de las filas."""
+    fp = F.filas_y_pesos({"muestreo": receta.get("muestreo_continua"), "semilla": semilla}, etiqueta)
+    if fp is None:
+        return datos, None
+    filas, pesos = fp
+    ds = datos.subset(filas).construct()
+    ds.set_weight(pesos)   # después de construct, como en la fábrica
+    return ds, {"filas": int(len(filas)), "continua": int((etiqueta[filas] == 0).sum()),
+                "suma_pesos": float(pesos.sum()), "sha256_filas": F.huella_filas(filas)}
+
+
+def un_modelo(datos: lgb.Dataset, etiqueta: np.ndarray, receta: dict, semilla: int, objetivo: str, hilos: int,
+              carpeta_modelos: Path, prefijo: str) -> dict:
+    """Entrena el modelo de `semilla` con la receta sobre el Dataset completo de la ventana (datos_de_la_semilla) y lo
+    guarda en carpeta_modelos/semilla_<s>.txt. Devuelve su renglón del manifiesto (`archivo` = prefijo/semilla_<s>.txt).
+    Lo usan el proceso hijo y las mediciones de TR01 (tiempo y equivalencias, PLAN_PRUEBAS.md § 47): el mismo código."""
+    t = time.perf_counter()
+    ds, muestra = datos_de_la_semilla(datos, etiqueta, receta, semilla)
+    b = lgb.train(F.parametros(receta["params"], semilla, objetivo, None, hilos), ds, num_boost_round=receta["rondas"])
+    archivo = Path(carpeta_modelos) / f"semilla_{semilla}.txt"
+    b.save_model(str(archivo))
+    return {"semilla": semilla, "archivo": f"{prefijo}/{archivo.name}", "sha256": sha256(archivo),
+            "rondas": b.current_iteration(), "arboles": b.num_trees(), "entrenar_s": round(time.perf_counter() - t, 1),
+            **({"muestra": muestra} if muestra else {})}
 
 
 def entrenar(raiz: Path, mes: int, actual: Path, hilos: int = HILOS, limite: float | None = None,
@@ -361,18 +428,11 @@ def entrenar(raiz: Path, mes: int, actual: Path, hilos: int = HILOS, limite: flo
     trabajo = env.raiz / CARPETA / f".tmp-{mes}-{os.getpid()}"
     trabajo.mkdir(parents=True)
     try:
-        datos = F.dataset_binado(X, etiqueta, predictores, receta["params"])
+        datos = F.dataset_binado(X, etiqueta, predictores, receta["params"])   # todas las filas de la ventana
         modelos = []
         for s in receta["semillas"]:
             seguir(padre, limite)   # antes de cada semilla: ¿sigue la corrida?, ¿queda tiempo?
-            t = time.perf_counter()
-            b = lgb.train(F.parametros(receta["params"], s, e["objetivo"], None, hilos), datos,
-                          num_boost_round=receta["rondas"])
-            archivo = trabajo / f"semilla_{s}.txt"
-            b.save_model(str(archivo))
-            modelos.append({"semilla": s, "archivo": f"{mes}/{archivo.name}", "sha256": sha256(archivo),
-                            "rondas": b.current_iteration(), "arboles": b.num_trees(),
-                            "entrenar_s": round(time.perf_counter() - t, 1)})
+            modelos.append(un_modelo(datos, etiqueta, receta, s, e["objetivo"], hilos, trabajo, str(mes)))
             print(f"  semilla {s}: {modelos[-1]['entrenar_s']} s", flush=True)
             if os.environ.get("PIPELINE_C02_FALLA") == "demora_en_reajuste":   # solo para pruebas: una semilla
                 for _ in range(150):                                             # «lenta», de 30 s como mucho

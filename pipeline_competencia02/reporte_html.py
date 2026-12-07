@@ -277,9 +277,15 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
             "provisional_ausentes_enviados": r.get("provisional_ausentes_en_t1_enviados")}
         if e.get("reajuste"):   # se entrenó en la corrida: meses de entrenamiento, semillas y segundos
             out["estr"][rol]["reajuste"] = {k: e["reajuste"].get(k) for k in ("ventana", "semillas", "segundos")}
+    s = rep.get("salida_de")   # reajuste recomendado (todos-los-meses): de dónde salió la salida del mes
+    if s:
+        out["salida_de"] = {**{k: s.get(k) for k in ("origen", "estrategia", "reajuste", "sustituta", "motivo",
+                                                     "ventana", "semillas", "segundos", "rodante")},
+                            "jaccard": (s.get("coincidencia_con_la_sustituta") or {}).get("jaccard")}
     if rep.get("estrategias_no_disponibles"):   # reajuste que no terminó o falló: el motivo, sin envíos ni puntajes
-        out["no_disponibles"] = [{"clave": e["id"], "id": e["id"], "motivo": e.get("motivo"),
-                                  "score": e.get("score_corto"), "score_largo": e.get("score"),
+        # el reajuste recomendado, los meses en que estuvo, va con la clave de la recomendada: la misma acá
+        out["no_disponibles"] = [{"clave": REC if s and e["id"] == s.get("reajuste") else e["id"], "id": e["id"],
+                                  "motivo": e.get("motivo"), "score": e.get("score_corto"), "score_largo": e.get("score"),
                                   "fraccion": e.get("fraccion")} for e in rep["estrategias_no_disponibles"]]
     return out
 
@@ -355,7 +361,7 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
     extra = []
     for x in meses:
         extra += [c for c in x["estr"] if c not in (REC, ALT) and c not in extra]
-        extra += [n["clave"] for n in x.get("no_disponibles", []) if n["clave"] not in extra]
+        extra += [n["clave"] for n in x.get("no_disponibles", []) if n["clave"] not in (REC, ALT, *extra)]
     deriva(meses, [REC, ALT] + extra)
     variables = [c for c, _ in cfg.get("esquema_crudo", []) if c not in ("numero_de_cliente", "foto_mes")]
     cat = cfg.get("catalogo", {})

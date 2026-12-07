@@ -33,7 +33,7 @@ def porciento(p: float, dec: int = 1) -> str:
 
 def del_protocolo() -> list[str]:
     """Lo que el § 35 tiene que decir, armado desde las constantes del código."""
-    out = [f"| {d} | {PL.train_de(d)[0]}–{PL.train_de(d)[-1]} |" for d in PL.VALIDACION]
+    out = [f"| {d} | {PL.train_de(d)[0]}–{PL.train_de(d)[-1]} |" for d in PL.CUATRO_PLIEGUES]
     out += [f"⌈{num(f, 3)}·n⌉" for f in PL.BANDA] + [porciento(f) for f in PL.BANDA]
     out += [f"**{PL.POOL} semillas**", f"**{PL.TAM} semillas**", f"**{env(PL.SORTEOS)} sorteos**",
             f"semilla {PL.SEMILLA_SORTEO}", "–".join(map(str, PL.SEMILLAS_BRAZO)), "–".join(map(str, PL.SEMILLAS_POOL)), f"K = {PL.K:g}", f"S > {PL.K:g}·σ_S", f"−{PL.K:g}·σ_d"]

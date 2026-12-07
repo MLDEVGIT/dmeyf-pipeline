@@ -114,7 +114,7 @@ def main(argv=None) -> int:
     claves = ["fila_0", "fila_0b", *SEGUNDO, *DESCRIPTIVO, "rango_de_semillas"]
     pool, meta, metrica, pliegues = {}, {}, {k: {} for k in claves}, {}
     controles: dict = {"semillas_del_protocolo": True, "mismas_filas": {}}
-    for d in PL.VALIDACION:
+    for d in PL.CUATRO_PLIEGUES:
         cache: dict = {}   # variables del mes, por tratamiento, bloques y escala
 
         def leer(nombre, objetivo="binary"):

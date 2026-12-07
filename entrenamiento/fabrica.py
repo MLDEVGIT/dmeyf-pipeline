@@ -43,7 +43,10 @@ las semillas siguientes a la última), la fábrica entrena en --modelos una vari
 recorta los meses con BAJA+3 al horizonte de la ventana y vuelve a aprender el relleno con sus meses, y el manifiesto
 dice los meses en `fabrica.meses`. Cada variante va en su carpeta, con una marca (`comprobar_carpeta`: meses, catálogo
 y sha256 del catálogo). Una variante no se sube con --subir (pisaría el catálogo publicado). La clase de
-201907 se lee de RUTAS.target_2019_jul (particiones.rutas_target).
+201907 se lee de RUTAS.target_2019_jul y la de 201910, de RUTAS.target_2019_oct (particiones.rutas_target).
+
+Ventana publicada (cambio todos-los-meses): un catálogo que declara `meses_train` (cf01_m25_t10: 201903–201910) se
+entrena y se sube con esa ventana sin --meses (catalogo.meses_train); para él, la variante es cualquier otra.
 
 Reanudable por modelo: cada modelo se escribe aparte y se renombra al terminar; al relanzar, los modelos que ya
 están no se reentrenan. Un modelo compartido por dos catálogos (ce02 y ce02_b20m10) se entrena una sola vez.
@@ -406,15 +409,17 @@ def adaptar_a_meses(cat: dict, meses) -> dict:
 MARCA_VENTANA = "meses_de_train.json"
 
 
-def comprobar_carpeta(destino: Path, marca: dict, archivos: list[str], variante: bool) -> None:
+def comprobar_carpeta(destino: Path, marca: dict, archivos: list[str], variante: bool,
+                      base=P.ENTRENAMIENTO) -> None:
     """Una carpeta de modelos, un catálogo y una ventana de meses. La fábrica reanuda los modelos que encuentra sin
     saber con qué se entrenaron, así que una carpeta con modelos de otra ventana, de otro catálogo o de otra versión
     del catálogo daría modelos mal rotulados (y, en un pliegue, una fuga).
 
     `marca` = {"meses", "catalogo", "catalogo_sha256"} de esta corrida. Si la carpeta ya tiene marca y no es esa,
     error. Si no la tiene y la corrida es una variante (otra ventana, --objetivo o --semillas-extra), se escribe;
-    pero con una ventana distinta de 201903–201906 antes se exige que no haya ya ninguno de estos modelos (serían de
-    la ventana de siempre). Un catálogo fabricado sin variantes no deja marca, como siempre."""
+    pero con una ventana distinta de la publicada del catálogo (`base`: 201903–201906, o su `meses_train`) antes se
+    exige que no haya ya ninguno de estos modelos (serían de la ventana publicada). Un catálogo fabricado sin variantes
+    no deja marca, como siempre."""
     archivo = Path(destino) / MARCA_VENTANA
     if archivo.exists():
         de_la_carpeta = json.loads(archivo.read_text(encoding="utf-8"))
@@ -422,8 +427,8 @@ def comprobar_carpeta(destino: Path, marca: dict, archivos: list[str], variante:
             raise MesNoPermitido(f"{destino} es la carpeta de {de_la_carpeta} y se pide {marca}: una carpeta por "
                                  f"catálogo y ventana (o el catálogo cambió)")
     elif variante:
-        if tuple(marca["meses"]) != tuple(P.ENTRENAMIENTO) and any((Path(destino) / x).exists() for x in archivos):
-            raise MesNoPermitido(f"{destino} ya tiene modelos sin marca (serían de {P.ENTRENAMIENTO}) y se pide "
+        if tuple(marca["meses"]) != tuple(base) and any((Path(destino) / x).exists() for x in archivos):
+            raise MesNoPermitido(f"{destino} ya tiene modelos sin marca (serían de {tuple(base)}) y se pide "
                                  f"{marca['meses']}: usar otra carpeta")
         archivo.write_text(json.dumps(marca) + "\n", encoding="utf-8")
 
@@ -567,8 +572,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--catalogo", choices=sorted(K.CATALOGOS), required=True)
     ap.add_argument("--hilos", type=int, default=8)
     ap.add_argument("--modelos", type=Path, default=RUTAS.modelos, help="carpeta de los modelos (RUTAS.modelos)")
-    ap.add_argument("--meses", type=int, nargs="+", default=list(P.ENTRENAMIENTO),
-                    help="meses de entrenamiento (por defecto 201903–201906; nunca posteriores a 201912)")
+    ap.add_argument("--meses", type=int, nargs="+",
+                    help="meses de entrenamiento (por defecto los del catálogo: `meses_train` o 201903–201906; nunca "
+                         "posteriores a 201912)")
     ap.add_argument("--registro", help="esquema de la base donde registrar la corrida (tipo fabrica, una etapa por modelo)")
     ap.add_argument("--muestra", action="store_true",
                     help="datos de prueba (scripts/muestra_chica.py): no se exige el target del catálogo")
@@ -583,8 +589,10 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.primeros is not None and a.subir:
         ap.error("--primeros mide tiempo: no se sube un catálogo incompleto")
-    meses = comprobar_meses(a.meses)  # antes de leer ningún dato
-    variante = tuple(meses) != tuple(P.ENTRENAMIENTO) or a.objetivo is not None or a.semillas_extra != 0
+    K.comprobar_meses_train(K.cargar(K.archivo(a.catalogo)))     # con meses_train, ni relleno ni BAJA+3
+    publicada = K.meses_train(K.cargar(K.archivo(a.catalogo)))   # la ventana publicada del catálogo
+    meses = comprobar_meses(a.meses or publicada)  # antes de leer ningún dato
+    variante = tuple(meses) != publicada or a.objetivo is not None or a.semillas_extra != 0
     if variante and a.subir:
         ap.error("otra ventana de meses, --objetivo o --semillas-extra son una variante: no se sube al lugar del "
                  "catálogo publicado")
@@ -601,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
     renglones = plan(cat)
     comprobar_carpeta(destino, {"meses": [int(m) for m in meses], "catalogo": a.catalogo,
                                 "catalogo_sha256": sha256(K.archivo(a.catalogo))},
-                      [r["archivo"] for r in renglones], variante)   # antes de reanudar nada
+                      [r["archivo"] for r in renglones], variante, publicada)   # antes de reanudar nada
     if a.primeros is not None:
         renglones = [r for e in cat["estrategias"] for r in renglones
                      if r["estrategia"] == e["id"] and r["semilla"] in [m["semilla"] for m in e["modelos"][:a.primeros]]]
@@ -611,7 +619,10 @@ def main(argv: list[str] | None = None) -> int:
            "entradas": {"features_2019": mostrar(RUTAS.features_2019),
                         "target_2019_v2": {"archivo": mostrar(RUTAS.target_2019_v2),
                                            "sha256": sha256(RUTAS.target_2019_v2),
-                                           "sha256_equipo": sha_target}},
+                                           "sha256_equipo": sha_target},
+                        **{ruta: {"archivo": mostrar(getattr(RUTAS, ruta)),   # la clase de 201907 y la de 201910
+                                  "sha256": sha256(getattr(RUTAS, ruta)) if getattr(RUTAS, ruta).exists() else None}
+                           for mes, ruta in P.MESES_APARTE.items() if mes in meses}},
            "maquina": {"plataforma": platform.platform(), "python": platform.python_version(),
                        "lightgbm": lgb.__version__, "duckdb": duckdb.__version__, "numpy": np.__version__,
                        "cpu": os.cpu_count()}}

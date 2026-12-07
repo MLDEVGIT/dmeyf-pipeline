@@ -79,7 +79,7 @@ def medir(escenario: str, modelos: Path, brazos, pat: dict, hilos: int) -> tuple
     """El escenario en los cuatro pliegues: (lo que se escribe, métricas por catálogo y pliegue)."""
     pool, meta, metrica, deteccion = {}, {}, {n: {} for n in (FILA_0B, *brazos)}, {}
     limite = calidad.umbrales()["limite_degradado"]
-    for d in PL.VALIDACION:
+    for d in PL.CUATRO_PLIEGUES:
         iny, cache = inyeccion(escenario, d, pat), {}
         P_, b2, cli, man = R1.puntajes(REFERENCIA, modelos / str(d) / REFERENCIA, d, cache, hilos, inyectar=iny)
         if len(P_) != PL.TAM + PL.POOL or R1.semillas(man)[PL.TAM:] != R1.de(PL.SEMILLAS_POOL):
@@ -100,7 +100,7 @@ def medir(escenario: str, modelos: Path, brazos, pat: dict, hilos: int) -> tuple
     s = lambda x: {str(d): v for d, v in x.items()}  # noqa: E731
     fila0b = PL.regla(metrica[FILA_0B], nulo)
     out = {"inyeccion": {str(d): {str(m): len(v) for m, v in (inyeccion(escenario, d, pat) or {}).items()}
-                         for d in PL.VALIDACION},
+                         for d in PL.CUATRO_PLIEGUES},
            "deteccion": deteccion,
            "nulo": {**nulo, "referencia": s(nulo["referencia"]), "sigma": s(nulo["sigma"])},
            "fila_0b": {**fila0b, "diferencia": s(fila0b["diferencia"]), "metrica": s(metrica[FILA_0B]),
@@ -145,7 +145,7 @@ def controles(res: dict, nulo_limpio: dict | None, modelos: Path, brazos) -> dic
             for n in brazos for d in sanos[n]["metrica"]), "archivo": mostrar(SANOS)}
     out["mismas_filas_que_la_fila_0b"] = {"ok": all(
         huellas(n, modelos / str(d) / n) == huellas(FILA_0B, modelos / str(d) / FILA_0B)
-        and None not in huellas(n, modelos / str(d) / n).values() for n in brazos for d in PL.VALIDACION)}
+        and None not in huellas(n, modelos / str(d) / n).values() for n in brazos for d in PL.CUATRO_PLIEGUES)}
     return out
 
 

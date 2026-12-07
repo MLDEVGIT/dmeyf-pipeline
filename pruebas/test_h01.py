@@ -501,9 +501,9 @@ class TestComandosDeH01(unittest.TestCase):
     def test_confirmacion_con_la_referencia_y_la_fila_0b_de_r02(self):
         r = [l for l in self.h01("evaluar", "cf01_m25_hr", "cf01_m25_hb") if "tiene_publicados" not in l]
         self.assertEqual(r[:8], [f"gcloud storage rsync --recursive gs://b/r02/pliegues/{d}/{c}/ /pl/{d}/{c}"
-                                 for d in PL.VALIDACION for c in ("cf01_m25", "cf01_m25_s2")])
+                                 for d in PL.CUATRO_PLIEGUES for c in ("cf01_m25", "cf01_m25_s2")])
         self.assertEqual(r[8:16], [f"gcloud storage rsync --recursive gs://b/h01/pliegues/{d}/{c}/ /pl/{d}/{c}"
-                                   for d in PL.VALIDACION for c in ("cf01_m25_hr", "cf01_m25_hb")])
+                                   for d in PL.CUATRO_PLIEGUES for c in ("cf01_m25_hr", "cf01_m25_hb")])
         self.assertEqual(r[16:], [
             "python -m experimentos.r01_pliegues --modelos /pl --hilos 8 --referencia cf01_m25 --brazos cf01_m25_hr "
             "cf01_m25_hb --nulo-brazos cf01_m25_s2 --descriptivos --salida resultados/h01_busqueda.json "
@@ -512,7 +512,7 @@ class TestComandosDeH01(unittest.TestCase):
         brazos = self.h01("brazos", "cf01_m25_hr")
         self.assertEqual([l for l in brazos if l.startswith("gcloud")],
                          [f"gcloud storage rsync --recursive /pl/{d}/cf01_m25_hr gs://b/h01/pliegues/{d}/cf01_m25_hr/"
-                          for d in PL.VALIDACION])
+                          for d in PL.CUATRO_PLIEGUES])
 
 
 if __name__ == "__main__":

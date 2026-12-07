@@ -106,7 +106,7 @@ def main(argv=None) -> int:
     t0 = time.perf_counter()
     rep = {"experimento": "E01 binario vs multiclase", "marca": marca, "semillas": semillas, "rondas": a.rondas,
            "params": PARAMS, "hilos_entrenamiento": a.hilos, "hilos_prediccion": a.hilos_prediccion,
-           "particiones": {"train": P.ENTRENAMIENTO, "desarrollo": P.DESARROLLO, "no_leido": P.EVALUACION_FINAL},
+           "particiones": {"train": P.ENTRENAMIENTO, "desarrollo": P.DESARROLLO, "no_leido": P.NO_LEIDO_ANTES_DEL_7DIC},
            "ganancia": {"premio_bruto": G.PREMIO_BRUTO, "costo_envio": G.COSTO_ENVIO,
                         "neta_por_acierto": G.GANANCIA_NETA_ACIERTO, "ventana_suavizado": G.VENTANA_SUAVIZADO},
            "maquina": {"cpu_logicos": psutil.cpu_count(), "ram_gb": round(psutil.virtual_memory().total / 2**30, 1),

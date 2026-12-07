@@ -315,7 +315,7 @@ class TestS01(unittest.TestCase):
         self.assertIsNone(S.inyeccion("limpio", 201906, pat))
         self.assertEqual(S.inyeccion("n9_d-1", 201906, pat), {201905: pat["n9"]})
         self.assertEqual(S.inyeccion("n40_d", 201908, pat), {201908: pat["n40"]})
-        for d in PL.VALIDACION:   # nunca un mes de train
+        for d in PL.CUATRO_PLIEGUES:   # nunca un mes de train
             for e in S.escenarios()[1:]:
                 (m,) = S.inyeccion(e, d, pat)
                 self.assertGreater(m, max(PL.train_de(d)))
@@ -375,7 +375,7 @@ class TestS01(unittest.TestCase):
                 {"semilla": s, "origen": "fabrica", "muestra": {"sha256_filas": h}} for s, h in huellas.items()]}))
         bien = {s: f"h{s}" for s in R1.de(PL.SEMILLAS_NUEVAS)}
         with tempfile.TemporaryDirectory() as d:
-            for mes in PL.VALIDACION:
+            for mes in PL.CUATRO_PLIEGUES:
                 for n in (S.FILA_0B, *S.BRAZOS):
                     informe(Path(d) / str(mes) / n, n, bien)
             self.assertTrue(S.controles({}, None, Path(d), S.BRAZOS)["mismas_filas_que_la_fila_0b"]["ok"])

@@ -190,6 +190,8 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
                      f"{pref}_modelos_sha12": "|".join(m[:12] for m in x["modelos_sha256"])})
     for pref, c in [("coinc", rep["coincidencia"])] + [(f"coinc_{i}", x) for i, x in
                                                         rep.get("coincidencias_extra", {}).items()]:
+        if c is None:   # mes con la sustituta (todos-los-meses): el par de siempre no se midió; columnas vacías
+            continue
         fila.update({f"{pref}_interseccion": c["interseccion"], f"{pref}_solo_recomendacion": c["solo_recomendacion"],
                      f"{pref}_solo_alternativa": c["solo_alternativa"], f"{pref}_jaccard": c["jaccard"],
                      f"{pref}_correlacion_rangos": c["correlacion_de_rangos"]})
@@ -216,6 +218,9 @@ def fila_reporte(env: Entorno, mes: int, est: dict, retro: dict | None = None) -
         fila[f"{pref}_provisional_ausentes_t1_enviados"] = r.get("provisional_ausentes_en_t1_enviados", "")
     if rep.get("estrategias_no_disponibles"):   # reajuste que no entró en el plazo o falló: sin columnas ese mes
         fila["no_disponibles"] = "; ".join(f"{x['id']}: {x['motivo']}" for x in rep["estrategias_no_disponibles"])
+    if rep.get("salida_de"):   # reajuste recomendado (todos-los-meses): de dónde salió la salida y, si fue la sustituta, por qué
+        fila["salida_de"] = rep["salida_de"]["origen"]
+        fila["salida_motivo"] = rep["salida_de"]["motivo"] or ""
     fila["catalogo_sha12"] = rep["catalogo"]["sha256"][:12]
     for k, v in t.items():
         fila[f"t_{k}"] = v

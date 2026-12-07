@@ -14,23 +14,30 @@ RUTAS.target_2019 (versión 1) se conserva para reproducir E01/E02. Difieren só
 el mismo para las dos versiones. Con la versión 2, 201911 no tendría ninguna clase definitiva.
 
 Las etiquetas se leen sólo para los meses que permite cada experimento: `leer_target`
-rechaza cualquier otro mes. Octubre (201910) queda reservado para la evaluación final.
+rechaza cualquier otro mes. Hasta el 7-dic, octubre (201910) quedaba reservado para una evaluación final; desde la
+decisión del 7-dic (PLAN_PRUEBAS.md § 47, todos-los-meses) es el quinto pliegue y un mes de train: ningún mes de 2019
+queda reservado. 201911 (solo BAJA+1) y 201912 (sin clase) siguen sin poder pedirse.
 
-Pliegues (PLAN_PRUEBAS.md § 35, evaluacion/pliegues.py): 201907 también tiene clase permitida (es train del pliegue de
-201909 y validación del suyo). Su clase está en otro archivo (RUTAS.target_2019_jul, experimentos/tc04_target_201907),
-para no cambiar el target versión 2, cuyo sha256 está en los catálogos; `rutas_target` dice qué archivos leer.
-ENTRENAMIENTO y DESARROLLO siguen siendo los del catálogo de la clase.
+Pliegues (PLAN_PRUEBAS.md § 35 y § 47, evaluacion/pliegues.py): 201907 y 201910 también tienen clase permitida. Cada
+una está en su archivo (RUTAS.target_2019_jul, experimentos/tc04_target_201907; RUTAS.target_2019_oct,
+experimentos/tc05_target_201910), para no cambiar el target versión 2, cuyo sha256 está en los catálogos;
+`rutas_target` dice qué archivos leer. ENTRENAMIENTO y DESARROLLO siguen siendo los del catálogo cf01_m25.
 """
 from __future__ import annotations
 
 ENTRENAMIENTO = (201903, 201904, 201905, 201906)
 DESARROLLO = (201908, 201909)             # desarrollo y elección de cortes
-EVALUACION_FINAL = (201910,)              # una sola vez, con el protocolo congelado
-SIN_ETIQUETA_COMPLETA = (201911, 201912)  # pendiente de aclaración (CONSIGNA § Contradicción)
+SIN_ETIQUETA_COMPLETA = (201911, 201912)  # 201911 solo tiene BAJA+1 y 201912 ninguna clase con datos de 2019
+# Lo que los experimentos anteriores al 7-dic dejaron sin leer (lo escriben en sus resúmenes como `no_leido`): era la
+# evaluación final, que la decisión del 7-dic dejó sin efecto (PLAN_PRUEBAS.md § 47).
+NO_LEIDO_ANTES_DEL_7DIC = (201910,)
 
 MES_APARTE = 201907                       # su clase va en RUTAS.target_2019_jul (pliegues, § 35)
+MES_OCTUBRE = 201910                      # su clase va en RUTAS.target_2019_oct (quinto pliegue, § 47)
+# Meses cuya clase vive en su propio archivo, con el nombre de la ruta (config.RUTAS) de cada uno
+MESES_APARTE = {MES_APARTE: "target_2019_jul", MES_OCTUBRE: "target_2019_oct"}
 
-PERMITIDOS_DESARROLLO = frozenset(ENTRENAMIENTO + DESARROLLO + (MES_APARTE,))
+PERMITIDOS_DESARROLLO = frozenset(ENTRENAMIENTO + DESARROLLO + tuple(MESES_APARTE))
 
 # BAJA+3 (peso-de-baja3, evaluacion/target.etiquetar_b3): la etiqueta de M necesita M+3, que no puede pasar del
 # horizonte que ya alcanza la clase del último mes de train (201906 + 2 = 201908). 201906 queda con la clase vigente.
@@ -66,18 +73,20 @@ def meses_baja3_de(entrenamiento, declarados=MESES_BAJA3) -> tuple[int, ...]:
 
 
 def rutas_target(rutas, meses) -> list[str]:
-    """Archivos con la clase versión 2 de `meses`: el de siempre y, solo si se pide 201907, el de julio."""
-    return [rutas.target_2019_v2.as_posix()] + (
-        [rutas.target_2019_jul.as_posix()] if MES_APARTE in [int(m) for m in meses] else [])
+    """Archivos con la clase versión 2 de `meses`: el de siempre y, por cada mes aparte que se pida (201907, 201910),
+    el suyo."""
+    pedidos = [int(m) for m in meses]
+    return [rutas.target_2019_v2.as_posix()] + [getattr(rutas, ruta).as_posix()
+                                                for mes, ruta in MESES_APARTE.items() if mes in pedidos]
 
 
 def leer_target(con, ruta, meses, permitidos=PERMITIDOS_DESARROLLO):
     """(numero_de_cliente, foto_mes, clase_ternaria) de `meses`, sólo si todos están permitidos. `ruta`: un archivo
     o una lista (rutas_target).
 
-    Con 201907, que vive en su archivo: pedirlo con un solo archivo es un error (devolvería cero filas, o las de un
-    target versión 2 rehecho con julio adentro); también lo es que un mes pedido salga de más de un archivo o que
-    haya (cliente, mes) repetidos."""
+    Con 201907 o 201910, que viven en su archivo: pedirlos sin un archivo más por cada uno es un error (devolvería cero
+    filas, o las de un target versión 2 rehecho con ese mes adentro); también lo es que un mes pedido salga de más de
+    un archivo, que haya (cliente, mes) repetidos o que un mes aparte pedido no tenga ninguna fila."""
     meses = tuple(int(m) for m in meses)
     fuera = sorted(set(meses) - set(permitidos))
     if fuera:
@@ -85,8 +94,9 @@ def leer_target(con, ruta, meses, permitidos=PERMITIDOS_DESARROLLO):
     lista = ", ".join(str(m) for m in meses)
     rutas = [ruta] if isinstance(ruta, str) else list(ruta)
     archivos = "[" + ", ".join(f"'{r}'" for r in rutas) + "]"
-    if MES_APARTE in meses and len(rutas) < 2:
-        raise ValueError(f"la clase de {MES_APARTE} está en su propio archivo: pasar particiones.rutas_target(...)")
+    aparte = [m for m in MESES_APARTE if m in meses]
+    if len(rutas) < 1 + len(aparte):
+        raise ValueError(f"la clase de {aparte} está en su propio archivo: pasar particiones.rutas_target(...)")
     if len(rutas) > 1:
         en_dos = con.execute(f"SELECT foto_mes FROM read_parquet({archivos}, filename = true) WHERE foto_mes IN "
                              f"({lista}) GROUP BY foto_mes HAVING count(DISTINCT filename) > 1").fetchall()
@@ -95,6 +105,12 @@ def leer_target(con, ruta, meses, permitidos=PERMITIDOS_DESARROLLO):
         if en_dos or repetidas:
             raise ValueError(f"clase repetida entre {rutas}: meses en más de un archivo {sorted(m for m, in en_dos)}, "
                              f"{repetidas} filas (cliente, mes) repetidas")
+    if aparte:   # un archivo de más que no es el del mes aparte daría cero filas de ese mes
+        con_filas = {m for m, in con.execute(f"SELECT DISTINCT foto_mes FROM read_parquet({archivos}) "
+                                             f"WHERE foto_mes IN ({lista})").fetchall()}
+        sin = [m for m in aparte if m not in con_filas]
+        if sin:
+            raise ValueError(f"la clase de {sin} no está en {rutas}: pasar particiones.rutas_target(...)")
     return con.execute(
         f"SELECT numero_de_cliente, foto_mes, clase_ternaria FROM read_parquet({archivos}) "
         f"WHERE foto_mes IN ({lista})")

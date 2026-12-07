@@ -329,6 +329,36 @@ python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --co
 - El reporte y el tablero muestran, por mes, con qué meses se entrenó, cuántas semillas y cuánto tardó, o «no
   disponible» con el motivo (pestaña Operación). Detalle en [docs/INTEGRACION.md](docs/INTEGRACION.md) § Reajuste mensual.
 
+### Reentrenamiento como recomendación (catálogo `cf01_m25_t10_rj`, cambio `todos-los-meses`)
+
+**Todavía no es el predeterminado**: lo será solo si pasa TR01 (`docs/PLAN_PRUEBAS.md` § 47; tarea 9.1 del cambio).
+Con `--catalogo cf01_m25_t10_rj` la recomendación del mes es el binario de `cf01_m25_t10` (la receta de `cf01_m25`
+entrenada con toda la clase de 2019, 201903–201910) **reentrenado en la corrida** con todos los meses con clase madura,
+201903…M−2 (para 202001, 9 meses; para 202009, 17), con las primeras N semillas, N fijada por el tiempo. Si el
+reentrenamiento no termina dentro del plazo, falla o le faltan las variables de un mes, la salida es la de la
+**sustituta**: el binario estático de `cf01_m25_t10`, idéntica byte a byte a la de una carpeta con `cf01_m25_t10`.
+
+```bash
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25_t10_rj     # los modelos de cf01_m25_t10
+python -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_t10 --hasta 201912 --catalogo cf01_m25_t10_rj
+#   además de lo de siempre, calcula features/ de 201903 a 201912 (fuera del límite de tiempo)
+python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --copiar-desde <csv>   # igual que siempre
+DMEYF_REAJUSTE_PLAZO_S=0 python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --copiar-desde <csv>
+#   sin intentar el reentrenamiento: la salida es la de la sustituta, en cualquier máquina
+```
+
+- **De dónde salió la salida**: `diagnosticos/<mes>/reporte.json` → `salida_de` (`origen` «reajuste» o «sustituta»,
+  el motivo, la ventana, las semillas, el tiempo y la coincidencia con la sustituta); la columna `salida_de` de
+  `registro/reporte_acumulado.csv`; y el tablero (pestaña Negocio: «Salida de la sustituta» y un anillo en la serie de
+  la recomendada; pestaña Operación: la tabla de las estrategias que se entrenan en la corrida, con la columna Salida).
+- **En una notebook** (16 GB) la ventana de 10 a 17 meses no entra en la memoria ni en el plazo: sale la sustituta,
+  con el motivo. Para que la salida no dependa de la máquina, `DMEYF_REAJUSTE_PLAZO_S=0`. En la VM de la clase
+  (`n2-highmem-8`, 64 GB), la recomendación es el reentrenamiento.
+- **Mismo entorno, mismas entradas → mismos sha256** (modelos reentrenados y salida). Entre máquinas distintas solo
+  la salida de la sustituta es idéntica byte a byte.
+- Lo demás (plazo, todo o nada, reintento que usa lo guardado, `features/` y `modelos_reajuste/`) es como en `cf01_rj`,
+  arriba. Detalle en [docs/INTEGRACION.md](docs/INTEGRACION.md) § Reentrenamiento como recomendación.
+
 Códigos de salida de `mensual`: 0 completado (o recuperado), 2 fallido, 4 rechazado, 5 base inalcanzable, 6 corrida
 reemplazada ([docs/OPERACION.md](docs/OPERACION.md)). Los meses desde 202007 están reservados: el generador de
 archivos solo los acepta en una medición eventual declarada (`preparar_insumos --medicion N --motivo …`).

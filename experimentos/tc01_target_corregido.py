@@ -101,7 +101,7 @@ def main(argv=None) -> int:
                       "sha256": meta_t["salida"]["sha256"], "anterior": mostrar(RUTAS.target_2019)},
            "semillas": cfg01["semillas"], "rondas": cfg01["rondas"], "params": PARAMS,
            "hilos_entrenamiento": a.hilos, "hilos_prediccion": a.hilos_prediccion, "e01": mostrar(e01),
-           "particiones": {"train": P.ENTRENAMIENTO, "desarrollo": P.DESARROLLO, "no_leido": P.EVALUACION_FINAL},
+           "particiones": {"train": P.ENTRENAMIENTO, "desarrollo": P.DESARROLLO, "no_leido": P.NO_LEIDO_ANTES_DEL_7DIC},
            "ganancia": {"premio_bruto": G.PREMIO_BRUTO, "costo_envio": G.COSTO_ENVIO,
                         "neta_por_acierto": G.GANANCIA_NETA_ACIERTO, "ventana_suavizado": G.VENTANA_SUAVIZADO},
            "maquina": {"cpu_logicos": psutil.cpu_count(), "ram_gb": round(psutil.virtual_memory().total / 2**30, 1),

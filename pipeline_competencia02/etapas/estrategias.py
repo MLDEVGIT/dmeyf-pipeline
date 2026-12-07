@@ -1,6 +1,12 @@
 """Estrategias: cada una corta su ensamble en su fracción de clientes; coincidencia de la recomendada con cada
 alternativa y salida oficial (la recomendada, también en un mes degradado). Una estrategia de reajuste que no estuvo disponible en el mes no tiene
-puntajes, envíos ni coincidencia: queda en `estrategias_no_disponibles` del reporte del mes, con el motivo."""
+puntajes, envíos ni coincidencia: queda en `estrategias_no_disponibles` del reporte del mes, con el motivo.
+
+Con el reajuste como recomendada (todos-los-meses), `salida_de` dice de dónde salió la salida del mes: del reajuste (con
+su ventana, semillas, tiempo y la coincidencia con la sustituta) o de la sustituta (con el motivo). Un mes con la
+sustituta, la coincidencia «recomendada contra primera alternativa» no se mide (null: la sustituta es la primera
+alternativa del catálogo y compararla consigo misma daría 1 sin decir nada), y las demás alternativas van en
+`coincidencias_extra` con su id, como los otros meses."""
 from __future__ import annotations
 
 import numpy as np
@@ -32,6 +38,20 @@ def rango(s: np.ndarray) -> np.ndarray:
 
 
 
+def salida_de(rec: dict, alt: dict, rep: dict, reajuste: dict) -> dict:
+    """De dónde salió la salida del mes con un reajuste recomendado: `origen` reajuste o sustituta, y el motivo si fue
+    la sustituta; la ventana, las semillas y el tiempo del reajuste si estuvo; y la coincidencia de la salida con la
+    sustituta (la que mide cuánto cambia el reentrenamiento respecto del estático)."""
+    if rec.get("sustituye_a"):
+        return {"origen": "sustituta", "estrategia": rec["id"], "reajuste": rec["sustituye_a"], "sustituta": rec["id"],
+                "motivo": reajuste.get("motivo") or "sin resultado de la etapa de reajuste"}
+    r = rec["reajuste"]
+    return {"origen": "reajuste", "estrategia": rec["id"], "reajuste": rec["id"], "sustituta": alt["id"],
+            "motivo": None, "ventana": r["ventana"], "semillas": r["semillas"], "segundos": r["segundos"],
+            "coincidencia_con_la_sustituta": rep["coincidencia"],
+            **({"rodante": r["rodante"]} if r.get("rodante") else {})}   # RE01: de qué meses son los modelos
+
+
 def correr(ctx) -> dict:
     d = ctx.datos
     rep, pol, mes = d["rep"], d["pol"], ctx.mes
@@ -60,6 +80,8 @@ def correr(ctx) -> dict:
             rep["estrategias"][-1].update({"variables": e["variables"].get("n"), "respaldo": bool(e.get("respaldo"))})
         if e.get("reajuste"):   # se entrenó en esta corrida: con qué meses, cuántas semillas y cuánto tardó
             rep["estrategias"][-1].update({"tipo": e["tipo"], "reajuste": e["reajuste"]})
+        if e.get("sustituye_a"):   # todos-los-meses: la sustituta es la recomendada del mes
+            rep["estrategias"][-1]["sustituye_a"] = e["sustituye_a"]
     if inf.get("no_disponibles"):
         motivo = (ctx.resultados.get("reajuste") or {}).get("motivo") or "sin resultado de la etapa de reajuste"
         rep["estrategias_no_disponibles"] = [
@@ -69,11 +91,15 @@ def correr(ctx) -> dict:
     # la recomendada es la primera (inferencia la ordena). `coincidencia`: contra la primera alternativa, como con dos
     # estrategias; `coincidencias_extra`, solo si hay más, contra cada una de las demás (n-estrategias, decisión 4)
     rec, alt, *extra = estrategias
+    if rec.get("sustituye_a"):   # la sustituta es la primera alternativa del catálogo: ese par no se mide
+        alt, extra = None, [alt, *extra]
 
     def par(a):
         return coincidencia(decisiones[rec["id"]], decisiones[a["id"]], ensamble[rec["id"]], ensamble[a["id"]])
 
-    rep["coincidencia"] = par(alt)
+    rep["coincidencia"] = None if alt is None else par(alt)
+    if rec.get("sustituye_a") or K.es_reajuste(rec):   # el reajuste es la recomendada del catálogo
+        rep["salida_de"] = salida_de(rec, alt, rep, ctx.resultados.get("reajuste") or {})
     if extra:
         rep["coincidencias_extra"] = {a["id"]: par(a) for a in extra}
     resp = [a for a in estrategias if a.get("respaldo")]

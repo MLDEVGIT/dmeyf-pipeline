@@ -661,6 +661,48 @@ las bajas y el 25 % de CONTINUA con peso 4 (`muestreo-de-continua`).
 - **Sin efecto hacia atrás.** Las carpetas ya preparadas (`produccion` incluida) siguen con su catálogo; `cf01` se
   pide con `--catalogo cf01`, y `cf01_rj` sigue derivando de `cf01`.
 
+## Reentrenamiento como recomendación (catálogo `cf01_m25_t10_rj`, cambio `todos-los-meses`)
+
+Decisión de Agustina del 7-dic (`docs/CONSIGNA.md`; protocolo en `docs/PLAN_PRUEBAS.md` § 47). **No es el
+predeterminado** hasta que pase TR01 (tarea 9.1); el activo sigue siendo `cf01_m25`.
+
+| | Recomendada | Primera alternativa (sustituta) | Alternativa |
+|---|---|---|---|
+| Id | `reajuste_cf01_m25_t10` | `binario_cf01_m25_t10_20s` | `multiclase_p1_cf01_m25_t10_20s` |
+| Modelos | reentrenados en la corrida con 201903…M−2, N semillas | 20, con 201903–201910 | 20, con 201903–201910 |
+| Probabilidad | P(BAJA+1 ∪ BAJA+2) | P(BAJA+1 ∪ BAJA+2) | P(BAJA+2) |
+| Corte | 2,325 %, heredado de la sustituta | 2,325 %, heredado de `cf01_m25` | 3,525 %, heredado de `cf01_m25` |
+
+- **La salida del mes** es la del reentrenamiento si terminó todas sus semillas dentro del plazo; si no (plazo,
+  falla del hijo, faltan variables de un mes, modelos que no verifican o no puntúan), la de la sustituta. En ese caso
+  la sustituta es la recomendada del mes (`reporte.json` → `estrategias[0].sustituye_a`), `churn_<mes>.csv` y
+  `decisiones_<mes>.csv` son idénticos byte a byte a los de una carpeta con `cf01_m25_t10`, y la coincidencia de la
+  recomendada con la primera alternativa **no se mide** (null: sería la sustituta consigo misma), sin columnas en
+  `reporte_acumulado.csv`, sin fila en `h_coincidencia` y con un hueco en la serie del tablero; el multiclase va en
+  `coincidencias_extra` con su id, como los otros meses. En `dim_estrategia` la sustituta conserva su rol del
+  catálogo (alternativa); el rol del mes queda en el reporte del mes. En la pestaña Negocio, la alternativa de esos
+  meses cuenta como «no disponible» con el motivo «es la salida del mes: sustituye al reentrenamiento» (`etapas/inferencia.con_sustituta`, `etapas/estrategias.py`).
+- **`salida_de`** en `reporte.json`: `origen` (reajuste o sustituta), `estrategia`, `reajuste`, `sustituta`, `motivo`
+  (null si salió del reajuste) y, si salió del reajuste, `ventana`, `semillas`, `segundos` y la coincidencia con la
+  sustituta. Lo repiten `reporte_acumulado.csv` (`salida_de`, `salida_motivo`), el resumen de `correr_meses` y el
+  tablero.
+- **Claves del reporte** (`comun.por_clave`): un mes con la sustituta, ella ocupa la clave de la recomendada y la de
+  la primera alternativa queda vacía; el multiclase conserva su id. Así la serie de la recomendada no tiene huecos y
+  marca esos meses.
+- **Receta**: la de la sustituta (mismos parámetros, 300 rondas, todas las bajas y el 25 % de CONTINUA con peso 4,
+  sorteado con la semilla de cada modelo) sobre el `Dataset` de todas las filas de la ventana, como la fábrica. Ventana
+  sin tope. Las variables de 201903 en adelante se calculan al preparar la carpeta.
+- **Tiempo**: N y el mes más largo los fija TR01 en la VM (`scripts/tr01_vm.sh tiempo` y `control`), escritos en
+  `docs/tiempos.md` antes del ensayo. Si un mes de la clase no entra, la corrida sale con la sustituta y lo dice.
+- **Ensamble rodante (RE01, § 47; apagado por defecto).** Con `"rodante": 1` o `2` en la estrategia de reajuste, el
+  mes en que el reentrenamiento está disponible promedia sus N modelos con los de los reentrenamientos completos de
+  los 1 o 2 meses anteriores que estén en `modelos_reajuste/` (mismo catálogo, mismas semillas, cada sha256
+  verificado; un mes que no cumple se saltea). `salida_de.rodante` y `reajuste.rodante` dicen de qué meses son; en
+  `predicciones_<mes>.parquet` cada columna lleva el mes. Si el del mes no está, la salida es la de la sustituta, como
+  siempre. Se prende solo si RE01 entra (tarea 4.5).
+- **Equivalencias** (TR01 (c), `scripts/equivalencia_reajuste.py`): con la ventana de un pliegue, el reentrenamiento
+  da los modelos del pliegue (sha256); con la de 201912, los del catálogo estático; dos veces el mismo mes, los mismos.
+
 ## Pendientes
 
 0. **Corte del binario corregido (antes del vivo).** CE01 ya se corrió; protocolo y resultados en

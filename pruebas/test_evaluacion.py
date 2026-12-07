@@ -52,16 +52,18 @@ class TestGanancia(unittest.TestCase):
 
 
 class TestParticiones(unittest.TestCase):
-    def test_octubre_rechazado(self):
+    def test_noviembre_rechazado_y_octubre_solo_de_su_archivo(self):
+        # hasta el 7-dic 201910 se rechazaba con PermissionError; desde el § 47 se lee de su archivo aparte
         con = duckdb.connect()
-        with self.assertRaises(PermissionError):
+        with self.assertRaisesRegex(ValueError, "rutas_target"):
             P.leer_target(con, "no_importa.parquet", [201908, 201910])
-        with self.assertRaises(PermissionError):
-            P.leer_target(con, "no_importa.parquet", [201911])
+        for m in (201911, 201912):
+            with self.assertRaises(PermissionError):
+                P.leer_target(con, "no_importa.parquet", [m])
 
     def test_particiones_disjuntas(self):
         self.assertFalse(set(P.ENTRENAMIENTO) & set(P.DESARROLLO))
-        self.assertFalse(set(P.PERMITIDOS_DESARROLLO) & set(P.EVALUACION_FINAL))
+        self.assertFalse(set(P.PERMITIDOS_DESARROLLO) & set(P.SIN_ETIQUETA_COMPLETA))
 
 
 if __name__ == "__main__":

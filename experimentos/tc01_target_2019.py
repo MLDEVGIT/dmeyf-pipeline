@@ -1,7 +1,7 @@
 """TC01 (paso 1) — target de 2019 con la regla versión 2 (evaluacion/target.py), a partir de la presencia de clientes.
 
 Meses: sólo los de entrenamiento y desarrollo del catálogo de la clase (evaluacion.particiones.ENTRENAMIENTO y
-DESARROLLO: 201903–201906, 201908, 201909; la clase de 201907 la escribe aparte experimentos/tc04_target_201907). 201910 no se etiqueta ni se informa (evaluación final reservada). La presencia sale de las claves
+DESARROLLO: 201903–201906, 201908, 201909; la clase de 201907 la escribe aparte experimentos/tc04_target_201907). 201910 no se etiqueta ni se informa acá (hasta el 7-dic, evaluación final reservada; desde entonces, su clase la escribe aparte experimentos/tc05_target_201910, PLAN_PRUEBAS.md § 47). La presencia sale de las claves
 (numero_de_cliente, foto_mes) del Parquet de 2019; las etiquetas de 201909 usan la presencia en 201910 y 201911.
 
 Solo necesita la historia de 2019 (RUTAS.historico_2019, que arma entrenamiento/legado/02 desde el crudo del curso):
@@ -54,8 +54,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--comparar-v1", action="store_true", help="contrastar con el target versión 1 (RUTAS.target_2019)")
     ap.add_argument("--actualizar-resumen", action="store_true", help=f"reescribir {mostrar(RESUMEN)}")
     a = ap.parse_args(argv)
-    if set(MESES) & set(P.EVALUACION_FINAL):
-        raise SystemExit("octubre no se etiqueta")
+    if set(MESES) & set(P.MESES_APARTE):   # 201907 y 201910 van en su archivo aparte (tc04, tc05)
+        raise SystemExit("201907 y 201910 no se etiquetan acá: su clase va en su propio archivo")
     destino = RUTAS.target_2019_v2
     if destino.exists():
         raise SystemExit(f"{destino} ya existe; no se sobrescribe")

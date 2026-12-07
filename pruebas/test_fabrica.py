@@ -112,14 +112,17 @@ class TestCandadoDeMeses(unittest.TestCase):
     def test_meses_de_2019_pasan(self):
         self.assertEqual(F.comprobar_meses([201903, 201912]), (201903, 201912))
 
-    def test_clase_de_201910_solo_en_la_evaluacion_final(self):
+    def test_clase_de_201910_solo_de_su_archivo_y_201911_rechazada(self):
+        # hasta el 7-dic: «solo en la evaluación final» (PermissionError); desde el § 47, 201910 es train y se lee de
+        # su archivo aparte, y lo que se rechaza antes de entrenar es 201911 y 201912
         import duckdb
         from evaluacion import particiones as P
         con = duckdb.connect()
-        with self.assertRaises(PermissionError):
+        with self.assertRaisesRegex(ValueError, "rutas_target"):
             P.leer_target(con, "no_importa.parquet", [201910])
-        with self.assertRaises(PermissionError):
-            F.cargar_entrenamiento(["a"], (201906, 201910))
+        for m in (201911, 201912):
+            with self.assertRaises(PermissionError):
+                F.cargar_entrenamiento(["a"], (201906, m))
 
 
 # Muestreo de CONTINUA (cambio muestreo-de-continua, tareas 2.1 y 2.2)

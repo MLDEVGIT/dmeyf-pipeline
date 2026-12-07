@@ -20,9 +20,11 @@ MES = 202001
 
 class TestCorridaNoLeeElMuestreo(unittest.TestCase):
     def test_ningun_modulo_de_la_corrida_nombra_el_campo(self):
-        # catalogo.py lo escribe al derivar los brazos de M01; nada más del pipeline lo lee
+        # catalogo.py lo escribe al derivar los brazos de M01; nada más del pipeline lo lee, salvo el reajuste, que desde
+        # todos-los-meses (design, decisión 9) entrena con el muestreo de su receta, la de la sustituta. La inferencia y
+        # las demás etapas de la corrida no lo leen.
         nombran = [p.name for p in (RAIZ / "pipeline_competencia02").rglob("*.py")
-                   if "muestreo_continua" in p.read_text(encoding="utf-8") and p.name != "catalogo.py"]
+                   if "muestreo_continua" in p.read_text(encoding="utf-8") and p.name not in ("catalogo.py", "reajuste.py")]
         self.assertEqual(nombran, [])
 
 
