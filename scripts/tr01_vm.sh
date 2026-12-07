@@ -54,7 +54,10 @@ historia
 case "$ACCION" in
   equivalencia)
     paso "modelos de $ESTATICO (los de $CATALOGO), verificados contra el catálogo versionado"
-    $PY -m pipeline_competencia02.catalogo bajar --catalogo "$CATALOGO"
+    $PY -m pipeline_competencia02.catalogo bajar --catalogo "$ESTATICO"
+    # N todavía no está (lo fija «tiempo»): las equivalencias se miden con 10 semillas; este archivo no se commitea
+    paso "$CATALOGO con 10 semillas, solo para las equivalencias"
+    $PY -m pipeline_competencia02.catalogo derivar --catalogo "$CATALOGO" --semillas 10
     bajar tm01/pliegues/201910/cf01_m25 "$PL/201910/cf01_m25"
     bajar pliegues/201909/cf01_m25 "$PL/201909/cf01_m25"
     bajar "catalogo/$ESTATICO" "$PL/catalogo/$ESTATICO"
