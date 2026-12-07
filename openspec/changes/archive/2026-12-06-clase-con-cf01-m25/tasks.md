@@ -46,4 +46,6 @@
 
 ## 4. Cierre
 
-- [ ] 4.1 Archivo del cambio y limpieza de la rama y del worktree
+- [x] 4.1 Archivo del cambio y limpieza de la rama y del worktree
+  - Hecho (7-dic): archivado con su requisito agregado a `openspec/specs/corrida-mensual`; ramas
+    `agustina/clase-con-cf01-m25` y `agustina/rehecho-produccion-v6` y el worktree borrados después del merge.
