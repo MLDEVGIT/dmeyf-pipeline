@@ -495,7 +495,7 @@ def main(argv: list[str] | None = None) -> int:
                                     if len(intentos) == 1 and r["total_interno_desde_entrada_s"] else None)
         resumen["meses"].append(r)
         print(f"[{mes}] {'OK' if r['ok'] else 'FALLA'} | {r['tiempo_total_s']} s | clientes {r['clientes']:,} | "
-              f"envíos {r['envios']} | jaccard {r['coincidencia']['jaccard']} | "
+              f"envíos {r['envios']} | jaccard {(r['coincidencia'] or {}).get('jaccard', 'no medido (sustituta)')} | "
               f"checks fallidos: {[k for k, v in r['checks'].items() if not v]}", flush=True)
         if not r["ok"]:
             codigo = 2

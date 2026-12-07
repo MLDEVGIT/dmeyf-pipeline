@@ -53,6 +53,7 @@ from pipeline_competencia02.config import RAIZ, RUTAS, mostrar
 
 REFERENCIA = "cf01_m25"
 FILA_0B = "cf01_m25_s2"
+CAMBIAN_LA_RECETA = ("cf01_m25_hr", "cf01_m25_hb")   # tarea 1.4: el reentrenamiento los entrena tal cual
 NUEVO = 201910                    # el único pliegue que se fabrica (§ 47, punto 2)
 RESULTADOS = RAIZ / "resultados"
 ETAPA_1 = RESULTADOS / "tm01_etapa1.json"
@@ -298,7 +299,9 @@ def main(argv=None) -> int:
             else:
                 r["recomendado"] = r["adoptable"]
             brazos[b] = r
-        recomendados = [b for b in brazos if brazos[b]["recomendado"]]
+        # tarea 1.4 (§ 47, punto 8): solo los brazos que el reentrenamiento entrena tal cual cambian la receta; b305 y
+        # rango_bz, si son recomendables, quedan registrados y van a un cambio siguiente
+        recomendados = [b for b in brazos if brazos[b]["recomendado"] and b in CAMBIAN_LA_RECETA]
         res.update(compuerta=compuerta, referencia_40=texto(r40), brazos=brazos,
                    candidato=max(recomendados, key=lambda b: brazos[b]["suma"]) if recomendados else None)
         res["receta"] = res["candidato"] or REFERENCIA
