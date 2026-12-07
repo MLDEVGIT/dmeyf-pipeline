@@ -1258,8 +1258,14 @@ def bajar(nombre: str, destino: Path) -> list[str]:
     README sobre la muestra chica, la bajada entera se colgó horas)."""
     destino.mkdir(parents=True, exist_ok=True)
     origen = CATALOGOS[nombre].get("modelos_de", nombre)   # cf01_rj no tiene modelos propios: son los de cf01
-    subprocess.run([gcloud(), "storage", "cp", f"{BUCKET}/catalogo/{origen}/*.json", str(destino)], check=True)
-    for carpeta in carpetas_de_modelos(cargar(archivo(nombre))):
+    carpetas = carpetas_de_modelos(cargar(archivo(nombre)))   # el manifiesto versionado, antes de ir a la red
+    try:   # sin sesión o sin acceso de lectura, falla esta primera copia (los manifiestos), antes de bajar ningún modelo
+        subprocess.run([gcloud(), "storage", "cp", f"{BUCKET}/catalogo/{origen}/*.json", str(destino)], check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:   # FileNotFoundError: gcloud no está instalado
+        raise SystemExit(f"catalogo bajar: gcloud no pudo leer {BUCKET}/catalogo/{origen}/ ({e}). Hace falta gcloud "
+                         "con una sesión (gcloud auth login) de una cuenta con acceso de lectura al bucket, que da la "
+                         "administradora del proyecto: README, «1. Acceso» y «4. Catálogo».") from e
+    for carpeta in carpetas:   # si una de estas copias se corta (red, Ctrl-C), el error es el de gcloud, tal cual
         (destino / carpeta).mkdir(parents=True, exist_ok=True)
         subprocess.run([gcloud(), "storage", "rsync", "--recursive", f"{BUCKET}/catalogo/{origen}/{carpeta}/",
                         str(destino / carpeta)], check=True)

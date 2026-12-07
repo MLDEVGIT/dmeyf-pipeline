@@ -229,6 +229,27 @@ class TestBajarSoloLoDelManifiesto(unittest.TestCase):
         with self.assertRaises(ValueError):
             K.carpetas_de_modelos({"estrategias": [{"modelos": [{"archivo": "suelto.txt"}]}]})
 
+    def test_sin_acceso_al_bucket(self):
+        # gcloud falla al copiar los manifiestos (sin sesión o sin acceso de lectura; o no está instalado): el
+        # comando termina con código 1 y un mensaje que dice qué pedir, sin intentar ninguna carpeta de modelos
+        for falla in (subprocess.CalledProcessError(1, ["gcloud"]), FileNotFoundError("gcloud")):
+            with self.subTest(falla=type(falla).__name__), tempfile.TemporaryDirectory() as tmp, \
+                    mock.patch.object(K.subprocess, "run", side_effect=falla) as run:
+                with self.assertRaises(SystemExit) as fin:
+                    K.main(["bajar", "--destino", tmp])
+                self.assertEqual(run.call_count, 1)   # solo la copia de los manifiestos: ningún rsync de modelos
+                self.assertIsInstance(fin.exception.code, str)   # SystemExit con texto: código de salida 1
+                for texto in ("acceso de lectura al bucket", "administradora", "README", K.BUCKET):
+                    self.assertIn(texto, fin.exception.code)
+
+    def test_corte_al_bajar_modelos_no_culpa_al_acceso(self):
+        # los manifiestos bajan y se corta la copia de una carpeta de modelos: sale el error de gcloud, tal cual
+        corte = subprocess.CalledProcessError(1, ["gcloud", "storage", "rsync"])
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(K.subprocess, "run", side_effect=[None, corte]):
+            with self.assertRaises(subprocess.CalledProcessError):
+                K.main(["bajar", "--destino", tmp])
+
 
 class TestCatalogoDeLaFabricaCorre(unittest.TestCase):
     """Un catálogo con el formato de la fábrica (modelos sin `rondas` ni `arboles`) se prepara y corre un mes con el

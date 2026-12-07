@@ -20,8 +20,8 @@ Lo que ya existe y este cambio lee (comprobado al proponerlo, solo lectura):
   `allAuthenticatedUsers`; lo leen los roles del proyecto (propietario, editor, lector) y las cuentas con
   `storage.objectAdmin`. `catalogo bajar` usa `gcloud storage` con la cuenta activa de quien lo corre.
 - **La muestra chica** (`~/datos/dmeyf-muestra`, `scripts/muestra_chica.py`): 201901–202004, ensayo 202001–202003. Su
-  `config.toml` no fija `modelos`, así que usa `pipeline_competencia02/modelos/` del repo, que tiene `cf01_m25` y no
-  `cf01_m25_t10`.
+  `config.toml` no fija `modelos`, así que usa `<muestra>/pipeline_competencia02/modelos/` (la ruta por omisión
+  cuelga de `datos`; corregido al aplicar: antes decía la carpeta del repo), que no tenía `cf01_m25_t10`.
 
 ## Goals / Non-Goals
 

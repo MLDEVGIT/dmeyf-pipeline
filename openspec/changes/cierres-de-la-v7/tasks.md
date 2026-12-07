@@ -29,14 +29,14 @@ lecturas. Las pruebas pasan antes de cada commit (`python -m unittest discover -
 
 ## 2. README sobre la muestra chica
 
-- [ ] 2.1 Acceso al bucket (design, decisión 5): con `gcloud` y solo lectura, qué rol del proyecto o del bucket le da
+- [x] 2.1 Acceso al bucket (design, decisión 5): con `gcloud` y solo lectura, qué rol del proyecto o del bucket le da
   lectura a cada integrante. El resultado se le dice a Agustina en el chat, **sin escribir correos en el repo**; si a
   alguno le falta, ella decide. Verificar: la respuesta nombra, por integrante, el rol que le da lectura o que no tiene
-- [ ] 2.2 Mensaje sin acceso (design, decisión 6): leer qué muestra hoy `catalogo bajar` cuando `gcloud` falla. Si no
+- [x] 2.2 Mensaje sin acceso (design, decisión 6): leer qué muestra hoy `catalogo bajar` cuando `gcloud` falla. Si no
   dice qué pedir, agregar el mensaje (falta acceso de lectura al bucket, ver README) sin cambiar nada más, con una
   prueba que simula el fallo de `gcloud` y comprueba que no se escribió ningún modelo. Verificar: la prueba pasa (o la
   nota de por qué no hizo falta)
-- [ ] 2.3 README: el acceso que hace falta para `catalogo bajar` y quién lo da, por rol y sin nombres. Verificar:
+- [x] 2.3 README: el acceso que hace falta para `catalogo bajar` y quién lo da, por rol y sin nombres. Verificar:
   lectura del texto contra el resultado de 2.1
 - [ ] 2.4 Sobre la muestra (`DMEYF_CONFIG=~/datos/dmeyf-muestra/config.toml`), copiando del README: `catalogo bajar`
   del catálogo activo, `preparar_ejecucion` de una carpeta nueva y los meses del ensayo de la muestra (202001–202003)

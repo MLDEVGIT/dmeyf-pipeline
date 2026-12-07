@@ -204,6 +204,41 @@ Los datos **no** se versionan: el crudo del curso se baja de
 `config.toml`. Para probar todo en la notebook con el mismo código hay una muestra del 5 % de los clientes
 (`scripts/muestra_chica.py`, `DMEYF_CONFIG=<muestra>/config.toml`).
 
+**El catálogo activo sobre la muestra.** Desde la raíz del repo, con el `.venv` activado (`source .venv/bin/activate`,
+así `python` es el del `.venv`); sirve igual en bash y en zsh (el bloque no tiene comentarios). La muestra tiene
+201901–202004 y su ensayo es 202001–202003. Sus carpetas de ejecución, sus insumos y los modelos que baja `catalogo
+bajar` quedan en `<muestra>/pipeline_competencia02/` (`python -m pipeline_competencia02.config` lo muestra), fuera del
+repo. Sin `--registro` ni `--respaldo`, no toca la base ni el bucket (salvo la lectura de `catalogo bajar`, que pide el
+acceso de «4. Catálogo»). Cada `--nombre` tiene que ser nuevo. Las dos primeras líneas de `python` se corren una vez
+(`muestra_chica.py` necesita el crudo completo en `datos`; `02_convertir_parquet.py` arma la historia de 2019 de la
+muestra); `catalogo bajar` trae el catálogo activo, `cf01_m25_t10_rj` (171 MB, ≈ 40 s en la Mac); `preparar_insumos`
+va hasta 202003 y no hasta 202006, porque la muestra termina en 202004. La segunda carpeta corre sin el
+reentrenamiento: su salida es la de la sustituta, igual byte a byte a la de una carpeta con `--catalogo cf01_m25_t10`.
+
+```bash
+python scripts/muestra_chica.py --destino ~/datos/dmeyf-muestra
+export DMEYF_CONFIG=~/datos/dmeyf-muestra/config.toml
+python entrenamiento/legado/02_convertir_parquet.py
+M=~/datos/dmeyf-muestra/pipeline_competencia02
+python -m pipeline_competencia02.catalogo bajar
+python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202003
+python -m pipeline_competencia02.preparar_ejecucion --nombre muestra_rj --hasta 201912
+for m in 202001 202002 202003; do
+  python -m pipeline_competencia02.mensual --ejecucion $M/entornos/muestra_rj --mes $m \
+      --copiar-desde $M/insumos/competencia_02_${m}_crudo.csv
+done
+python -m pipeline_competencia02.preparar_ejecucion --nombre muestra_sin_rj --hasta 201912
+for m in 202001 202002 202003; do
+  DMEYF_REAJUSTE_PLAZO_S=0 python -m pipeline_competencia02.mensual --ejecucion $M/entornos/muestra_sin_rj --mes $m \
+      --copiar-desde $M/insumos/competencia_02_${m}_crudo.csv
+done
+```
+
+En la muestra la ventana es chica y el reentrenamiento termina (en la Mac, 62–74 s con 8 semillas; el mes entero,
+72–87 s de `tiempos.total_desde_entrada_s`): `salida_de.origen` es «reajuste». Con `DMEYF_REAJUSTE_PLAZO_S=0` es
+«sustituta», con el motivo «plazo en 0: el reajuste no se intenta» (`diagnosticos/<mes>/reporte.json`; 7-dic, cambio
+`cierres-de-la-v7`).
+
 ## 3. En la nube: la VM de trabajo
 
 ```bash
@@ -235,6 +270,13 @@ python -m pipeline_competencia02.catalogo bajar                       # el prede
 python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25   # el de la clase hasta la v6
 python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # el de la clase hasta la v5
 ```
+
+**Acceso que hace falta para `catalogo bajar`.** El bucket es privado (no lo lee `allUsers`): `bajar` usa `gcloud
+storage` con la cuenta activa de quien lo corre (`gcloud auth login`, «1. Acceso»), que necesita lectura de los objetos
+del bucket. La tienen los roles del proyecto propietario, editor y lector (`roles/owner`, `roles/editor`,
+`roles/viewer`) y quien tenga `roles/storage.objectAdmin` sobre el bucket, que es lo que da `scripts/acceso.sh` (para
+solo leer alcanza `roles/storage.objectViewer`). Lo da la administradora del proyecto, que es su propietaria; ninguna
+credencial entra al repo. Sin acceso, el comando termina con un error que lo dice, antes de bajar ningún modelo.
 
 Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scripts/cadena_desde_crudo.sh cf01` en la VM
 ([docs/fabrica.md](docs/fabrica.md)).
