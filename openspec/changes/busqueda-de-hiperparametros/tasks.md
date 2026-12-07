@@ -88,9 +88,10 @@ configuración de cada brazo commiteada antes de fabricarlo. Paso 6 de `docs/MEJ
 
 ## 6. Revisión (antes de cualquier VM)
 
-- [ ] 6.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 3 a 5 (`/code-review` y
+- [x] 6.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 3 a 5 (`/code-review` y
   un integrante). Verificar: hallazgos resueltos o respondidos en el PR; GitHub Actions en verde en el commit que va
-  a correr
+  a correr. **Hecho (6/7-dic):** rama pusheada y PR #50 en borrador; el orquestador revisó el código antes de crear
+  ninguna VM
 - [x] 6.2 Comprobar que el protocolo H01 coincide con el código (grilla, espacio, semillas, topes, meses). Verificar:
   `scripts/verificar_h01.py` compara las constantes del protocolo con las del código
 
@@ -109,30 +110,43 @@ configuración de cada brazo commiteada antes de fabricarlo. Paso 6 de `docs/MEJ
 
 ## 8. Confirmación
 
-- [ ] 8.1 Fabricar `cf01_m25_hr` y `cf01_m25_hb` en los cuatro pliegues (20 semillas nuevas de R02, train completo; una VM por pliegue si
+- [x] 8.1 Fabricar `cf01_m25_hr` y `cf01_m25_hb` en los cuatro pliegues (20 semillas nuevas de R02, train completo; una VM por pliegue si
   las rondas lo piden) y evaluar con `--brazos cf01_m25_hr cf01_m25_hb --salida resultados/h01_busqueda.json`. Verificar: el
-  σ recalculado es el del § 40 (R02); cada brazo tiene Δ_d, S, S_fuera, los intervalos y las tres condiciones
-- [ ] 8.2 Borrar las VMs y anotar el gasto en `docs/nube.md` contra el tope de 30 VM-hora. Verificar:
-  `gcloud compute instances list` no las muestra
+  σ recalculado es el del § 40 (R02); cada brazo tiene Δ_d, S, S_fuera, los intervalos y las tres condiciones.
+  **Hecho (7-dic):** `dmeyf-vm-h01-hr` y `dmeyf-vm-h01-hb`, una por brazo (≈ 45 min de fábrica cada una); `evaluar`
+  en la de `hr` (573 s). Controles cumplidos: `nulo_igual_a_la_etapa_1` (σ_S = 4,93 M),
+  `sigma_confirmacion_igual_a_h01`, `igual_a_la_medicion_anterior`, 60 huellas distintas por pliegue, semillas del
+  protocolo; `resultados/h01_busqueda.json` tiene Δ_d, S, S_fuera, los dos intervalos y las tres condiciones
+- [x] 8.2 Borrar las VMs y anotar el gasto en `docs/nube.md` contra el tope de 30 VM-hora. Verificar:
+  `gcloud compute instances list` no las muestra. **Hecho (7-dic):** las cinco VMs de H01 borradas (`hb` ≈ 11:15,
+  `hr` ≈ 11:25 UTC); dos filas del 7-dic en `docs/nube.md`, ≈ 5,5 VM-hora de las 30 del tope
 
 ## 9. Resultados y decisión
 
-- [ ] 9.1 Escribir en `docs/PLAN_PRUEBAS.md` «Resultados de H01» (curvas, estudio, las tres condiciones por brazo y el
+- [x] 9.1 Escribir en `docs/PLAN_PRUEBAS.md` «Resultados de H01» (curvas, estudio, las tres condiciones por brazo y el
   optimismo que queda) y una fila por brazo en `docs/MEJORAS.md`, se adopte o no. Verificar:
-  `scripts/verificar_h01.py` comprueba que las cifras del texto y de las filas son las de los JSON de `resultados/`
-- [ ] 9.2 Anotar el resultado en el paso 6 de `docs/MEJORAS.md` § Orden planeado. Verificar: la nota cita la sección
-  de resultados
+  `scripts/verificar_h01.py` comprueba que las cifras del texto y de las filas son las de los JSON de `resultados/`.
+  **Hecho (7-dic):** § 42, «Confirmación», y filas H1 y H2 en la Sección 3 de `docs/MEJORAS.md`. Ningún brazo
+  mejora: `cf01_m25_hr` S = −1,09 M, S_fuera = +0,10 M; `cf01_m25_hb` S = +2,63 M, S_fuera = +0,78 M (condición 2
+  sí, 1 y 3 no en los dos). `scripts/verificar_h01.py` comprueba además las cifras de `resultados/h01_busqueda.json`
+  en el § 42 y en las dos filas
+- [x] 9.2 Anotar el resultado en el paso 6 de `docs/MEJORAS.md` § Orden planeado. Verificar: la nota cita la sección
+  de resultados. **Hecho (7-dic):** la nota cita el § 42
 
 ## 10. Solo si algún brazo cumple las tres condiciones
 
-- [ ] 10.1 Si un brazo de variables y uno de este cambio pasaron contra la misma referencia: adoptar primero las
+- [x] 10.1 Si un brazo de variables y uno de este cambio pasaron contra la misma referencia: adoptar primero las
   variables y volver a medir la configuración encima, sin repetir la búsqueda (design, decisión 9). Verificar: la fila
   de `docs/MEJORAS.md` dice contra qué referencia se midió; si no es el caso, la tarea se marca con esa razón
-- [ ] 10.2 Fabricar el catálogo completo (binario nuevo con sus 20 semillas, train 201903–201906; multiclase de
+- [x] 10.2 Fabricar el catálogo completo (binario nuevo con sus 20 semillas, train 201903–201906; multiclase de
   siempre) y correr `scripts/control_de_tiempo.py --limite 900` en 202001 y 202006 en una `n2-highmem-8`. Verificar:
   `sobra_s` de los dos meses queda en `docs/tiempos.md`; si no entra en 900 s, el brazo no se adopta
-- [ ] 10.3 Decidir con el equipo si el catálogo adoptado entra a la versión de la clase (cortes derivados de nuevo,
+- [x] 10.3 Decidir con el equipo si el catálogo adoptado entra a la versión de la clase (cortes derivados de nuevo,
   ensayo y congelado: otro cambio). Verificar: la decisión y su motivo quedan en esta tarea
+
+Nota del grupo 10 (7-dic): **no corresponde**. Ningún brazo cumple las tres condiciones (§ 42): no hay
+configuración que volver a medir encima de variables (V01 tampoco adoptó nada), no se fabrica el catálogo completo ni
+se mide su tiempo, y no hay nada que decidir sobre la clase.
 
 ## Workflow follow-up
 

@@ -1,0 +1,333 @@
+{
+ "experimento": "h01_busqueda",
+ "protocolo": "PLAN_PRUEBAS.md § 41",
+ "referencia": "cf01_m25",
+ "inicio_utc": "2026-12-07T11:21:55",
+ "banda": [
+  0.02,
+  0.035
+ ],
+ "k": 2.0,
+ "pliegues": {
+  "201906": {
+   "train": [
+    201903,
+    201904
+   ],
+   "clientes": 128370,
+   "baja2": 589,
+   "semillas_pool": 60
+  },
+  "201907": {
+   "train": [
+    201903,
+    201904,
+    201905
+   ],
+   "clientes": 129853,
+   "baja2": 656,
+   "semillas_pool": 60
+  },
+  "201908": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906
+   ],
+   "clientes": 131775,
+   "baja2": 543,
+   "semillas_pool": 60
+  },
+  "201909": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907
+   ],
+   "clientes": 133419,
+   "baja2": 615,
+   "semillas_pool": 60
+  }
+ },
+ "controles": {
+  "modelos_publicados": {
+   "cf01_m25": true,
+   "cf01_m25_s2": null,
+   "cf01_m25_hr": null,
+   "cf01_m25_hb": null
+  },
+  "muestras_distintas": {
+   "201906": {
+    "del_pool": 60,
+    "con_huella": 60,
+    "distintas": 60,
+    "ok": true
+   },
+   "201907": {
+    "del_pool": 60,
+    "con_huella": 60,
+    "distintas": 60,
+    "ok": true
+   },
+   "201908": {
+    "del_pool": 60,
+    "con_huella": 60,
+    "distintas": 60,
+    "ok": true
+   },
+   "201909": {
+    "del_pool": 60,
+    "con_huella": 60,
+    "distintas": 60,
+    "ok": true
+   }
+  },
+  "semillas_del_protocolo": true,
+  "igual_a_la_medicion_anterior": {
+   "archivo": "resultados/r01_pliegues.json",
+   "catalogos": {
+    "cf01_m25": true
+   },
+   "mayor_diferencia": 0.0,
+   "ok": true
+  },
+  "nulo_igual_a_la_etapa_1": {
+   "archivo": "resultados/r02_pliegues_etapa1.json",
+   "ok": true
+  },
+  "sigma_confirmacion_igual_a_h01": {
+   "archivo": "resultados/h01_nulo.json",
+   "ok": true
+  }
+ },
+ "entradas": {
+  "target_2019_jul": {
+   "archivo": "pipeline_competencia02/target_2019_v2_201907.parquet",
+   "sha256": "61acccb3e8e2a5f5d00d3fe4ddf79d651d47ae50c3346e7dfe64fd53184d0ba8"
+  }
+ },
+ "nulo": {
+  "semillas": 60,
+  "tam": 20,
+  "sorteos": 1000,
+  "semilla_sorteo": 20261203,
+  "referencia": {
+   "201906": 229443141.6147456,
+   "201907": 289601294.9691992,
+   "201908": 205992517.1385238,
+   "201909": 249922612.9120879
+  },
+  "sigma": {
+   "201906": 3128308.1915347176,
+   "201907": 2602695.527277311,
+   "201908": 1941475.492607895,
+   "201909": 3209218.145704537
+  },
+  "sigma_suma": 4926651.730758554,
+  "sigma_confirmacion": 4012233.6357446327,
+  "que_mide": "solo el ruido de las semillas de entrenamiento (si la referencia sortea filas, también el de ese sorteo: una muestra por semilla), no el de los meses"
+ },
+ "potencia": {
+  "5 M por mes": 0.9941725769729073,
+  "10 M por mes": 0.9999999999999667
+ },
+ "potencia_confirmacion": {
+  "5 M por mes": 0.7267578166422782,
+  "10 M por mes": 0.9998716908451319
+ },
+ "vigente_como_brazo": {
+  "catalogo": "cf01_m25",
+  "metrica": {
+   "201906": 230110990.3946002,
+   "201907": 289160495.3798768,
+   "201908": 209586967.89686552,
+   "201909": 251507431.31868133
+  },
+  "diferencia": {
+   "201906": 667848.7798546255,
+   "201907": -440799.5893223882,
+   "201908": 3594450.7583417296,
+   "201909": 1584818.406593442
+  },
+  "suma": 5406318.355467409,
+  "intervalo": [
+   -4446985.1060497,
+   15259621.816984517
+  ],
+  "k": 2.0,
+  "1_suma_mayor_que_k_sigma": false,
+  "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+  "pliegues_que_vetan": [],
+  "descriptivo": {
+   "pliegues_a_favor": 3,
+   "media": 1351579.5888668522,
+   "desvio_entre_pliegues": 1709286.631566412
+  },
+  "mejora": false,
+  "elegible": true,
+  "adoptable": false,
+  "dentro_de_k_sigma": true
+ },
+ "nulo_de_los_brazos": {
+  "catalogo": "cf01_m25_s2",
+  "metrica": {
+   "201906": 229933368.3800623,
+   "201907": 287147405.0308008,
+   "201908": 208653803.08392316,
+   "201909": 249721717.03296703
+  },
+  "diferencia": {
+   "201906": 490226.7653167248,
+   "201907": -2453889.938398361,
+   "201908": 2661285.945399374,
+   "201909": -200895.87912085652
+  },
+  "suma": 496726.8931968808,
+  "intervalo": [
+   -9356576.568320228,
+   10350030.35471399
+  ],
+  "k": 2.0,
+  "1_suma_mayor_que_k_sigma": false,
+  "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+  "pliegues_que_vetan": [],
+  "descriptivo": {
+   "pliegues_a_favor": 2,
+   "media": 124181.7232992202,
+   "desvio_entre_pliegues": 2107369.2721042302
+  },
+  "mejora": false,
+  "elegible": true,
+  "adoptable": false,
+  "dentro_de_k_sigma": true
+ },
+ "brazos": {
+  "cf01_m25_hr": {
+   "metrica": {
+    "201906": 229912807.63239875,
+    "201907": 287938524.12731004,
+    "201908": 207993691.8604651,
+    "201909": 248020068.68131867
+   },
+   "diferencia": {
+    "201906": 469666.01765316725,
+    "201907": -1662770.841889143,
+    "201908": 2001174.721941322,
+    "201909": -1902544.230769217
+   },
+   "suma": -1094474.3330638707,
+   "intervalo": [
+    -10947777.79458098,
+    8758829.128453238
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 2,
+    "media": -273618.58326596767,
+    "desvio_entre_pliegues": 1853851.7867862012
+   },
+   "mejora": false,
+   "suma_confirmacion": 98630.49117210507,
+   "intervalo_confirmacion": [
+    -7925836.78031716,
+    8123097.76266137
+   ],
+   "3_confirmacion_mayor_que_k_sigma": false,
+   "usados_en_la_busqueda": [
+    201906,
+    201907
+   ],
+   "advertencia": "los Δ de los pliegues de búsqueda están sesgados hacia arriba por la selección; S los suma y la condición 3 no",
+   "contra_vigente_mismas_semillas": {
+    "diferencia": {
+     "201906": -20560.74766355753,
+     "201907": 791119.0965092182,
+     "201908": -660111.2234580517,
+     "201909": -1701648.3516483605
+    },
+    "suma": -1591201.2262607515,
+    "mismas_semillas": true,
+    "entra_en_la_regla": false,
+    "contra": "cf01_m25_s2"
+   },
+   "de_busqueda": {
+    "etapa": "curva de rondas (etapa 2)",
+    "pliegues_de_busqueda": [
+     201906,
+     201907
+    ]
+   },
+   "elegible": true,
+   "adoptable": false
+  },
+  "cf01_m25_hb": {
+   "metrica": {
+    "201906": 228604344.49636552,
+    "201907": 292283750.0,
+    "201908": 206234692.87158746,
+    "201909": 250461826.92307693
+   },
+   "diferencia": {
+    "201906": -838797.1183800697,
+    "201907": 2682455.0308008194,
+    "201908": 242175.733063668,
+    "201909": 539214.0109890401
+   },
+   "suma": 2625047.656473458,
+   "intervalo": [
+    -7228255.805043651,
+    12478351.117990566
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 3,
+    "media": 656261.9141183645,
+    "desvio_entre_pliegues": 1474881.6487788605
+   },
+   "mejora": false,
+   "suma_confirmacion": 781389.7440527081,
+   "intervalo_confirmacion": [
+    -7243077.527436557,
+    8805857.015541974
+   ],
+   "3_confirmacion_mayor_que_k_sigma": false,
+   "usados_en_la_busqueda": [
+    201906,
+    201907
+   ],
+   "advertencia": "los Δ de los pliegues de búsqueda están sesgados hacia arriba por la selección; S los suma y la condición 3 no",
+   "contra_vigente_mismas_semillas": {
+    "diferencia": {
+     "201906": -1329023.8836967945,
+     "201907": 5136344.969199181,
+     "201908": -2419110.2123357058,
+     "201909": 740109.8901098967
+    },
+    "suma": 2128320.763276577,
+    "mismas_semillas": true,
+    "entra_en_la_regla": false,
+    "contra": "cf01_m25_s2"
+   },
+   "de_busqueda": {
+    "etapa": "búsqueda de Optuna (etapa 3)",
+    "pliegues_de_busqueda": [
+     201906,
+     201907
+    ]
+   },
+   "elegible": true,
+   "adoptable": false
+  }
+ },
+ "descriptivos": {},
+ "segundos": 573.1
+}

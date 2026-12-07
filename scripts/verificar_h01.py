@@ -1,7 +1,9 @@
 """Comprueba que el protocolo H01 escrito a mano (docs/PLAN_PRUEBAS.md § 41) dice lo mismo que el código: meses,
 grillas, semillas, espacio, topes, muestra, rondas, brazos y el σ de la referencia. Arma cada texto desde las
 constantes del código con el formato del protocolo y lo busca en la sección; la tabla del espacio se compara número a
-número. Sale con 1 si algo no coincide. (Después de la VM, la tarea 9.1 le agrega las cifras de los resultados.)
+número. Si existe resultados/h01_busqueda.json (tarea 9.1), comprueba además las cifras de la confirmación en el § 42
+(σ_S, σ_fuera, filas 0 y 0b y, por brazo, Δ_d, S, los dos intervalos, S_fuera, las tres condiciones y la pareada) y
+en las filas H1 y H2 de la Sección 3 de docs/MEJORAS.md. Sale con 1 si algo no coincide.
 
 Uso: python scripts/verificar_h01.py
 """
@@ -22,6 +24,9 @@ from pipeline_competencia02 import catalogo as K  # noqa: E402
 from verificar_p01 import mill, seccion  # noqa: E402
 
 TITULO = "## 41. H01 — rondas y búsqueda de hiperparámetros"
+RESULTADOS = "## 42. Resultados de H01"
+SALIDA = RAIZ / "resultados" / "h01_busqueda.json"
+FILAS = {"cf01_m25_hr": "| H1 |", "cf01_m25_hb": "| H2 |"}   # filas de la Sección 3 de MEJORAS
 
 
 def entero(n: int) -> str:
@@ -94,6 +99,35 @@ def tabla_del_espacio(sec: str, ref: dict) -> list[str]:
     return errores
 
 
+def si_no(x: bool) -> str:
+    return "sí" if x else "no"
+
+
+def de_los_resultados(r: dict) -> tuple[list[str], dict[str, list[str]]]:
+    """Las cifras que el § 42 tiene que decir (sobre el texto sin cortes de línea) y, por brazo, las de su fila de
+    MEJORAS. La fila de cada brazo en la tabla del § 42 se busca entera: Δ_d, S, intervalo, S_fuera, condiciones y
+    pareada, en ese orden."""
+    n = r["nulo"]
+    sec = [f"σ_S = {mill(n['sigma_suma'])}", f"2·σ_fuera = {mill(PL.K * n['sigma_confirmacion'])}",
+           f"`sigma_confirmacion_igual_a_h01`: {mill(n['sigma_confirmacion'])}",
+           f"Fila 0 (`{r['referencia']}`): {mill(r['vigente_como_brazo']['suma'], signo=True)}",
+           f"fila 0b (`{r['nulo_de_los_brazos']['catalogo']}`): {mill(r['nulo_de_los_brazos']['suma'], signo=True)}"]
+    filas = {}
+    for b, x in r["brazos"].items():
+        conds = " / ".join(si_no(x[c]) for c in ("1_suma_mayor_que_k_sigma", "2_ningun_pliegue_pierde_mas_que_k_sigma",
+                                                 "3_confirmacion_mayor_que_k_sigma"))
+        mejora = x["mejora"] and x["3_confirmacion_mayor_que_k_sigma"]
+        delta = [mill(v, signo=True) for v in x["diferencia"].values()]
+        s, fuera = mill(x["suma"], signo=True), mill(x["suma_confirmacion"], signo=True)
+        pareada = mill(x["contra_vigente_mismas_semillas"]["suma"], signo=True)
+        intervalo = f"{mill(x['intervalo'][0], signo=True)} a {mill(x['intervalo'][1], signo=True)}"
+        i_fuera = [mill(v, signo=True) for v in x["intervalo_confirmacion"]]
+        sec += [" | ".join([*delta, s, intervalo, fuera, conds, pareada, "**mejora**" if mejora else "**no mejora**"]),
+                f"{i_fuera[0]} a {i_fuera[1]} (`{b}`)"]
+        filas[b] = [" | ".join([*delta, s, fuera]), f"0b: {pareada}", "**mejora**" if mejora else "**no mejora**"]
+    return sec, filas
+
+
 def main() -> int:
     sec = seccion((RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8"), TITULO)
     _, ref = HR.binario_de(HR.REFERENCIA)
@@ -103,9 +137,25 @@ def main() -> int:
         faltan.append("la primera prueba encolada no es la de la referencia")
     if K.CATALOGOS["cf01_m25_hr"]["semillas"] != PL.SEMILLAS_NUEVAS or K.CATALOGOS["cf01_m25_hb"]["deriva_de"] != HR.REFERENCIA:
         faltan.append("los brazos del catálogo no son la referencia con las semillas nuevas de R02")
+    total = len(esperados()) + len(HB.ESPACIO) + 2
+    if not SALIDA.exists():
+        print("todavía no hay resultados/h01_busqueda.json: solo se comprueba el protocolo")
+    else:
+        r = json.loads(SALIDA.read_text(encoding="utf-8"))
+        if r["banda"] != list(PL.BANDA) or r["k"] != PL.K or set(r["brazos"]) != set(R.DE_BUSQUEDA):
+            faltan.append("el JSON se calculó con otras constantes o brazos que los del código")
+        sec, filas = de_los_resultados(r)
+        plan = (RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8")
+        resultados = " ".join(seccion(plan, RESULTADOS).split())
+        mejoras = (RAIZ / "docs" / "MEJORAS.md").read_text(encoding="utf-8").splitlines()
+        faltan += [f"§ 42: {x}" for x in sec if x not in resultados]
+        for b, cifras in filas.items():
+            fila = next((l for l in mejoras if l.startswith(FILAS[b]) and f"`{b}`" in l), "")
+            faltan += [f"MEJORAS, fila {FILAS[b]} {b}: {x}" for x in cifras if x not in fila]
+        total += 1 + len(sec) + sum(map(len, filas.values()))
     for x in faltan:
         print(f"NO COINCIDE: {x}")
-    print(f"{len(esperados()) + len(HB.ESPACIO) + 2 - len(faltan)} comprobaciones bien, {len(faltan)} mal")
+    print(f"{total - len(faltan)} comprobaciones bien, {len(faltan)} mal")
     return 1 if faltan else 0
 
 

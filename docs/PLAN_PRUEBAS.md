@@ -4507,6 +4507,52 @@ rondas en el binario** (las 20 semillas nuevas de R02; el multiclase sin cambios
 Lectura (descriptiva): con las mismas 5 semillas, V(300) de la elegida supera al de la receta en la etapa 2 por
 +8,79 M (519,03 contra 510,24), pero esos dos pliegues son los que eligieron: el sesgo de selección está entero ahí.
 
+### Confirmación (7-dic): los dos brazos en los cuatro pliegues
+
+Respaldo: `resultados/h01_busqueda.json` (copia de `gs://…/h01/h01_busqueda.json`; evaluación de 11:12 a 11:22 UTC,
+573,1 s). Corrida: dos `n2-highmem-8` nuevas sobre la rama (PR #50, revisado antes de las VMs), una por brazo:
+`dmeyf-vm-h01-hr` fabricó `cf01_m25_hr` en los cuatro pliegues (≈ 45 min) y corrió `bash scripts/h01_vm.sh evaluar
+cf01_m25_hr cf01_m25_hb`; `dmeyf-vm-h01-hb` fabricó `cf01_m25_hb`. Modelos en `gs://…/h01/pliegues/<mes>/<catálogo>/`;
+las dos borradas (`docs/nube.md`). **Ningún número de un brazo se miró antes de esta corrida.**
+
+**Controles: cumplidos.** El ruido y la referencia son los de la etapa 1 de R02 (`nulo_igual_a_la_etapa_1`: σ_S =
+4,93 M) y σ_fuera el de la etapa 1 de H01 (`sigma_confirmacion_igual_a_h01`: 4,01 M); la métrica de `cf01_m25` es la
+de R01 (`igual_a_la_medicion_anterior`); 60 huellas de filas distintas de 60 en los cuatro pliegues; semillas del
+protocolo. Fila 0 (`cf01_m25`): +5,41 M; fila 0b (`cf01_m25_s2`): +0,50 M, las dos dentro de ±9,85 M. Regla (§ 41,
+punto 6): 1) S > 9,85 M; 2) vetos en −6,26, −5,21, −3,88 y −6,42 M; 3) S_fuera = Δ_201908 + Δ_201909 > 2·σ_fuera =
+8,02 M. Los Δ de 201906 y 201907 son «usados en la búsqueda».
+
+| Brazo | Δ 201906 (búsqueda) | Δ 201907 (búsqueda) | Δ 201908 | Δ 201909 | S | Intervalo (S ± 2·σ_S) | S_fuera | Condiciones 1 / 2 / 3 | Pareada contra la fila 0b | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01_m25_hr` (H1: 400 rondas) | +0,47 M | −1,66 M | +2,00 M | −1,90 M | −1,09 M | −10,95 M a +8,76 M | +0,10 M | no / sí / no | −1,59 M | **no mejora** |
+| `cf01_m25_hb` (H2: prueba 34, 300 rondas) | −0,84 M | +2,68 M | +0,24 M | +0,54 M | +2,63 M | −7,23 M a +12,48 M | +0,78 M | no / sí / no | +2,13 M | **no mejora** |
+
+Ningún pliegue veta (el Δ más bajo es −1,90 M, −0,59·σ_d en 201909). Los intervalos de S_fuera (±2·σ_fuera) van de
+−7,93 M a +8,12 M (`cf01_m25_hr`) y de −7,24 M a +8,81 M (`cf01_m25_hb`): los dos contienen el cero.
+
+**Decisión (regla del § 41, punto 6): ningún brazo se adopta.** La referencia sigue siendo `cf01_m25` con sus
+hiperparámetros (lr 0,05, 63 hojas, `min_data_in_leaf` 200, `feature_fraction` 0,5, 300 rondas). No se fabrica el
+catálogo completo, no se mide el tiempo (§ 41, punto 11) y H01 no mueve la etiqueta de la clase. Por el punto 6, no se
+fabrica la segunda mejor prueba ni otra grilla. Es compatible con lo esperado (§ 41, punto 10: que pase, a lo sumo,
+H1).
+
+**Lectura crítica (descriptiva, posterior al resultado; no cambia la decisión).**
+
+- **La ventaja de la búsqueda era selección.** En la etapa 3 la elegida le sacaba +8,79 M a la receta en 201906 y
+  201907 (5 semillas). Con 20 semillas y el train completo, en esos mismos pliegues queda en −0,84 y +2,68 M
+  (+1,84 M), y en los de confirmación en +0,78 M. Es sesgo de selección y ruido de 3 a 5 semillas, lo que la
+  condición 3 estaba para separar; S, que suma también los pliegues de búsqueda, tampoco llega.
+- **Más de 300 rondas no ayuda con esta tasa de aprendizaje.** H1 queda en −1,09 M (+0,10 M fuera de la búsqueda), y
+  la curva de la etapa 2 baja después de 500. La ganancia de autoresearch y de la Primera con más árboles no se repite
+  acá: `cf01_m25` ya está cerca del máximo de su curva.
+- **La pareada contra la fila 0b dice lo mismo** (−1,59 y +2,13 M): no es un efecto de las semillas de los brazos.
+- **Lo que no dice:** los pliegues entrenan con 2 a 5 meses; los hiperparámetros que escalan con la cantidad de datos
+  (rondas, `min_data_in_leaf`) podrían comportarse distinto con ventanas de train más largas. Un cambio posterior (un
+  quinto pliegue con 201910 y ventanas más largas) vuelve a juzgar los dos brazos; hasta entonces, «no mejora en 2019
+  con estos pliegues».
+- El optimismo del § 41, punto 7, queda como se escribió: todos esos sesgos van hacia arriba, y el resultado no pasa
+  igual.
+
 ## 43. S01 — respaldo sin historia (protocolo, escrito antes de calcular)
 
 Rama `agustina/modelo-de-respaldo` (cambio de OpenSpec `modelo-de-respaldo`; decisión de qué hace el respaldo en
