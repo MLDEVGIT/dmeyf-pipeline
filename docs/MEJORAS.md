@@ -227,6 +227,8 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    y su σ; no hay nada que volver a medir en orden. Los bloques quedan en el código como opción del catálogo.
 6. `busqueda-de-hiperparametros`: la búsqueda con Optuna, **con `cf01_m25` de referencia** (Sección 3).
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
+   **Protocolo S01 (6-dic, `PLAN_PRUEBAS.md` § 43):** el respaldo se puntúa y se muestra, sin cambiar la salida
+   (design, decisión 1); dos brazos sin historia contra `cf01_m25` en meses sanos y con variables rotas inyectadas.
 8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).
    **Elegido (6-dic, § 45):** dos brazos, el binario de `cf01_m25` combinado por rangos con el multiclase (E04) y con
