@@ -54,6 +54,8 @@
 #   R01_REUSAR         carpeta del bucket de la que «referencia-pliegue» copia las 20 semillas del catálogo de la
 #                      referencia, ya fabricadas por otra medición y comprobadas contra su manifiesto; solo se entrenan
 #                      las 60 del pool (vacío: se fabrican o, en 201908, se copian del catálogo publicado)
+#   R01_OBJETIVO       objetivo que fabrica «brazos» y del que se buscan modelos publicados (binary; EP01 fabrica
+#                      también el multiclase: scripts/ep01_vm.sh)
 #   R01_FORZAR=1       «brazos» fabrica un brazo condicionado aunque el resumen de la etapa 2 no diga que sus dos
 #                      componentes mejoran (sin esto se niega; usarlo es apartarse del protocolo y hay que escribirlo)
 # Con otra referencia que cf01, el script se niega a correr con el nombre o la carpeta de R01.
@@ -77,6 +79,7 @@ DESCRIPTIVOS="${R01_DESCRIPTIVOS:-}"               # catálogos puntuados fuera 
 EN_BUCKET="${R01_PLIEGUES:-pliegues}"              # carpeta del bucket de la referencia y los brazos (R02: r02/pliegues)
 NULO_BRAZOS="${R01_NULO_BRAZOS:-}"                 # fila 0b (R02: cf01_m25_s2)
 REUSAR="${R01_REUSAR:-}"                           # de dónde se copian las 20 del catálogo de la referencia (R02: pliegues)
+OBJ="${R01_OBJETIVO:-binary}"                      # objetivo que fabrica «brazos» (EP01: multiclass para cf01_m25_s2mc)
 if [ "$REF" != cf01 ] && { [ "$EN_BUCKET" = pliegues ] || [ "$NOMBRE" = r01_pliegues ]; }; then
   echo "con la referencia $REF hacen falta R01_NOMBRE y R01_PLIEGUES propios: r01_pliegues y pliegues/ son de R01" >&2
   exit 2
@@ -84,10 +87,10 @@ fi
 paso() { echo "== $(date -u +%FT%TZ) $*"; }
 trap 'c=$?; echo "== $(date -u +%FT%TZ) FALLO en la línea $LINENO (código $c)"' ERR
 
-publicados() {   # publicados <catálogo>: «si» o «no» (¿el catálogo versionado tiene el sha256 de sus binarios?)
+publicados() {   # publicados <catálogo>: «si» o «no» (¿el catálogo versionado tiene el sha256 de sus modelos de $OBJ?)
   local r
   r="$($PY -c "import sys; from pipeline_competencia02 import catalogo as K; \
-print('si' if K.tiene_publicados(sys.argv[1]) else 'no')" "$1")"   # si Python falla, el script termina acá
+print('si' if K.tiene_publicados(sys.argv[1], sys.argv[2]) else 'no')" "$1" "$OBJ")"   # si Python falla, termina acá
   [ "$r" = si ] || [ "$r" = no ] || { echo "publicados $1: respuesta inesperada «$r»" >&2; return 1; }
   echo "$r"
 }
@@ -101,7 +104,7 @@ preparar() {   # la cadena desde el crudo, como scripts/p03_vm.sh, más la clase
   paso "clase de 201907";                  $PY -m experimentos.tc04_target_201907
 }
 
-fabricar() {   # fabricar <catálogo> <semillas extra> <mes>: el binario en ese pliegue, en su carpeta, y al bucket
+fabricar() {   # fabricar <catálogo> <semillas extra> <mes>: el objetivo $OBJ en ese pliegue, en su carpeta, y al bucket
   local c="$1" extra="$2" d="$3" meses tmp pub
   local carpeta="$PL/$d/$c"
   meses="$($PY -c "import sys; from evaluacion.pliegues import train_de; print(*train_de(int(sys.argv[1])))" "$d")"
@@ -126,7 +129,7 @@ fabricar() {   # fabricar <catálogo> <semillas extra> <mes>: el binario en ese 
   fi
   paso "$c $d: fábrica (train $meses, $extra semillas extra)"
   # shellcheck disable=SC2086
-  $PY -m entrenamiento.fabrica --catalogo "$c" --objetivo binary --semillas-extra "$extra" \
+  $PY -m entrenamiento.fabrica --catalogo "$c" --objetivo "$OBJ" --semillas-extra "$extra" \
     --meses $meses --modelos "$carpeta" --hilos "$HILOS"
   paso "$c $d: al bucket"
   gcloud storage rsync --recursive "$carpeta" "$BUCKET/$EN_BUCKET/$d/$c/"

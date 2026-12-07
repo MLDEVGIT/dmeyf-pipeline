@@ -538,7 +538,7 @@ class TestElEvaluadorCompruebaLasVariables(unittest.TestCase):
         (self.dir / "estrategias_cf01_vt.json").write_text(json.dumps(man), encoding="utf-8")
         pedido = {}
 
-        def datos(pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=()):
+        def datos(pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None):
             pedido.update(pred=pred, bloques=bloques)
             return {meses[0]: (self.X, self.y * 2, np.arange(len(self.y)))}, {}
         with mock.patch.object(self.R.CF, "datos", datos):

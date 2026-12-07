@@ -76,7 +76,7 @@ import numpy as np
 from evaluacion import particiones as P
 from pipeline_competencia02 import calidad
 from pipeline_competencia02 import catalogo as K
-from pipeline_competencia02.features import KEYS, comprobar_bloques, crear_src, metodo_relleno, sql_mes
+from pipeline_competencia02.features import KEYS, comprobar_bloques, comprobar_escala, crear_src, metodo_relleno, sql_mes
 from pipeline_competencia02.config import RUTAS, gcloud, mostrar
 
 CLASES = {"CONTINUA": 0, "BAJA+1": 1, "BAJA+2": 2, "BAJA+3": 3}   # BAJA+3: solo en la clase de un renglón con baja3
@@ -107,15 +107,18 @@ def sha256(p: Path) -> str:
 
 
 def vista_features(con, meses: list[int], tratamiento: str, historia: Path | None = None,
-                   limpieza: dict | None = None, relleno: dict | None = None, bloques=()) -> dict:
+                   limpieza: dict | None = None, relleno: dict | None = None, bloques=(), escala=None) -> dict:
     """Crea la vista `f` con las features de `meses`. Sin tratamiento, las versionadas (RUTAS.features_2019). Con un
     tratamiento, las calcula desde la historia cruda igual que la corrida mensual: máscara de calidad.py (cada mes
     contra los anteriores, umbrales de la política), features.sql_tratada, features.sql_limpieza (la limpieza del
     catálogo) y features.sql_rellena (el relleno de faltantes del catálogo) antes de lags y deltas, y sql_mes.
     `bloques`: los bloques de variables del catálogo (features.BLOQUES), calculados con las mismas funciones que la
-    corrida; la historia se corta en el último de `meses`, así que ninguna ventana ve meses posteriores.
+    corrida; la historia se corta en el último de `meses`, así que ninguna ventana ve meses posteriores. `escala`: la de
+    los montos del catálogo (features.escalar, estrategias-del-podio), también sobre la historia cruda.
     Devuelve la máscara usada (mes -> variables rotas)."""
     bloques = comprobar_bloques(bloques)   # un bloque desconocido falla antes de leer datos
+    if comprobar_escala(escala) != "ninguna" and tratamiento == "ninguno":
+        raise ValueError("la escala se aplica sobre la historia cruda: no con las features versionadas sin tratar")
     if bloques and tratamiento == "ninguno":
         raise ValueError("los bloques se calculan sobre la historia cruda: no con las features versionadas sin tratar")
     if tratamiento == "ninguno" and limpieza:
@@ -132,7 +135,7 @@ def vista_features(con, meses: list[int], tratamiento: str, historia: Path | Non
     cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
     props = calidad.proporciones_por_mes(con, "crudo", cols)
     rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
-    crear_src(con, "crudo", rotas, tratamiento, limpieza, relleno, bloques)
+    crear_src(con, "crudo", rotas, tratamiento, limpieza, relleno, bloques, escala)
     con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m, bloques)})"
                                                                 for m in meses))
     return rotas
@@ -150,13 +153,14 @@ def resumen_relleno(relleno: dict | None) -> dict:
 
 def cargar_entrenamiento(predictores: list[str], meses=P.ENTRENAMIENTO,
                          tratamiento: str = "ninguno", limpieza: dict | None = None,
-                         relleno: dict | None = None, bloques=()) -> tuple[np.ndarray, np.ndarray]:
+                         relleno: dict | None = None, bloques=(), escala=None) -> tuple[np.ndarray, np.ndarray]:
     """X (float64, NULL -> NaN) y clase (0, 1, 2) de los meses (201903–201906), ordenados por mes y cliente."""
     meses = comprobar_meses(meses)
     con = duckdb.connect()
     try:
         tgt = P.leer_target(con, P.rutas_target(RUTAS, meses), meses).df()  # control de meses: antes de leer
-        vista_features(con, list(meses), tratamiento, limpieza=limpieza, relleno=relleno, bloques=bloques)
+        vista_features(con, list(meses), tratamiento, limpieza=limpieza, relleno=relleno, bloques=bloques,
+                       escala=escala)
         con.register("tgt_df", tgt)
         con.execute("CREATE TEMP TABLE j AS SELECT f.numero_de_cliente, f.foto_mes, tgt_df.clase_ternaria, "
                     "row_number() OVER (ORDER BY f.foto_mes, f.numero_de_cliente) - 1 AS fila "
@@ -502,6 +506,8 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | N
                       "todos_iguales_al_versionado": all(h["igual_al_versionado"] for h in hechos),
                       "todos_iguales_al_equipo": all(h["igual_al_equipo"] for h in hechos),
                       "fabricado": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    if K.escala(cat) != "ninguna":   # estrategias-del-podio; sin escala, el manifiesto de siempre
+        out["fabrica"]["variables"]["escala"] = K.escala(cat)
     return out
 
 
@@ -568,8 +574,8 @@ def main(argv: list[str] | None = None) -> int:
     rep["tratamiento"] = cat.get("tratamiento", "ninguno")   # el del catálogo: el mismo que aplicará la corrida
     rep["limpieza"] = cat.get("limpieza")                    # ídem (limpieza-de-datos-rotos)
     rep["relleno"] = resumen_relleno(cat.get("relleno"))     # ídem (imputacion-de-faltantes); falla si no se conoce
-    rep["variables"] = {"bloques": list(K.bloques(cat)), "n": len(predictores),
-                        "sha256_nombres": K.sha_lista(predictores)}   # ídem (variables-de-tendencia-y-evento)
+    rep["variables"] = {"bloques": list(K.bloques(cat)), "escala": K.escala(cat), "n": len(predictores),
+                        "sha256_nombres": K.sha_lista(predictores)}   # ídem (variables-de-tendencia-y-evento, podio)
     if rep["entradas"]["target_2019_v2"]["sha256"] != sha_target and not a.muestra:
         raise SystemExit("el target versión 2 no es el del catálogo; rehacerlo con experimentos.tc01_target_2019")
     faltan = sum(not (destino / r["archivo"]).exists() for r in renglones)
@@ -577,7 +583,7 @@ def main(argv: list[str] | None = None) -> int:
     if faltan:
         t = time.perf_counter()
         X, clase = cargar_entrenamiento(predictores, meses, rep["tratamiento"], cat.get("limpieza"), cat.get("relleno"),
-                                        bloques=K.bloques(cat))
+                                        bloques=K.bloques(cat), escala=K.escala(cat))
         rep["carga_s"] = round(time.perf_counter() - t, 1)
         rep["clases_train"] = {k: int((clase == v).sum()) for k, v in CLASES.items() if k != "BAJA+3"}
     else:

@@ -174,6 +174,23 @@ for _sufijo, _b1, _b3, _texto in (("cf01_m25_p05", 0.5, None, "BAJA+1 a peso 0,5
         "estado": (f"BRAZO DE R02{', CONDICIONADO' if _b1 != 1 and _b3 else ''}, no activo: cf01_m25 (todas las bajas "
                    f"y el 25 % de CONTINUA con peso 4) con el binario entrenado además con {_texto}, con 20 semillas "
                    "nuevas; el multiclase es el de cf01_m25 (remedicion-sobre-m25, PLAN_PRUEBAS.md § 39)")}
+# EP01 (estrategias-del-podio, PLAN_PRUEBAS.md § 45): los segundos modelos de los dos brazos que se combinan por rangos
+# con el binario de cf01_m25_s2, con sus mismas 20 semillas (y por eso, sus mismas filas). cf01_m25_s2mc: el multiclase
+# de cf01_m25 (su binario queda el de cf01_m25 y no se fabrica). cf01_m25_z: cf01_m25 con los montos en rango de cero
+# fijo por mes (features.escalar); se fabrica solo su binario.
+CATALOGOS["cf01_m25_s2mc"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_s2mc.json", "deriva_de": "cf01_m25",
+    "objetivos": ("multiclass",), "semillas": SEMILLAS_R02, "sufijo": "cf01_m25_s2mc", "target_version": 2,
+    "evaluador": "el cambio que lo adopte (EP01 mide en la banda, sin corte por brazo)",
+    "estado": ("SEGUNDO MODELO DE EP01, no activo: el multiclase de cf01_m25 con las 20 semillas de la fila 0b de R02; "
+               "se combina por rangos con su binario (estrategias-del-podio, PLAN_PRUEBAS.md § 45)")}
+CATALOGOS["cf01_m25_z"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_z.json", "deriva_de": "cf01_m25", "escala": "rango_cero_fijo",
+    "semillas": SEMILLAS_R02, "sufijo": "cf01_m25_z", "target_version": 2,
+    "evaluador": "el cambio que lo adopte (EP01 mide en la banda, sin corte por brazo)",
+    "estado": ("SEGUNDO MODELO DE EP01, no activo: cf01_m25 con los montos en rango de cero fijo por mes antes de lags "
+               "y deltas, con las 20 semillas de la fila 0b de R02; su binario se combina por rangos con el de "
+               "cf01_m25_s2 (estrategias-del-podio, PLAN_PRUEBAS.md § 45)")}
 LISTAS_L01 = RAIZ / "resultados" / "l01_series.json"   # las listas de L01 (PLAN_PRUEBAS.md § 29, punto 6)
 for _sufijo, _patrones, _texto in (("cf01_lt", ("cierre_trimestre",), "cierre de trimestre"),
                                    ("cf01_ltd", ("cierre_trimestre", "cambio_definicion"),
@@ -266,6 +283,11 @@ def sha_lista(nombres: list[str]) -> str:
 def bloques(cat: dict) -> tuple[str, ...]:
     """Los bloques de variables que declara un catálogo o un manifiesto (`variables.bloques`); ninguno: ()."""
     return FE.comprobar_bloques((cat.get("variables") or {}).get("bloques"))
+
+
+def escala(cat: dict) -> str:
+    """La escala de los montos que declara un catálogo o un manifiesto (`variables.escala`); ninguna: «ninguna»."""
+    return FE.comprobar_escala((cat.get("variables") or {}).get("escala"))
 
 
 def predictores(cat: dict | None = None) -> dict:
@@ -518,7 +540,9 @@ def derivar(nombre: str) -> dict:
       las estrategias.
     - `bloques` (V01): `variables.bloques` en el catálogo, y en `features` la cantidad y la huella de la lista de
       variables que resulta (`predictores`); reentrena todas las estrategias.
-    - `semillas` (R02): las estrategias de `objetivos` llevan esas semillas en vez de las de la base."""
+    - `semillas` (R02): las estrategias de `objetivos` llevan esas semillas en vez de las de la base.
+    - `escala` (EP01): `variables.escala` en el catálogo (los montos en esa escala antes de lags y deltas, para todas
+      las estrategias; las variables se llaman igual)."""
     spec = CATALOGOS[nombre]
     if spec.get("reajuste"):
         return derivar_reajuste(nombre)
@@ -545,6 +569,12 @@ def derivar(nombre: str) -> dict:
         cat["features"] = {**cat["features"], "definicion": pr["definicion"], "n": len(pr["predictores"]),
                            "sha256_nombres": pr["sha256_nombres"],
                            "archivo": "catalogo/predictores.json más los bloques (catalogo.predictores)"}
+    if spec.get("escala"):   # EP01: los montos en otra escala, para todas las estrategias
+        cat["variables"] = {**(cat.get("variables") or {}), "escala": FE.comprobar_escala(spec["escala"]),
+                            "protocolo": "PLAN_PRUEBAS.md § 45"}
+        cat["features"] = {**cat["features"], "escala": (
+            f"montos (columnas {', '.join(FE.PREFIJOS_MONTO)}…) en {spec['escala']} dentro de su mes, antes de lags "
+            "y deltas (features.escalar)")}
     for e in cat["estrategias"]:
         if objetivos and e["objetivo"] not in objetivos:
             continue   # igual que en la base: mismos modelos
@@ -575,6 +605,8 @@ def derivar(nombre: str) -> dict:
             e["candidato"] = f"{e['candidato']}; relleno I01: {spec['relleno']}"
         if spec.get("bloques"):
             e["candidato"] = f"{e['candidato']}; variables V01: {', '.join(spec['bloques'])}"
+        if spec.get("escala"):
+            e["candidato"] = f"{e['candidato']}; montos en {spec['escala']}"
         evaluador = spec.get("evaluador") or (
             "experimentos/r01_pliegues (no deriva cortes)" if spec.get("bloques")
             else "experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
@@ -728,6 +760,7 @@ def validar(cat: dict) -> None:
     verificar se rechaza al preparar la carpeta y no en el primer mes); una de reajuste (`tipo`) pasa además por
     validar_reajuste. Un id no puede ser un rol: el reporte usa los roles como clave de la recomendada y de la primera
     alternativa (comun.por_clave)."""
+    escala(cat)   # una escala de montos desconocida se rechaza al preparar la carpeta
     estr = cat.get("estrategias") or []
     roles = [e.get("rol") for e in estr]
     ids = [e.get("id") for e in estr]
@@ -885,6 +918,8 @@ def main(argv=None) -> int:
             if e.get("baja3"):
                 print(f"  baja3: meses {e['baja3']['meses']}, filas {e['baja3']['filas']}, "
                       f"sha256 {e['baja3']['sha256'][:12]}…; score: {e['score']}")
+        if escala(cat) != "ninguna":
+            print("escala de los montos:", escala(cat))
         if cat.get("limpieza"):
             print("limpieza:", {k: v for k, v in cat["limpieza"].items() if k != "fuente"})
         if cat.get("relleno"):

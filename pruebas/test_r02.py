@@ -24,6 +24,7 @@ COMBINADO = "cf01_m25_p05_b305"
 FILA_0B = "cf01_m25_s2"
 SEMILLAS = list(range(PL.SEMILLAS_BRAZO[0], PL.SEMILLAS_POOL[1] + 1))   # las 20 del catálogo y las 60 del pool
 NUEVAS = list(range(PL.SEMILLAS_NUEVAS[0], PL.SEMILLAS_NUEVAS[1] + 1))  # las 20 de los brazos y de la fila 0b
+SEGUNDOS_EP01 = ("cf01_m25_s2mc", "cf01_m25_z")   # los usan a propósito: los segundos modelos de EP01 (§ 45)
 
 
 class TestBrazosR02(unittest.TestCase):
@@ -61,7 +62,7 @@ class TestBrazosR02(unittest.TestCase):
         self.assertFalse(set(NUEVAS) & set(SEMILLAS))                       # ni las del catálogo ni las del pool
         self.assertGreater(NUEVAS[0], 20261208)                             # 20261204–08: reservadas a H01 y A01
         for nombre, spec in K.CATALOGOS.items():                            # ningún otro catálogo versionado las usa
-            if nombre in (FILA_0B, *self.PESOS) or not spec["archivo"].exists():
+            if nombre in (FILA_0B, *self.PESOS, *SEGUNDOS_EP01) or not spec["archivo"].exists():
                 continue
             usadas = {m["semilla"] for e in K.cargar(spec["archivo"])["estrategias"] for m in e["modelos"]}
             self.assertFalse(usadas & set(NUEVAS), nombre)
@@ -296,7 +297,7 @@ class TestR02Completo(unittest.TestCase):
             "vigente_como_brazo": {"catalogo": "cf01", "metrica": r["descriptivos"]["cf01"]["metrica"]},
             "brazos": {"cf01_m25": {"metrica": r["vigente_como_brazo"]["metrica"]}}}), encoding="utf-8")
 
-    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=()):
+    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None):
         (d,) = meses
         return {d: (self.X, self.clase, np.arange(len(self.clase)))}, {}
 

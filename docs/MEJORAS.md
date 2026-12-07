@@ -161,6 +161,21 @@ encima de él); `cf01_p03` y `cf01_i2`, no (§ 36). Lo que queda escrito sin med
   de cada modelo y la inferencia los pedía. Ahora salen de rondas × clases y `catalogo.validar` lo comprueba al
   preparar la carpeta (decisión 8 del cambio; `docs/fabrica.md`).
 
+## Sección 4 — dos modelos combinados por rangos (EP01; `docs/PLAN_PRUEBAS.md` § 45 y § 46; medida el 7-dic: ningún brazo mejora)
+
+Cambio `estrategias-del-podio`. **Mismo protocolo, referencia y ruido que la Sección 3** (`cf01_m25`, su pool de 60,
+σ_S = 4,93 M, umbral S > 9,85 M, vetos −6,26, −5,21, −3,88 y −6,42 M): sus diferencias se leen contra las mismas filas
+0 y 0b. Un brazo es el promedio, con peso ½, del rango dentro del mes del binario de la fila 0b (`cf01_m25_s2`) y del
+de un segundo modelo con las mismas 20 semillas y las mismas filas.
+
+| Fila | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | S40 (contra 40 semillas del pool) | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `rango_bm`: binario + multiclase P(BAJA+2) (`cf01_m25_s2mc`; E04) | −4,67 M | −10,25 M | +0,42 M | +1,81 M | −12,69 M | −14,73 M (descriptivo) | **no mejora**: 201907 veta; no adoptado, no sumable |
+| 2 | `rango_bz`: binario + binario con montos en rango de cero fijo (`cf01_m25_z`; E03 como ensamble) | +4,13 M | −0,67 M | +3,81 M | −0,12 M | +7,15 M | +5,11 M | **no mejora**: positivo sin alcanzar 9,85 M (no demostrado); no adoptado, no sumable |
+| — | `multiclase` −55,87 M, `cero_fijo` +1,10 M y `rango_de_semillas` −8,74 M (descriptivos, § 45 punto 3) | | | | | | | fuera de la regla |
+
+Filas 0 (+5,41 M) y 0b (+0,50 M) dentro del ruido; controles cumplidos. La referencia sigue siendo `cf01_m25` sola. Respaldo: `resultados/ep01_podio.json`; lectura en `docs/PLAN_PRUEBAS.md` § 46.
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
@@ -214,8 +229,17 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
 8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).
+   **Elegido (6-dic, § 45):** dos brazos, el binario de `cf01_m25` combinado por rangos con el multiclase (E04) y con
+   un binario de montos en rango de cero fijo (E03 como ensamble). El rango de cero fijo se mide acá; IPC y la mediana
+   del mes se descartan con la evidencia de `correccion-por-inflacion` (`design.md` del cambio, decisión 5).
+   **Resultado de EP01 (7-dic, § 46):** ningún brazo mejora. `rango_bm` pierde (S = −12,69 M, 201907 veta); `rango_bz`
+   queda positivo sin alcanzar la regla (S = +7,15 M contra 9,85 M; no demostrado). `cf01_m25` sigue de referencia.
 9. `reajuste-mensual`.
 10. `correccion-por-inflacion`, o se descarta citando la evidencia en contra de su propuesta.
+   **Decidido en el paso 8:** se archiva sin implementar después de EP01, con su resultado como cierre.
+   **Cerrado (7-dic):** el rango de cero fijo no mejora en 2019 ni reemplazando los montos (+1,10 M) ni como ensamble
+   (+7,15 M, no demostrado), y IPC y mediana se descartan con la evidencia de su propuesta: se archiva sin
+   implementar.
 
 El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
 ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.

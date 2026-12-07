@@ -15,7 +15,8 @@ Candidatas, a elegir una o dos y medir con 2019 contra el catálogo vigente, con
   BAJA+1 a peso 0,5 contra 1, prueba E02) y no la adoptó.
 - **Un modelo por profundidad de historia**: los clientes sin lags o con pocos meses van a un modelo propio.
   `modelo-de-respaldo` usa la misma idea (un modelo sin variables históricas) para los meses rotos; conviene decidir
-  los dos juntos.
+  los dos juntos. Nota (7-dic, `modelo-de-respaldo`, `docs/PLAN_PRUEBAS.md` § 44): un modelo sin historia pierde
+  −70,39 M en meses sanos y no salva en meses rotos; no hay respaldo.
 - **Rangos de cero fijo** por mes para los montos (positivos en (0,1], negativos en [−1,0), el cero queda cero).
   Es parte de E03 de `docs/PLAN_PRUEBAS.md` (pendiente). Se superpone con `correccion-por-inflacion`: la elección entre
   las dos se hace acá, al encarar este cambio.
@@ -83,11 +84,14 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `fabrica-de-modelos`: estrategias y políticas de corte nuevas en el catálogo. El escenario «Significado del
-  puntaje» de «Estrategias estáticas» supone dos roles; lo modifica `n-estrategias`.
-- `corrida-mensual`: más de dos estrategias por corrida.
+- `medicion-de-mejoras`: brazos que combinan dos modelos por rangos, medidos con la regla de pliegues sobre la
+  referencia de R02 sin reentrenarla.
+- `historia-y-features`: escala por mes de los montos (rango de cero fijo) que el catálogo puede declarar.
 
-Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
+**Elegidas (6-dic):** E04 (binario + multiclase combinados por rangos) y el rango de cero fijo como segundo modelo de
+un ensamble por rangos; el porqué de cada una y de las que no, en `design.md` (decisión 1), y el protocolo en
+`docs/PLAN_PRUEBAS.md` § 45. La estrategia «combinación» en el catálogo y en la corrida (`fabrica-de-modelos`,
+`corrida-mensual`) va en el cambio que adopte un brazo, si alguno mejora.
 
 ## Impact
 

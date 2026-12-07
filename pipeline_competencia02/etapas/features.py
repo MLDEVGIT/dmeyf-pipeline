@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 import shutil
 
-from ..features import (comprobar_bloques, conteo_relleno, crear_prev, metodo_relleno, nombres, salto_cierre,
-                        sql_limpieza, sql_mes, sql_razones, sql_rellena, sql_tratada)
+from ..features import (comprobar_bloques, comprobar_escala, conteo_relleno, crear_prev, escalar, metodo_relleno,
+                        nombres, salto_cierre, sql_limpieza, sql_mes, sql_razones, sql_rellena, sql_tratada)
 
 
 def correr(ctx) -> dict:
@@ -15,7 +15,10 @@ def correr(ctx) -> dict:
     v = ctx.resultados["validacion"]
     cols, n = ctx.resultados["perfil"]["columnas"], v["filas"]
     # bloques de variables que declara el catálogo (variables-de-tendencia-y-evento); sin ellos, las 760 de siempre
-    bloques = comprobar_bloques((getattr(env, "cfg", {}).get("catalogo", {}).get("variables") or {}).get("bloques"))
+    variables = getattr(env, "cfg", {}).get("catalogo", {}).get("variables") or {}
+    bloques = comprobar_bloques(variables.get("bloques"))
+    # y la escala de los montos (estrategias-del-podio); una desconocida falla antes de calcular variables
+    escala = comprobar_escala(variables.get("escala"))
     pred = nombres(cols, bloques)
     con.execute(f"CREATE VIEW crudo_mes AS SELECT * FROM read_parquet({v['hist'] + [env.leer(v['actual_pq'])]})")
     # las variables rotas se tratan antes de lags y deltas, con la máscara de la etapa calidad (la historia en disco
@@ -33,8 +36,10 @@ def correr(ctx) -> dict:
     relleno = getattr(env, "cfg", {}).get("catalogo", {}).get("relleno")
     metodo = metodo_relleno(relleno)   # un método desconocido falla antes de calcular variables
     con.execute(f"CREATE VIEW src_rellena AS {sql_rellena('src_limpia', cal['rotas'], relleno, limpieza)}")
+    # los montos en la escala del catálogo (sin escala, una vista igual), antes de lags y deltas
+    escalar(con, "src_rellena", "src_escalada", escala)
     # las razones del mes (si el catálogo declara el bloque) son columnas de la fuente: reciben lag y delta
-    con.execute(f"CREATE VIEW src AS {sql_razones('src_rellena', bloques)}")
+    con.execute(f"CREATE VIEW src AS {sql_razones('src_escalada', bloques)}")
     if metodo != "ninguno":   # en la calidad del mes, aparte de las rotas: método y celdas rellenadas del mes
         rep.setdefault("calidad", {})["relleno"] = {
             "metodo": metodo, "variables": len(relleno.get("variables") or []),
@@ -52,6 +57,8 @@ def correr(ctx) -> dict:
         raise RuntimeError(f"features con {n_feat} filas para {n} clientes")
     rep["features"] = {"archivo": f"diagnosticos/{mes}/{feat.name}", "filas": int(n_feat), "predictores": len(pred), "bloques": list(bloques),
                        "con_lag1": int(con_l1), "con_lag2": int(con_l2), "clientes_sin_historia": int(n_k - con_l1)}
+    if escala != "ninguna":   # sin escala, el reporte de siempre
+        rep["features"]["escala"] = escala
     # con una estrategia de reajuste en el catálogo, las variables del mes quedan además en features/<mes>.parquet:
     # de ahí las lee el reajuste de los meses siguientes, sin recalcularlas (reajuste-mensual, decisión 8). Es una
     # copia del archivo del diagnóstico; un reintento del mes la pisa (tmp + replace)

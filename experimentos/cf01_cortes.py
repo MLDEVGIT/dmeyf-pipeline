@@ -38,14 +38,15 @@ SALIDA = RAIZ / "resultados" / "cf01_cortes.json"
 
 
 def datos(pred: list[str], tratamiento: str, limpieza: dict | None = None, relleno: dict | None = None,
-          meses=MESES, bloques=()) -> dict:
+          meses=MESES, bloques=(), escala=None) -> dict:
     """{mes: (X, clase, clientes)} con las variables tratadas como en la corrida (y la limpieza y el relleno del
     catálogo). `meses`: por defecto los de desarrollo de cf01; la historia se lee hasta el último de ellos (los
     pliegues piden un mes por vez, PLAN_PRUEBAS § 35). `bloques`: los bloques de variables del catálogo; `pred`
-    tiene que ser su lista (catalogo.predictores)."""
+    tiene que ser su lista (catalogo.predictores). `escala`: la de los montos del catálogo (features.escalar)."""
     MESES = tuple(meses)
     con = duckdb.connect()
-    rotas = vista_features(con, list(MESES), tratamiento, limpieza=limpieza, relleno=relleno, bloques=bloques)
+    rotas = vista_features(con, list(MESES), tratamiento, limpieza=limpieza, relleno=relleno, bloques=bloques,
+                           escala=escala)
     tgt = P.leer_target(con, P.rutas_target(RUTAS, MESES), MESES).fetchall()
     clase_de = {(c, m): CLASES[k] for c, m, k in tgt}
     sel = ", ".join(f'CAST("{c}" AS DOUBLE)' for c in pred)
