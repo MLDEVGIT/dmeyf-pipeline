@@ -5383,7 +5383,7 @@ sustituta), ventana 201903…M−2 sin tope, corte heredado, la opción `rodante
 `formula` que escribió la VM en el JSON era el de la versión anterior del código (0,75); se corrigió a mano con una
 nota (`nota_formula`): era un texto fijo en el código que `73eb486` no actualizó; N se calculó con 0,90.
 
-### TR01, control de tiempo (8.3, 7-dic): el mes más largo medido deja 309,5 s
+### TR01, control de tiempo (8.3, 7-dic): el mes más largo del control deja 309,5 s
 
 Respaldo: `resultados/tr01_control_202001.json` y `_202006.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh control`,
 `scripts/control_de_tiempo.py --catalogo cf01_m25_t10_rj --limite 900`, una carpeta nueva por mes, CPU libre). El

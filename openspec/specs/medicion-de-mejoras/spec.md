@@ -7,13 +7,19 @@ métrica, contra qué ruido y con qué regla, de modo que la decisión no depend
 ## Requirements
 
 ### Requirement: Pliegues temporales sin fuga
-La medición de una mejora SHALL usar cuatro pliegues dentro de 2019, cada uno con un mes de validación d (201906,
-201907, 201908 y 201909) y un entrenamiento que empieza en 201903 y termina en d − 2. El sistema SHALL rechazar un
-pliegue en el que algún mes de entrenamiento t no cumpla t + 2 ≤ d.
+La medición de una mejora SHALL usar cinco pliegues dentro de 2019, cada uno con un mes de validación d (201906,
+201907, 201908, 201909 y 201910) y un entrenamiento que empieza en 201903 y termina en d − 2. El sistema SHALL rechazar
+un pliegue en el que algún mes de entrenamiento t no cumpla t + 2 ≤ d. Las mediciones escritas antes del 7-dic con
+cuatro pliegues (201906–201909) quedan como se hicieron.
 
 #### Scenario: Pliegue válido
 - **WHEN** se pide el pliegue que valida 201909
 - **THEN** su entrenamiento es 201903–201907 y ningún mes posterior interviene en los modelos
+
+#### Scenario: Quinto pliegue
+- **WHEN** se pide el pliegue que valida 201910
+- **THEN** su entrenamiento es 201903–201908 y ningún mes posterior a 201910 interviene en los modelos ni en las
+  variables del mes validado
 
 #### Scenario: Entrenamiento demasiado cerca de la validación
 - **WHEN** se intenta puntuar en 201908 un modelo cuyo manifiesto dice que se entrenó con 201907
@@ -22,14 +28,6 @@ pliegue en el que algún mes de entrenamiento t no cumpla t + 2 ≤ d.
 #### Scenario: Modelo sin meses declarados
 - **WHEN** el manifiesto de un modelo no dice con qué meses se entrenó
 - **THEN** la medición termina con error y no lo puntúa
-
-### Requirement: Octubre sigue reservado
-La medición con pliegues SHALL negarse a validar en 201910 o en un mes posterior y a leer su clase, igual que el resto
-de los experimentos.
-
-#### Scenario: Pliegue en 201910
-- **WHEN** se pide un pliegue con validación 201910
-- **THEN** termina con error antes de leer ningún dato
 
 ### Requirement: Variables del mes validado sin meses posteriores
 Las variables del mes de validación d SHALL calcularse con la historia hasta d inclusive, y las del entrenamiento con
@@ -74,9 +72,9 @@ esos ensambles de 20. El resultado SHALL decir que ese ruido es solo el de las s
 - **THEN** la medición termina con error y nombra la semilla
 
 ### Requirement: Catálogo vigente puntuado como un brazo
-El catálogo vigente con sus propias 20 semillas SHALL puntuarse en los cuatro pliegues igual que un brazo, como control
-de la medición, y para cada brazo SHALL informarse además, fuera de la regla, su diferencia contra ese ensamble por
-pliegue y sumada.
+El catálogo vigente con sus propias 20 semillas SHALL puntuarse en todos los pliegues del protocolo igual que un brazo,
+como control de la medición, y para cada brazo SHALL informarse además, fuera de la regla, su diferencia contra ese
+ensamble por pliegue y sumada.
 
 #### Scenario: Control nulo
 - **WHEN** se calcula el resultado
@@ -117,9 +115,10 @@ repetidas SHALL terminar con error.
 - **THEN** termina con error en vez de devolver cero filas
 
 ### Requirement: Regla de mejora con pliegues
-Un brazo SHALL considerarse mejora solo si la suma, en los cuatro pliegues, de su diferencia con la referencia supera
-2 veces el desvío nulo de la suma y en ningún pliegue pierde más de 2 veces el desvío nulo de ese pliegue. El resultado
-SHALL informar siempre la diferencia por pliegue, la suma y su intervalo (suma ± 2 desvíos), cumpla o no.
+Un brazo SHALL considerarse mejora solo si la suma, en todos los pliegues de su protocolo, de su diferencia con la
+referencia supera 2 veces el desvío nulo de la suma y en ningún pliegue pierde más de 2 veces el desvío nulo de ese
+pliegue. El resultado SHALL informar siempre la diferencia por pliegue, la suma y su intervalo (suma ± 2 desvíos),
+cumpla o no. Sumas y desvíos de protocolos con distinta cantidad de pliegues no se comparan ni se suman.
 
 #### Scenario: Suma grande con un pliegue que pierde mucho
 - **WHEN** la suma supera el umbral pero un pliegue pierde más de 2 desvíos de ese pliegue
@@ -132,6 +131,10 @@ SHALL informar siempre la diferencia por pliegue, la suma y su intervalo (suma �
 #### Scenario: Brazo con otra cantidad de semillas
 - **WHEN** un brazo no tiene exactamente 20 semillas en algún pliegue
 - **THEN** la medición termina con error, porque el ruido se midió para ensambles de 20
+
+#### Scenario: Brazo sin el quinto pliegue
+- **WHEN** se puntúa con el protocolo de cinco pliegues un brazo que no tiene modelos del pliegue de 201910
+- **THEN** la medición termina con error en vez de aplicar la regla con cuatro
 
 ### Requirement: Protocolo escrito antes de calcular
 La banda, la cantidad de semillas, la constante de la regla, los brazos que se vuelven a puntuar y lo que se espera
@@ -426,3 +429,43 @@ de los mismos hiperparámetros) SHALL tratarse como excluyentes: se adopta uno s
 #### Scenario: Dos configuraciones del binario
 - **WHEN** el brazo de rondas y el de búsqueda cumplen los dos
 - **THEN** se adopta el de mayor suma en los pliegues de confirmación y el otro queda registrado como no adoptado
+
+### Requirement: Ningún pliegue después de 201910
+La medición con pliegues SHALL negarse a validar en un mes posterior a 201910 y a leer su clase: 201911 solo tiene
+BAJA+1 y 201912 ninguna clase con datos de 2019. La clase de 201910 SHALL leerse solo de su archivo aparte, con las
+mismas comprobaciones que la de 201907, para que el target versión 2 y su huella no cambien.
+
+#### Scenario: Pliegue en 201911
+- **WHEN** se pide un pliegue con validación 201911 o posterior
+- **THEN** termina con error antes de leer ningún dato
+
+#### Scenario: Clase de 201910 sin su archivo
+- **WHEN** un experimento pide la clase de 201910 pasando solo el archivo del target versión 2
+- **THEN** termina con error en vez de devolver cero filas
+
+### Requirement: Nueva juzgada con pliegues ya vistos
+Cuando un brazo medido con cuatro pliegues se vuelve a juzgar con cinco, el protocolo SHALL declarar antes de calcular
+qué brazos y por qué, y SHALL escribir, antes de puntuar ningún brazo en el quinto pliegue, el umbral que la regla le
+pide en ese pliegue dado lo ya visto y el error de la familia condicional. Sus modelos de los cuatro pliegues SHALL
+reutilizarse con la métrica ya escrita.
+
+#### Scenario: Modelos de un pliegue viejo cambiados
+- **WHEN** la métrica de un brazo en un pliegue viejo no es la que dejó la medición anterior
+- **THEN** la medición termina con error y nombra el brazo y el pliegue
+
+#### Scenario: Umbral escrito antes
+- **WHEN** se puntúa un brazo en el pliegue de 201910
+- **THEN** el ruido de cinco pliegues y el umbral de cada brazo ya están commiteados en el protocolo
+
+#### Scenario: Brazo de una búsqueda
+- **WHEN** se juzga con cinco pliegues un brazo cuyos hiperparámetros salieron de una búsqueda con 201906 y 201907
+- **THEN** además de la regla, su suma en 201908, 201909 y 201910 tiene que superar 2 desvíos nulos de esa suma
+
+### Requirement: Largo de la ventana como descripción
+La comparación de ventanas de entrenamiento de distinto largo en un mismo mes de validación SHALL informarse como
+descriptiva, con el desvío nulo del pliegue como escala, y MUST NOT elegir la ventana de ningún catálogo.
+
+#### Scenario: Ventana corta que rinde más
+- **WHEN** en el pliegue de 201910 una ventana más corta rinde más que la de 201903–201908 por más de 2 desvíos del
+  pliegue
+- **THEN** se escribe como riesgo del catálogo y la ventana del catálogo no cambia

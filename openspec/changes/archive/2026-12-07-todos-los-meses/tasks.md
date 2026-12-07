@@ -118,13 +118,13 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 - [x] 6.4 `preparar_ejecucion`: variables desde 201903 hasta el mes anterior al primero. Verificar: carpeta con primer
   mes 202001 y `cf01_m25_t10_rj` tiene 201903–201912; guardadas iguales a recalculadas
   Hecho por `reajuste.meses_a_guardar` sin tope
-- [ ] 6.5 Reporte y tablero: origen de la salida por mes, marca en la serie de la recomendación, también en la copia
+- [x] 6.5 Reporte y tablero: origen de la salida por mes, marca en la serie de la recomendación, también en la copia
   guardada. Verificar: pruebas en Python y en Node; abrir el reporte guardado de la muestra chica en el navegador
-  Los modelos de 5.3 ya existen; sigue faltando abrir a mano el reporte guardado de la muestra chica con `cf01_m25_t10_rj`
+  Hecho sobre `produccion`: la copia guardada del reporte (`gs://dmeyf-reporte-…/produccion/index.html`, la `v7`) trae `salida_de` = reajuste en los seis meses y el código de la banda «Salida de la sustituta» y de la columna Salida; lo mismo en vivo (`/api/reporte`). Comprobado en el contenido de la página, no abierta a mano en la muestra chica (que no tiene los modelos de `cf01_m25_t10`). Las pruebas en Python y en Node (`pruebas/test_todos_los_meses.py`, tablero con Node) pasan
 - [ ] 6.6 Documentación: `README.md` (qué es la recomendación, la sustituta, `DMEYF_REAJUSTE_PLAZO_S=0` para la salida
   estática en cualquier máquina, qué pasa en una notebook), `docs/INTEGRACION.md`, `docs/OPERACION.md`. Verificar: los
   comandos escritos corren tal cual sobre la muestra chica
-  Los modelos de 5.3 ya existen; sigue faltando correr los comandos tal cual sobre la muestra chica
+  Sigue abierta: los comandos del README corrieron tal cual en la VM (`produccion`, `vm_clase`), pero no sobre la muestra chica, que no tiene los modelos de `cf01_m25_t10`
 
 ## 7. Revisión antes de la VM de TR01
 
@@ -166,18 +166,22 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 ## 10. Versión de la clase (con `graficos-de-calidad`)
 
-- [ ] 10.1 Coordinar con `graficos-de-calidad` (su tarea 4.1): la etiqueta `clase-cf01-m25-v7` se crea **una sola vez**,
+- [x] 10.1 Coordinar con `graficos-de-calidad` (su tarea 4.1): la etiqueta `clase-cf01-m25-v7` se crea **una sola vez**,
   sobre el commit de `main` que tiene los dos cambios; `scripts/vm_clase.sh` con el catálogo activo; `docs/OPERACION.md`
   § Versión de la clase. Si uno de los dos no está en `main`, lo decide el equipo (design, pregunta abierta). Verificar:
   `git ls-remote --tags origin 'clase-*'` muestra solo la `v7`
-- [ ] 10.2 **[VM]** `produccion` rehecha una sola vez desde la `v7` con el catálogo activo (tarea 4.4 de
+  Hecho (con la 4.1 de `graficos-de-calidad`): `clase-cf01-m25-v7` una sola vez sobre `c354f59`, con los dos cambios en `main`; `vm_clase.sh` con `cf01_m25_t10_rj` (desde el PR #54); `docs/OPERACION.md` § Versión de la clase; queda solo la `v7`
+- [x] 10.2 **[VM]** `produccion` rehecha una sola vez desde la `v7` con el catálogo activo (tarea 4.4 de
   `graficos-de-calidad`, con el procedimiento de `docs/OPERACION.md`): seis meses completados, restauración contra el
   registro, de qué estrategia salió cada mes. Verificar: carpeta y registro coinciden
+  Hecho (4.4 de `graficos-de-calidad`): seis meses completados con la salida del reentrenamiento (`salida_de.origen` = reajuste, 8 semillas, ventanas hasta 201911…202004), 433,3 a 596,0 s; restauración «carpeta y base coinciden»
 
 ## 11. Cierre
 
 - [x] 11.1 `docs/nube.md` con cada VM de los grupos 4, 5, 8 y 10 (horas y gasto estimado); total contra el tope de 16
   VM-hora
-  Hecho: tres filas y el total, ≈ 10,9 VM-hora de 16 con la VM de RE01 con N = 8 (≈ US$ 6,0; horarios aproximados, de los registros de creación y borrado). Las VMs del grupo 10 se anotan con esa tarea
-- [ ] 11.2 `openspec validate todos-los-meses --strict`, PR mergeado y archivo del cambio (`/opsx:archive`)
+  Hecho: filas y total, ≈ 10,9 VM-hora de 16 con la VM de RE01 con N = 8 (≈ US$ 6,0; horarios aproximados, de los registros de creación y borrado); más `dmeyf-produccion-v7` (grupo 10), ≈ 1,3 h: ≈ 12,2 VM-hora en total, dentro del tope
+- [x] 11.2 `openspec validate todos-los-meses --strict`, PR mergeado y archivo del cambio (`/opsx:archive`)
+  Hecho: `validate --strict` pasa, PR #54 mergeado (`c354f59`) y el cambio archivado en la rama `agustina/archivar-v7`
 - [ ] 11.3 Borrar el worktree y la rama, local y remota, después del merge; borrar las VMs que hayan quedado
+  Las VMs del cambio están borradas (`dmeyf-produccion-v7` la última). El worktree y la rama de `todos-los-meses` se borran: se hace después del merge de este PR

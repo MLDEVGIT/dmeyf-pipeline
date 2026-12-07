@@ -85,34 +85,35 @@ Termina con «carpeta y base coinciden» (código 0) o dice qué no coincide (c�
 
 ## Versión de la clase
 
-La etiqueta `clase-cf01-m25-v6` (6-dic, `main` después del PR del cambio `clase-con-cf01-m25`) es la versión de la
-clase, con el catálogo `cf01_m25`; la `clase-cf01-v5` (2-dic, `cf01`) se borró al etiquetarla. **Por qué:** `cf01_m25`
-le ganó a `cf01` por +36,34 M en los cuatro pliegues de validación de 2019 (201906–201909; `PLAN_PRUEBAS.md` § 36 y
-§ 40) y es el predeterminado desde el 6-dic (`activar-cf01-m25`); Agustina decidió llevarlo a la clase (tarea 4.3 de
-ese cambio). La etiqueta va sobre `main` y no sobre la `v5` más un arreglo porque el código de la `v5` no puede correr
-`cf01_m25` (la inferencia pedía `arboles` en cada modelo; decisión 8 de `activar-cf01-m25`) y `main` es lo que corrió
-el ensayo 202001–202006 de ese cambio. Trae también lo mergeado desde la `v5` (reajuste, n estrategias, sin techo
-propio, bloques de variables, pesos por clase), que solo actúa si el catálogo lo pide; `cf01_m25` no lo pide. Las
-migraciones son las mismas (0001–0005), pero `produccion` **se rehízo** igual: una carpeta no cambia de catálogo y un
-mes completado no se reprocesa (procedimiento de abajo, pasos 2 a 4; lo hecho, con fechas, en «Rehecho de `produccion`
-con la `v6`»). Fuera de eso, `produccion` **no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en
-`produccion` solo desde un commit con etiqueta y sin cambios sin commitear (`registro_corrida`, tarea 10.8).
+La etiqueta `clase-cf01-m25-v7` (7-dic, sobre `c354f59`, el merge de `todos-los-meses` con `graficos-de-calidad` ya
+en `main`) es la versión de la clase, con el catálogo `cf01_m25_t10_rj`; la `clase-cf01-m25-v6` (6-dic, `cf01_m25`) se
+borró al etiquetarla. **Por qué:** la decisión de Agustina del 7-dic (usar todos los datos posibles, `docs/CONSIGNA.md`):
+la recomendación es el binario de `cf01_m25_t10` reentrenado en cada corrida con 201903…M−2 y 8 semillas y, si no
+termina, el estático `cf01_m25_t10` (201903–201910); la receta es la de `cf01_m25` (con cinco pliegues ningún brazo la
+mejora), y pasó el control de tiempo y el ensayo 202001–202006 (`docs/PLAN_PRUEBAS.md` § 47–48). No tiene validación
+propia en 2019: es una decisión, no una mejora medida. Trae también los gráficos de calidad (`graficos-de-calidad`). Las
+migraciones son las mismas (0001–0005), pero `produccion` **se rehízo**: una carpeta no cambia de catálogo y un mes
+completado no se reprocesa (procedimiento de abajo, pasos 2 a 4; lo hecho, con fechas, en «Rehecho de `produccion` con
+la `v7`»). Fuera de eso, `produccion` **no se toca**: ni correr meses de ensayo, ni migrar. `mensual` corre en
+`produccion` solo desde un commit con etiqueta y sin cambios sin commitear (`registro_corrida`, tarea 10.8). **La VM
+tiene que ser la `n2-highmem-8` de 64 GB** (en una de 16 GB, cada mes sale con la sustituta).
 
-**Volver a `cf01`** (si la clase tuviera que correr la versión anterior): etiquetar de nuevo el commit de la `v5`
-(`bdd3c0c`) y borrar la `v6`; vaciar `produccion` (paso 3); devolver la carpeta archivada a su lugar (`gcloud storage
-rsync --recursive --exclude='^reporte_publico/' gs://agustinarazanov_buckito2026/archivo/produccion-v5
-gs://agustinarazanov_buckito2026/entornos/produccion`) y el reporte (`archivo/produccion-v5/reporte_publico/index.html` a
-`gs://dmeyf-reporte-…/produccion/index.html`), y cargar la base con `respaldo restaurar --bucket
-gs://agustinarazanov_buckito2026 --nombre produccion --destino <carpeta>` (lee `exportaciones/ultima/` de la carpeta; la
-exportación hecha antes de vaciar está además en `~/datos/archivo/produccion-v5-2026-12-06/`). `vm_clase.sh` de ese
-commit baja `cf01`.
+**Volver a la `v6` (`cf01_m25`)**, si la clase tuviera que correr la versión anterior: etiquetar de nuevo el commit de
+la `v6` (`2c1689d`, el que apuntaba el objeto de etiqueta `c1027a1`) y borrar la `v7`; vaciar `produccion` (paso 3);
+devolver la carpeta archivada a su lugar (`gcloud storage rsync --recursive --exclude='^reporte_publico/'
+gs://agustinarazanov_buckito2026/archivo/produccion-v6 gs://agustinarazanov_buckito2026/entornos/produccion`) y el
+reporte (`archivo/produccion-v6/reporte_publico/index.html` a `gs://dmeyf-reporte-…/produccion/index.html`), y cargar la
+base con `respaldo restaurar --bucket gs://agustinarazanov_buckito2026 --nombre produccion --destino <carpeta>` (lee
+`exportaciones/ultima/` de la carpeta; la exportación hecha antes de vaciar está además en
+`~/datos/archivo/produccion-v6-2026-12-07/`). `vm_clase.sh` de ese commit baja `cf01_m25`. Para volver a la `v5`
+(`cf01`, commit `bdd3c0c`), lo mismo con `archivo/produccion-v5/` y `~/datos/archivo/produccion-v5-2026-12-06/`.
 
 El registro exige exactamente las migraciones del código (`registro.comprobar_version`): con una migración nueva en
 `main`, la etiqueta vieja se niega a correr sobre un esquema migrado. **Cada migración nueva obliga a decidir, en su PR,
 si entra a la versión de la clase.** Si no entra, `produccion` no la tiene (así pasó con la 0005: se notó al ver vacía
 la vista Modelos). Para que entre:
 
-1. mergear y etiquetar la versión siguiente (`clase-cf01-m25-v6`); borrar la etiqueta vieja (`produccion` acepta
+1. mergear y etiquetar la versión siguiente (después de la `v7`, la `v8`); borrar la etiqueta vieja (`produccion` acepta
    cualquier etiqueta, así que no conviene dejar viejas);
 2. exportar `produccion` (`python -m pipeline_competencia02.registro exportar --entorno produccion --destino …`) y copiar
    su respaldo a `gs://agustinarazanov_buckito2026/archivo/`;
@@ -121,33 +122,54 @@ la vista Modelos). Para que entre:
 4. rehacerlo en una VM desde la etiqueta (`correr_meses --nueva produccion --desde 202001 --hasta 202006 …`, como en
    la tarea 10.4 del cambio archivado `2026-12-02-esqueleto-del-pipeline`) y comprobar la restauración.
 
-### Rehecho de `produccion` con la `v7` (procedimiento; cambio `todos-los-meses`, tarea 10.1)
+### Rehecho de `produccion` con la `v7`
 
-La `v7` (`clase-cf01-m25-v7`, una sola, sobre el commit de `main` con `todos-los-meses` y `graficos-de-calidad`) lleva
-el catálogo `cf01_m25_t10_rj`: la recomendación es el binario reentrenado en cada corrida (201903…M−2, 8 semillas) y su
-sustituta, el binario estático `cf01_m25_t10` (201903–201910). Pasos 1 a 3 como arriba (exportar y archivar
-`produccion-v6`, vaciar); después, en una VM nueva desde la etiqueta:
+Cambios `graficos-de-calidad` y `todos-los-meses`, 7-dic (horas en UTC salvo que se diga):
 
-```bash
-python entrenamiento/legado/02_convertir_parquet.py
-python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
-python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25_t10_rj        # los modelos de cf01_m25_t10
-python -m pipeline_competencia02.correr_meses --nueva produccion --desde 202001 --hasta 202006 \
-    --catalogo cf01_m25_t10_rj --registro produccion --respaldo gs://agustinarazanov_buckito2026 \
-    --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
-```
+1. **Etiqueta.** PR #54 mergeado en `c354f59` (con `graficos-de-calidad`, PR #53, ya en `main`);
+   `clase-cf01-m25-v7` anotada, creada con `gh api` sobre ese commit (objeto de etiqueta `376082ff…`), y
+   `clase-cf01-m25-v6` borrada en GitHub y en la notebook: queda solo la `v7`.
+2. **Archivo, antes de vaciar.** `registro exportar --entorno produccion` a `~/datos/archivo/produccion-v6-2026-12-07/`
+   (19 tablas en CSV; `corrida` y `publicacion` con 202001–202006 completadas y publicadas, de `dmeyf-produccion-v6`).
+   `gs://…/entornos/produccion/` copiada a `gs://agustinarazanov_buckito2026/archivo/produccion-v6/` (132 objetos,
+   1,37 GiB; mismos nombres y tamaños que el original, con las seis `output/churn_2020xx.csv`) y el reporte público a
+   `…/archivo/produccion-v6/reporte_publico/index.html`.
+3. **Vaciado, recién después del paso 2.** `DROP SCHEMA produccion CASCADE` como `operador` (tenía 6 corridas),
+   `acceso entorno produccion`, `registro migrar` (0001–0005), `registro estado` sin meses; carpeta del bucket y
+   `gs://dmeyf-reporte-…/produccion/index.html` borrados.
+4. **Seis meses (20:41–21:39, VM `dmeyf-produccion-v7`, `n2-highmem-8` de 64 GB).** Clonada en la etiqueta
+   (`git describe --exact-match --tags HEAD` = `clase-cf01-m25-v7`, árbol limpio, pruebas en verde al crearla);
+   parquet de 2019, `preparar_insumos` 202001–202006, `catalogo bajar --catalogo cf01_m25_t10_rj` y
 
-- **Duración: ≈ 50 min** para los seis meses (el ensayo de TR01 tardó 433 a 592 s por mes; `docs/tiempos.md`), más la
-  preparación, que ahora calcula también las variables de 201903–201912.
-- **Hace falta la `n2-highmem-8` de 64 GB.** El proceso que reentrena llega a ≈ 11 GB en 202001 y a ≈ 17,5 GB en 202006
-  (11,4; 12,3; 13,4; 14,8; 16,1 y 17,5 GB, de 202001 a 202006). **En una máquina de 16 GB el reentrenamiento falla (o
-  no entra en el plazo) y la salida de cada mes es la de la sustituta**, con el motivo en el reporte: la corrida se
-  completa, pero no es la de la clase. Para que no dependa de la máquina, `DMEYF_REAJUSTE_PLAZO_S=0` (sale siempre la
-  sustituta).
-- **Comprobar** que los seis meses salen del reentrenamiento: `diagnosticos/<mes>/reporte.json` → `salida_de.origen`
-  = `reajuste` (o el tablero, pestaña Negocio, sin la banda «Salida de la sustituta»); después la restauración, como
-  en la `v6` (paso 5 de abajo).
-- `scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v7` baja `cf01_m25_t10_rj` y su mes de prueba (202001) tarda ≈ 7 min.
+   ```bash
+   python -m pipeline_competencia02.correr_meses --nueva produccion --desde 202001 --hasta 202006 \
+       --catalogo cf01_m25_t10_rj --registro produccion --respaldo gs://agustinarazanov_buckito2026 \
+       --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
+   ```
+
+   Preparación en 92,6 s (con las variables de 201903–201912). Los seis meses `OK` con código 0, sin checks fallidos, en
+   433,3, ≈ 450 (no anotado), 486,7, 526,8, 548,7 y 596,0 s de 900 (pared de `correr_meses`; según el registro, de
+   inicio a fin de cada corrida, 429,7, 450,3, 483,1, 523,3, 545,1 y 592,5 s); los mismos envíos y coincidencias que el
+   ensayo de TR01 (`docs/PLAN_PRUEBAS.md` § 48). `salida_de.origen` = `reajuste` los seis meses (8 semillas; ventanas
+   que terminan en 201911…202004). En Cloud SQL (`registro estado --entorno produccion` y una consulta de solo lectura a
+   `produccion.corrida`): seis meses completados y publicados, desde `agustina@dmeyf-produccion-v7`, las seis corridas
+   desde `c354f59` sin cambios sin commitear y con la huella del catálogo de `estrategias_cf01_m25_t10_rj.json` de ese
+   commit (`6589068f…`).
+5. **Restauración (misma VM, contra su Postgres local con `docker compose` y `DMEYF_PG_URL` local; Cloud SQL no se
+   escribió).** `respaldo restaurar --bucket gs://agustinarazanov_buckito2026 --nombre produccion --destino
+   …/entornos/produccion_restaurada` → «carpeta y base coinciden» (código 0); `churn_202001` y `churn_202006`
+   restauradas iguales en sha256 a las originales. VM borrada (≈ 18:50 hora local).
+6. **Tablero.** `bash scripts/tablero_desplegar.sh` desde `main` (`c354f59`) → revisión `dmeyf-tablero-00034-8ph` al
+   100 % (la candidata del flujo de GitHub del merge de #54, `00050-muh`, también existe, con la etiqueta
+   `candidata`); `scripts/tablero_humo.sh` bien (`/`, `/api/entornos` con `produccion` primero, `/api/estado`,
+   `/api/reporte` con seis meses). En vivo, `/api/reporte?entorno=produccion` trae `historia_2019` (12 meses),
+   `psi_var` en los seis meses y `salida_de` = reajuste en los seis.
+
+**Para correrlo otra vez** hace falta la `n2-highmem-8` de 64 GB: el proceso que reentrena llega a ≈ 11 GB en 202001 y
+a ≈ 17,5 GB en 202006. **En una máquina de 16 GB el reentrenamiento falla (o no entra en el plazo) y la salida de cada
+mes es la de la sustituta**, con el motivo en el reporte: la corrida se completa, pero no es la de la clase. Para que
+no dependa de la máquina, `DMEYF_REAJUSTE_PLAZO_S=0` (sale siempre la sustituta). `scripts/vm_clase.sh dmeyf-clase
+clase-cf01-m25-v7` baja `cf01_m25_t10_rj` y su mes de prueba (202001) tarda ≈ 7 min.
 
 ### Rehecho de `produccion` con la `v6`
 

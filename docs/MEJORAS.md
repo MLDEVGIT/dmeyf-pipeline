@@ -318,7 +318,7 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    `graficos-de-calidad` en la misma versión de la clase (`clase-cf01-m25-v7`): `produccion` se rehace una sola vez.
    **Resultado (7-dic, `PLAN_PRUEBAS.md` § 48):** con cinco pliegues ningún brazo mejora (Sección 5) y RE01 no entra;
    la receta es la de `cf01_m25`. `cf01_m25_t10` se fabricó con 201903–201910; el reentrenamiento reproduce sus modelos
-   y los de los pliegues (sha256 iguales); el tiempo fijó **N = 8**; el mes más largo medido (202006 del ensayo) tarda 591,7 s de 900 y el
+   y los de los pliegues (sha256 iguales); el tiempo fijó **N = 8**; el mes más largo del ensayo (202006) tarda 591,7 s de 900 (después, 596,0 s en `produccion` con la `v7`) y el
    ensayo 202001–202006 completó los seis meses con la salida del reentrenamiento. **Adoptado:**
    `catalogo.ACTIVO = "cf01_m25_t10_rj"` (tarea 9.1).
    **Decisión de adopción, con lo que queda sin medir:** (1) el catálogo estático no tiene validación propia en 2019
