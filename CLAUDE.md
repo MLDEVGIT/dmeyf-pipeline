@@ -6,11 +6,13 @@ acumulativo. Este es el único repo del equipo desde el 27-nov-2026; `agustinara
 El plan fue el cambio de OpenSpec `esqueleto-del-pipeline` (archivado el 2-dic; sus capacidades están en `openspec/specs/`);
 los cambios siguientes tienen su propuesta en `openspec/changes/` y su orden en `docs/MEJORAS.md` § Orden planeado.
 
-- `pipeline_competencia02/`: el pipeline mensual (`preparar_ejecucion`, `mensual`, `correr_meses`, `catalogo`, `reajuste`: la alternativa reentrenada cada mes, catálogo `cf01_rj`, …).
+- `pipeline_competencia02/`: el pipeline mensual (`preparar_ejecucion`, `mensual`, `correr_meses`, `catalogo`, `reajuste`: el binario reentrenado cada mes, recomendación con sustituta estática en `cf01_m25_t10_rj` y alternativa en `cf01_rj`, …).
 - `catalogo/`: manifiestos de los catálogos de estrategias (`estrategias_<nombre>.json`, con el sha256 de cada modelo).
-  El predeterminado de las carpetas nuevas es `cf01_m25` desde el 6-dic (`catalogo.ACTIVO`, cambio `activar-cf01-m25`:
-  ganó la regla de pliegues, PLAN_PRUEBAS § 36 y § 40); es también el de la clase
-  desde la etiqueta `clase-cf01-m25-v6` (cambio `clase-con-cf01-m25`; hasta la `v5`, `cf01`).
+  El predeterminado de las carpetas nuevas es `cf01_m25_t10_rj` desde el 7-dic (`catalogo.ACTIVO`, cambio
+  `todos-los-meses`, tarea 9.1): la receta de `cf01_m25` entrenada con 201903–201910 (`cf01_m25_t10`, la sustituta) y
+  reentrenada en cada corrida con 201903…M−2 y 8 semillas (la recomendación; PLAN_PRUEBAS § 47–48). Del 6 al 7-dic fue
+  `cf01_m25` (`activar-cf01-m25`), que es el de la clase desde la etiqueta `clase-cf01-m25-v6` hasta la `v7` (hasta la
+  `v5`, `cf01`).
 - `entrenamiento/legado/`, `evaluacion/` (target, ganancia, particiones), `experimentos/` (sobre 2019),
   `resultados/` (lo que dejó cada experimento), `referencia/`, `scripts/` (verificaciones y mediciones).
 - `pruebas/`: `python -m unittest discover -s pruebas -t .`
@@ -45,8 +47,8 @@ Git: remoto `origin` = `MLDEVGIT/dmeyf-pipeline` en GitHub, **público**.
   201907, 201908, 201909 y **201910**; `evaluacion/pliegues.py`): 201910 dejó de estar reservado y no queda ningún mes
   de 2019 sin mirar (la única prueba fuera de muestra es el ensayo, que no elige). El catálogo estático entrena con
   **201903–201910**, y la corrida reentrena el binario con **todos los meses con clase madura, 201903…M−2**: si termina
-  en el plazo es la recomendación; si no, la recomendación es el estático. Hasta que el cambio esté en `main`, el código
-  sigue con cuatro pliegues y 201910 bloqueado.
+  en el plazo es la recomendación; si no, la recomendación es el estático (`cf01_m25_t10_rj`, el predeterminado). Las
+  mediciones anteriores al 7-dic quedan con cuatro pliegues (`pliegues.CUATRO_PLIEGUES`).
 - **Tiempo.** El límite es el de la consigna, **900 s** por mes, sin techo propio (decisión del 3-dic; el techo de
   600 s rigió del 2 al 3-dic y la mitad del límite, 450 s, antes). Cada cambio que gaste tiempo mide su mes más largo
   con `scripts/control_de_tiempo.py` y escribe cuánto sobra (cambio `sin-techo-propio`).

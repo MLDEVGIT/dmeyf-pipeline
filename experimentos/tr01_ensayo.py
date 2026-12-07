@@ -47,6 +47,7 @@ def resumen(ensayo: Path, v6: Path, secuencia: dict | None = None) -> dict:
         meses[str(m)] = {"completado": est.get("estado") == "completado",
                          "total_desde_entrada_s": est.get("total_desde_entrada_s"),
                          "salida_de": s.get("origen"), "estrategia": s.get("estrategia"), "motivo": s.get("motivo"),
+                         "jaccard_con_la_sustituta": (s.get("coincidencia_con_la_sustituta") or {}).get("jaccard"),
                          "reajuste": rep.get("reajuste")}
         if m in CON_CLASE:
             g, g6 = ganancias(ensayo, m), ganancias(v6, m)

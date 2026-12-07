@@ -532,8 +532,7 @@ class TestCatalogos(unittest.TestCase):
         for k in ("motivo", "receta_de", "evidencia_descriptiva", "cortes_heredados_de"):
             self.assertTrue(v[k], k)
         self.assertIn("W01", v["evidencia_descriptiva"])
-        self.assertIn("no tiene validación propia", self.t10["estado"].lower().replace("no tiene validación propia",
-                                                                                         "no tiene validación propia"))
+        self.assertIn("no tiene validación propia", K.CATALOGOS["cf01_m25_t10"]["estado"].lower())
 
     def test_rj_valida_con_la_sustituta_primera(self):
         cat = self.rj()
@@ -740,7 +739,8 @@ class TestTR01(unittest.TestCase):
                 origen = "sustituta" if m == 202003 else "reajuste"
                 escribir_json(ens / "diagnosticos" / str(m) / "reporte.json", {"salida_de": {
                     "origen": origen, "estrategia": "b" if origen == "sustituta" else "rj", "reajuste": "rj",
-                    "sustituta": "b", "motivo": "plazo" if origen == "sustituta" else None}})
+                    "sustituta": "b", "motivo": "plazo" if origen == "sustituta" else None,
+                    **({} if origen == "sustituta" else {"coincidencia_con_la_sustituta": {"jaccard": 0.8}})}})
                 escribir_json(ens / "registro" / "meses" / f"{m}.json", {"estado": "completado",
                                                                          "total_desde_entrada_s": 500 + m % 100})
                 if m in TE.CON_CLASE:
@@ -751,6 +751,7 @@ class TestTR01(unittest.TestCase):
             r = TE.resumen(ens, v6, {str(m): {"ok": True} for m in TE.MESES})
             self.assertTrue(r["verificacion_ok"])
             self.assertEqual(r["meses_con_la_sustituta"], ["202003"])
+            self.assertEqual([x["jaccard_con_la_sustituta"] for x in r["meses"].values()], [0.8, 0.8, None, 0.8, 0.8, 0.8])
             self.assertEqual(r["comparacion_descriptiva"]["202001"], {"reajuste": 10, "sustituta": 8, "v6_cf01_m25": 7,
                                                                        "salida_de": "reajuste"})
             self.assertFalse(TE.resumen(ens, v6, {str(m): {"ok": m != 202002} for m in TE.MESES})["verificacion_ok"])
@@ -1071,6 +1072,54 @@ class TestSecuenciaConUnMesDeLaSustituta(unittest.TestCase):
             self.assertEqual([m["salida_de"]["origen"] for m in r["meses"]], ["reajuste", "sustituta", "reajuste"])
             self.assertIsNone(r["meses"][1]["coincidencia"])
             self.assertTrue(any("[202002] OK" in x and "no medido (sustituta)" in x for x in impreso), impreso)
+
+
+class TestActivo(unittest.TestCase):
+    """Tarea 9.1: el predeterminado es cf01_m25_t10_rj; una carpeta nueva sin pedir catálogo lo recibe y una preparada
+    con cf01_m25 sigue con el suyo (cambio de predeterminado sin efecto hacia atrás). Con los catálogos sintéticos:
+    `rr` hace de cf01_m25_t10_rj y `est` de cf01_m25."""
+
+    def test_el_activo_y_los_estados(self):
+        self.assertEqual(K.ACTIVO, "cf01_m25_t10_rj")
+        self.assertEqual(K.archivo(), K.CATALOGOS["cf01_m25_t10_rj"]["archivo"])
+        self.assertTrue(K.archivo().exists() and K.archivo("cf01_m25_t10").exists() and K.archivo("cf01_m25").exists())
+        self.assertTrue(K.CATALOGOS["cf01_m25_t10_rj"]["estado"].startswith("ACTIVO desde el 7-dic"))
+        self.assertTrue(K.CATALOGOS["cf01_m25_t10"]["estado"].startswith("SUSTITUTA DEL ACTIVO"))
+        self.assertNotIn("ACTIVO desde", K.CATALOGOS["cf01_m25"]["estado"])
+        cat = K.cargar(K.archivo())
+        K.validar(cat)
+        rec = cat["estrategias"][0]
+        self.assertEqual((rec["rol"], rec["sustituta"], len(rec["receta"]["semillas"])),
+                         (ROL_OFICIAL, "binario_cf01_m25_t10_20s", 8))
+        self.assertNotIn("rodante", rec)   # RE01 no entró (§ 48)
+
+    def test_carpeta_nueva_y_carpeta_vieja(self):
+        from pipeline_competencia02 import preparar_ejecucion as PE
+        with tempfile.TemporaryDirectory() as tmp:
+            D = S.datos(Path(tmp) / "datos")
+            catalogos_recomendado(D.modelos)
+            cats = {"cf01_m25_t10_rj": {**K.CATALOGOS["cf01_m25_t10_rj"], "archivo": D.modelos / "estrategias_rr.json"},
+                    "cf01_m25": {**K.CATALOGOS["cf01_m25"], "archivo": D.modelos / "estrategias_est.json"}}
+
+            def crear(nombre, catalogo=None, activo=None):
+                with mock.patch.dict(K.CATALOGOS, cats), mock.patch.object(PE, "RUTAS", D), \
+                        mock.patch.object(K, "PREDICTORES", D.modelos / "predictores.json"), \
+                        mock.patch.object(K, "ACTIVO", activo or K.ACTIVO):
+                    return PE.crear(nombre, 201912, catalogo)
+            vieja = crear("vieja", activo="cf01_m25")   # preparada antes del cambio, sin pedir catálogo
+            por_nombre = crear("por_nombre", catalogo="cf01_m25")
+            nueva = crear("nueva")
+            nombre = lambda e: json.loads((e / "entorno.json").read_text(encoding="utf-8"))["catalogo"]["nombre"]  # noqa: E731
+            self.assertEqual((nombre(vieja), nombre(por_nombre), nombre(nueva)), ("cf01_m25", "cf01_m25", "cf01_m25_t10_rj"))
+            self.assertTrue((nueva / "features" / "201903.parquet").exists())
+            self.assertFalse((vieja / "features").exists())
+            salidas = {}
+            for n, e in (("vieja", vieja), ("por_nombre", por_nombre), ("nueva", nueva)):
+                p = S.correr_mes(D, e, 202001)
+                self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
+                salidas[n] = (e / "output" / "churn_202001.csv").read_bytes()
+            self.assertEqual(salidas["vieja"], salidas["por_nombre"])   # la vieja sigue igual
+            self.assertNotEqual(salidas["vieja"], salidas["nueva"])     # la nueva sale del reentrenamiento
 
 
 class TestEquivalenciaYReintento(unittest.TestCase):

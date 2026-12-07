@@ -7,7 +7,7 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
   cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
-  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). ACTIVO desde el 6-dic (activar-cf01-m25).
+  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Activo del 6 al 7-dic (activar-cf01-m25).
   cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
   ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
   cf01_p03     catalogo/estrategias_cf01_p03.json    cf01 con el binario a BAJA+1 peso 0,3 (multiclase de cf01). Brazo de P01.
@@ -40,6 +40,7 @@ campo, todas, como siempre. Una estrategia con `respaldo: true` es una alternati
                                                      validación propia (todos-los-meses, PLAN_PRUEBAS.md § 47).
   cf01_m25_t10_rj                                    cf01_m25_t10 (mismos modelos y huellas) con el binario reentrenado
                                                      en cada corrida como RECOMENDACIÓN y el estático como sustituta.
+                                                     ACTIVO desde el 7-dic (todos-los-meses, tarea 9.1).
   cf01_m25_hr, cf01_m25_hb                           cf01_m25 con las rondas de la curva de H01 (k*) y con los
                                                      hiperparámetros y rondas de la búsqueda de H01 (PLAN_PRUEBAS.md
                                                      § 41); con las semillas nuevas de R02. Se derivan de los
@@ -342,15 +343,30 @@ CATALOGOS["cf01_m25_t10_rj"] = {
                "recomendación es su binario reentrenado en cada corrida con 201903…M−2 (las primeras N semillas, N "
                "fijada por el tiempo en TR01) y, si no termina dentro del plazo, el binario estático (la sustituta). "
                "Decisión a priori del 7-dic, no validada en 2019 (PLAN_PRUEBAS.md § 47)")}
-# El predeterminado de las carpetas nuevas (activar-cf01-m25): cf01_m25 ganó la regla de pliegues contra cf01 (R01,
+# El predeterminado de las carpetas nuevas del 6 al 7-dic (activar-cf01-m25): cf01_m25 ganó la regla de pliegues contra cf01 (R01,
 # PLAN_PRUEBAS.md § 36; R02, § 40: +36,34 M pool contra pool, los cuatro pliegues a favor) y pasó el control de tiempo
 # (202006 en 129,3 s de 900) y el ensayo 202001–202006 (docs/tiempos.md). Su manifiesto conserva el texto de estado
 # «BRAZO DE M01» porque los catálogos de R02 fijan su sha256 (design.md, decisión 2); el estado vigente es este.
 # Volver atrás es revertir el commit que cambió esta línea; las carpetas ya preparadas conservan su catálogo.
-CATALOGOS["cf01_m25"]["estado"] = ("ACTIVO desde el 6-dic (activar-cf01-m25): cf01 entrenado con todas las bajas y el "
-                                   "25 % de CONTINUA con peso 4; ganó la regla de pliegues contra cf01 (PLAN_PRUEBAS.md "
-                                   "§ 36 y § 40) y pasó el control de tiempo y el ensayo 202001–202006")
-ACTIVO = "cf01_m25"
+CATALOGOS["cf01_m25"]["estado"] = ("fue el predeterminado del 6 al 7-dic (activar-cf01-m25) y el de la clase hasta la v6: "
+                                   "cf01 entrenado con todas las bajas y el 25 % de CONTINUA con peso 4; ganó la regla de "
+                                   "pliegues contra cf01 (PLAN_PRUEBAS.md § 36 y § 40). Se pide por nombre")
+# El predeterminado desde el 7-dic (todos-los-meses, tarea 9.1): la decisión de Agustina del 7-dic (usar todos los
+# datos posibles), con la receta de cf01_m25 (TM01: ningún brazo la mejora con cinco pliegues, § 48), N = 8 fijado por
+# el tiempo (TR01 (a)), las equivalencias cumplidas (TR01 (c)), el mes más largo medido en 590,5 s de 900 (TR01, 8.3)
+# y el ensayo 202001–202006 con los seis meses completos y la salida del reentrenamiento (8.4). Sus manifiestos dicen
+# «CANDIDATO … no activo» porque cambiar ese texto cambia la huella del catálogo que se midió; el estado vigente es
+# este. Volver atrás: revertir el commit que cambió ACTIVO (las carpetas preparadas conservan su catálogo) o correr
+# con DMEYF_REAJUSTE_PLAZO_S=0 (sale la sustituta).
+CATALOGOS["cf01_m25_t10"]["estado"] = ("SUSTITUTA DEL ACTIVO desde el 7-dic: la receta de cf01_m25 entrenada con "
+                                       "201903–201910; es la salida del mes cuando el reentrenamiento de "
+                                       "cf01_m25_t10_rj no está disponible. No tiene validación propia en 2019; cortes "
+                                       "heredados de cf01_m25 (todos-los-meses, PLAN_PRUEBAS.md § 47–48)")
+CATALOGOS["cf01_m25_t10_rj"]["estado"] = ("ACTIVO desde el 7-dic (todos-los-meses): la recomendación es el binario de "
+                                          "cf01_m25_t10 reentrenado en cada corrida con 201903…M−2 y 8 semillas, y si no "
+                                          "termina dentro del plazo, el estático (la sustituta). Decisión a priori del "
+                                          "7-dic, no validada en 2019; tiempo y ensayo en PLAN_PRUEBAS.md § 48")
+ACTIVO = "cf01_m25_t10_rj"
 
 
 def limpieza_l01(patrones) -> dict:

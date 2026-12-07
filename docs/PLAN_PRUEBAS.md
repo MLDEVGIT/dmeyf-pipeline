@@ -5354,3 +5354,62 @@ Respaldo: `resultados/tr01_tiempo.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh tiempo`
 sustituta), ventana 201903…M−2 sin tope, corte heredado, la opción `rodante` apagada (RE01 no entró). El texto
 `formula` que escribió la VM en el JSON era el de la versión anterior del código (0,75); se corrigió a mano con una
 nota: N se calculó con 0,90.
+
+### TR01, control de tiempo (8.3, 7-dic): el mes más largo medido deja 309,5 s
+
+Respaldo: `resultados/tr01_control_202001.json` y `_202006.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh control`,
+`scripts/control_de_tiempo.py --catalogo cf01_m25_t10_rj --limite 900`, una carpeta nueva por mes, CPU libre). El
+reentrenamiento estuvo disponible los dos meses, con sus 8 semillas.
+
+| Mes | Ventana | Filas (positivos) | Pared del mes | Sobra de 900 s | Reentrenamiento | Pico de memoria del hijo |
+| --- | --- | --- | --- | --- | --- | --- |
+| 202001 | 201903–201911 (9 meses) | 1.175.074 (11.586) | 426,7 s | 473,3 s | 304,6 s | 11,3 GB |
+| 202006 | 201903–202004 (14 meses) | 1.900.886 (16.378) | **590,5 s** | **309,5 s** | 455,7 s | 17,5 GB |
+
+**Pasa.** Plazo aplicado en los dos: 680 s (sin meses medidos en la carpeta, `T_después` = 100 s por omisión).
+**202009, estimado (no medido: es un mes reservado):** de 202001 a 202006 el mes crece ≈ 32,8 s por mes de ventana
+((590,5 − 426,7) / 5); con 17 meses, ≈ 590,5 + 3 × 32,8 ≈ **689 s** (sobran ≈ 210 s), el reentrenamiento ≈ 455,7 + 3 ×
+30,2 ≈ 546 s (dentro del plazo de 680 s) y la memoria ≈ 21 GB; la ventana sintética de TR01 (a) daba un mes de
+≈ 660 s y un pico de 25 GB. Es una extrapolación lineal con la cartera de 2020; si un mes de la clase no entra, la
+salida es la de la sustituta y el reporte lo dice.
+
+### TR01 (b), ensayo 202001–202006 (8.4, 7-dic): seis meses completos, la salida siempre del reentrenamiento
+
+Respaldo: `resultados/tr01_ensayo.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh ensayo`, 18:18–19:23 UTC; carpetas
+`tr01_ensayo_20261207T181808` con `cf01_m25_t10_rj` y `tr01_v6_20261207T181808` con `cf01_m25`, sin base de registro).
+**Verificación: cumplida** (`verificacion_ok`): los seis meses completados, ninguna comprobación de `correr_meses`
+fallida, `salida_de` = reajuste los seis meses (`meses_con_la_sustituta` = []), mes más largo **591,7 s**.
+
+| Mes | Total del mes | Reentrenamiento (8 semillas) | Pico de memoria del hijo | Salida de |
+| --- | --- | --- | --- | --- |
+| 202001 | 432,8 s | 311,1 s | 11,4 GB | reajuste |
+| 202002 | 450,4 s | 328,0 s | 12,3 GB | reajuste |
+| 202003 | 480,3 s | 355,1 s | 13,4 GB | reajuste |
+| 202004 | 521,3 s | 394,9 s | 14,8 GB | reajuste |
+| 202005 | 540,2 s | 413,2 s | 16,1 GB | reajuste |
+| 202006 | **591,7 s** | 459,0 s | 17,5 GB | reajuste |
+
+La coincidencia de la salida con la sustituta (Jaccard) baja mes a mes: 0,860, 0,811, 0,808, 0,787, 0,758 y 0,708
+(202001 a 202006): a medida que la ventana crece, el reentrenamiento se aleja del estático. **Fuente no versionada:**
+el resumen de la secuencia (`pruebas/secuencia_202001_202006.json` de la carpeta de ensayo) quedó en la VM borrada y
+la carpeta no se respaldó en el bucket (el ensayo corrió sin `--respaldo`); 202002 a 202004 (0,811351, 0,808126 y
+0,786784) coinciden con el registro de seguimiento de la VM durante la corrida, y los otros tres son los que informó
+quien la orquestó. Desde ahora `experimentos/tr01_ensayo.py` guarda `jaccard_con_la_sustituta` por mes en su resumen
+(el ensayo no se rehace por esto). La
+secuencia con `cf01_m25` (la `v6`) tardó ≈ 116 a 131 s por mes.
+
+**Comparación descriptiva** (ganancia en el corte, 2,325 %; los meses cuya clase completa el ensayo):
+
+| Mes | Reentrenamiento (la salida) | Sustituta (`cf01_m25_t10`) | `cf01_m25` (`v6`) |
+| --- | --- | --- | --- |
+| 202001 | 277,09 M | 271,59 M | 264,99 M |
+| 202002 | 45,13 M | 41,83 M | 37,43 M |
+| 202003 | 163,65 M | 160,35 M | 160,35 M |
+| 202004 | 183,12 M | 169,92 M | 162,22 M |
+| **Total** | **669,0 M** | **643,7 M** | **625,0 M** |
+
+Salvedad (del JSON, tal cual): «cuatro meses, un solo ensamble por estrategia, sin σ propio; ±5 M son menos de cinco
+clientes. No cambia la receta, N, el corte, la ventana ni cuál es la recomendación.» **No cambia nada:** la decisión es
+del 7-dic y estaba escrita antes. La receta, N (8), el corte y la ventana de `cf01_m25_t10_rj` no cambiaron después de
+verlo: el último commit que toca `catalogo/estrategias_cf01_m25_t10*.json` es `c85f570` (8.2, 14:56 hora local =
+17:56 UTC), anterior al ensayo (18:18 UTC).

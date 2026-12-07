@@ -229,3 +229,27 @@ registro (`resultados/activar_ensayo.json`; el resumen no trae ganancias: el ens
 los 900.** La preparación de la carpeta tardó 14,6 s (fuera del tiempo del mes). Como con `cf01`, el tiempo sube unos
 2,6 s por mes con los clientes y la historia (de 116,2 a 129,2 s); a ese ritmo, el mes de 202108 rondaría los 166 s (14 meses después de 202006):
 extrapolación, no medición.
+
+## `cf01_m25_t10_rj`: el reentrenamiento como recomendación (`todos-los-meses`, TR01; 7-dic)
+
+Medido en `dmeyf-vm-tr01` (n2-highmem-8, 8 hilos, CPU libre; `docs/PLAN_PRUEBAS.md` § 48).
+
+**N = 8 semillas** (TR01 (a), `resultados/tr01_tiempo.json`): con la ventana sintética del tamaño de la de 202009
+(17 meses, 2.357.514 filas), lo fijo f₁₇ = 69,6 s, t₁₇ = 60,1 s por semilla y un pico de 25,0 GB; con T_antes = 29,9 s,
+T_después = 79,8 s y plazo 900 − 79,8 − 120 = 700,2 s, N = min(30, ⌊(0,90·(700,2 − 29,9) − 69,6) / 60,1⌋) = 8.
+
+Control de tiempo (8.3, `resultados/tr01_control_<mes>.json`) y ensayo (8.4, `resultados/tr01_ensayo.json`):
+
+| Mes | Ventana | Control: pared (s) | Sobra de 900 s | Ensayo: total (s) | Reentrenamiento (s) | Pico del hijo |
+| --- | --- | --- | --- | --- | --- | --- |
+| 202001 | 9 meses | 426,7 | 473,3 | 432,8 | 304,6 / 311,1 | 11,3 GB |
+| 202002 | 10 | | | 450,4 | 328,0 | 12,3 GB |
+| 202003 | 11 | | | 480,3 | 355,1 | 13,4 GB |
+| 202004 | 12 | | | 521,3 | 394,9 | 14,8 GB |
+| 202005 | 13 | | | 540,2 | 413,2 | 16,1 GB |
+| 202006 | 14 meses | **590,5** | **309,5** | **591,7** | 455,7 / 459,0 | 17,5 GB |
+
+**Pasa: el mes más largo medido deja 309,5 s de los 900**, con el reentrenamiento disponible los seis meses del ensayo.
+El mes crece ≈ 32 s por mes de ventana. **202007–202009 no se miden** (reservados): extrapolado, 202009 (17 meses)
+tardaría ≈ 689 s (sobran ≈ 210 s), con el reentrenamiento en ≈ 546 s (plazo 680 s) y ≈ 21 GB; si no entra, la salida es
+la de la sustituta. La corrida con `cf01_m25` tardaba 116 a 131 s por mes: el reentrenamiento usa ≈ 300 a 460 s más.

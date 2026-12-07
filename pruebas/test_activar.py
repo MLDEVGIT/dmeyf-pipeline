@@ -298,16 +298,17 @@ class TestPredeterminadoCf01M25(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
         return (env / "output" / f"churn_{mes}.csv").read_bytes()
 
-    def test_el_activo_es_cf01_m25_y_cf01_sigue_disponible(self):
+    def test_cf01_m25_y_cf01_siguen_disponibles(self):
+        # hasta el 7-dic esta prueba exigía K.ACTIVO == "cf01_m25"; desde la tarea 9.1 de todos-los-meses el activo es
+        # cf01_m25_t10_rj (pruebas/test_todos_los_meses.py) y cf01_m25 y cf01 se piden por nombre
         from pipeline_competencia02 import catalogo as K
-        self.assertEqual(K.ACTIVO, "cf01_m25")
-        self.assertEqual(K.archivo(), K.CATALOGOS["cf01_m25"]["archivo"])
+        self.assertTrue(K.archivo("cf01_m25").exists())
         self.assertTrue(K.archivo("cf01").exists())
-        self.assertIn("ACTIVO", K.CATALOGOS["cf01_m25"]["estado"])
+        self.assertNotIn("ACTIVO", K.CATALOGOS["cf01_m25"]["estado"])
         self.assertNotIn("ACTIVO,", K.CATALOGOS["cf01"]["estado"])
 
     def test_carpeta_nueva_sin_pedir_catalogo(self):
-        env = self.preparar("sin_catalogo")
+        env = self.preparar("sin_catalogo", activo="cf01_m25")   # el mecanismo de activar-cf01-m25
         cfg = self.entorno(env)
         self.assertEqual(cfg["catalogo"]["nombre"], "cf01_m25")
         self.assertEqual(cfg["catalogo"]["sha256"], sha256(self.nombres["cf01_m25"]))
@@ -315,7 +316,7 @@ class TestPredeterminadoCf01M25(unittest.TestCase):
     def test_carpeta_preparada_antes_y_cf01_pedido_por_nombre(self):
         antes = self.preparar("antes_del_cambio", activo="cf01")   # sin catálogo, cuando el activo era cf01
         por_nombre = self.preparar("cf01_por_nombre", catalogo="cf01")
-        nueva = self.preparar("activo_nuevo")
+        nueva = self.preparar("activo_nuevo", activo="cf01_m25")
         for env in (antes, por_nombre):
             self.assertEqual(self.entorno(env)["catalogo"]["nombre"], "cf01")
             self.assertEqual(self.entorno(env)["catalogo"]["sha256"], sha256(self.nombres["cf01"]))

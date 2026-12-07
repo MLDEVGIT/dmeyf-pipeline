@@ -128,29 +128,35 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 ## 8. TR01 en la VM: equivalencias, tiempo y ensayo (en ese orden)
 
-- [ ] 8.1 **[VM]** (c) Equivalencias (`scripts/tr01_vm.sh equivalencia`): reajuste de 201910 y 201909 contra los
+- [x] 8.1 **[VM]** (c) Equivalencias (`scripts/tr01_vm.sh equivalencia`): reajuste de 201910 y 201909 contra los
   pliegues, de 201912 contra `cf01_m25_t10`, dos veces el mismo mes, 3 contra N semillas. Verificar: mismos sha256, o la
   mayor diferencia de puntaje escrita en `docs/INTEGRACION.md` y en el § 48, y no se sigue hasta entender por qué
-- [ ] 8.2 **[VM]** (a) Tiempo con la ventana sintética del tamaño de la de 202009 (`tr01_vm.sh tiempo`): f₁₇, t₁₇,
+  Hecho (§ 48): 201910, 201909 y 201912 con los mismos sha256 (diferencia 0,0); determinista (dos veces y 3 contra 10)
+- [x] 8.2 **[VM]** (a) Tiempo con la ventana sintética del tamaño de la de 202009 (`tr01_vm.sh tiempo`): f₁₇, t₁₇,
   pico de memoria, N con la fórmula del § 47. Escribir N en `docs/tiempos.md` y el § 48 y derivar
   `cf01_m25_t10_rj` con N. Si N < 5, el reentrenamiento no es la recomendación y el grupo 9 adopta `cf01_m25_t10`.
   Verificar: commit **anterior al ensayo**
-- [ ] 8.3 **[VM]** `scripts/control_de_tiempo.py --catalogo cf01_m25_t10_rj --limite 900` en 202001 y 202006.
+  Hecho (§ 48, commit `c85f570` antes del ensayo): f₁₇ = 69,6 s, t₁₇ = 60,1 s, pico 25,0 GB, **N = 8**; catálogo derivado con 8
+- [x] 8.3 **[VM]** `scripts/control_de_tiempo.py --catalogo cf01_m25_t10_rj --limite 900` en 202001 y 202006.
   Verificar: el mes más largo con el reajuste disponible tarda menos de 900 s; cuánto sobra escrito en
   `docs/tiempos.md`
-- [ ] 8.4 **[VM]** (b) Ensayo 202001–202006 con `cf01_m25_t10_rj` en un entorno de ensayo: verificaciones de la salida,
+  Hecho (§ 48, `docs/tiempos.md`): 202001 en 426,7 s (sobran 473,3 s) y 202006 en 590,5 s (sobran 309,5 s); 202009 extrapolado ≈ 689 s
+- [x] 8.4 **[VM]** (b) Ensayo 202001–202006 con `cf01_m25_t10_rj` en un entorno de ensayo: verificaciones de la salida,
   de qué estrategia salió cada mes, y la comparación descriptiva de 202001–202004 (reajuste, sustituta, `cf01_m25`)
   escrita en el § 48 con sus salvedades. Verificar: seis meses completados; ninguna receta, N, corte ni ventana cambió
   después de verlo (`git log` de los catálogos)
+  Hecho (§ 48): seis meses completos, `salida_de` = reajuste los seis, mes más largo 591,7 s; comparación descriptiva escrita con su salvedad; ningún catálogo cambió después (último commit `c85f570`)
 
 ## 9. Adopción
 
-- [ ] 9.1 `catalogo.ACTIVO = "cf01_m25_t10_rj"` (o `cf01_m25_t10` si N < 5 o si 8.3 o 8.4 no pasan, con el motivo);
+- [x] 9.1 `catalogo.ACTIVO = "cf01_m25_t10_rj"` (o `cf01_m25_t10` si N < 5 o si 8.3 o 8.4 no pasan, con el motivo);
   `CATALOGOS[...]["estado"]`; el mapa de `CLAUDE.md`; `README.md`. Verificar: una carpeta nueva sin catálogo queda con
   el activo; una preparada con `cf01_m25` sigue igual («Cambio de predeterminado sin efecto hacia atrás»)
-- [ ] 9.2 `docs/MEJORAS.md`: resultado del paso 11 y Sección 5 cerrada (veredictos, adoptado, sumable); «Decisión de
+  Hecho: `ACTIVO = "cf01_m25_t10_rj"`, estados de `cf01_m25`, `cf01_m25_t10` y `cf01_m25_t10_rj`, `CLAUDE.md` y `README.md`; pruebas `TestActivo` (carpeta nueva con el activo, la preparada con `cf01_m25` igual) y `test_activar` con `activo="cf01_m25"`
+- [x] 9.2 `docs/MEJORAS.md`: resultado del paso 11 y Sección 5 cerrada (veredictos, adoptado, sumable); «Decisión de
   adopción» con lo que queda escrito sin medir (sin validación propia del estático, costo de semillas, tiempo de
   202007–202009 extrapolado)
+  Hecho: paso 11 con el resultado y la decisión de adopción; Sección 5 cerrada con TM01, RE01 y W01
 
 ## 10. Versión de la clase (con `graficos-de-calidad`)
 
@@ -164,7 +170,8 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 ## 11. Cierre
 
-- [ ] 11.1 `docs/nube.md` con cada VM de los grupos 4, 5, 8 y 10 (horas y gasto estimado); total contra el tope de 16
+- [x] 11.1 `docs/nube.md` con cada VM de los grupos 4, 5, 8 y 10 (horas y gasto estimado); total contra el tope de 16
   VM-hora
+  Hecho: tres filas y el total, ≈ 10,7 VM-hora de 16 (≈ US$ 5,9; horarios aproximados). Las VMs del grupo 10 se anotan con esa tarea
 - [ ] 11.2 `openspec validate todos-los-meses --strict`, PR mergeado y archivo del cambio (`/opsx:archive`)
 - [ ] 11.3 Borrar el worktree y la rama, local y remota, después del merge; borrar las VMs que hayan quedado

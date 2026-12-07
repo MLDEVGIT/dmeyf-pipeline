@@ -121,6 +121,34 @@ la vista Modelos). Para que entre:
 4. rehacerlo en una VM desde la etiqueta (`correr_meses --nueva produccion --desde 202001 --hasta 202006 …`, como en
    la tarea 10.4 del cambio archivado `2026-12-02-esqueleto-del-pipeline`) y comprobar la restauración.
 
+### Rehecho de `produccion` con la `v7` (procedimiento; cambio `todos-los-meses`, tarea 10.1)
+
+La `v7` (`clase-cf01-m25-v7`, una sola, sobre el commit de `main` con `todos-los-meses` y `graficos-de-calidad`) lleva
+el catálogo `cf01_m25_t10_rj`: la recomendación es el binario reentrenado en cada corrida (201903…M−2, 8 semillas) y su
+sustituta, el binario estático `cf01_m25_t10` (201903–201910). Pasos 1 a 3 como arriba (exportar y archivar
+`produccion-v6`, vaciar); después, en una VM nueva desde la etiqueta:
+
+```bash
+python entrenamiento/legado/02_convertir_parquet.py
+python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25_t10_rj        # los modelos de cf01_m25_t10
+python -m pipeline_competencia02.correr_meses --nueva produccion --desde 202001 --hasta 202006 \
+    --catalogo cf01_m25_t10_rj --registro produccion --respaldo gs://agustinarazanov_buckito2026 \
+    --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
+```
+
+- **Duración: ≈ 50 min** para los seis meses (el ensayo de TR01 tardó 433 a 592 s por mes; `docs/tiempos.md`), más la
+  preparación, que ahora calcula también las variables de 201903–201912.
+- **Hace falta la `n2-highmem-8` de 64 GB.** El proceso que reentrena llega a ≈ 11 GB en 202001 y a ≈ 17,5 GB en 202006
+  (11,4; 12,3; 13,4; 14,8; 16,1 y 17,5 GB, de 202001 a 202006). **En una máquina de 16 GB el reentrenamiento falla (o
+  no entra en el plazo) y la salida de cada mes es la de la sustituta**, con el motivo en el reporte: la corrida se
+  completa, pero no es la de la clase. Para que no dependa de la máquina, `DMEYF_REAJUSTE_PLAZO_S=0` (sale siempre la
+  sustituta).
+- **Comprobar** que los seis meses salen del reentrenamiento: `diagnosticos/<mes>/reporte.json` → `salida_de.origen`
+  = `reajuste` (o el tablero, pestaña Negocio, sin la banda «Salida de la sustituta»); después la restauración, como
+  en la `v6` (paso 5 de abajo).
+- `scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v7` baja `cf01_m25_t10_rj` y su mes de prueba (202001) tarda ≈ 7 min.
+
 ### Rehecho de `produccion` con la `v6`
 
 Cambio `clase-con-cf01-m25`, 6/7-dic (horas en UTC):

@@ -206,7 +206,7 @@ de un segundo modelo con las mismas 20 semillas y las mismas filas.
 
 Filas 0 (+5,41 M) y 0b (+0,50 M) dentro del ruido; controles cumplidos. La referencia sigue siendo `cf01_m25` sola. Respaldo: `resultados/ep01_podio.json`; lectura en `docs/PLAN_PRUEBAS.md` § 46.
 
-## Sección 5 — cinco pliegues (TM01; `docs/PLAN_PRUEBAS.md` § 47; por medir)
+## Sección 5 — cinco pliegues (TM01; `docs/PLAN_PRUEBAS.md` § 47 y § 48; medida el 7-dic: ningún brazo mejora)
 
 Cambio `todos-los-meses`. **Otro protocolo que el de las Secciones 3 y 4**: se suma el pliegue de 201910 (train
 201903–201908), así que S5 y σ_S5 no se comparan con S y σ_S de cuatro pliegues ni se suman con ellos. Misma
@@ -217,12 +217,20 @@ S40_5 > 0 para recomendarlo. Como los cuatro Δ viejos ya se conocen, la condici
 
 | Fila | Brazo | S con cuatro pliegues (Secciones 3 y 4) | Δ 201910 | S5 | ±2·σ_S5 | S_fuera3 | Veredicto | Adoptado | Sumable |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | `cf01_m25` (20 semillas del catálogo) | +5,41 M | por medir | por medir | por medir | — | — | — | — |
-| 0b | `cf01_m25_s2` | +0,50 M | por medir | por medir | por medir | — | — | — | — |
-| 1 | `cf01_m25_hr` (400 rondas) | −1,09 M | por medir | por medir | por medir | por medir | por medir | | |
-| 2 | `cf01_m25_hb` (prueba 34 de H01) | +2,63 M | por medir | por medir | por medir | por medir | por medir | | |
-| 3 | `cf01_m25_b305` (BAJA+3 a 0,5) | +6,11 M | por medir | por medir | por medir | — | por medir | | |
-| 4 | `rango_bz` (binario + cero fijo) | +7,15 M | por medir | por medir | por medir | — | por medir | | |
+| 0 | `cf01_m25` (20 semillas del catálogo) | +5,41 M | −2,27 M | +3,13 M | ±11,03 M | — | dentro del ruido | — | — |
+| 0b | `cf01_m25_s2` | +0,50 M | −2,17 M | −1,67 M | ±11,03 M | — | dentro del ruido | — | — |
+| 1 | `cf01_m25_hr` (400 rondas) | −1,09 M | −2,93 M | −4,02 M | ±11,03 M | −2,83 M (> 9,30 M) | **no mejora** | no | no |
+| 2 | `cf01_m25_hb` (prueba 34 de H01) | +2,63 M | −3,97 M | −1,34 M | ±11,03 M | −3,18 M (> 9,30 M) | **no mejora** | no | no |
+| 3 | `cf01_m25_b305` (BAJA+3 a 0,5) | +6,11 M | +1,87 M | +7,98 M | ±11,03 M | — | **no mejora** (positivo sin alcanzar 11,03 M) | no | no |
+| 4 | `rango_bz` (binario + cero fijo) | +7,15 M | −1,52 M | +5,64 M | ±11,03 M | — | **no mejora** | no | no |
+
+σ_S5 = 5,52 M, σ_201910 = 2,74 M; ningún pliegue veta; controles cumplidos. **La receta de `cf01_m25_t10` y del
+reentrenamiento es la de `cf01_m25`.** Respaldo: `resultados/tm01_etapa1.json` y `tm01_pliegues.json`.
+
+| Medición | Qué | Resultado | Veredicto |
+| --- | --- | --- | --- |
+| RE01 (regla propia, § 47) | ensamble rodante: los 6 modelos del mes con los de las dos corridas anteriores, contra los 6 del mes | S3 = +1,26 M con σ_S3 = 7,00 M (+4,65, +0,19 y −3,58 M en 201908–201910) | **no entra**: la opción `rodante` queda apagada |
+| W01 (descriptiva) | 2, 4 y 6 meses de train validados en 201910 (`cf01_m25_s2`) | 275,46 / 273,27 / **277,42 M** | sin riesgo: la ventana larga no pierde |
 
 **No sumables, y fuera de la regla:** el catálogo estático `cf01_m25_t10` (201903–201910; no se puede medir en 2019)
 y el reentrenamiento como recomendación (`cf01_m25_t10_rj`; decisión a priori, con tiempo, equivalencias y ensayo
@@ -308,6 +316,19 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    estático entrena con 201903–201910 (`cf01_m25_t10`, con la receta de `cf01_m25` o la del brazo que pase) y la
    corrida reentrena con 201903…M−2 como recomendación, con el estático de sustituta (`cf01_m25_t10_rj`). Va con
    `graficos-de-calidad` en la misma versión de la clase (`clase-cf01-m25-v7`): `produccion` se rehace una sola vez.
+   **Resultado (7-dic, `PLAN_PRUEBAS.md` § 48):** con cinco pliegues ningún brazo mejora (Sección 5) y RE01 no entra;
+   la receta es la de `cf01_m25`. `cf01_m25_t10` se fabricó con 201903–201910; el reentrenamiento reproduce sus modelos
+   y los de los pliegues (sha256 iguales); el tiempo fijó **N = 8**; el mes más largo medido tarda 590,5 s de 900 y el
+   ensayo 202001–202006 completó los seis meses con la salida del reentrenamiento. **Adoptado:**
+   `catalogo.ACTIVO = "cf01_m25_t10_rj"` (tarea 9.1).
+   **Decisión de adopción, con lo que queda sin medir:** (1) el catálogo estático no tiene validación propia en 2019
+   (no queda ningún mes con clase después de su train); lo respaldan la decisión del 7-dic, la receta medida con
+   pliegues y W01. (2) El reentrenamiento tampoco: es una decisión a priori, y paga **el costo de usar menos semillas**:
+   en RE01, fresca(6) quedó ≈ 4 a 5 M por debajo del estático de 20 semillas del mismo pliegue en 201908 y 201909
+   (−5,26 y −4,14 M; +0,30 M en 201910); con 8 semillas el costo es algo menor, sin medir. (3) El tiempo de
+   202007–202009 es una extrapolación (≈ 689 s para 202009, con 17 meses); si un mes no entra, sale la sustituta y el
+   reporte lo dice. El ensayo (reentrenamiento 669,0 M, sustituta 643,7 M y `cf01_m25` 625,0 M en 202001–202004) es
+   descriptivo y no decidió nada.
 
 El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
 ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.

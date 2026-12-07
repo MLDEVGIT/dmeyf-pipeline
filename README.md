@@ -7,11 +7,12 @@ cualquiera de los tres, solo, desde su cuenta de Google.
 
 - **Qué corre:** dos estrategias, binario (recomendada, la salida oficial, `probabilidad` = P(BAJA+1 ∪ BAJA+2) con el
   catálogo de la clase; con otro catálogo, lo que diga su campo `score`) y multiclase (alternativa, P(BAJA+2)), cada una un ensamble de semillas cortado en una fracción de los clientes
-  elegida con 2019. Catálogo predeterminado desde el 6-dic: `cf01_m25` (la receta de `cf01` entrenada con todas las
-  bajas y el 25 % de CONTINUA con peso 4, cortes 2,325 % y 3,525 %), que procesa un mes en 116–130 s en la VM. Es
-  también el de la clase desde la etiqueta `clase-cf01-m25-v6` (cambio `clase-con-cf01-m25`); hasta la `v5` la clase
-  usaba `cf01` (20 + 20 semillas con el tratamiento de variables rotas «último valor», cortes 2,40 % y 2,575 %,
-  110–123 s; `docs/tiempos.md`, `docs/calidad.md`).
+  elegida con 2019. **Catálogo predeterminado desde el 7-dic: `cf01_m25_t10_rj`** (abajo, «Reentrenamiento como
+  recomendación»): la recomendación es el binario reentrenado en cada corrida con todos los meses con clase madura, y
+  si no termina, el binario estático `cf01_m25_t10`; un mes tarda 430–590 s en la VM (`docs/tiempos.md`). Del 6 al
+  7-dic el predeterminado fue `cf01_m25` (la receta de `cf01` entrenada con todas las bajas y el 25 % de CONTINUA con
+  peso 4, cortes 2,325 % y 3,525 %, 116–130 s por mes), que fue el de la clase en la etiqueta `clase-cf01-m25-v6`
+  (cambio `clase-con-cf01-m25`); hasta la `v5` la clase usaba `cf01` (`docs/tiempos.md`, `docs/calidad.md`).
 - **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL) si la carpeta
   nombra un esquema; sin base corre igual (registro en archivos). Un solo tablero: pestañas Corridas, Negocio, Modelo y
   datos, Operación y Avisos, con filtros; en Modelo y datos, la grilla variable × mes de rotas, cambio de régimen y
@@ -24,8 +25,14 @@ cualquiera de los tres, solo, desde su cuenta de Google.
   selector por entorno). La copia sin conexión de cada entorno queda en el bucket público
   (`…/dmeyf-reporte-proj-uba-261012163242176/<esquema>/index.html`) y en la carpeta de ejecución.
 - Consigna: [docs/CONSIGNA.md](docs/CONSIGNA.md). Plan: OpenSpec (`openspec list`). Decisiones con su fuente en `docs/`.
-- **Catálogo predeterminado: `cf01_m25`** (`catalogo.ACTIVO`, cambio `activar-cf01-m25`) para las carpetas de
-  ejecución **nuevas**. Por qué: con la regla de cuatro pliegues de 2019 le ganó a `cf01` por +36,34 M en la suma de
+- **Catálogo predeterminado: `cf01_m25_t10_rj`** desde el 7-dic (`catalogo.ACTIVO`, cambio `todos-los-meses`) para
+  las carpetas de ejecución **nuevas**. Por qué: la decisión de Agustina del 7-dic (usar todos los datos posibles), con
+  la receta de `cf01_m25` (con cinco pliegues ningún brazo la mejora), 8 semillas fijadas por el tiempo, el mes más largo
+  medido en 590,5 s de 900 y el ensayo 202001–202006 completo (`docs/PLAN_PRUEBAS.md` § 47–48). No tiene validación
+  propia en 2019: es una decisión, no una mejora medida. `python -m pipeline_competencia02.catalogo bajar` (sin
+  `--catalogo`) baja sus modelos, que son los de `cf01_m25_t10`. Volver atrás: revertir el commit que cambió `ACTIVO`,
+  o correr con `DMEYF_REAJUSTE_PLAZO_S=0` (sale el estático).
+- **Del 6 al 7-dic: `cf01_m25`** (cambio `activar-cf01-m25`). Por qué: con la regla de cuatro pliegues de 2019 le ganó a `cf01` por +36,34 M en la suma de
   los cuatro meses de validación (201906 a 201909), pool de 60 semillas contra pool de 60, con los cuatro pliegues a
   favor (`docs/PLAN_PRUEBAS.md` § 36 y § 40), y pasó el control de tiempo y el ensayo 202001–202006 sin comparar
   ganancias en 2020 (`docs/tiempos.md`). Se usa tal como lo fabricó `muestreo-de-continua`
@@ -212,7 +219,7 @@ creados; los dos scripts son idempotentes.
 clase no depende de que GitHub y PyPI respondan esa mañana.
 
 ```bash
-bash scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v6  # etiqueta, catálogo cf01_m25, produccion comparado con su base,
+bash scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v7  # etiqueta, catálogo cf01_m25_t10_rj, produccion comparado con su base,
                                                         # sin GitHub ni PyPI, un mes de prueba contra el Postgres local,
                                                         # y la apaga
 gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c --project=proj-uba-261012163242176  # el 10-dic
@@ -224,7 +231,8 @@ bash scripts/vm.sh entrar dmeyf-clase
 Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
 
 ```bash
-python -m pipeline_competencia02.catalogo bajar                       # el predeterminado y el de la clase (cf01_m25), al RUTAS.modelos de config.toml, verificando cada sha256
+python -m pipeline_competencia02.catalogo bajar                       # el predeterminado (cf01_m25_t10_rj: los modelos de cf01_m25_t10), al RUTAS.modelos de config.toml, verificando cada sha256
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25   # el de la clase hasta la v6
 python -m pipeline_competencia02.catalogo bajar --catalogo cf01       # el de la clase hasta la v5
 ```
 
@@ -232,7 +240,7 @@ Para rehacerlos desde el crudo (determinista: da los mismos archivos): `bash scr
 ([docs/fabrica.md](docs/fabrica.md)).
 
 `cf01_rj` es `cf01` (los mismos modelos y huellas: `catalogo bajar --catalogo cf01_rj` baja los de `cf01`) más una
-alternativa que **se reentrena en cada corrida** (abajo, «Reajuste mensual»). La clase no usa el reajuste: su catálogo es `cf01_m25`.
+alternativa que **se reentrena en cada corrida** (abajo, «Reajuste mensual»). La clase usa `cf01_m25` hasta la `v6`; con la `v7`, el predeterminado.
 
 ## 5. Procesar meses
 
@@ -274,9 +282,9 @@ python -m pipeline_competencia02.correr_meses --nueva secuencia_agus --desde 202
 En Windows, los mismos comandos con `.\.venv\Scripts\python.exe` y el acento grave (`` ` ``) para seguir la línea:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pipeline_competencia02.catalogo bajar                     # cf01_m25; requiere acceso al bucket
+.\.venv\Scripts\python.exe -m pipeline_competencia02.catalogo bajar                     # cf01_m25_t10_rj; requiere acceso al bucket
 .\.venv\Scripts\python.exe -m pipeline_competencia02.preparar_ejecucion --nombre ensayo_martin --hasta 201912 `
-    --registro pruebas_martin                                    # --catalogo cf01_m25 es el predeterminado
+    --registro pruebas_martin                                    # --catalogo cf01_m25_t10_rj es el predeterminado
 .\.venv\Scripts\python.exe -m pipeline_competencia02.registro migrar --entorno pruebas_martin
 .\.venv\Scripts\python.exe -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
 .\.venv\Scripts\python.exe -m pipeline_competencia02.mensual --ejecucion ejecuciones\entornos\ensayo_martin `
@@ -331,8 +339,8 @@ python -m pipeline_competencia02.mensual --ejecucion <carpeta> --mes 202001 --co
 
 ### Reentrenamiento como recomendación (catálogo `cf01_m25_t10_rj`, cambio `todos-los-meses`)
 
-**Todavía no es el predeterminado**: lo será solo si pasa TR01 (`docs/PLAN_PRUEBAS.md` § 47; tarea 9.1 del cambio).
-Con `--catalogo cf01_m25_t10_rj` la recomendación del mes es el binario de `cf01_m25_t10` (la receta de `cf01_m25`
+**Es el predeterminado desde el 7-dic** (pasó TR01: `docs/PLAN_PRUEBAS.md` § 48; tarea 9.1 del cambio). Con él
+(o `--catalogo cf01_m25_t10_rj`) la recomendación del mes es el binario de `cf01_m25_t10` (la receta de `cf01_m25`
 entrenada con toda la clase de 2019, 201903–201910) **reentrenado en la corrida** con todos los meses con clase madura,
 201903…M−2 (para 202001, 9 meses; para 202009, 17), con las primeras N semillas, N fijada por el tiempo. Si el
 reentrenamiento no termina dentro del plazo, falla o le faltan las variables de un mes, la salida es la de la
