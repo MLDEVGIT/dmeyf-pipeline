@@ -80,7 +80,7 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
   Hecho: `re01_rodante.py` con las **mismas** N semillas en los tres pliegues (decisión (a), design 23); opción `rodante` (1 o 2) de la estrategia de reajuste, `reajuste.anteriores`; `salida_de.rodante`
 - [x] 4.5 **[VM]** RE01 (§ 47) en la VM de la etapa 2, después de que esté el pool de 201910. Escribir el resultado en el
   § 48 y, si rodante entra, prender la opción en `cf01_m25_t10_rj` antes de TR01. Verificar: `resultados/re01_rodante.json`
-  Hecho (`2d53298`, § 48): con N = 6, S3 = +1,26 M, σ_S3 = 7,00 M: no entra, la opción `rodante` queda apagada. Con N = 8 (descriptivo), en curso en la VM: `resultados/re01_rodante_n8.json`
+  Hecho (`2d53298`, § 48): con N = 6, S3 = +1,26 M, σ_S3 = 7,00 M: no entra, la opción `rodante` queda apagada. Con N = 8 (descriptivo, `resultados/re01_rodante_n8.json`, VM `dmeyf-vm-re01`): S3 = −0,20 M, σ_S3 = 6,37 M, tampoco entraría
 
 ## 5. Catálogo estático con toda la clase de 2019
 
@@ -178,6 +178,6 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 - [x] 11.1 `docs/nube.md` con cada VM de los grupos 4, 5, 8 y 10 (horas y gasto estimado); total contra el tope de 16
   VM-hora
-  Hecho: tres filas y el total, ≈ 10,4 VM-hora de 16 hasta TR01 (≈ US$ 5,7; horarios aproximados, de los registros de creación y borrado); falta sumar la VM de RE01 con N = 8. Las VMs del grupo 10 se anotan con esa tarea
+  Hecho: tres filas y el total, ≈ 10,9 VM-hora de 16 con la VM de RE01 con N = 8 (≈ US$ 6,0; horarios aproximados, de los registros de creación y borrado). Las VMs del grupo 10 se anotan con esa tarea
 - [ ] 11.2 `openspec validate todos-los-meses --strict`, PR mergeado y archivo del cambio (`/opsx:archive`)
 - [ ] 11.3 Borrar el worktree y la rama, local y remota, después del merge; borrar las VMs que hayan quedado

@@ -47,12 +47,12 @@ def del_plan() -> list[str]:
         par = mill(x["contra_fila_0b"]["suma"], signo=True)   # la pareada contra la fila 0b (b305, en negrita)
         out.append(f"`{b}` **{par}" if b == "cf01_m25_b305" else f"`{b}` {par}")
     out.append(f"**S40_5 = {mill(t2['brazos']['rango_bz']['contra_40_semillas']['suma'], signo=True)}**")
-    re = leer("re01_rodante.json")
-    out.append(f"**S3 = {mill(re['S3'], signo=True)} con σ_S3 = {mill(re['sigma_S3'])}")
-    for d, x in re["por_mes"].items():
-        out.append(f"| {d} | {mill(x['R_d'])} | {mill(x['rodante'])} | {mill(x['delta'], signo=True)} | "
-                   f"{mill(x['sigma'])} | {mill(x['contra_fresca_3n'], signo=True)} | "
-                   f"{mill(x['contra_estatico_20'], signo=True)} |")
+    for nombre in ("re01_rodante.json", "re01_rodante_n8.json"):   # N = 6 (la regla) y N = 8 (descriptivo)
+        re = leer(nombre)
+        out.append(f"**S3 = {mill(re['S3'], signo=True)} con σ_S3 = {mill(re['sigma_S3'])}")
+        out += [f"| {d} | {mill(x['R_d'])} | {mill(x['rodante'])} | {mill(x['delta'], signo=True)} | "
+                f"{mill(x['sigma'])} | {mill(x['contra_fresca_3n'], signo=True)} | "
+                f"{mill(x['contra_estatico_20'], signo=True)} |" for d, x in re["por_mes"].items()]
     w = leer("w01_ventanas.json")["ventanas"]
     out += [f"(2 meses) {mill(w['201907-201908']['M_201910'])}", f"(4 meses) {mill(w['201905-201908']['M_201910'])}",
             f"(6 meses) {mill(w['201903-201908']['M_201910'])}"]

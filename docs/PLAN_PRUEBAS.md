@@ -5300,8 +5300,20 @@ R_d (+3,59, +1,58 y −2,27 M); por eso fresca(6) queda por debajo de ellas en 2
 el costo que el reentrenamiento paga en la corrida a cambio de los meses nuevos; TR01 fijó N por el tiempo (8) y el
 ensayo lo muestra, sin decidir.
 
-**RE01 con N = 8 (descriptivo, el N de TR01):** _pendiente: `resultados/re01_rodante_n8.json` (`tm01_vm.sh rodante 8`);
-se completa con S3, σ_S3 y la lectura por mes al llegar. No cambia la decisión: la regla se aplicó con N = 6._
+**RE01 con N = 8 (descriptivo, el N de TR01).** Respaldo: `resultados/re01_rodante_n8.json` (VM `dmeyf-vm-re01`,
+`tm01_vm.sh rodante 8`, 711,3 s; las mismas 8 semillas en los tres pliegues, 1.000 sorteos).
+
+| Mes d | fresca(8) (R_d) | rodante(24) | Δ_d = rodante − fresca(8) | σ_d | rodante − fresca(24) | rodante − estático de 20 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 201908 | 205,03 M | 209,30 M | +4,28 M | 3,16 M | +3,24 M | −0,28 M |
+| 201909 | 248,09 M | 247,80 M | −0,29 M | 3,97 M | −2,35 M | −3,70 M |
+| 201910 | 278,33 M | 274,14 M | −4,19 M | 3,84 M | −5,57 M | −3,17 M |
+
+**S3 = −0,20 M con σ_S3 = 6,37 M (intervalo −12,94 a +12,54 M): tampoco entraría** (ningún mes veta). La lectura es la
+misma que con N = 6: el rodante gana en 201908 y pierde en 201909 y 201910, y contra fresca(24) el atraso cuesta lo
+mismo. Con 8 semillas el costo de la cantidad de semillas solo, R_d (ensambles de 20 del pool) − R_d de fresca(8), es
++0,97, +1,83 y +1,25 M (≈ 1,4 M por mes, contra ≈ 2 M con 6). Es descriptivo: la regla se aplicó con N = 6 y la
+opción `rodante` sigue apagada.
 
 ### TM01, etapa 2 (7-dic): ningún brazo mejora con cinco pliegues
 

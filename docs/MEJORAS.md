@@ -326,7 +326,8 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    pliegues y W01. (2) El reentrenamiento tampoco: es una decisión a priori, y paga **el costo de usar menos semillas**:
    en RE01, el efecto de la cantidad de semillas solo, R_d (ensambles de 20 del pool) − R_d de fresca(6), es +1,67,
    +2,55 y +1,98 M en 201908–201910, ≈ 2 M por mes (la columna «contra el estático de 20» de RE01 usa las 20 semillas
-   particulares de la fila 0, que se desvían de R_d); con 8 semillas el costo es algo menor (RE01 con N = 8, § 48). (3) El tiempo de
+   particulares de la fila 0, que se desvían de R_d); con las 8 de la corrida, +0,97, +1,83 y +1,25 M, ≈ 1,4 M por mes
+   (RE01 con N = 8, descriptivo, § 48). (3) El tiempo de
    202007–202009 es una extrapolación (≈ 689 s para 202009, con 17 meses); si un mes no entra, sale la sustituta y el
    reporte lo dice. El ensayo (reentrenamiento 669,0 M, sustituta 643,7 M y `cf01_m25` 625,0 M en 202001–202004) es
    descriptivo y no decidió nada.
