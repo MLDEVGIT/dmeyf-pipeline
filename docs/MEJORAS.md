@@ -161,6 +161,21 @@ encima de él); `cf01_p03` y `cf01_i2`, no (§ 36). Lo que queda escrito sin med
   de cada modelo y la inferencia los pedía. Ahora salen de rondas × clases y `catalogo.validar` lo comprueba al
   preparar la carpeta (decisión 8 del cambio; `docs/fabrica.md`).
 
+**S01 — respaldo sin historia** (`modelo-de-respaldo`; protocolo en `docs/PLAN_PRUEBAS.md` § 43, resultados en § 44;
+7-dic). Contra `cf01_m25` con el protocolo de esta sección. El respaldo no cambia la salida (design, decisión 1): **sus
+filas no son sumables**, ni la de meses sanos ni la de meses rotos. Entraba como tercera estrategia si salvaba en
+`n20_d` o `n40_d`.
+
+| Fila | Brazo | Meses | S (Δ 201906 / 201907 / 201908 / 201909) | ±2·σ_S | Veredicto | Adoptado | Sumable | Respaldo |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S01-sanos | `cf01_m25_sh` (152 variables del mes) | sanos | −70,39 M (−24,07 / −14,96 / −10,81 / −20,55 M) | ±9,85 M | pierde; los cuatro pliegues vetan | no | no | `resultados/s01_sanos.json` |
+| S01-sanos | `cf01_m25_shr` (142, sin las 10 rotas en 201901–201905) | sanos | −85,59 M (−28,92 / −13,60 / −21,27 / −21,79 M) | ±9,85 M | pierde; los cuatro pliegues vetan | no | no | `resultados/s01_sanos.json` |
+| S01-rotos | `cf01_m25_sh` | 20 rotas en d (`n20_d`) · 40 (`n40_d`) | −58,56 M · −100,37 M | ±12,56 M · ±13,93 M | no salva en ninguno de los 8 escenarios | no | no | `resultados/s01_rotos.json` |
+| S01-rotos | `cf01_m25_shr` | 20 rotas en d (`n20_d`) · 40 (`n40_d`) | −75,58 M · −130,83 M | ±12,56 M · ±13,93 M | no salva en ninguno de los 8 escenarios | no | no | `resultados/s01_rotos.json` |
+
+**No entra ningún respaldo**: el catálogo sigue siendo `cf01_m25` y `cf01_m25_rs` no se registra. El campo `variables`
+por estrategia y el bloque `respaldo` del reporte quedan en el código como opción (§ 44).
+
 ## Sección 4 — dos modelos combinados por rangos (EP01; `docs/PLAN_PRUEBAS.md` § 45 y § 46; medida el 7-dic: ningún brazo mejora)
 
 Cambio `estrategias-del-podio`. **Mismo protocolo, referencia y ruido que la Sección 3** (`cf01_m25`, su pool de 60,
@@ -229,6 +244,9 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
    **Protocolo S01 (6-dic, `PLAN_PRUEBAS.md` § 43):** el respaldo se puntúa y se muestra, sin cambiar la salida
    (design, decisión 1); dos brazos sin historia contra `cf01_m25` en meses sanos y con variables rotas inyectadas.
+   **Resultado de S01 (7-dic, `PLAN_PRUEBAS.md` § 44): no entra ningún respaldo.** Sin historia se pierde −70,39 M en
+   meses sanos (−85,59 M sin las rotas), y con 20 o 40 variables rotas en el mes el respaldo cae tanto o más que la
+   recomendada tratada; el arrastre a M+1 ya lo tapa el tratamiento. `cf01_m25` sigue de referencia.
 8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).
    **Elegido (6-dic, § 45):** dos brazos, el binario de `cf01_m25` combinado por rangos con el multiclase (E04) y con

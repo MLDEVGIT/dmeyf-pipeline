@@ -5,7 +5,9 @@ alguna.
   1. Siempre: el § 43 de docs/PLAN_PRUEBAS.md nombra los brazos, la fila 0b, la referencia y el catálogo con respaldo
      del código; las variables excluidas de cf01_m25_shr y cuántas variables tiene cada brazo; los patrones y los
      escenarios decisivos de experimentos/s01_respaldo; las semillas, el límite de degradación y el error de la familia.
-  2. Si existe resultados/s01_rotos.json: la suma S de cada brazo en cada escenario y la decisión están en el § 44.
+  2. Si existen resultados/s01_rotos.json y s01_sanos.json: la decisión, y la suma S, las diferencias por pliegue,
+     σ_S y el costo de la rotura de cada escenario están en el § 44; las de meses sanos son las de s01_sanos.json; y
+     las sumas de meses sanos, `n20_d` y `n40_d` de cada brazo están en su fila S01 de docs/MEJORAS.md.
 
 Uso: python scripts/verificar_s01.py
 """
@@ -43,23 +45,39 @@ def del_protocolo() -> list[str]:
     return out
 
 
-def de_los_resultados(r: dict) -> list[str]:
+SANOS = RAIZ / "resultados" / "s01_sanos.json"
+
+
+def de_los_resultados(r: dict, sanos: dict) -> tuple[list[str], dict[str, list[str]]]:
+    """Las cifras del § 44 y, por brazo, las de sus filas de MEJORAS."""
     out = [r["decision"]["entra"] or "no entra ningún respaldo"]
     for e, x in r["escenarios"].items():
-        out += [mill(b["suma"], signo=True) for b in x["brazos"].values()]
-    return out
+        out += [mill(x["nulo"]["sigma_suma"]), mill(x["fila_0b"]["suma"], signo=True)]
+        out += [mill(x["costo_de_la_rotura"], signo=True)] if e != "limpio" else []
+        for b in x["brazos"].values():
+            out += [mill(b["suma"], signo=True)] + [mill(v, signo=True) for v in b["diferencia"].values()]
+    filas = {}
+    for n, b in sanos["brazos"].items():
+        out += [mill(b["suma"], signo=True)] + [mill(v, signo=True) for v in b["diferencia"].values()]
+        filas[n] = [mill(b["suma"], signo=True)] + [mill(r["escenarios"][e]["brazos"][n]["suma"], signo=True)
+                                                     for e in S.DECISIVOS]
+    return out, filas
 
 
 def main() -> int:
     plan = (RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8")
     faltan = [f"§ 43: {x}" for x in del_protocolo() if x not in seccion(plan, "## 43. S01")]
     esperadas = len(del_protocolo())
-    if RESULTADO.exists():
+    if RESULTADO.exists() and SANOS.exists():
         r = json.loads(RESULTADO.read_text(encoding="utf-8"))
         resultados = seccion(plan, "## 44.") if "## 44." in plan else ""
-        cifras = de_los_resultados(r)
-        esperadas += len(cifras)
+        cifras, filas = de_los_resultados(r, json.loads(SANOS.read_text(encoding="utf-8")))
+        esperadas += len(cifras) + sum(map(len, filas.values()))
         faltan += [f"§ 44: {x}" for x in cifras if x not in resultados]
+        mejoras = (RAIZ / "docs" / "MEJORAS.md").read_text(encoding="utf-8")
+        for n, fila in filas.items():
+            texto = " ".join(l for l in mejoras.splitlines() if l.startswith("| S01-") and f"`{n}`" in l)
+            faltan += [f"MEJORAS, filas S01 de {n}: {x}" for x in fila if x not in texto]
     else:
         print("todavía no hay resultados/s01_rotos.json: solo se comprueba el protocolo")
     for f in faltan:

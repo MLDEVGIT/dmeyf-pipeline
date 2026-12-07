@@ -68,37 +68,56 @@ Notas de los grupos 2 a 4 (6-dic):
 
 ## 5. Revisión (antes de cualquier VM)
 
-- [ ] 5.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 2 a 4 (`/code-review` y
+- [x] 5.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 2 a 4 (`/code-review` y
   un integrante). Verificar: los hallazgos resueltos o respondidos en el PR; GitHub Actions en verde en el commit que
   va a correr la VM
 
 ## 6. Brazos y medición en la VM
 
-- [ ] 6.1 2 VMs `n2-highmem-8`: `scripts/s01_vm.sh brazos cf01_m25_sh` y `… cf01_m25_shr`. Verificar: 20 binarios por
+- [x] 6.1 2 VMs `n2-highmem-8`: `scripts/s01_vm.sh brazos cf01_m25_sh` y `… cf01_m25_shr`. Verificar: 20 binarios por
   brazo y pliegue en `gs://…/r02/pliegues/<mes>/<brazo>/` con manifiesto (meses del pliegue, `variables_por_estrategia`)
   e informe con la huella de filas; logs terminan en «fin»; la VM de `shr` se borra
-- [ ] 6.2 En la VM de `cf01_m25_sh`: `s01_vm.sh evaluar` y después `s01_vm.sh inyectar`. Verificar:
+- [x] 6.2 En la VM de `cf01_m25_sh`: `s01_vm.sh evaluar` y después `s01_vm.sh inyectar`. Verificar:
   `resultados/s01_sanos.json` con `nulo_igual_a_la_etapa_1` y `igual_a_la_medicion_anterior`, y
   `resultados/s01_rotos.json` con los nueve escenarios, los controles cumplidos y la decisión
-- [ ] 6.3 Borrar las VMs y anotar horarios y gasto en `docs/nube.md`. Verificar: `gcloud compute instances list` no las
+- [x] 6.3 Borrar las VMs y anotar horarios y gasto en `docs/nube.md`. Verificar: `gcloud compute instances list` no las
   muestra
 
 ## 7. Resultados
 
-- [ ] 7.1 `docs/PLAN_PRUEBAS.md` § 44 «Resultados de S01» y, en `docs/MEJORAS.md` Sección 3, las filas S01-sanos y
+- [x] 7.1 `docs/PLAN_PRUEBAS.md` § 44 «Resultados de S01» y, en `docs/MEJORAS.md` Sección 3, las filas S01-sanos y
   S01-rotos (sumable = no). Verificar: `python scripts/verificar_s01.py` encuentra las cifras de los dos resúmenes
-- [ ] 7.2 Anotar el resultado en el paso 7 del Orden planeado y en la propuesta de `estrategias-del-podio` (un modelo
+- [x] 7.2 Anotar el resultado en el paso 7 del Orden planeado y en la propuesta de `estrategias-del-podio` (un modelo
   por profundidad de historia). Verificar: las notas citan el § 44
 
 ## 8. Solo si un brazo entra
 
-- [ ] 8.1 Registrar `CATALOGOS["cf01_m25_rs"] = con_respaldo("<brazo que entró>")`, derivar y fabricar `cf01_m25_rs` (los
+- [x] 8.1 Registrar `CATALOGOS["cf01_m25_rs"] = con_respaldo("<brazo que entró>")`, derivar y fabricar `cf01_m25_rs` (los
   40 de `cf01_m25` se reanudan; se entrenan 20) y subirlo. Verificar: `catalogo verificar --catalogo cf01_m25_rs` sin
   diferencias; los binarios del respaldo tienen la huella de los del pliegue de 201908 del brazo
-- [ ] 8.2 `scripts/control_de_tiempo.py --catalogo cf01_m25_rs --mes 202006 --limite 900` en una `n2-highmem-8`.
+- [x] 8.2 `scripts/control_de_tiempo.py --catalogo cf01_m25_rs --mes 202006 --limite 900` en una `n2-highmem-8`.
   Verificar: `sobra_s` en `docs/tiempos.md`
-- [ ] 8.3 Decidir con el equipo si `cf01_m25_rs` pasa a ser el predeterminado (ensayo 202001–202006 antes) y si va a la
+- [x] 8.3 Decidir con el equipo si `cf01_m25_rs` pasa a ser el predeterminado (ensayo 202001–202006 antes) y si va a la
   clase. Verificar: la decisión y su motivo en esta tarea; si ninguno entra, el grupo se marca con esa razón
+
+Notas de los grupos 5 a 8 (7-dic; las VMs las corrió el orquestador):
+- 5.1: los dos commits (protocolo primero, código después) pusheados y PR #51 en borrador, revisado antes de las VMs.
+- 6.1 y 6.2: VMs `dmeyf-vm-s01-sh` (≈ 20 min) y `dmeyf-vm-s01-shr` (≈ 2 h, con las dos mediciones): GCE no acepta «_»
+  en el nombre de una VM, así que los ejemplos de `s01_vm.sh` pasaron a `sh` y `shr`. Las mediciones corrieron en la
+  de `shr`, no en la de `sh` como decía el § 43; no cambia nada (mismos datos y modelos del bucket). Controles
+  cumplidos (`s01_sanos.json` y `s01_rotos.json`).
+- 6.3: VMs borradas; fila del 7-dic en `docs/nube.md` (≈ 2,5 h de VM).
+- 7.1: § 44 y filas S01-sanos y S01-rotos de la Sección 3 de `docs/MEJORAS.md`; `scripts/verificar_s01.py` comprueba
+  162 cifras contra los dos resúmenes.
+- 7.2: nota en el paso 7 del Orden planeado. La propuesta de `estrategias-del-podio` la está reescribiendo otra rama:
+  la nota («un modelo sin historia pierde −70,39 M en meses sanos y no salva en meses rotos, § 44») se agrega allá.
+- 8.1 a 8.3: **no corresponden**. Ningún brazo entra (§ 44): `cf01_m25_rs` no se registra ni se fabrica, no se mide
+  su tiempo y no hay nada que decidir sobre el predeterminado ni la clase.
+- **Qué queda en el código** (decidido al cerrar, 7-dic): el campo `variables` por estrategia, el bloque `respaldo`
+  del reporte y la nota del tablero, `con_respaldo` y `derivar_respaldo`, y `inyectar` en `vista_features`. Sin el
+  campo ningún catálogo cambia (mismas huellas y salidas, probado), están probados, y sirven a
+  `estrategias-del-podio` (un modelo por profundidad de historia) y a otra medición de roturas; sacarlos sería borrar
+  código probado para volver a escribirlo. Igual que los bloques de V01.
 
 ## Workflow follow-up
 

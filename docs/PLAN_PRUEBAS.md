@@ -4368,6 +4368,101 @@ Total, con ≈ 12 min de creación por VM: **≈ 4 VM-hora (≈ US$ 2,2) y ≈ 2
 - **La decisión es sobre el binario**: el multiclase alternativo conserva su historia.
 - **Entrar no dice que convenga cambiar la salida** en un mes degradado: eso sería otra decisión (opción (a)), con otra
   medición declarada.
+>>> theirs (this commit)
+
+## 44. Resultados de S01
+
+Respaldo: `resultados/s01_sanos.json` (meses sanos, `r01_pliegues`, 523,0 s) y `resultados/s01_rotos.json` (meses
+rotos, `s01_respaldo`, 4.753,8 s), los dos del 7-dic (UTC). Corrida: dos `n2-highmem-8` nuevas sobre el commit del
+código revisado (PR #51), una por brazo (`scripts/s01_vm.sh brazos`), y las dos mediciones después (`docs/nube.md`).
+**Ningún número de un brazo se miró antes de esta corrida.**
+
+**Controles: cumplidos.** Meses sanos: el ruido y la referencia son los de la etapa 1 de R02
+(`nulo_igual_a_la_etapa_1`), la métrica de `cf01_m25` es la de R01 (`igual_a_la_medicion_anterior`), 60 huellas de
+filas distintas de 60 en los cuatro pliegues, semillas del protocolo. Meses rotos: sin inyectar, el ruido es el de la
+etapa 1 de R02, la fila 0b la de R02 y los brazos los de `s01_sanos.json`; cada brazo sorteó las mismas filas que la
+fila 0b en los cuatro pliegues. Fila 0 (`cf01_m25`): +5,41 M; fila 0b (`cf01_m25_s2`): +0,50 M, dentro de ±9,85 M,
+y dentro de ±2·σ_S en los nueve escenarios.
+
+**Por escenario** (σ_S, la fila 0b y el costo de la rotura para la referencia, Σ_d [R_d(escenario) − R_d(limpio)]).
+Detección: rotas que marca la corrida en el mes roto (d o d − 1) en los pliegues 201906, 201907, 201908 y 201909, y
+cuántas de las inyectadas no ve; «degradado» se refiere a la corrida de ese mes roto.
+
+| Escenario | σ_S | Fila 0b | Costo de la rotura | Rotas detectadas por pliegue | Degradado | Potencia para +5 M por mes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `limpio` | 4,93 M | +0,50 M | — | — | — | 99 % |
+| `real_d` | 6,21 M | −0,00 M | −20,88 M | 8, 9, 7, 8 (todas las inyectadas) | 0 de 4 | 93 % |
+| `real_d-1` | 4,74 M | +1,24 M | +0,45 M | 7, 8, 9, 7 | 0 de 4 | 100 % |
+| `n9_d` | 5,94 M | +0,01 M | −22,56 M | 10, 11, 9, 10 | 1 de 4 | 95 % |
+| `n9_d-1` | 4,76 M | −1,37 M | +1,23 M | 15, 10, 11, 9 | 2 de 4 | 100 % |
+| `n20_d` | 6,28 M | −0,19 M | −83,87 M | 21, 22, 20, 21 | 4 de 4 | 93 % |
+| `n20_d-1` | 5,00 M | −1,38 M | −9,22 M | 26, 21, 22, 20 | 4 de 4 | 99 % |
+| `n40_d` | 6,96 M | +0,74 M | −123,66 M | 37, 39, 38, 37 (3, 3, 2 y 3 sin detectar) | 4 de 4 | 86 % |
+| `n40_d-1` | 4,83 M | −1,98 M | −11,90 M | 43, 37, 39, 38 (2, 3, 3 y 2 sin detectar) | 4 de 4 | 100 % |
+
+**Por brazo y escenario** (Δ_d contra la referencia de ese escenario; S; intervalo ±2·σ_S; lectura pareada contra la
+fila 0b, descriptiva). En todos los renglones los cuatro pliegues vetan (Δ_d < −2·σ_d).
+
+| Escenario | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | ±2·σ_S | Contra la fila 0b | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `limpio` | `cf01_m25_sh` | −24,07 M | −14,96 M | −10,81 M | −20,55 M | −70,39 M | ±9,85 M | −70,89 M | no salva |
+| `limpio` | `cf01_m25_shr` | −28,92 M | −13,60 M | −21,27 M | −21,79 M | −85,59 M | ±9,85 M | −86,09 M | no salva |
+| `real_d` | `cf01_m25_sh` | −16,82 M | −12,30 M | −7,05 M | −19,66 M | −55,83 M | ±12,41 M | −55,83 M | no salva |
+| `real_d` | `cf01_m25_shr` | −17,46 M | −11,73 M | −19,60 M | −15,92 M | −64,71 M | ±12,41 M | −64,71 M | no salva |
+| `real_d-1` | `cf01_m25_sh` | −24,07 M | −14,56 M | −11,47 M | −20,74 M | −70,84 M | ±9,48 M | −72,08 M | no salva |
+| `real_d-1` | `cf01_m25_shr` | −28,92 M | −13,20 M | −21,93 M | −21,99 M | −86,04 M | ±9,48 M | −87,28 M | no salva |
+| `n9_d` | `cf01_m25_sh` | −20,19 M | −14,07 M | −11,52 M | −15,12 M | −60,90 M | ±11,88 M | −60,91 M | no salva |
+| `n9_d` | `cf01_m25_shr` | −24,60 M | −15,78 M | −20,36 M | −14,19 M | −74,93 M | ±11,88 M | −74,94 M | no salva |
+| `n9_d-1` | `cf01_m25_sh` | −24,17 M | −16,03 M | −10,82 M | −20,61 M | −71,62 M | ±9,53 M | −70,25 M | no salva |
+| `n9_d-1` | `cf01_m25_shr` | −29,02 M | −14,67 M | −21,28 M | −21,85 M | −86,82 M | ±9,53 M | −85,45 M | no salva |
+| `n20_d` | `cf01_m25_sh` | −8,36 M | −20,96 M | −7,48 M | −21,75 M | −58,56 M | ±12,56 M | −58,37 M | no salva |
+| `n20_d` | `cf01_m25_shr` | −15,03 M | −23,49 M | −19,30 M | −17,76 M | −75,58 M | ±12,56 M | −75,39 M | no salva |
+| `n20_d-1` | `cf01_m25_sh` | −24,89 M | −13,11 M | −6,91 M | −16,26 M | −61,18 M | ±10,00 M | −59,80 M | no salva |
+| `n20_d-1` | `cf01_m25_shr` | −29,74 M | −11,76 M | −17,37 M | −17,50 M | −76,37 M | ±10,00 M | −75,00 M | no salva |
+| `n40_d` | `cf01_m25_sh` | −17,64 M | −28,09 M | −27,03 M | −27,61 M | −100,37 M | ±13,93 M | −101,11 M | no salva |
+| `n40_d` | `cf01_m25_shr` | −25,26 M | −29,07 M | −36,00 M | −40,50 M | −130,83 M | ±13,93 M | −131,56 M | no salva |
+| `n40_d-1` | `cf01_m25_sh` | −25,87 M | −12,78 M | −7,49 M | −16,66 M | −62,80 M | ±9,67 M | −60,81 M | no salva |
+| `n40_d-1` | `cf01_m25_shr` | −29,03 M | −11,42 M | −17,95 M | −15,28 M | −73,68 M | ±9,67 M | −71,70 M | no salva |
+
+**Decisión (regla del § 43, punto 5): no entra ningún respaldo.** Ningún brazo salva en `n20_d` ni en `n40_d` (ni en
+ningún otro escenario): «ningún brazo salva con 20 ni con 40 variables rotas en el mes validado». El catálogo sigue
+siendo `cf01_m25`, `cf01_m25_rs` no se registra y no se fabrica ni se mide su tiempo. Era lo esperado (§ 43, punto 8).
+
+- **Meses sanos:** sin historia se pierde −70,39 M (`cf01_m25_sh`, ≈ −17,6 M por mes) y sin historia ni las 10 rotas,
+  −85,59 M (`cf01_m25_shr`): los dos con los cuatro pliegues muy por debajo de su veto. Es el costo de mostrar un
+  respaldo así todos los meses.
+- **Meses rotos:** la distancia se achica donde la rotura le pega más a la referencia (`n20_d`: −58,56 M; `real_d`:
+  −55,83 M) pero nunca se acerca a cero; con 40 rotas en el mes se agranda (−100,37 M y −130,83 M).
+
+**Lectura crítica (descriptiva, posterior al resultado; no cambia la decisión).** Cuánto pierde el respaldo por la
+rotura misma se obtiene como S(escenario) + costo de la rotura − S(limpio) (es la caída de su propia métrica):
+
+| Escenario | Referencia (`cf01_m25`) | `cf01_m25_sh` | `cf01_m25_shr` |
+| --- | --- | --- | --- |
+| `real_d` | −20,88 M | −6,32 M | +0,00 M |
+| `n20_d` | −83,87 M | −72,04 M | −73,86 M |
+| `n40_d` | −123,66 M | −153,64 M | −168,90 M |
+
+- **Un modelo sin historia no escapa de la rotura del mes: es lo único que tiene.** La rotura en d le pega a las
+  variables de d, que son todas las del respaldo; la recomendada tiene además los lags y deltas de las variables que
+  no se rompieron y los de las rotas (el mes anterior, sano). Con 20 rotas los dos caen parecido (−72 contra −84 M);
+  con 40, el respaldo cae más (−154 contra −124 M).
+- **El arrastre a d + 1, que es lo que el respaldo evita, el tratamiento ya lo tapa:** en los casos `_d-1` la
+  referencia pierde entre +1,23 M y −11,90 M. No queda nada que salvar.
+- **`cf01_m25_shr` es inmune a `real_d` por construcción** (no tiene esas 7 variables: su caída es +0,00 M), y aun así
+  queda −64,71 M debajo, porque sacarlas cuesta más en todos los meses (−15,20 M más que `cf01_m25_sh` en meses sanos)
+  que lo que la recomendada pierde cuando se rompen (−20,88 M).
+- **La lectura pareada contra la fila 0b dice lo mismo que la regla** (difiere en menos de 2 M en todos los
+  renglones): no es un efecto de las semillas.
+- **Lo que no dice:** la rotura simulada pone todos los clientes en cero; otra forma de rotura (2020) puede pegarle
+  distinto. Y la referencia también recibe el «último valor» en el mes roto: la comparación es con el tratamiento que
+  la corrida ya aplica, no contra no tratar (C02).
+
+**Qué queda en el código** (decisión del cambio, tarea 7.3): el campo `variables` por estrategia
+(`catalogo.predictores_de`, la fábrica, la inferencia y la medición), el bloque `respaldo` del reporte y la nota del
+tablero, `derivar_respaldo` y `con_respaldo`, y la inyección de `vista_features`. Sin el campo, ningún catálogo cambia
+(mismas huellas y salidas, probado), y quedan como opción para `estrategias-del-podio` (un modelo por profundidad de
+historia) y para medir otras roturas, como los bloques de V01.
 
 ## 45. EP01 — dos modelos combinados por rangos (protocolo, escrito antes de calcular)
 

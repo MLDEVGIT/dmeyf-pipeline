@@ -12,13 +12,13 @@
 #                       en la misma VM (usa sus pliegues bajados y resultados/s01_sanos.json)
 #   humo <catálogo>     una semilla del brazo en el pliegue de 201906, fábrica y puntaje (experimentos/v01_humo)
 #
-# Etapa 1, dos VMs (≈ 35 min cada una):
-#   for b in cf01_m25_sh cf01_m25_shr; do
+# Etapa 1, dos VMs (≈ 20 min cada una; GCE no acepta «_» en el nombre de una VM: sh y shr):
+#   for b in sh shr; do
 #     bash scripts/vm.sh crear dmeyf-vm-s01-$b agustina/modelo-de-respaldo
-#     bash scripts/vm.sh entrar dmeyf-vm-s01-$b "nohup bash scripts/s01_vm.sh brazos $b > /srv/s01.log 2>&1 &"
+#     bash scripts/vm.sh entrar dmeyf-vm-s01-$b "nohup bash scripts/s01_vm.sh brazos cf01_m25_$b > /srv/s01.log 2>&1 &"
 #   done
-# Etapa 2, cuando las dos dicen «fin», en la de cf01_m25_sh (≈ 15 min + ≈ 1 h 30 min); la de cf01_m25_shr se borra:
-#   bash scripts/vm.sh entrar dmeyf-vm-s01-cf01_m25_sh \
+# Etapa 2, cuando las dos dicen «fin», en una de ellas (≈ 10 min + ≈ 1 h 20 min, medido el 7-dic); la otra se borra:
+#   bash scripts/vm.sh entrar dmeyf-vm-s01-shr \
 #     "nohup bash -c 'bash scripts/s01_vm.sh evaluar && bash scripts/s01_vm.sh inyectar' > /srv/s01_medir.log 2>&1 &"
 #   Deja resultados/s01_sanos.json y resultados/s01_rotos.json en la VM y en gs://…/s01/.
 #
