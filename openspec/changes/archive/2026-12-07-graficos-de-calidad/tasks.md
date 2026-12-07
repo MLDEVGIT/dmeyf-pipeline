@@ -42,10 +42,11 @@
   lo que se ve. Verificar: la suite pasa; `openspec validate graficos-de-calidad --strict` pasa
   Hecho: `docs/reporte.md` § Gráficos de calidad y fila de la tabla de pestañas; `README.md`. Suite: 722 pruebas en
   verde; `validate --strict` pasa.
-- [ ] 3.3 Control de tiempo del mes más largo (`scripts/control_de_tiempo.py --catalogo cf01_m25 --mes 202006
+- [x] 3.3 Control de tiempo del mes más largo (`scripts/control_de_tiempo.py --catalogo cf01_m25 --mes 202006
   --limite 900`) con la duración de la etapa `agregados_y_reporte` antes y después, y cuánto sobra, en
   `docs/tiempos.md`
   Abierta: no se hizo como está escrita. Lo que hay: no se corrió `control_de_tiempo.py --catalogo cf01_m25` antes y después; los seis meses de `produccion` con la `v7` (este código del tablero y `cf01_m25_t10_rj`) tardaron 433,3 a 596,0 s de 900 (sobran ≥ 304 s), con `agregados_y_reporte` adentro (`docs/OPERACION.md` § Rehecho con la `v7`). La duración de esa etapa sola, antes y después, no se midió; generar la página del reporte de la muestra: 9 ms → 13 ms
+  Cerrada el 7-dic por `cierres-de-la-v7` (tarea 1.3), sin VM y sin `control_de_tiempo.py`: la duración de `agregados_y_reporte` de los seis meses de `produccion` `v6` y `v7`, leída de sus registros (`resultados/cierres_v7.json`), en `docs/tiempos.md` § «El tiempo del tablero»: de 0,9–1,7 s a 1,0–2,1 s (+0,085 a +0,370 s), y 202006 deja 304,0 s de 900. Es una cota, no el costo aislado: también cambió el catálogo
 - [x] 3.4 PR a `main`, CI en verde y merge
   Hecho: PR #53 mergeado
 

@@ -121,10 +121,14 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 - [x] 6.5 Reporte y tablero: origen de la salida por mes, marca en la serie de la recomendación, también en la copia
   guardada. Verificar: pruebas en Python y en Node; abrir el reporte guardado de la muestra chica en el navegador
   Hecho sobre `produccion`: la copia guardada del reporte (`gs://dmeyf-reporte-…/produccion/index.html`, la `v7`) trae `salida_de` = reajuste en los seis meses y el código de la banda «Salida de la sustituta» y de la columna Salida; lo mismo en vivo (`/api/reporte`). Comprobado en el contenido de la página, no abierta a mano en la muestra chica (que no tiene los modelos de `cf01_m25_t10`). Las pruebas en Python y en Node (`pruebas/test_todos_los_meses.py`, tablero con Node) pasan
-- [ ] 6.6 Documentación: `README.md` (qué es la recomendación, la sustituta, `DMEYF_REAJUSTE_PLAZO_S=0` para la salida
+- [x] 6.6 Documentación: `README.md` (qué es la recomendación, la sustituta, `DMEYF_REAJUSTE_PLAZO_S=0` para la salida
   estática en cualquier máquina, qué pasa en una notebook), `docs/INTEGRACION.md`, `docs/OPERACION.md`. Verificar: los
   comandos escritos corren tal cual sobre la muestra chica
   Sigue abierta: los comandos del README corrieron tal cual en la VM (`produccion`, `vm_clase`), pero no sobre la muestra chica, que no tiene los modelos de `cf01_m25_t10`
+  Cerrada el 7-dic en `cierres-de-la-v7` (tareas 2.4–2.6): el README no tenía los comandos de la muestra; se agregó el
+  bloque «El catálogo activo sobre la muestra» (preparar_insumos hasta 202003, rutas de carpetas, insumos y modelos,
+  sin comentarios para zsh) y corrió tal cual desde carpetas nuevas: con reentrenamiento los tres meses salen del
+  reajuste (8 semillas, 69–76 s) y con `DMEYF_REAJUSTE_PLAZO_S=0` de la sustituta, igual en sha256 a `cf01_m25_t10`
 
 ## 7. Revisión antes de la VM de TR01
 

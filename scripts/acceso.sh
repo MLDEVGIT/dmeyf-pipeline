@@ -3,7 +3,7 @@
 # Lo corre la administradora (dueña del proyecto y de la base), con `gcloud auth application-default login` hecho.
 # Idempotente: correrlo dos veces no falla ni cambia nada.
 #
-#   bash scripts/acceso.sh <email> <usuario>      p. ej.  bash scripts/acceso.sh martin@gmail.com martin
+#   bash scripts/acceso.sh <email> <usuario>      p. ej.  bash scripts/acceso.sh <email> martin
 #
 # Proyecto (diseño, decisión 12): crear y usar VMs que corren con la cuenta dmeyf-vm, entrar por IAP, leer y
 # escribir el bucket de datos y conectarse a Cloud SQL con su identidad. Base: rol `lector` sobre los entornos

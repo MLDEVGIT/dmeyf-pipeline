@@ -256,3 +256,28 @@ tardaron 433,3 a 596,0 s, con el reentrenamiento en todos.
 El mes crece ≈ 32 s por mes de ventana. **202007–202009 no se miden** (reservados): extrapolado, 202009 (17 meses)
 tardaría ≈ 689 s (sobran ≈ 210 s), con el reentrenamiento en ≈ 546 s (plazo 680 s) y ≈ 21 GB; si no entra, la salida es
 la de la sustituta. La corrida con `cf01_m25` tardaba 116 a 131 s por mes (registro de la VM, no versionado): el reentrenamiento usa ≈ 300 a 460 s más.
+
+## El tiempo del tablero: `agregados_y_reporte` en `produccion` `v6` y `v7` (`cierres-de-la-v7`, tarea 1.3; 7-dic)
+
+Cierra la tarea 3.3 de `graficos-de-calidad` sin VM y sin medir nada nuevo: la duración de la etapa
+`agregados_y_reporte` (la que arma los agregados, el reporte y los gráficos de calidad) sale de la línea
+`[agregados_y_reporte] completada en <s> s` del registro principal de cada mes de `produccion`, con la `v6`
+(`cf01_m25`, sin los gráficos; `gs://…/archivo/produccion-v6/registro/`) y con la `v7` (`cf01_m25_t10_rj`, con los
+gráficos; `gs://…/entornos/produccion/registro/`), las dos en una `n2-highmem-8` con Cloud SQL.
+`scripts/leer_cierres_v7.py` los lee (solo lectura) y los deja en `resultados/cierres_v7.json` con la ruta y el sha256
+de cada registro. Lo que sobra de 900 s es con la pared de `correr_meses` de la `v7` (`docs/OPERACION.md`); la de
+202002 no se anotó y se usa la duración de su corrida según el registro.
+
+| Mes | `v6` (s) | `v7` (s) | Diferencia (s) | Pared de la `v7` (s) | Sobra de 900 s |
+| --- | --- | --- | --- | --- | --- |
+| 202001 | 1,260 | 1,367 | +0,107 | 433,3 | 466,7 |
+| 202002 | 0,900 | 0,985 | +0,085 | ≈ 450 (450,3 según el registro) | 449,7 |
+| 202003 | 1,681 | 2,051 | +0,370 | 486,7 | 413,3 |
+| 202004 | 1,680 | 1,962 | +0,282 | 526,8 | 373,2 |
+| 202005 | 1,697 | 1,976 | +0,279 | 548,7 | 351,3 |
+| 202006 | 1,748 | 2,076 | +0,328 | 596,0 | 304,0 |
+
+**El tablero cuesta a lo sumo ≈ 0,4 s por mes**: la etapa pasa de 0,9–1,7 s a 1,0–2,1 s, y el mes más largo (202006)
+sigue dejando 304,0 s de los 900. **Salvedad:** no es un antes y después limpio. Entre la `v6` y la `v7` cambió
+también el catálogo (más estrategias en el reporte, y la salida del reentrenamiento), así que la diferencia es una cota
+del costo de los gráficos de calidad, no su costo aislado.
