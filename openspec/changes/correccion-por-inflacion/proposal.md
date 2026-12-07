@@ -58,4 +58,8 @@ La capacidad está en `openspec/specs/historia-y-features/`; los deltas se escri
 - **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
   este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
   para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
-  3), sin elegir ni ajustar nada con eso.
+  3), sin elegir ni ajustar nada con eso.- **Elección con los rangos de cero fijo: decidido (6-dic, `estrategias-del-podio`, `design.md` decisión 5 y
+  `docs/PLAN_PRUEBAS.md` § 45).** El rango de cero fijo se mide en `estrategias-del-podio` (EP01: como segundo modelo
+  de un ensamble por rangos y, descriptivo, reemplazando los montos). IPC y la división por la mediana del mes se
+  descartan con la evidencia de arriba. Este cambio se archiva sin implementar después de EP01, con su resultado como
+  cierre; medir IPC igual sería otra medición declarada.

@@ -4246,3 +4246,106 @@ se fabricó ni se puntuó.
 Encima de `cf01_m25` no se suma ninguno de los dos pesos. Lo que queda para decidir con el equipo (tarea 8.2, otro
 cambio) es fabricar entero un catálogo con la receta de `cf01_m25` sola, con su control de tiempo contra los 900 s y
 su ensayo 202001–202006 (que comprueba, no elige). `cf01_m25_b305` queda anotado como candidato sin demostrar.
+
+## 45. EP01 — dos modelos combinados por rangos (protocolo, escrito antes de calcular)
+
+Rama `agustina/estrategias-del-podio` (cambio de OpenSpec `estrategias-del-podio`; por qué estas dos candidatas y no
+las otras seis: `design.md`, decisión 1). Los § 41 a 44 son de otros cambios. Código: `features.escalar` (rango de
+cero fijo), catálogos `cf01_m25_s2mc` y `cf01_m25_z`, `experimentos/ep01_podio.py`, `scripts/ep01_vm.sh` y
+`scripts/verificar_ep01.py`. **Este protocolo se commitea antes que el código que mide; ninguna VM se crea y ningún
+número se calcula hasta que el código esté revisado.** No hay etapa 1: la referencia, su ruido y la fila 0b son los de
+R02 (§ 40), escritos el 5-dic.
+
+**Lo que no cambia respecto del § 39:** los cuatro pliegues (201906, 201907, 201908 y 201909, train 201903…d − 2), la
+clase de 201907, la métrica (promedio de la curva de ganancia entre ⌈0,020·n⌉ y ⌈0,035·n⌉), la referencia
+`cf01_m25` con su pool de 60 semillas (20261144–20261203), los 1.000 sorteos con semilla 20261203, K = 2 y la regla:
+un brazo **mejora** si S > 2·σ_S y Δ_d ≥ −2·σ_d en los cuatro pliegues. Con el ruido de R02: **S > 9,85 M** y vetos en
+−6,26, −5,21, −3,88 y −6,42 M. 201910 y lo posterior siguen bloqueados; nada de 2020.
+
+**1. Los dos brazos, declarados antes de fabricar.** B = ensamble (media de probabilidades) de las 20 semillas del
+binario de `cf01_m25_s2` (la fila 0b de R02, semillas 20261224–20261243, ya en `gs://…/r02/pliegues/`). rango(x) =
+posición de cada cliente en el mes ordenando x de menor a mayor, con empates promediados, dividida por n
+(`scipy.stats.rankdata(x, "average") / n`).
+
+| Brazo | Score | Segundo modelo (20 semillas 20261224–20261243, receta de `cf01_m25`: todas las bajas y el 25 % de CONTINUA con peso 4, 300 rondas) |
+| --- | --- | --- |
+| `rango_bm` (E04 del § 4) | ½·rango(B) + ½·rango(Mc) | Mc = P(BAJA+2) del multiclase: catálogo `cf01_m25_s2mc` |
+| `rango_bz` (E03 como ensamble) | ½·rango(B) + ½·rango(Z) | Z = P(BAJA+1 ∪ BAJA+2) del binario con los 73 montos en rango de cero fijo (punto 2): catálogo `cf01_m25_z` |
+
+- **Peso ½, fijo.** No hay un mes libre para elegirlo; es el de E04 y el de autoresearch.
+- **Rangos y no probabilidades:** Mc y B están en escalas distintas.
+- **Mismas semillas y mismas filas que B.** La muestra de CONTINUA depende solo de la clase y de la semilla, así que el
+  segundo modelo de cada semilla entrena con las filas del binario de B de esa semilla (control `mismas_filas`). Es la
+  forma de producción: en `cf01_m25` el binario y el multiclase comparten semillas.
+- Los dos segundos modelos se fabrican en los cuatro pliegues, 201908 incluido (no tienen modelos publicados), en
+  `gs://…/ep01/pliegues/<mes>/<catálogo>/`. Las carpetas de R01 y R02 solo se leen.
+
+**2. Rango de cero fijo.** Cada monto (columna que empieza con `m`, `Visa_m` o `Master_m`: 73 de las 152) se reemplaza,
+después del tratamiento de rotas y antes de lags y deltas, por signo(x) · cume_dist() OVER (PARTITION BY foto_mes,
+signo(x) ORDER BY |x|): positivos en (0, 1], negativos en [−1, 0), el cero en 0, el faltante faltante; lags y deltas
+sobre el rango. Usa solo los clientes del mes. Lo declara el catálogo (`variables.escala = "rango_cero_fijo"`) y se
+calcula con la misma función en la fábrica, en esta medición y en la corrida.
+
+**3. Lecturas descriptivas** (no entran en la regla, no son adoptables): `multiclase` (Mc solo: la alternativa de la
+corrida, nunca medida con pliegues), `cero_fijo` (Z solo: E03 reemplazando los montos), `rango_de_semillas` (B con la
+media de los rangos de cada semilla en vez de la media de probabilidades). Para cada brazo, la **pareada contra la
+fila 0b** (M_d(brazo) − M_d(B): lo que agrega el segundo modelo con las mismas semillas) y **S40** = Σ_d (M_d(brazo) −
+R40_d), con R40_d = media de M_d de los ensambles de **40** semillas del pool (las 40 primeras de cada una de las 1.000
+permutaciones del sorteo): un brazo promedia 40 modelos y puede ganar solo por tamaño.
+
+**4. Adopción.** Un brazo es **adoptable** si mejora y las filas 0 y 0b quedan dentro de ±2·σ_S (como en R02).
+`rango_bz` agrega 20 modelos y un segundo cálculo de variables a la corrida: **se recomienda adoptarlo solo si además
+S40 > 0**. `rango_bm` no agrega nada a la corrida (los dos modelos ya se puntúan cada mes): para él S40 es descriptivo.
+Si los dos son adoptables, se recomienda el de mayor S, y el otro se vuelve a medir encima antes de sumarlo («en
+orden, no en paralelo»). Adoptar es otro cambio (corte por MVE sobre el score combinado, control de tiempo y ensayo).
+
+**5. Controles** (la medición termina con error si alguno falla): ruido, referencia y R_d iguales a
+`resultados/r02_pliegues_etapa1.json` (`nulo_igual_a_la_etapa_1`); métrica por pliegue de la fila 0 y de la fila 0b
+igual a la de `resultados/r02_pliegues.json` (`igual_a_r02`, tolerancia relativa 1e-9); semillas del protocolo en su
+orden; `mismas_filas` (por semilla, la huella de filas de Mc y de Z es la de B); mismos clientes y clase en todos los
+catálogos de un pliegue; train del pliegue y sha256 de cada modelo contra el manifiesto de su carpeta.
+
+**6. Error de la familia y potencia.** Dos brazos: sin efecto y solo con ruido de semillas, a lo sumo 1,4 % de que
+alguno cumpla la condición 1 (0,7 % cada uno, cota de la unión). Potencia (fórmula del § 35 con σ_S = 4,93 M):
+80 % para +3,31 M por mes y 99 % para +5 M. Un brazo promedia 40 modelos: su ruido de semillas debería ser menor que el de
+un ensamble de 20, y entonces la regla es conservadora (no se mide).
+
+**7. Qué se espera.** Por autoresearch (+3,94 M en un mes para el 50/50 con percentiles; +1,02 a +1,19 M para otros
+ensambles de modelos distintos), efectos de 1 a 4 M por mes: en el borde de la regla. `rango_bm`: E01 decía que el
+multiclase y el binario ganan parecido con órdenes distintos; puede pasar. `cero_fijo` solo debería perder (autoresearch:
+reemplazar perdió cuatro de cuatro veces). No sorprendería que no pase ninguno.
+
+**8. Etapas** (`scripts/ep01_vm.sh`; `n2-highmem-8`; una VM nueva por catálogo, máximo dos a la vez):
+
+1. **Antes de crear ninguna VM:** la rama actualizada con `main` y pusheada (las VMs la clonan).
+2. **Dos VMs en paralelo:** `brazo cf01_m25_s2mc` (80 multiclases; ≈ 15 s por binario de M25 en R02 y el multiclase
+   ≈ 2,8 veces el binario en E01: ≈ 1 h 15 min con la preparación) y `brazo cf01_m25_z` (80 binarios con la escala:
+   ≈ 40 min).
+3. **`evaluar`** en la VM de `cf01_m25_z`, cuando las dos digan «fin» (R02 tardó 10 min; con dos catálogos más y la
+   escala, ≈ 20 min). Deja `resultados/ep01_podio.json` y `gs://…/ep01/ep01_podio.json`; se escribe el § 46 y la fila
+   de `docs/MEJORAS.md`, se commitea y se pushea.
+
+Total, con ≈ 12 min de creación por VM: **≈ 3 horas de VM (≈ US$ 1,5) y ≈ 1 h 45 min de reloj**. Tope declarado: 6
+horas de VM; si una fábrica se corta, se rehace en una VM nueva y carpeta vacía (los modelos reanudados no dejan
+huella de filas y `mismas_filas` falla).
+
+**Decisión sobre `correccion-por-inflacion` (paso 8 de `docs/MEJORAS.md`).** El rango de cero fijo se mide acá
+(`rango_bz` y `cero_fijo`). IPC y la división por la mediana del mes se descartan con la evidencia de esa propuesta
+(inflacion2: IPC ≈ 8 M menos que no corregir y la mediana sin ganarle; autoresearch: mediana −2,05 M; Inflación_1: no
+mejora; 0 de 27 sobrevivientes de la Primera con IPC o mediana, 16 de 27 con rango de cero fijo), y el percentil como
+complemento (+0,37 M) es del orden del ruido. Después de EP01, `correccion-por-inflacion` se archiva sin implementar,
+con este resultado como cierre (`design.md`, decisión 5).
+
+**Limitaciones conocidas de antemano:**
+
+- Es la cuarta lectura de 201908 y 201909 y la tercera de 201906 y 201907. Las candidatas no salen de esos pliegues
+  (salen de autoresearch, de E01 y de la Primera), pero la banda y la regla se fijaron con ellos.
+- Entre el train y el mes validado hay de 2 a 6 meses; en la corrida, hasta 26. El rango de cero fijo es para la
+  deriva en pesos, que en 2019 casi no se ve: un «no mejora» dice «no en 2019».
+- Los dos brazos comparten B: no son independientes. La fila 0b y la pareada están para verlo.
+- El ruido del brazo se supone igual o menor que el del pool; no se mide.
+- La referencia es la elegida por su S en R01; el pool (que nadie eligió) es contra lo que se mide.
+
+## 46. Resultados de EP01
+
+Pendiente: se escribe después de `scripts/ep01_vm.sh evaluar` (§ 45, punto 8).

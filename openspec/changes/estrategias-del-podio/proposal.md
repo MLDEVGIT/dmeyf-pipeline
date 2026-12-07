@@ -83,11 +83,14 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `fabrica-de-modelos`: estrategias y políticas de corte nuevas en el catálogo. El escenario «Significado del
-  puntaje» de «Estrategias estáticas» supone dos roles; lo modifica `n-estrategias`.
-- `corrida-mensual`: más de dos estrategias por corrida.
+- `medicion-de-mejoras`: brazos que combinan dos modelos por rangos, medidos con la regla de pliegues sobre la
+  referencia de R02 sin reentrenarla.
+- `historia-y-features`: escala por mes de los montos (rango de cero fijo) que el catálogo puede declarar.
 
-Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
+**Elegidas (6-dic):** E04 (binario + multiclase combinados por rangos) y el rango de cero fijo como segundo modelo de
+un ensamble por rangos; el porqué de cada una y de las que no, en `design.md` (decisión 1), y el protocolo en
+`docs/PLAN_PRUEBAS.md` § 45. La estrategia «combinación» en el catálogo y en la corrida (`fabrica-de-modelos`,
+`corrida-mensual`) va en el cambio que adopte un brazo, si alguno mejora.
 
 ## Impact
 

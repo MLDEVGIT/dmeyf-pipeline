@@ -161,6 +161,19 @@ encima de él); `cf01_p03` y `cf01_i2`, no (§ 36). Lo que queda escrito sin med
   de cada modelo y la inferencia los pedía. Ahora salen de rondas × clases y `catalogo.validar` lo comprueba al
   preparar la carpeta (decisión 8 del cambio; `docs/fabrica.md`).
 
+## Sección 4 — dos modelos combinados por rangos (EP01; `docs/PLAN_PRUEBAS.md` § 45; por medir)
+
+Cambio `estrategias-del-podio`. **Mismo protocolo, referencia y ruido que la Sección 3** (`cf01_m25`, su pool de 60,
+σ_S = 4,93 M, umbral S > 9,85 M, vetos −6,26, −5,21, −3,88 y −6,42 M): sus diferencias se leen contra las mismas filas
+0 y 0b. Un brazo es el promedio, con peso ½, del rango dentro del mes del binario de la fila 0b (`cf01_m25_s2`) y del
+de un segundo modelo con las mismas 20 semillas y las mismas filas.
+
+| Fila | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | S40 (contra 40 semillas del pool) | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `rango_bm`: binario + multiclase P(BAJA+2) (`cf01_m25_s2mc`; E04) | | | | | | (descriptivo) | por medir |
+| 2 | `rango_bz`: binario + binario con montos en rango de cero fijo (`cf01_m25_z`; E03 como ensamble) | | | | | | (tiene que ser > 0 para recomendarlo) | por medir |
+| — | `multiclase`, `cero_fijo` y `rango_de_semillas` (descriptivos, § 45 punto 3) | | | | | | | fuera de la regla |
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
@@ -214,8 +227,12 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
 8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).
+   **Elegido (6-dic, § 45):** dos brazos, el binario de `cf01_m25` combinado por rangos con el multiclase (E04) y con
+   un binario de montos en rango de cero fijo (E03 como ensamble). El rango de cero fijo se mide acá; IPC y la mediana
+   del mes se descartan con la evidencia de `correccion-por-inflacion` (`design.md` del cambio, decisión 5).
 9. `reajuste-mensual`.
 10. `correccion-por-inflacion`, o se descarta citando la evidencia en contra de su propuesta.
+   **Decidido en el paso 8:** se archiva sin implementar después de EP01, con su resultado como cierre.
 
 El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
 ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.
