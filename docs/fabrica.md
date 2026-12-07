@@ -31,7 +31,7 @@ La fábrica se niega a correr con un mes posterior a 201912 en su configuración
 
 ## Hiperparámetros
 
-Iguales para el binario y el multiclase (peso 1), sin búsqueda (va en `busqueda-de-hiperparametros`): `learning_rate`
+Iguales para el binario y el multiclase (peso 1), sin búsqueda (la búsqueda de H01 está abajo): `learning_rate`
 0,05, `num_leaves` 63, `min_data_in_leaf` 200, `feature_fraction` 0,5, sin bagging, `lambda_l2` 0, `max_bin` 255,
 `data_random_seed` 1, `deterministic` y `force_col_wise`, **300 rondas**. Semillas 20261124 + *i*. Target versión 2
 (`evaluacion/target.py`); 760 variables (las 152 originales con lag y delta de orden 1 y 2, `features.py`).
@@ -356,6 +356,48 @@ derivar con `--semillas` y `--plazo` (cambia la huella del catálogo, como corre
 recomendada o la primera alternativa (es el par fijo de la coincidencia y tiene que estar todos los meses), trae
 modelos, no es binaria, tiene una receta a la que le falta un campo (el mensaje lo nombra), declara muestreo, o cuyo
 corte no es el de una estrategia estática del catálogo o cuyas semillas no son las primeras de esa estrategia.
+
+## Búsqueda de hiperparámetros (cambio `busqueda-de-hiperparametros`, H01)
+
+La fábrica no busca: entrena lo que dice el catálogo. La búsqueda está aparte, en `experimentos/` (protocolo:
+`docs/PLAN_PRUEBAS.md` § 41), y lo que elige entra al catálogo como un brazo, con su origen escrito.
+
+- **Meses.** Solo el binario y solo los pliegues de búsqueda, validación 201906 y 201907 (`pliegues.BUSQUEDA`).
+  `pliegues.comprobar_busqueda` corta con `PermissionError` antes de leer datos si se pide 201908 o 201909 (los de
+  confirmación, `pliegues.CONFIRMACION`), 201910 o 2020.
+- **Curva de rondas** (`experimentos/h01_rondas.py`). `curva(modelos, X, es_baja2, clientes, grilla)` da la métrica de
+  banda del ensamble con los primeros k árboles para cada k, sumando los puntajes crudos entre puntos de la grilla: no
+  entrena un modelo por k. `elegir_k` toma el k de mayor M_201906 + M_201907 (empate: el menor). Tres modos:
+  `existentes` (el pool de 60 de `cf01_m25`, k = 50…300), `largas` (la receta de `cf01_m25` con 3.000 rondas y 5
+  semillas, grilla 300…3.000: el k\* del brazo `cf01_m25_hr`) y `elegida` (las rondas de la prueba elegida). Los
+  modelos se entrenan con `entrenar`, que usa `dataset_binado`, `filas_y_pesos` y `parametros` de la fábrica: con la
+  receta M25 (todas las bajas y el 25 % de CONTINUA con peso 4) dan el mismo modelo que la fábrica.
+- **Espacio y estudio** (`experimentos/h01_busqueda.py`, el único módulo que importa Optuna). `learning_rate`
+  0,02–0,10 (log), `num_leaves` 16–255 (log), `min_data_in_leaf` 50–2.000 (log, en filas del entrenamiento de un
+  modelo del brazo) y `feature_fraction` 0,2–0,8; el resto, como `cf01_m25`. Las rondas las fija `rondas_de`:
+  min(3.000, 60 / lr) redondeado a 100. Cada prueba entrena 3 semillas por pliegue con la **muestra**: el 10 % de las
+  filas del train, uniforme, sorteada una vez (`muestra`, semilla 20261204), con peso 1 y `feature_pre_filter`
+  apagado; en ella `min_data_in_leaf` se escala por n_muestra / n_receta (`filas_de_la_receta`). El valor de la prueba
+  es el máximo de la curva (cada 100 rondas) de M_201906 + M_201907.
+- **Presupuesto y cómo se retoma.** `buscar` corre hasta 60 pruebas terminadas o 4 horas (la suma de los segundos de
+  las terminadas), lo que ocurra primero. El estudio vive en un archivo SQLite; relanzado con el mismo archivo
+  (`scripts/h01_vm.sh buscar` lo baja del bucket si existe) sigue sin repetir las terminadas, y una prueba que quedó a
+  mitad se marca fallida y se vuelve a encolar. Al relanzar, el muestreador usa la semilla 20261204 + las pruebas que ya
+  hay: con la misma volvería a sortear las mismas configuraciones que al empezar (pasó en la muestra chica). Un estudio nuevo encola primero la prueba de `cf01_m25` y después la
+  de Abregú. `--copiar-a` sube el archivo después de cada prueba.
+- **Elección.** `elegir`: la prueba terminada de mayor valor (empate: número menor); si es la de `cf01_m25`, no hay
+  brazo. Sus rondas con el train completo las da `h01_rondas elegida`. Todo queda en
+  `resultados/h01_busqueda_estudio.json` (todas las pruebas, el motivo del final y el sha256 del estudio).
+- **`hiperparametros_de`.** Campo de una estrategia del catálogo: `origen` («sin búsqueda», «curva de rondas» o
+  «búsqueda»), `meses_de_busqueda`, `prueba` (búsqueda), `resultados` (archivo y sha256) y `resumen`. Lo escribe
+  `catalogo.derivar` para `cf01_m25_hr` y `cf01_m25_hb` (`hiperparametros_h01`, desde los resultados versionados;
+  error si la etapa dijo «no hay brazo»); su multiclase dice «sin búsqueda» y conserva modelos y sha256. La fábrica lo
+  copia al manifiesto como cualquier campo de la estrategia; una estrategia sin el campo se entrena igual que siempre.
+  `experimentos/r01_pliegues.py` se niega a puntuar un binario con origen «curva de rondas» o «búsqueda» que no esté
+  en `DE_BUSQUEDA` con esos meses, y a los declarados les agrega la condición 3 (`pliegues.regla(…, de_busqueda=True)`).
+- **Brazos.** Se fabrican como los de R02 (20 semillas 20261224–20261243, la receta M25, los cuatro pliegues) con
+  `scripts/h01_vm.sh brazos`, que llama a `scripts/r01_vm.sh` con la referencia `cf01_m25` y la fila 0b `cf01_m25_s2`
+  de `gs://…/r02/pliegues/` (`R01_REF_EN`).
 
 ## Costo de reentrenar
 

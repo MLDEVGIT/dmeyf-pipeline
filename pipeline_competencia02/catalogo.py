@@ -35,6 +35,10 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
 Variables por estrategia (modelo-de-respaldo): una estrategia puede declarar `variables` ({"solo_mes": true,
 "excluidas": [...]}); entrena y puntúa con esa parte de la lista del catálogo (`predictores_de`), en su orden. Sin el
 campo, todas, como siempre. Una estrategia con `respaldo: true` es una alternativa más: no decide la salida.
+  cf01_m25_hr, cf01_m25_hb                           cf01_m25 con las rondas de la curva de H01 (k*) y con los
+                                                     hiperparámetros y rondas de la búsqueda de H01 (PLAN_PRUEBAS.md
+                                                     § 41); con las semillas nuevas de R02. Se derivan de los
+                                                     resultados versionados de H01, después de escribirlos.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 Un catálogo puede tener más alternativas (n-estrategias): `validar` exige al menos dos estrategias, exactamente una
 recomendada y ids distintos.
@@ -64,6 +68,11 @@ Los brazos de M01 (cf01_m50, cf01_m25, cf01_m10) se derivan de cf01, y ce02_m25 
 hiperparámetros y tratamiento, con `muestreo_continua` declarado en cada estrategia y su propia carpeta de modelos
 (la fábrica reanuda por existencia de archivo y no debe tomar un modelo de cf01 como hecho). Los sha256 quedan vacíos
 hasta que la fábrica los entrena; el corte es el de cf01 hasta que experimentos/m01_muestreo deriva el del brazo.
+
+Origen de los hiperparámetros (H01, busqueda-de-hiperparametros): una estrategia puede declarar `hiperparametros_de`
+con `origen` «sin búsqueda», «curva de rondas» o «búsqueda» y, en los dos últimos, los meses de búsqueda, la prueba
+del estudio (búsqueda) y los resultados versionados con su sha256. Una estrategia sin el campo se fabrica igual que
+siempre. Los brazos de H01 lo escriben al derivarse (`hiperparametros_h01`); su multiclase dice «sin búsqueda».
 
 Reajuste mensual (cambio reajuste-mensual): cf01_rj tiene las dos estrategias de cf01 sin tocar y una tercera con
 `tipo: "reajuste"`, sin modelos: una `receta` (hiperparámetros, rondas, semillas, ventana de meses, plazo) que la
@@ -230,6 +239,23 @@ CATALOGOS["cf01_m25_z"] = {
     "estado": ("SEGUNDO MODELO DE EP01, no activo: cf01_m25 con los montos en rango de cero fijo por mes antes de lags "
                "y deltas, con las 20 semillas de la fila 0b de R02; su binario se combina por rangos con el de "
                "cf01_m25_s2 (estrategias-del-podio, PLAN_PRUEBAS.md § 45)")}
+
+
+# H01 (busqueda-de-hiperparametros, PLAN_PRUEBAS.md § 41): cf01_m25 con el binario de la curva de rondas (hr) o de la
+# búsqueda (hb), con las semillas nuevas de R02 (su fila 0b es cf01_m25_s2). Los toman de los resultados versionados
+# (RESULTADOS_H01) al derivarse; si la etapa dijo «no hay brazo», derivar termina con error.
+RESULTADOS_H01 = {"largas": RAIZ / "resultados" / "h01_rondas_largas.json",
+                  "estudio": RAIZ / "resultados" / "h01_busqueda_estudio.json",
+                  "elegida": RAIZ / "resultados" / "h01_rondas_elegida.json"}
+for _sufijo, _de, _texto in (("cf01_m25_hr", "curva de rondas", "las rondas de la curva de H01 (etapa 2)"),
+                             ("cf01_m25_hb", "búsqueda", "los hiperparámetros y las rondas de la búsqueda de H01 (etapa 3)")):
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01_m25",
+        "hiperparametros_de": _de, "objetivos": ("binary",), "sufijo": _sufijo, "target_version": 2,
+        "semillas": SEMILLAS_R02,
+        "evaluador": "el cambio que lo adopte (H01 mide en la banda, sin corte por brazo)",
+        "estado": (f"BRAZO DE H01, no activo: cf01_m25 con el binario entrenado con {_texto}, con 20 semillas nuevas; "
+                   "el multiclase es el de cf01_m25 (busqueda-de-hiperparametros, PLAN_PRUEBAS.md § 41)")}
 LISTAS_L01 = RAIZ / "resultados" / "l01_series.json"   # las listas de L01 (PLAN_PRUEBAS.md § 29, punto 6)
 for _sufijo, _patrones, _texto in (("cf01_lt", ("cierre_trimestre",), "cierre de trimestre"),
                                    ("cf01_ltd", ("cierre_trimestre", "cambio_definicion"),
@@ -604,6 +630,37 @@ def baja3_de_tc03() -> dict:
                       "solo para entrenar (evaluacion/target.etiquetar_b3)")}
 
 
+def hiperparametros_h01(origen: str) -> tuple[dict, int, dict]:
+    """(hiperparámetros que cambian, rondas, `hiperparametros_de`) del binario de un brazo de H01, leídos de sus
+    resultados versionados. Error si la etapa dijo que no hay brazo."""
+    def leer(clave):
+        return json.loads(RESULTADOS_H01[clave].read_text(encoding="utf-8"))
+
+    def fuente(clave):
+        return {"archivo": mostrar(RESULTADOS_H01[clave]), "sha256": sha256(RESULTADOS_H01[clave])}
+
+    meses = [201906, 201907]   # evaluacion.pliegues.BUSQUEDA
+    if origen == "curva de rondas":
+        r = leer("largas")
+        if not r["hay_brazo"]:
+            raise ValueError(f"la curva de rondas eligió k* = {r['k_elegido']}, las de la referencia: no hay brazo H1")
+        return {}, int(r["k_elegido"]), {
+            "origen": origen, "meses_de_busqueda": meses, "resultados": [fuente("largas")],
+            "resumen": f"k* = {r['k_elegido']} de la grilla {r['grilla']}: máximo de M_201906 + M_201907 (5 semillas)"}
+    if origen == "búsqueda":
+        e, r = leer("estudio")["elegida"], leer("elegida")
+        if e is None or not r.get("hay_brazo"):
+            raise ValueError("la mejor prueba del estudio es la de la referencia: no hay brazo H2")
+        if r["prueba"] != e["numero"]:
+            raise ValueError(f"las rondas son de la prueba {r['prueba']} y la elegida es la {e['numero']}")
+        return dict(e["params"]), int(r["k_elegido"]), {
+            "origen": origen, "meses_de_busqueda": meses, "prueba": e["numero"],
+            "resultados": [fuente("estudio"), fuente("elegida")],
+            "resumen": (f"prueba {e['numero']} del estudio (la de mayor valor, muestra del 10 %); rondas k = "
+                        f"{r['k_elegido']} con el train completo (5 semillas)")}
+    raise ValueError(f"origen de hiperparámetros desconocido: {origen}")
+
+
 def derivar(nombre: str) -> dict:
     """Catálogo de un brazo: el de `deriva_de` con lo que declara su spec, en otra carpeta de modelos.
 
@@ -621,6 +678,8 @@ def derivar(nombre: str) -> dict:
     - `semillas` (R02): las estrategias de `objetivos` llevan esas semillas en vez de las de la base.
     - `variables` (S01): `variables` en las estrategias de `objetivos` (solo_mes y, con `sin_rotas_hasta`, la lista
       `excluidas` de rotas_hasta), con la cantidad y la huella de sus variables; el resto queda como en la base.
+    - `hiperparametros_de` (H01): las estrategias de `objetivos` llevan los hiperparámetros y las rondas de los
+      resultados de H01 (hiperparametros_h01) y su `hiperparametros_de`; las demás, «sin búsqueda».
     - `escala` (EP01): `variables.escala` en el catálogo (los montos en esa escala antes de lags y deltas, para todas
       las estrategias; las variables se llaman igual)."""
     spec = CATALOGOS[nombre]
@@ -634,6 +693,7 @@ def derivar(nombre: str) -> dict:
     pesos = spec.get("pesos_clase")
     baja3 = baja3_de_tc03() if spec.get("baja3") else None
     objetivos = spec.get("objetivos")
+    h01 = hiperparametros_h01(spec["hiperparametros_de"]) if spec.get("hiperparametros_de") else None
     cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
                 "deriva_de": {"catalogo": base, "archivo": archivo(base).relative_to(RAIZ).as_posix(),
                               "sha256": sha256(archivo(base))}})
@@ -659,6 +719,8 @@ def derivar(nombre: str) -> dict:
             "y deltas (features.escalar)")}
     for e in cat["estrategias"]:
         if objetivos and e["objetivo"] not in objetivos:
+            if h01:   # H01: el multiclase conserva todo (modelos y sha256) y dice que no salió de una búsqueda
+                e["hiperparametros_de"] = {"origen": "sin búsqueda"}
             continue   # igual que en la base: mismos modelos
         e["id"] = e["id"].replace(f"_{base}_", f"_{spec['sufijo']}_")
         if f is not None:
@@ -702,6 +764,11 @@ def derivar(nombre: str) -> dict:
                               + ("sin historia" if v["solo_mes"] else "con historia")
                               + (f" ni las {len(v['excluidas'])} rotas hasta {spec['variables']['sin_rotas_hasta']}"
                                  if v.get("excluidas") else ""))
+        if h01:
+            cambios, e["rondas"], e["hiperparametros_de"] = h01
+            e["params"] = {**e["params"], **cambios}
+            e["candidato"] = (f"{e['candidato']}; H01 ({spec['hiperparametros_de']}): {e['rondas']} rondas"
+                              + "".join(f", {k} {v:g}" for k, v in cambios.items()))
         evaluador = spec.get("evaluador") or (
             "experimentos/r01_pliegues (no deriva cortes)" if spec.get("bloques")
             else "experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3

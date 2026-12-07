@@ -38,46 +38,51 @@ configuración de cada brazo commiteada antes de fabricarlo. Paso 6 de `docs/MEJ
 
 ## 3. Curva de rondas
 
-- [ ] 3.1 `experimentos/h01_rondas.py`: `curva` (puntajes crudos acumulados de a 100 árboles → M por k) y `elegir_k`
+- [x] 3.1 `experimentos/h01_rondas.py`: `curva` (puntajes crudos acumulados de a 100 árboles → M por k) y `elegir_k`
   (máximo de la suma de los pliegues; empate, el menor). Verificar: pruebas en `pruebas/test_h01.py` sobre datos
   sintéticos: la métrica con los primeros k árboles es la de un modelo entrenado con k rondas y la misma semilla;
   `elegir_k` con curvas hechas a mano (máximo interior, empate, máximo en 300)
-- [ ] 3.2 Candado de meses: `MESES_BUSQUEDA = (201906, 201907)` y error antes de leer datos si se pide otro mes de
+- [x] 3.2 Candado de meses: `MESES_BUSQUEDA = (201906, 201907)` y error antes de leer datos si se pide otro mes de
   validación, 201910 o 2020; semillas de búsqueda 20261204–20261208 comprobadas contra las de los brazos y el pool.
   Verificar: pruebas que piden 201908, 201910 y 202001 y esperan `PermissionError` que nombra el mes
-- [ ] 3.3 Modos del script: etapa 1 (modelos existentes del pool, k = 50…300) y etapa 2 (hiperparámetros dados, 5
+- [x] 3.3 Modos del script: etapa 1 (modelos existentes del pool, k = 50…300) y etapa 2 (hiperparámetros dados, 5
   semillas, R rondas, train completo de los pliegues de búsqueda), con salida `resultados/h01_rondas_<etapa>.json`. Verificar:
-  corre sobre la muestra chica con pocas rondas y escribe la curva y el k elegido
+  corre sobre la muestra chica con pocas rondas y escribe la curva y el k elegido. **Hecho (6-dic), muestra chica (1/20 de
+  los clientes):** pool de 60 fabricado en una carpeta descartable; `existentes` (10 s), `largas` (3.000 rondas, 2 min
+  30 s, k\* = 400) y `elegida` (2 min) escriben su curva y su k fuera de `resultados/`
 
 ## 4. Búsqueda
 
-- [ ] 4.1 Agregar Optuna a `requirements.txt` (versión fijada, «solo para la búsqueda») y comprobar que la corrida
+- [x] 4.1 Agregar Optuna a `requirements.txt` (versión fijada, «solo para la búsqueda») y comprobar que la corrida
   mensual no lo importa. Verificar: `python -c "import pipeline_competencia02.mensual"` funciona en un entorno sin
   Optuna, o una prueba revisa que ningún módulo de `pipeline_competencia02/` lo importa
-- [ ] 4.2 `experimentos/h01_busqueda.py`: `muestra` (10 % uniforme, semilla fija), `objetivo` (4 hiperparámetros,
+- [x] 4.2 `experimentos/h01_busqueda.py`: `muestra` (10 % uniforme, semilla fija), `objetivo` (4 hiperparámetros,
   `min_data_in_leaf` × 0,10 en la muestra, R = min(3.000, 60/lr), 3 semillas, curva, valor) y `main` (estudio en
   SQLite con `load_if_exists`, pruebas encoladas de `cf01_m25` y Abregú, tope de 60 pruebas y de 4 h, copia del estudio al
   bucket tras cada prueba, `resultados/h01_busqueda_estudio.json` con todas las pruebas y el sha256 del estudio).
   Verificar: pruebas sobre la muestra chica: dos pruebas usan las mismas filas; un estudio cortado en la prueba 2 y
   relanzado sigue en la 3 sin repetir; con tope de tiempo 0 no empieza ninguna prueba; la primera prueba es la de
   `cf01_m25`
-- [ ] 4.3 Elección: la mejor prueba, y sus rondas con el train completo usando la etapa 2 de `h01_rondas.py`; sin brazo
+- [x] 4.3 Elección: la mejor prueba, y sus rondas con el train completo usando la etapa 2 de `h01_rondas.py`; sin brazo
   si la mejor es la de `cf01_m25`. Verificar: prueba con un estudio armado a mano (gana una prueba; gana la de `cf01_m25`)
 
 ## 5. Catálogo y regla
 
-- [ ] 5.1 Campo `hiperparametros_de` por estrategia y brazos `cf01_m25_hr` y `cf01_m25_hb` en `catalogo.derivar` (toman k\* y
+- [x] 5.1 Campo `hiperparametros_de` por estrategia y brazos `cf01_m25_hr` y `cf01_m25_hb` en `catalogo.derivar` (toman k\* y
   la configuración de los resultados versionados; el multiclase conserva archivos y sha256). Verificar:
   `catalogo/estrategias_cf01.json` y los brazos existentes no cambian (diff vacío); la fábrica entrena un catálogo de
   prueba con `hiperparametros_de` y lo copia al manifiesto
-- [ ] 5.2 Condición 3 en `evaluacion/pliegues.py` (`regla` con los pliegues de confirmación y σ_fuera de `ruido_nulo`
+- [x] 5.2 Condición 3 en `evaluacion/pliegues.py` (`regla` con los pliegues de confirmación y σ_fuera de `ruido_nulo`
   restringido) y `DE_BUSQUEDA` en `experimentos/r01_pliegues.py` (error si un catálogo dice «búsqueda» y no está
   declarado). Verificar: pruebas con casos a mano (pasa las tres; pasa 1 y 2 y falla la 3; brazo sin declarar → error)
   y que para un brazo común el resultado es el de antes
-- [ ] 5.3 `scripts/h01_vm.sh` con una acción por etapa (`rondas-existentes`, `rondas-largas`, `buscar`,
+- [x] 5.3 `scripts/h01_vm.sh` con una acción por etapa (`rondas-existentes`, `rondas-largas`, `buscar`,
   `rondas-elegida`) que deja cada resultado en el bucket; la fabricación y la evaluación de los brazos reutilizan
-  `scripts/r01_vm.sh`. Verificar: `bash -n` y `shellcheck` sin errores; cada acción corre sobre la muestra chica
-- [ ] 5.4 Documentar en `docs/` (junto a la fábrica) la búsqueda: meses, espacio, muestra, curva, presupuesto, cómo se
+  `scripts/r01_vm.sh`. Verificar: `bash -n` y `shellcheck` sin errores; cada acción corre sobre la muestra chica. **Hecho
+  (6-dic):** `bash -n` sin errores (shellcheck no está instalado en la Mac: queda para GitHub o la revisión); las
+  acciones se prueban con comandos falsos (`pruebas/test_h01.py`, `TestComandosDeH01`) y los módulos que llaman
+  corrieron sobre la muestra chica (`buscar` con 4 pruebas y relanzado a 5: retomó sin repetir)
+- [x] 5.4 Documentar en `docs/` (junto a la fábrica) la búsqueda: meses, espacio, muestra, curva, presupuesto, cómo se
   retoma y qué dice `hiperparametros_de`. Verificar: cada función y campo que nombra existe, y
   `python -m unittest discover -s pruebas -t .` pasa
 
@@ -86,7 +91,7 @@ configuración de cada brazo commiteada antes de fabricarlo. Paso 6 de `docs/MEJ
 - [ ] 6.1 Pushear la rama, abrir el PR en borrador y pedir revisión del código de los grupos 3 a 5 (`/code-review` y
   un integrante). Verificar: hallazgos resueltos o respondidos en el PR; GitHub Actions en verde en el commit que va
   a correr
-- [ ] 6.2 Comprobar que el protocolo H01 coincide con el código (grilla, espacio, semillas, topes, meses). Verificar:
+- [x] 6.2 Comprobar que el protocolo H01 coincide con el código (grilla, espacio, semillas, topes, meses). Verificar:
   `scripts/verificar_h01.py` compara las constantes del protocolo con las del código
 
 ## 7. Etapas 1 a 3 en la VM
