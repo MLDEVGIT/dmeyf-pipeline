@@ -40,9 +40,13 @@ Git: remoto `origin` = `MLDEVGIT/dmeyf-pipeline` en GitHub, **público**.
   que se podía ajustar con 2020). 2020 sirve para ensayar y testear el final, nunca para elegir ni ajustar: 202001–202006
   es el ensayo que pide la consigna, y de 202007 en adelante solo hay **mediciones eventuales**, declaradas de antemano
   y contadas (tope de 3). El reentrenamiento dentro del pipeline con los meses que llegan sí está permitido (F1).
-  Dentro de 2019, las mejoras se miden con cuatro pliegues (train 201903…d−2, validación d = 201906, 201907, 201908 y
-  201909; `evaluacion/pliegues.py`, `docs/PLAN_PRUEBAS.md` § 35): 201907 pasa a ser mes de train y de validación, y
-  201910 sigue bloqueado.
+  **Desde el 7-dic se usan todos los meses** (decisión de Agustina en `docs/CONSIGNA.md`; cambio `todos-los-meses`,
+  `docs/PLAN_PRUEBAS.md` § 47): las mejoras se miden con **cinco pliegues** (train 201903…d−2, validación d = 201906,
+  201907, 201908, 201909 y **201910**; `evaluacion/pliegues.py`): 201910 dejó de estar reservado y no queda ningún mes
+  de 2019 sin mirar (la única prueba fuera de muestra es el ensayo, que no elige). El catálogo estático entrena con
+  **201903–201910**, y la corrida reentrena el binario con **todos los meses con clase madura, 201903…M−2**: si termina
+  en el plazo es la recomendación; si no, la recomendación es el estático. Hasta que el cambio esté en `main`, el código
+  sigue con cuatro pliegues y 201910 bloqueado.
 - **Tiempo.** El límite es el de la consigna, **900 s** por mes, sin techo propio (decisión del 3-dic; el techo de
   600 s rigió del 2 al 3-dic y la mitad del límite, 450 s, antes). Cada cambio que gaste tiempo mide su mes más largo
   con `scripts/control_de_tiempo.py` y escribe cuánto sobra (cambio `sin-techo-propio`).

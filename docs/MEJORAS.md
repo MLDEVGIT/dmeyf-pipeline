@@ -206,6 +206,28 @@ de un segundo modelo con las mismas 20 semillas y las mismas filas.
 
 Filas 0 (+5,41 M) y 0b (+0,50 M) dentro del ruido; controles cumplidos. La referencia sigue siendo `cf01_m25` sola. Respaldo: `resultados/ep01_podio.json`; lectura en `docs/PLAN_PRUEBAS.md` § 46.
 
+## Sección 5 — cinco pliegues (TM01; `docs/PLAN_PRUEBAS.md` § 47; por medir)
+
+Cambio `todos-los-meses`. **Otro protocolo que el de las Secciones 3 y 4**: se suma el pliegue de 201910 (train
+201903–201908), así que S5 y σ_S5 no se comparan con S y σ_S de cuatro pliegues ni se suman con ellos. Misma
+referencia (`cf01_m25` y su pool de 60), misma banda, K = 2. Un brazo mejora si S5 > 2·σ_S5 y ningún Δ_d < −2·σ_d en
+los cinco pliegues; los de H01 piden además S_fuera3 = Δ_201908 + Δ_201909 + Δ_201910 > 2·σ_fuera3, y `rango_bz`,
+S40_5 > 0 para recomendarlo. Como los cuatro Δ viejos ya se conocen, la condición 1 es un umbral sobre Δ_201910
+(§ 47, punto 6). Es la quinta lectura (o más) de 201906–201909.
+
+| Fila | Brazo | S con cuatro pliegues (Secciones 3 y 4) | Δ 201910 | S5 | ±2·σ_S5 | S_fuera3 | Veredicto | Adoptado | Sumable |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `cf01_m25` (20 semillas del catálogo) | +5,41 M | por medir | por medir | por medir | — | — | — | — |
+| 0b | `cf01_m25_s2` | +0,50 M | por medir | por medir | por medir | — | — | — | — |
+| 1 | `cf01_m25_hr` (400 rondas) | −1,09 M | por medir | por medir | por medir | por medir | por medir | | |
+| 2 | `cf01_m25_hb` (prueba 34 de H01) | +2,63 M | por medir | por medir | por medir | por medir | por medir | | |
+| 3 | `cf01_m25_b305` (BAJA+3 a 0,5) | +6,11 M | por medir | por medir | por medir | — | por medir | | |
+| 4 | `rango_bz` (binario + cero fijo) | +7,15 M | por medir | por medir | por medir | — | por medir | | |
+
+**No sumables, y fuera de la regla:** el catálogo estático `cf01_m25_t10` (201903–201910; no se puede medir en 2019)
+y el reentrenamiento como recomendación (`cf01_m25_t10_rj`; decisión a priori, con tiempo, equivalencias y ensayo
+descriptivo, TR01). W01 (largo de la ventana en 201910) es descriptiva.
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
@@ -280,6 +302,12 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    **Cerrado (7-dic):** el rango de cero fijo no mejora en 2019 ni reemplazando los montos (+1,10 M) ni como ensamble
    (+7,15 M, no demostrado), y IPC y mediana se descartan con la evidencia de su propuesta: se archiva sin
    implementar.
+11. `todos-los-meses` (agregado el 7-dic por decisión de Agustina: usar todos los datos posibles; `docs/CONSIGNA.md`).
+   201910 deja de estar reservado y es el quinto pliegue; se vuelven a juzgar con cinco pliegues `cf01_m25_hr`,
+   `cf01_m25_hb`, `cf01_m25_b305` y `rango_bz` (TM01, `PLAN_PRUEBAS.md` § 47; Sección 5 de arriba); el catálogo
+   estático entrena con 201903–201910 (`cf01_m25_t10`, con la receta de `cf01_m25` o la del brazo que pase) y la
+   corrida reentrena con 201903…M−2 como recomendación, con el estático de sustituta (`cf01_m25_t10_rj`). Va con
+   `graficos-de-calidad` en la misma versión de la clase (`clase-cf01-m25-v7`): `produccion` se rehace una sola vez.
 
 El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
 ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.

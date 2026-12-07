@@ -67,7 +67,7 @@ Cuando llega el mes M: se puntúa M (sin clase), se conoce BAJA+1 de M−1 y BAJ
 
 | # | Requisito | Fuente | Notas |
 |---|---|---|---|
-| R1 | Entrenamiento y definición de estrategias **sólo con datos de 201901–201912** | F1 | Período autorizado para elegir modelos, hiperparámetros y cortes. F6 (1-dic, oral) lo ampliaba a ajustar con meses posteriores; el equipo mantiene F1 y usa 2020 solo para ensayar y testear (2-dic, § Observación de clase). |
+| R1 | Entrenamiento y definición de estrategias **sólo con datos de 201901–201912** | F1 | Período autorizado para elegir modelos, hiperparámetros y cortes. F6 (1-dic, oral) lo ampliaba a ajustar con meses posteriores; el equipo mantiene F1 y usa 2020 solo para ensayar y testear (2-dic, § Observación de clase). Desde el 7-dic se usa todo 201903–201910 con clase, 201910 incluido (decisión de Agustina, § Observación de clase). |
 | R2 | Entrada `input/<yyyymm>.csv`; salida `output/churn_<yyyymm>.csv` con `numero_de_cliente,probabilidad,enviar` | F1 | Separador `,`, con encabezado, `enviar` en 1 o 0. F2 habla de `(numero_de_cliente, score)` "para afuera". |
 | R3 | **Máximo 15 minutos** desde la copia del archivo de entrada hasta la salida y el reporte actualizados | F1 | F2: "≤ 15 minutos en una laptop". El reloj incluye la actualización del reporte. |
 | R4 | Al menos **dos modelos o estrategias** y **una recomendación por cliente** | F1 | F2: "Aplicar N estrategias", "¿Cómo comparo varias estrategias a la vez?". |
@@ -131,6 +131,23 @@ la clase van a ser otros (F6), testear con los meses del dataset no es mirar la 
 empuja a decidir: por eso el tope. El reentrenamiento dentro del pipeline con los meses que llegan sí está permitido
 (F1: «Se puede reentrenar dentro del pipeline mes a mes»). Esto deja sin efecto, para el equipo, los «Sí» de la tabla
 de arriba en lo que toca a elegir o ajustar.
+
+**Decisión de Agustina del 7-dic: usar todos los datos posibles** (cambio `todos-los-meses`; protocolo en
+`PLAN_PRUEBAS.md` § 47). Dentro de R1 y R6, el equipo deja de guardar meses que no va a usar:
+
+1. **201910 deja de estar reservado.** Es la validación de un quinto pliegue (train 201903–201908) para medir mejoras,
+   y un mes de train. Ya no hay evaluación final en 2019 (`PLAN_PRUEBAS.md` § 2 queda sin efecto) y **no queda ningún
+   mes de 2019 sin mirar**: la única prueba fuera de muestra es el ensayo 202001–202006, que compara y nunca elige.
+2. Los brazos cuyo veredicto con cuatro pliegues podría depender del largo del train se vuelven a juzgar con cinco.
+3. **El catálogo estático entrena con toda la clase de 2019, 201903–201910** (`cf01_m25_t10`), y pasa a ser el activo y
+   el de la clase. Se define solo con 2019, como pide R1; no se le agrega ningún mes de 2020.
+4. **La corrida reentrena el binario con todos los meses que ya tienen clase, 201903…M−2**, con la receta del catálogo,
+   y ese reentrenamiento es la **recomendación** del mes cuando termina dentro del plazo; si no, la recomendación es el
+   binario estático y el reporte dice por qué. Es lo que F1 permite («reentrenar dentro del pipeline mes a mes» si
+   entra en los 15 minutos): la receta se fija con 2019 y la corrida solo la aplica a los meses que llegan.
+
+La decisión es a priori (el espíritu de la consigna y el principio de no dejar datos sin usar): no se tomó mirando 2020
+y no cambia por lo que muestre el ensayo. Lo de 202007 en adelante sigue igual (mediciones eventuales, tope de 3).
 
 ## Dudas abiertas con el tutor
 
