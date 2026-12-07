@@ -1,6 +1,8 @@
 """Inferencia: carga y verifica los modelos del catálogo y predice con todas las semillas de cada estrategia
 (dos o más). Los modelos de una estrategia de reajuste no están en el catálogo: son los que la etapa `reajuste` dejó
-para el mes en modelos_reajuste/<mes>/; si ese mes no está disponible, la estrategia no se puntúa."""
+para el mes en modelos_reajuste/<mes>/; si ese mes no está disponible, la estrategia no se puntúa. Una estrategia que
+declara `variables` (el respaldo, modelo-de-respaldo) predice con esas columnas de la matriz del mes
+(catalogo.predictores_de), en su orden; sus modelos se verifican contra esa lista."""
 from __future__ import annotations
 
 import json
@@ -65,8 +67,9 @@ def cargar_estrategias(env: Entorno, reajuste: dict | None = None) -> tuple[dict
             carpeta = env.raiz / R.CARPETA
             e = {**e, "modelos": reajuste["modelos"],
                  "reajuste": {k: reajuste[k] for k in ("ventana", "semillas", "filas", "positivos", "segundos")}}
+        pred_e = K.predictores_de(e, pred)   # sin `variables`, la lista entera
         try:
-            boosters = cargar_modelos(env, carpeta, e, pred)
+            boosters = cargar_modelos(env, carpeta, e, pred_e)
         except Exception as x:  # noqa: BLE001
             if not K.es_reajuste(e):
                 raise   # un modelo del catálogo que no verifica corta la corrida, como siempre
@@ -77,6 +80,7 @@ def cargar_estrategias(env: Entorno, reajuste: dict | None = None) -> tuple[dict
                             motivo=f"los modelos del mes no pasaron la verificación ({type(x).__name__})")
             continue
         out.append({**e, "boosters": boosters,
+                    "columnas": None if pred_e == pred else [pred.index(c) for c in pred_e],
                     "estrategia": FraccionClientes(e["corte"]["fraccion"], nombre=e["id"],
                                                    nota=f"{e['candidato']}; corte de {e['corte']['fuente']}")})
     out.sort(key=lambda e: e["rol"] != ROL_OFICIAL)  # la recomendación primero; después, el orden del catálogo
@@ -106,9 +110,10 @@ def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[di
             if e["id"] in fallidas:
                 continue
             t = time.perf_counter()
+            X_e = X if e.get("columnas") is None else X[:, e["columnas"]]   # el respaldo: solo sus columnas
             try:
                 for i, b in enumerate(e["boosters"]):
-                    p = b.predict(X, num_threads=HILOS)
+                    p = b.predict(X_e, num_threads=HILOS)
                     por_semilla[e["id"]][i].append(p if e["columna_score"] is None else p[:, e["columna_score"]])
             except Exception as x:  # noqa: BLE001
                 if not K.es_reajuste(e):

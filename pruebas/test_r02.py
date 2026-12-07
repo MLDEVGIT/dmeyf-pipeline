@@ -62,7 +62,9 @@ class TestBrazosR02(unittest.TestCase):
         self.assertFalse(set(NUEVAS) & set(SEMILLAS))                       # ni las del catálogo ni las del pool
         self.assertGreater(NUEVAS[0], 20261208)                             # 20261204–08: reservadas a H01 y A01
         for nombre, spec in K.CATALOGOS.items():                            # ningún otro catálogo versionado las usa
-            if nombre in (FILA_0B, *self.PESOS, *SEGUNDOS_EP01) or not spec["archivo"].exists():
+            # los brazos de S01 (PLAN_PRUEBAS.md § 43) usan las de la fila 0b a propósito: mismas semillas y filas
+            if nombre in (FILA_0B, *self.PESOS, *SEGUNDOS_EP01, "cf01_m25_sh", "cf01_m25_shr") \
+                    or not spec["archivo"].exists():
                 continue
             usadas = {m["semilla"] for e in K.cargar(spec["archivo"])["estrategias"] for m in e["modelos"]}
             self.assertFalse(usadas & set(NUEVAS), nombre)
@@ -297,7 +299,8 @@ class TestR02Completo(unittest.TestCase):
             "vigente_como_brazo": {"catalogo": "cf01", "metrica": r["descriptivos"]["cf01"]["metrica"]},
             "brazos": {"cf01_m25": {"metrica": r["vigente_como_brazo"]["metrica"]}}}), encoding="utf-8")
 
-    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None):
+    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None,
+                     inyectar=None):
         (d,) = meses
         return {d: (self.X, self.clase, np.arange(len(self.clase)))}, {}
 

@@ -112,12 +112,22 @@ def binario(man: dict) -> dict:
     return estrategia(man, "binary")
 
 
+def clave_datos(man: dict, inyectar: dict | None = None) -> str:
+    """Dos catálogos con la misma clave usan las mismas variables del mes (la caché de `puntajes`). La escala de los
+    montos va en la clave: las variables se llaman igual con y sin escala."""
+    return json.dumps([man.get("tratamiento"), man.get("limpieza"), man.get("relleno"), K.bloques(man), K.escala(man),
+                       {str(m): sorted(v) for m, v in (inyectar or {}).items()}], sort_keys=True)
+
+
 def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primeros: int | None = None,
-             objetivo: str = "binary") -> tuple:
+             objetivo: str = "binary", inyectar: dict | None = None) -> tuple:
     """(matriz semillas × clientes, es_baja2, clientes, manifiesto) de la estrategia de `objetivo` de `nombre` en el
     pliegue d. `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos, sus
-    bloques y su escala de montos. `primeros`: solo los N primeros modelos del manifiesto (un descriptivo: sus 20
-    semillas del catálogo, sin su pool). Un multiclase da la columna `columna_score` de su predicción (EP01: P(BAJA+2))."""
+    bloques y su escala de montos; una estrategia que declara `variables` (S01) predice con esas columnas
+    (catalogo.predictores_de). `primeros`: solo los N primeros modelos del manifiesto (un descriptivo: sus 20
+    semillas del catálogo, sin su pool). Un multiclase da la columna `columna_score` de su predicción (EP01: P(BAJA+2)).
+    `inyectar`: {mes: variables} en cero antes de detectar y tratar (S01, PLAN_PRUEBAS.md § 43); la máscara de rotas
+    que resultó queda en la caché, cuarto elemento."""
     man = json.loads((carpeta / f"estrategias_{nombre}.json").read_text(encoding="utf-8"))
     PL.comprobar_ventana((man.get("fabrica") or {}).get("meses"), d)   # candado: antes de leer la clase
     e = estrategia(man, objetivo)
@@ -127,18 +137,20 @@ def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primer
     declarada = ((man.get("fabrica") or {}).get("variables") or {}).get("sha256_nombres")
     if declarada and declarada != pr["sha256_nombres"]:   # la lista con la que se fabricó es la que se va a calcular
         raise SystemExit(f"{nombre} en {d}: la lista de variables del manifiesto no es la de sus bloques {bloques}")
-    escala = K.escala(man)   # las variables se llaman igual con y sin escala: va en la clave del caché
-    clave = json.dumps([man.get("tratamiento"), man.get("limpieza"), man.get("relleno"), bloques, escala],
-                       sort_keys=True)
+    escala = K.escala(man)
+    clave = clave_datos(man, inyectar)
     if clave not in cache:   # las variables del mes d, con la historia hasta d
-        datos, _ = CF.datos(pred, man.get("tratamiento", "ninguno"), man.get("limpieza"), man.get("relleno"),
-                            meses=(d,), bloques=bloques, escala=escala)
-        cache[clave] = datos[d]
-    X, clase, cli = cache[clave]
+        datos, rotas = CF.datos(pred, man.get("tratamiento", "ninguno"), man.get("limpieza"), man.get("relleno"),
+                                meses=(d,), bloques=bloques, escala=escala, inyectar=inyectar)
+        cache[clave] = (*datos[d], rotas)
+    X, clase, cli, _ = cache[clave]
+    pred_e = K.predictores_de(e, pred)   # S01: el respaldo predice con sus columnas
+    if pred_e != pred:
+        X = X[:, [pred.index(c) for c in pred_e]]
     ps = []
     for m in modelos:
         b = lgb.Booster(model_file=str(carpeta / m["archivo"]))
-        if b.feature_name() != pred:   # como etapas/inferencia.py: mismas variables, en el mismo orden
+        if b.feature_name() != pred_e:   # como etapas/inferencia.py: mismas variables, en el mismo orden
             raise SystemExit(f"{nombre} en {d}: {m['archivo']} no se entrenó con las variables de su manifiesto")
         p = b.predict(X, num_threads=hilos)
         ps.append(p if p.ndim == 1 else p[:, e["columna_score"]])

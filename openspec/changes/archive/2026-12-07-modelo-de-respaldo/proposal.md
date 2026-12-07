@@ -39,7 +39,9 @@ Ninguna.
 - `fabrica-de-modelos`: el catálogo gana el modelo de respaldo. El escenario «Significado del puntaje» de «Estrategias
   estáticas» suponía dos roles; lo modifica `n-estrategias`.
 - `corrida-mensual`: que la corrida admita N estrategias, no exactamente dos, lo hace `n-estrategias`.
-- `reporte-de-seguimiento`: en los meses degradados, el reporte muestra qué habría recomendado la estrategia normal.
+- `reporte-de-seguimiento`: en los meses degradados, el reporte muestra qué habría recomendado la estrategia normal
+  (con la decisión (b), al revés: qué habría enviado el respaldo, con la salida que fue la normal).
+- `medicion-de-mejoras`: la medición con variables rotas inyectadas (agregado al escribir el design, 6-dic).
 
 Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al encarar el cambio.
 
@@ -53,13 +55,15 @@ Las capacidades están en `openspec/specs/<nombre>/`; los deltas se escriben al 
 
 ## Decisiones pendientes
 
-- **Qué hace el respaldo en un mes degradado.** Que la salida pase al respaldo choca con dos requisitos vigentes:
+- **Qué hace el respaldo en un mes degradado. Decidido (6-dic, `design.md` decisión 1): (b)**, se puntúa y se
+  muestra sin reemplazar la salida. Que la salida pase al respaldo choca con dos requisitos vigentes:
   «La corrida no se detiene por datos rotos» (`openspec/specs/calidad-de-datos/spec.md`, escenario «Muchas variables
   rotas»: la corrida termina con la recomendada) y «Misma recomendada todos los meses»
   (`openspec/specs/corrida-mensual/spec.md`: `probabilidad` significa lo mismo todos los meses). Opciones: (a) la
   salida pasa al respaldo, con MODIFIED de los dos requisitos y el cambio de significado de `probabilidad` declarado;
   (b) el respaldo se puntúa y se muestra en el reporte, sin reemplazar la salida; (c) otra regla.
 - **Regla de meses: decidido (2-dic, `docs/CONSIGNA.md` § Observación de clase).** Se mantiene la consigna escrita:
-  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado). 2020 sirve solo
+  este cambio se define y se mide solo con 2019 (desarrollo 201908 y 201909; 201910 bloqueado; desde el 3-dic, los
+  cuatro pliegues del § 35 de `docs/PLAN_PRUEBAS.md`). 2020 sirve solo
   para ensayar y testear el resultado (el ensayo 202001–202006 y, desde 202007, mediciones eventuales con tope de
   3), sin elegir ni ajustar nada con eso.

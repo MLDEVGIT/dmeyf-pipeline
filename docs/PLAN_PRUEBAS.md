@@ -4247,6 +4247,223 @@ Encima de `cf01_m25` no se suma ninguno de los dos pesos. Lo que queda para deci
 cambio) es fabricar entero un catálogo con la receta de `cf01_m25` sola, con su control de tiempo contra los 900 s y
 su ensayo 202001–202006 (que comprueba, no elige). `cf01_m25_b305` queda anotado como candidato sin demostrar.
 
+## 43. S01 — respaldo sin historia (protocolo, escrito antes de calcular)
+
+Rama `agustina/modelo-de-respaldo` (cambio de OpenSpec `modelo-de-respaldo`; decisión de qué hace el respaldo en
+`design.md`, decisión 1). Los § 41 y § 42 son de otra medición, en otra rama. Código: `catalogo.predictores_de`
+(variables por estrategia), brazos `cf01_m25_sh` y `cf01_m25_shr`, `experimentos/r01_pliegues.py` (meses sanos;
+resumen `resultados/s01_sanos.json`), `experimentos/s01_respaldo.py` (meses rotos; `resultados/s01_rotos.json`),
+`scripts/s01_vm.sh`, `scripts/verificar_s01.py`. **Este protocolo se commitea antes que el código que mide; ninguna VM
+se crea y ningún número de un brazo se calcula hasta que el código esté revisado.** Los resultados van al § 44.
+
+**Pregunta.** Un modelo sin historia (sin lags ni deltas) no arrastra a M+1 ni a M+2 una variable rota en M. ¿Cuánto
+pierde en meses sanos contra `cf01_m25`, y salva algo cuando se rompen muchas variables, con el tratamiento «último
+valor» que la corrida ya aplica? Con la decisión (b) del design, el respaldo **nunca cambia la salida**: la medición
+decide solo si se agrega como tercera estrategia que se puntúa y se muestra.
+
+**1. Brazos (solo el binario; declarados antes de fabricar).**
+
+| Brazo | Variables | Cuántas |
+| --- | --- | --- |
+| `cf01_m25_sh` | las del mes: las 760 de la clase sin las terminadas en `_lag1`, `_delta1`, `_lag2` y `_delta2` | 152 variables |
+| `cf01_m25_shr` | las del mes sin las 10 que la detección marcó rotas en 201901–201905 | 142 variables |
+
+- Las 10 excluidas de `cf01_m25_shr` (`resultados/c01_calidad_2019.json`, `rotas_por_mes` hasta 201905, el mes
+  anterior al primer validado: ningún pliegue elige la lista con su futuro): `Visa_Finiciomora`,
+  `ccomisiones_otras`, `ctarjeta_visa_debitos_automaticos`, `mactivos_margen`, `mcomisiones`, `mcomisiones_otras`,
+  `mpasivos_margen`, `mrentabilidad`, `mrentabilidad_annual` y `mttarjeta_visa_debitos_automaticos`. Las rotas solo
+  en 201910 no entran (mes bloqueado).
+- **Todo lo demás es `cf01_m25_s2`** (la fila 0b de R02): muestreo de CONTINUA f = 0,25 con peso 4, tratamiento
+  «último valor», hiperparámetros, 300 rondas, y las **20 semillas 20261224–20261243**. Con la misma semilla, la
+  muestra de CONTINUA es la misma (depende de la clase y la semilla, § 39 punto 2): contra la fila 0b, cada brazo
+  cambia **solo las variables**.
+- Train por pliegue: el del § 35 (201903 … d − 2). Los cuatro pliegues se fabrican (no hay modelos publicados); el de
+  201908 tiene el train del catálogo (201903–201906).
+
+**2. Referencia, ruido y regla.** Los del § 39 sin cambios: referencia `cf01_m25` con el pool de 60 semillas
+(20261144–20261203) de `gs://…/r02/pliegues/<mes>/cf01_m25/`, fila 0b `cf01_m25_s2` de la misma carpeta (no se
+fabrica nada de la referencia), banda 2,0–3,5 %, ensambles de 20, 1.000 sorteos con semilla 20261203, K = 2. Un brazo
+**cumple la regla** en un escenario si S > 2·σ_S y Δ_d ≥ −2·σ_d en los cuatro pliegues, con R_d, σ_d y σ_S de ese
+escenario. Lectura pareada, descriptiva: brazo − fila 0b, por pliegue y sumada.
+
+**3. Meses sanos** (`s01_vm.sh evaluar` = `r01_pliegues` con `--referencia cf01_m25 --nulo-brazos cf01_m25_s2`): la
+medición de siempre, con R_d, σ_d y σ_S de la etapa 1 de R02 (§ 40: σ_S = 4,93 M, umbral 9,85 M). **Lo que se lee
+acá es cuánto pierde el respaldo** (S e intervalo S ± 2·σ_S), no si mejora.
+
+**4. Meses rotos** (`s01_vm.sh inyectar` = `experimentos/s01_respaldo.py`). Escenario = un patrón en cero para todos
+los clientes de un mes, como en C02 (§ 23):
+
+- **Patrones**, los de C02 tal como quedaron en `resultados/c02_tratamiento.json`: `real` (las 7 de rentabilidad,
+  comisiones y márgenes de 201905), `n9`, `n20` y `n40` (9, 20 y 40 variables al azar, anidadas).
+- **Casos**: el mes roto es el validado d (`_d`) o el anterior, d − 1 (`_d-1`: lo que arrastran los lags). Nunca un
+  mes de train (el último es d − 2); el código lo comprueba. En el pliegue de 201906, d − 1 = 201905, que ya tiene
+  rotas las 7 de `real`.
+- 8 escenarios más `limpio` (sin inyectar). En cada escenario y pliegue, las variables de d se calculan **como la
+  corrida** (`fabrica.vista_features` con `inyectar`): la detección de `calidad.py` marca lo que ve, el tratamiento
+  del manifiesto («último valor») lo trata, y la historia se corta en d. Se anota, por escenario y pliegue, qué
+  inyectadas no detectó y si la corrida habría marcado el mes como degradado (más de 10 rotas).
+- Bajo cada escenario se puntúan el pool de 60 (R_d, σ_d y σ_S **de ese escenario**: el ruido con la misma rotura),
+  la fila 0b y los dos brazos.
+- **Un brazo salva en un escenario** si cumple la regla ahí y la fila 0b queda dentro de ±2·σ_S de ese escenario.
+- **Costo de la rotura** (descriptivo): Σ_d [R_d(escenario) − R_d(limpio)], cuánto pierde la referencia tratada.
+
+**5. Regla de entrada** (una sola, escrita antes de calcular). Escenarios decisivos: **`n20_d` y `n40_d`** (20 y 40
+variables rotas en el mes validado: los que la corrida marca degradados; con la decisión (b), son los meses en que el
+reporte muestra al respaldo).
+
+1. Un brazo **entra** si salva en `n20_d` o en `n40_d`.
+2. Si entran los dos, entra el de **mayor S en meses sanos** (el que menos pierde donde se lo ve todos los meses).
+3. Si no entra ninguno, no se agrega respaldo: el catálogo sigue siendo `cf01_m25` y `cf01_m25_rs` no se registra.
+
+Los otros seis escenarios y la lectura pareada se informan y no deciden. **Por qué esos dos:** con (b) el respaldo
+importa en los meses degradados; `real` (7) y `n9` (9) no llegan al límite de 10, y los casos d − 1 miden el arrastre
+de los lags, que el tratamiento ya reemplaza por el último valor sano. Entrar no cambia la ganancia de la salida: la
+regla pide que el respaldo, en un mes degradado, ordene mejor que la recomendada más allá del ruido de semillas.
+
+**6. Error de la familia.** Sin efecto y solo con ruido de semillas, un brazo cumple la condición 1 en un escenario el
+0,72 % de las veces (§ 35); 2 brazos × 2 escenarios decisivos: a lo sumo 2,9 % (cota de la unión). Los escenarios
+comparten pliegues y la rotura de 20 está dentro de la de 40: no son independientes.
+
+**7. Potencia.** En meses sanos, la del § 40 (σ_S = 4,93 M): +2,5 M por mes pasa el 51 % de las veces; +5 M, el 99 %.
+En los escenarios rotos σ_S se recalcula con el pool roto y se informa con la potencia de cada uno en el § 44.
+
+**8. Qué se espera.** Que el respaldo pierda en meses sanos (los lags y deltas son parte de lo que ordena: ninguna
+medición de la 1 ni de este repo los sacó sin perder), y que **no entre**: con «último valor», C02 midió que el
+catálogo tratado pierde poco con 40 variables rotas, y la recomendada recibe en el mes roto el mismo valor tratado que
+el respaldo. `cf01_m25_shr` es inmune a `real` por construcción (no tiene esas 7 variables): su lectura en `real_d` es
+la esperable, no una prueba.
+
+**9. Controles** (la medición termina con error si alguno falla):
+
+- **sin inyectar, lo ya escrito:** el ruido y la referencia del escenario `limpio` son los de
+  `resultados/r02_pliegues_etapa1.json`; la métrica de la fila 0b, la de `resultados/r02_pliegues.json`; la de cada
+  brazo, la de `resultados/s01_sanos.json` (por eso los meses sanos se miden antes);
+- **mismas filas:** en los cuatro pliegues, cada modelo de cada brazo tiene la huella de filas del modelo de la fila
+  0b con su semilla (informes de la fábrica);
+- **semillas:** las de la fila 0b en los brazos, las del protocolo en el pool, en los cuatro pliegues;
+- **variables:** cada modelo de un brazo tiene exactamente los nombres de su lista (`predictores_de`, con su huella);
+- **meses:** el mes roto es d o d − 1, nunca de train; la historia se lee hasta d; 201910 no se lee.
+
+**10. Etapas** (`scripts/s01_vm.sh`; `n2-highmem-8` STANDARD; tiempos estimados, se anotan los reales):
+
+0. Antes de crear ninguna VM: código revisado (PR en borrador), pruebas de GitHub Actions en verde y la rama pusheada.
+1. **Brazos:** 2 VMs en paralelo, `brazos cf01_m25_sh` y `brazos cf01_m25_shr` (la cadena desde el crudo y 80
+   modelos de 152 o 142 variables cada una; ≈ 35 min). La de `cf01_m25_shr` se borra al terminar.
+2. **Medición:** en la de `cf01_m25_sh`, `evaluar` (meses sanos, ≈ 15 min) y después `inyectar` (9 escenarios × 4
+   pliegues: variables del mes y 140 modelos cada uno, más los sorteos del ruido; ≈ 1 h 30 min).
+
+Total, con ≈ 12 min de creación por VM: **≈ 4 VM-hora (≈ US$ 2,2) y ≈ 2 h 30 min de reloj.** Si entra un brazo
+(tarea 8 del cambio): 1 VM ≈ 1 h para fabricar `cf01_m25_rs` y medir su tiempo en 202006.
+
+**Limitaciones conocidas de antemano:**
+
+- **La rotura es simulada:** todos los clientes en cero, como en C02. La de 2020 (202006: 30 a 47 variables) no se
+  puede usar para elegir; si es de otra forma, esta medición no la representa.
+- **El tratamiento le da al respaldo un valor del mes anterior** en las variables rotas del mes: el respaldo es inmune
+  a lo que arrastran lags y deltas, no a la rotura del mes mismo.
+- **Es la cuarta lectura de 201908 y 201909 y la tercera de 201906 y 201907.** Los patrones de C02 se armaron antes y
+  no se tocan; la regla, los brazos y la lista de `cf01_m25_shr` se fijan acá.
+- **σ mide semillas y filas, no meses**; los cuatro pliegues comparten train; los brazos comparten semillas y filas
+  con la fila 0b (se mueven juntos: la fila 0b está para verlo).
+- **La decisión es sobre el binario**: el multiclase alternativo conserva su historia.
+- **Entrar no dice que convenga cambiar la salida** en un mes degradado: eso sería otra decisión (opción (a)), con otra
+  medición declarada.
+>>> theirs (this commit)
+
+## 44. Resultados de S01
+
+Respaldo: `resultados/s01_sanos.json` (meses sanos, `r01_pliegues`, 523,0 s) y `resultados/s01_rotos.json` (meses
+rotos, `s01_respaldo`, 4.753,8 s), los dos del 7-dic (UTC). Corrida: dos `n2-highmem-8` nuevas sobre el commit del
+código revisado (PR #51), una por brazo (`scripts/s01_vm.sh brazos`), y las dos mediciones después (`docs/nube.md`).
+**Ningún número de un brazo se miró antes de esta corrida.**
+
+**Controles: cumplidos.** Meses sanos: el ruido y la referencia son los de la etapa 1 de R02
+(`nulo_igual_a_la_etapa_1`), la métrica de `cf01_m25` es la de R01 (`igual_a_la_medicion_anterior`), 60 huellas de
+filas distintas de 60 en los cuatro pliegues, semillas del protocolo. Meses rotos: sin inyectar, el ruido es el de la
+etapa 1 de R02, la fila 0b la de R02 y los brazos los de `s01_sanos.json`; cada brazo sorteó las mismas filas que la
+fila 0b en los cuatro pliegues. Fila 0 (`cf01_m25`): +5,41 M; fila 0b (`cf01_m25_s2`): +0,50 M, dentro de ±9,85 M,
+y dentro de ±2·σ_S en los nueve escenarios.
+
+**Por escenario** (σ_S, la fila 0b y el costo de la rotura para la referencia, Σ_d [R_d(escenario) − R_d(limpio)]).
+Detección: rotas que marca la corrida en el mes roto (d o d − 1) en los pliegues 201906, 201907, 201908 y 201909, y
+cuántas de las inyectadas no ve; «degradado» se refiere a la corrida de ese mes roto.
+
+| Escenario | σ_S | Fila 0b | Costo de la rotura | Rotas detectadas por pliegue | Degradado | Potencia para +5 M por mes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `limpio` | 4,93 M | +0,50 M | — | — | — | 99 % |
+| `real_d` | 6,21 M | −0,00 M | −20,88 M | 8, 9, 7, 8 (todas las inyectadas) | 0 de 4 | 93 % |
+| `real_d-1` | 4,74 M | +1,24 M | +0,45 M | 7, 8, 9, 7 | 0 de 4 | 100 % |
+| `n9_d` | 5,94 M | +0,01 M | −22,56 M | 10, 11, 9, 10 | 1 de 4 | 95 % |
+| `n9_d-1` | 4,76 M | −1,37 M | +1,23 M | 15, 10, 11, 9 | 2 de 4 | 100 % |
+| `n20_d` | 6,28 M | −0,19 M | −83,87 M | 21, 22, 20, 21 | 4 de 4 | 93 % |
+| `n20_d-1` | 5,00 M | −1,38 M | −9,22 M | 26, 21, 22, 20 | 4 de 4 | 99 % |
+| `n40_d` | 6,96 M | +0,74 M | −123,66 M | 37, 39, 38, 37 (3, 3, 2 y 3 sin detectar) | 4 de 4 | 86 % |
+| `n40_d-1` | 4,83 M | −1,98 M | −11,90 M | 43, 37, 39, 38 (2, 3, 3 y 2 sin detectar) | 4 de 4 | 100 % |
+
+**Por brazo y escenario** (Δ_d contra la referencia de ese escenario; S; intervalo ±2·σ_S; lectura pareada contra la
+fila 0b, descriptiva). En todos los renglones los cuatro pliegues vetan (Δ_d < −2·σ_d).
+
+| Escenario | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | ±2·σ_S | Contra la fila 0b | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `limpio` | `cf01_m25_sh` | −24,07 M | −14,96 M | −10,81 M | −20,55 M | −70,39 M | ±9,85 M | −70,89 M | no salva |
+| `limpio` | `cf01_m25_shr` | −28,92 M | −13,60 M | −21,27 M | −21,79 M | −85,59 M | ±9,85 M | −86,09 M | no salva |
+| `real_d` | `cf01_m25_sh` | −16,82 M | −12,30 M | −7,05 M | −19,66 M | −55,83 M | ±12,41 M | −55,83 M | no salva |
+| `real_d` | `cf01_m25_shr` | −17,46 M | −11,73 M | −19,60 M | −15,92 M | −64,71 M | ±12,41 M | −64,71 M | no salva |
+| `real_d-1` | `cf01_m25_sh` | −24,07 M | −14,56 M | −11,47 M | −20,74 M | −70,84 M | ±9,48 M | −72,08 M | no salva |
+| `real_d-1` | `cf01_m25_shr` | −28,92 M | −13,20 M | −21,93 M | −21,99 M | −86,04 M | ±9,48 M | −87,28 M | no salva |
+| `n9_d` | `cf01_m25_sh` | −20,19 M | −14,07 M | −11,52 M | −15,12 M | −60,90 M | ±11,88 M | −60,91 M | no salva |
+| `n9_d` | `cf01_m25_shr` | −24,60 M | −15,78 M | −20,36 M | −14,19 M | −74,93 M | ±11,88 M | −74,94 M | no salva |
+| `n9_d-1` | `cf01_m25_sh` | −24,17 M | −16,03 M | −10,82 M | −20,61 M | −71,62 M | ±9,53 M | −70,25 M | no salva |
+| `n9_d-1` | `cf01_m25_shr` | −29,02 M | −14,67 M | −21,28 M | −21,85 M | −86,82 M | ±9,53 M | −85,45 M | no salva |
+| `n20_d` | `cf01_m25_sh` | −8,36 M | −20,96 M | −7,48 M | −21,75 M | −58,56 M | ±12,56 M | −58,37 M | no salva |
+| `n20_d` | `cf01_m25_shr` | −15,03 M | −23,49 M | −19,30 M | −17,76 M | −75,58 M | ±12,56 M | −75,39 M | no salva |
+| `n20_d-1` | `cf01_m25_sh` | −24,89 M | −13,11 M | −6,91 M | −16,26 M | −61,18 M | ±10,00 M | −59,80 M | no salva |
+| `n20_d-1` | `cf01_m25_shr` | −29,74 M | −11,76 M | −17,37 M | −17,50 M | −76,37 M | ±10,00 M | −75,00 M | no salva |
+| `n40_d` | `cf01_m25_sh` | −17,64 M | −28,09 M | −27,03 M | −27,61 M | −100,37 M | ±13,93 M | −101,11 M | no salva |
+| `n40_d` | `cf01_m25_shr` | −25,26 M | −29,07 M | −36,00 M | −40,50 M | −130,83 M | ±13,93 M | −131,56 M | no salva |
+| `n40_d-1` | `cf01_m25_sh` | −25,87 M | −12,78 M | −7,49 M | −16,66 M | −62,80 M | ±9,67 M | −60,81 M | no salva |
+| `n40_d-1` | `cf01_m25_shr` | −29,03 M | −11,42 M | −17,95 M | −15,28 M | −73,68 M | ±9,67 M | −71,70 M | no salva |
+
+**Decisión (regla del § 43, punto 5): no entra ningún respaldo.** Ningún brazo salva en `n20_d` ni en `n40_d` (ni en
+ningún otro escenario): «ningún brazo salva con 20 ni con 40 variables rotas en el mes validado». El catálogo sigue
+siendo `cf01_m25`, `cf01_m25_rs` no se registra y no se fabrica ni se mide su tiempo. Era lo esperado (§ 43, punto 8).
+
+- **Meses sanos:** sin historia se pierde −70,39 M (`cf01_m25_sh`, ≈ −17,6 M por mes) y sin historia ni las 10 rotas,
+  −85,59 M (`cf01_m25_shr`): los dos con los cuatro pliegues muy por debajo de su veto. Es el costo de mostrar un
+  respaldo así todos los meses.
+- **Meses rotos:** la distancia se achica donde la rotura le pega más a la referencia (`n20_d`: −58,56 M; `real_d`:
+  −55,83 M) pero nunca se acerca a cero; con 40 rotas en el mes se agranda (−100,37 M y −130,83 M).
+
+**Lectura crítica (descriptiva, posterior al resultado; no cambia la decisión).** Cuánto pierde el respaldo por la
+rotura misma se obtiene como S(escenario) + costo de la rotura − S(limpio) (es la caída de su propia métrica):
+
+| Escenario | Referencia (`cf01_m25`) | `cf01_m25_sh` | `cf01_m25_shr` |
+| --- | --- | --- | --- |
+| `real_d` | −20,88 M | −6,32 M | +0,00 M |
+| `n20_d` | −83,87 M | −72,04 M | −73,86 M |
+| `n40_d` | −123,66 M | −153,64 M | −168,90 M |
+
+- **Un modelo sin historia no escapa de la rotura del mes: es lo único que tiene.** La rotura en d le pega a las
+  variables de d, que son todas las del respaldo; la recomendada tiene además los lags y deltas de las variables que
+  no se rompieron y los de las rotas (el mes anterior, sano). Con 20 rotas los dos caen parecido (−72 contra −84 M);
+  con 40, el respaldo cae más (−154 contra −124 M).
+- **El arrastre a d + 1, que es lo que el respaldo evita, el tratamiento ya lo tapa:** en los casos `_d-1` la
+  referencia pierde entre +1,23 M y −11,90 M. No queda nada que salvar.
+- **`cf01_m25_shr` es inmune a `real_d` por construcción** (no tiene esas 7 variables: su caída es +0,00 M), y aun así
+  queda −64,71 M debajo, porque sacarlas cuesta más en todos los meses (−15,20 M más que `cf01_m25_sh` en meses sanos)
+  que lo que la recomendada pierde cuando se rompen (−20,88 M).
+- **La lectura pareada contra la fila 0b dice lo mismo que la regla** (difiere en menos de 2 M en todos los
+  renglones): no es un efecto de las semillas.
+- **Lo que no dice:** la rotura simulada pone todos los clientes en cero; otra forma de rotura (2020) puede pegarle
+  distinto. Y la referencia también recibe el «último valor» en el mes roto: la comparación es con el tratamiento que
+  la corrida ya aplica, no contra no tratar (C02).
+
+**Qué queda en el código** (decisión del cambio, tarea 7.3): el campo `variables` por estrategia
+(`catalogo.predictores_de`, la fábrica, la inferencia y la medición), el bloque `respaldo` del reporte y la nota del
+tablero, `derivar_respaldo` y `con_respaldo`, y la inyección de `vista_features`. Sin el campo, ningún catálogo cambia
+(mismas huellas y salidas, probado), y quedan como opción para `estrategias-del-podio` (un modelo por profundidad de
+historia) y para medir otras roturas, como los bloques de V01.
+
 ## 45. EP01 — dos modelos combinados por rangos (protocolo, escrito antes de calcular)
 
 Rama `agustina/estrategias-del-podio` (cambio de OpenSpec `estrategias-del-podio`; por qué estas dos candidatas y no

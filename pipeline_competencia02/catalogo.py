@@ -26,6 +26,15 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   cf01_m25_p05, cf01_m25_b305, cf01_m25_p05_b305     cf01_m25 con el binario a BAJA+1 peso 0,5, con BAJA+3 a peso 0,5, y
                                                      con los dos (este, solo si los otros dos mejoran). Brazos de R02,
                                                      con 20 semillas nuevas. cf01_m25_s2: cf01_m25 con esas semillas.
+  cf01_m25_sh, cf01_m25_shr                          cf01_m25_s2 con menos variables: solo las 152 del mes (sin lags ni
+                                                     deltas), y además sin las 10 que la detección marcó rotas en
+                                                     201901–201905. Brazos de S01 (modelo-de-respaldo, PLAN_PRUEBAS.md § 43).
+  cf01_m25_rs  catalogo/estrategias_cf01_m25_rs.json cf01_m25 y, como tercera estrategia, el respaldo (el brazo de S01
+                                                     que entre, `con_respaldo`). Se registra y se deriva solo después
+                                                     de S01.
+Variables por estrategia (modelo-de-respaldo): una estrategia puede declarar `variables` ({"solo_mes": true,
+"excluidas": [...]}); entrena y puntúa con esa parte de la lista del catálogo (`predictores_de`), en su orden. Sin el
+campo, todas, como siempre. Una estrategia con `respaldo: true` es una alternativa más: no decide la salida.
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 Un catálogo puede tener más alternativas (n-estrategias): `validar` exige al menos dos estrategias, exactamente una
 recomendada y ids distintos.
@@ -174,6 +183,36 @@ for _sufijo, _b1, _b3, _texto in (("cf01_m25_p05", 0.5, None, "BAJA+1 a peso 0,5
         "estado": (f"BRAZO DE R02{', CONDICIONADO' if _b1 != 1 and _b3 else ''}, no activo: cf01_m25 (todas las bajas "
                    f"y el 25 % de CONTINUA con peso 4) con el binario entrenado además con {_texto}, con 20 semillas "
                    "nuevas; el multiclase es el de cf01_m25 (remedicion-sobre-m25, PLAN_PRUEBAS.md § 39)")}
+# S01 (modelo-de-respaldo, PLAN_PRUEBAS.md § 43): el respaldo es el binario de cf01_m25 con menos variables. Los dos
+# brazos derivan de cf01_m25_s2 (las 20 semillas nuevas de los brazos de R02): con la misma semilla sortean las mismas
+# CONTINUA, así que contra la fila 0b solo cambian las variables. `shr` saca además las variables que la detección
+# marcó rotas hasta 201905, el mes anterior al primer validado: ningún pliegue elige la lista con su futuro.
+CALIDAD_2019 = RAIZ / "resultados" / "c01_calidad_2019.json"
+ROTAS_HASTA_S01 = 201905
+for _sufijo, _vars, _texto in (
+        ("cf01_m25_sh", {"solo_mes": True}, "solo las 152 variables del mes (sin lags ni deltas)"),
+        ("cf01_m25_shr", {"solo_mes": True, "sin_rotas_hasta": ROTAS_HASTA_S01},
+         f"las variables del mes sin las que la detección marcó rotas en 2019 hasta {ROTAS_HASTA_S01}")):
+    CATALOGOS[_sufijo] = {
+        "archivo": RAIZ / "catalogo" / f"estrategias_{_sufijo}.json", "deriva_de": "cf01_m25_s2",
+        "objetivos": ("binary",), "variables": _vars, "sufijo": _sufijo, "target_version": 2,
+        "evaluador": "el cambio que lo adopte (S01 mide en la banda, sin corte por brazo)",
+        "estado": (f"BRAZO DE S01, no activo: el binario de cf01_m25_s2 (cf01_m25 con las 20 semillas de los brazos "
+                   f"de R02) entrenado con {_texto}; respaldo que no depende de la historia (modelo-de-respaldo, "
+                   "PLAN_PRUEBAS.md § 43)")}
+
+
+def con_respaldo(brazo: str) -> dict:
+    """La entrada de CATALOGOS del catálogo con respaldo (cf01_m25_rs): cf01_m25 sin tocar y el binario de `brazo`, el
+    brazo de S01 que entre, como tercera estrategia (derivar_respaldo). Se registra solo con el resultado de S01
+    (tarea 8.1 de modelo-de-respaldo): CATALOGOS["cf01_m25_rs"] = con_respaldo("<brazo>")."""
+    return {"archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_rs.json", "deriva_de": "cf01_m25",
+            "respaldo": brazo, "sufijo": "cf01_m25_rs", "target_version": 2,
+            "estado": (f"CANDIDATO DE S01, no activo: cf01_m25 (mismos modelos y huellas) y, como tercera estrategia, "
+                       f"el binario de {brazo}: un respaldo sin historia que se puntúa y se muestra sin decidir la "
+                       "salida (modelo-de-respaldo, PLAN_PRUEBAS.md § 43)")}
+
+
 # EP01 (estrategias-del-podio, PLAN_PRUEBAS.md § 45): los segundos modelos de los dos brazos que se combinan por rangos
 # con el binario de cf01_m25_s2, con sus mismas 20 semillas (y por eso, sus mismas filas). cf01_m25_s2mc: el multiclase
 # de cf01_m25 (su binario queda el de cf01_m25 y no se fabrica). cf01_m25_z: cf01_m25 con los montos en rango de cero
@@ -303,6 +342,45 @@ def predictores(cat: dict | None = None) -> dict:
     lista = FE.nombres(cols, b)
     return {"definicion": f"{base['definicion']} Más los bloques {', '.join(b)} (features.py, PLAN_PRUEBAS.md § 38).",
             "bloques": list(b), "sha256_nombres": sha_lista(lista), "predictores": [[n, tipos[n]] for n in lista]}
+
+
+CLAVES_VARIABLES = ("solo_mes", "excluidas", "fuente", "n", "sha256_nombres")
+
+
+def predictores_de(e: dict, pred: list[str]) -> list[str]:
+    """Las variables con que entrena y puntúa la estrategia (o renglón de la fábrica) `e`: la lista del catálogo
+    `pred`, en su orden, menos lo que saca su campo `variables` (modelo-de-respaldo). Sin el campo, `pred` entera.
+      - solo_mes: sin lags ni deltas (las que terminan en _lag1, _delta1, _lag2 o _delta2): quedan las del mes;
+      - excluidas: sin esas variables del mes ni sus lags y deltas.
+    `n` y `sha256_nombres` (los escribe `derivar`): la lista que resulta tiene que tener esa huella. Una clave
+    desconocida, una excluida que no está en la lista, otra huella o solo_mes con bloques de ventana (que también son
+    historia) son errores."""
+    v = e.get("variables") or {}
+    if not v:
+        return list(pred)
+    desconocidas = sorted(set(v) - set(CLAVES_VARIABLES))
+    if desconocidas:
+        raise ValueError(f"{e.get('id', e.get('estrategia'))}: `variables` con claves desconocidas {desconocidas}")
+    sufijos = tuple(f"_{s}" for s in FE.SUFIJOS)
+    del_mes = [c for c in pred if not c.endswith(sufijos)]
+    if v.get("solo_mes") and len(del_mes) * (1 + len(FE.SUFIJOS)) != len(pred):
+        raise ValueError("solo_mes con una lista que no es la de las variables del mes, sus lags y sus deltas "
+                         "(¿bloques de ventana?)")
+    fuera = set(v.get("excluidas") or [])
+    if fuera - set(del_mes):
+        raise ValueError(f"variables excluidas que no están en la lista: {sorted(fuera - set(del_mes))}")
+    fuera |= {f"{c}{s}" for c in fuera for s in sufijos}
+    out = [c for c in pred if c not in fuera and not (v.get("solo_mes") and c.endswith(sufijos))]
+    if v.get("sha256_nombres") and v["sha256_nombres"] != sha_lista(out):   # la lista con que se derivó
+        raise ValueError(f"{e.get('id', e.get('estrategia'))}: sus variables no son las que declara su huella")
+    return out
+
+
+def rotas_hasta(mes: int) -> list[str]:
+    """Las variables que la detección marcó rotas en algún mes de 2019 hasta `mes` (resultados/c01_calidad_2019.json,
+    la calibración versionada de calidad.py), ordenadas."""
+    r = json.loads(CALIDAD_2019.read_text(encoding="utf-8"))["rotas_por_mes"]
+    return sorted({v for m, vs in r.items() if int(m) <= mes for v in vs})
 
 
 def tiene_publicados(nombre: str, objetivo: str = "binary") -> bool:
@@ -541,11 +619,15 @@ def derivar(nombre: str) -> dict:
     - `bloques` (V01): `variables.bloques` en el catálogo, y en `features` la cantidad y la huella de la lista de
       variables que resulta (`predictores`); reentrena todas las estrategias.
     - `semillas` (R02): las estrategias de `objetivos` llevan esas semillas en vez de las de la base.
+    - `variables` (S01): `variables` en las estrategias de `objetivos` (solo_mes y, con `sin_rotas_hasta`, la lista
+      `excluidas` de rotas_hasta), con la cantidad y la huella de sus variables; el resto queda como en la base.
     - `escala` (EP01): `variables.escala` en el catálogo (los montos en esa escala antes de lags y deltas, para todas
       las estrategias; las variables se llaman igual)."""
     spec = CATALOGOS[nombre]
     if spec.get("reajuste"):
         return derivar_reajuste(nombre)
+    if spec.get("respaldo"):
+        return derivar_respaldo(nombre)
     base = spec["deriva_de"]
     cat = cargar(archivo(base))
     f = spec.get("fraccion")
@@ -607,6 +689,19 @@ def derivar(nombre: str) -> dict:
             e["candidato"] = f"{e['candidato']}; variables V01: {', '.join(spec['bloques'])}"
         if spec.get("escala"):
             e["candidato"] = f"{e['candidato']}; montos en {spec['escala']}"
+        if spec.get("variables"):   # S01: menos variables en esta estrategia; la lista del catálogo no cambia
+            v = {"solo_mes": bool(spec["variables"].get("solo_mes"))}
+            if spec["variables"].get("sin_rotas_hasta"):
+                v["excluidas"] = rotas_hasta(spec["variables"]["sin_rotas_hasta"])
+                v["fuente"] = (f"{CALIDAD_2019.relative_to(RAIZ).as_posix()}: rotas_por_mes hasta "
+                               f"{spec['variables']['sin_rotas_hasta']}")
+            e["variables"] = v
+            pr = predictores_de(e, [c for c, _ in predictores(cat)["predictores"]])
+            e["variables"].update(n=len(pr), sha256_nombres=sha_lista(pr))
+            e["candidato"] = (f"{e['candidato']}; S01: {len(pr)} variables, "
+                              + ("sin historia" if v["solo_mes"] else "con historia")
+                              + (f" ni las {len(v['excluidas'])} rotas hasta {spec['variables']['sin_rotas_hasta']}"
+                                 if v.get("excluidas") else ""))
         evaluador = spec.get("evaluador") or (
             "experimentos/r01_pliegues (no deriva cortes)" if spec.get("bloques")
             else "experimentos/m01_muestreo" if f is not None else "experimentos/p03_peso_baja3" if baja3
@@ -619,6 +714,34 @@ def derivar(nombre: str) -> dict:
             semillas = list(range(spec["semillas"][0], spec["semillas"][1] + 1))
             e["candidato"] = f"{e['candidato']}; semillas {semillas[0]}–{semillas[-1]}"
         e["modelos"] = [{"semilla": s, "archivo": f"{e['id']}/semilla_{s}.txt", "sha256": None} for s in semillas]
+    spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return cat
+
+
+def derivar_respaldo(nombre: str) -> dict:
+    """Catálogo con respaldo (cf01_m25_rs): las estrategias de `deriva_de` tal cual (mismos archivos, huellas y cortes)
+    y, al final, el binario del brazo de S01 `respaldo` como una alternativa más, con `respaldo: true`, su carpeta de
+    modelos (sha256 vacío hasta que la fábrica lo entrena con el train de siempre) y el corte de la recomendada, sin
+    derivarlo: no decide la salida y así su lista tiene el mismo tamaño que la publicada (PLAN_PRUEBAS.md § 43)."""
+    spec = CATALOGOS[nombre]
+    base, de = spec["deriva_de"], spec["respaldo"]
+    cat = cargar(archivo(base))
+    (b,) = [e for e in cargar(archivo(de))["estrategias"] if e["objetivo"] == "binary"]
+    (rec,) = [e for e in cat["estrategias"] if e["rol"] == ROL_OFICIAL]
+    r = json.loads(json.dumps(b))
+    r.update(id=f"respaldo_{de}_{len(b['modelos'])}s", rol=ROL_ALTERNATIVA, respaldo=True,
+             candidato=f"{b['candidato']}; respaldo: se puntúa y se muestra, no decide la salida",
+             corte={**rec["corte"], "nota": ("el de la recomendada, sin derivarlo: el respaldo no decide la salida y "
+                                             "su lista tiene el mismo tamaño que la publicada (PLAN_PRUEBAS.md § 43)")})
+    r["modelos"] = [{"semilla": m["semilla"], "archivo": f"{r['id']}/semilla_{m['semilla']}.txt", "sha256": None}
+                    for m in b["modelos"]]
+    cat["estrategias"].append(r)
+    cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
+                "deriva_de": {"catalogo": base, "archivo": archivo(base).relative_to(RAIZ).as_posix(),
+                              "sha256": sha256(archivo(base))},
+                "respaldo": {"de": de, "archivo": archivo(de).relative_to(RAIZ).as_posix(),
+                             "sha256": sha256(archivo(de))}})
+    validar(cat)
     spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return cat
 
@@ -779,6 +902,9 @@ def validar(cat: dict) -> None:
         raise ValueError("el id de una estrategia no puede ser el nombre de un rol")
     if sum(es_reajuste(e) for e in estr) > 1:
         raise ValueError("el catálogo admite a lo sumo una estrategia de reajuste")
+    respaldos = [e for e in estr if e.get("respaldo")]   # modelo-de-respaldo: una alternativa más, nunca la salida
+    if len(respaldos) > 1 or any(e.get("rol") != ROL_ALTERNATIVA or es_reajuste(e) for e in respaldos):
+        raise ValueError("a lo sumo un respaldo, y tiene que ser una alternativa estática (no decide la salida)")
     for e in estr:
         if es_reajuste(e):
             validar_reajuste(e, cat)

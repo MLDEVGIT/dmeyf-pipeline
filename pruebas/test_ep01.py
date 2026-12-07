@@ -138,7 +138,8 @@ class TestEP01Completo(unittest.TestCase):
     def correr_en(cls, modelos, salida, *extra, anterior=None):
         EP, pedidas = cls.EP, []
 
-        def datos_falsos(pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None):
+        def datos_falsos(pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None,
+                         inyectar=None):
             pedidas.append(escala)
             (d,) = meses
             return {d: (cls.X, cls.clase, np.arange(len(cls.clase)))}, {}
