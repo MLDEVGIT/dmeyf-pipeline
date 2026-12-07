@@ -43,7 +43,6 @@ def de_tiempos(r: dict) -> list[str]:
 def del_plan(r: dict) -> list[str]:
     j = [coma(m["jaccard_v7"], 6) for m in r["meses"].values()]
     out = [ARCHIVO, ", ".join(j[:-1]) + f" y {j[-1]}"]
-    out += [m["jaccard_plan_48"] for m in r["meses"].values()]   # las cifras del § 48 con las que se comparó
     out.append("los seis coinciden" if r["todos_coinciden"] else "hallazgo")
     return out
 

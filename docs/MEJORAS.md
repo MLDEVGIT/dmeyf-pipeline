@@ -338,8 +338,8 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
      *Por qué:* lo que el § 48 muestra que paga el reentrenamiento es **la cantidad de semillas**: con las 8 de la
      corrida, ≈ 1,4 M por mes por debajo de los ensambles de 20 (RE01 con N = 8). Una semilla con f = 0,10 tarda ≈ 0,60
      de una con f = 0,25 (M01, § 26: 38,1 s contra 63,9 s por semilla; el binario solo, 9,7 s contra 16,1 s, en
-     `resultados/m01_exploratorio_f010.json`). Con los números de TR01 (a) y t₁₇ ≈ 0,60 × 60,1 ≈ 36,2 s,
-     N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 36,2⌋ = **14** en lugar de 8 (f₁₇ se deja igual: el `Dataset` completo se arma
+     `resultados/m01_exploratorio_f010.json`). Con los números de TR01 (a) y t₁₇ ≈ 0,6025 × 60,1 ≈ 36,2 s
+     (binario: 9,7/16,1), N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 36,2⌋ = **14** en lugar de 8 (f₁₇ se deja igual: el `Dataset` completo se arma
      igual y el subconjunto entra en el tiempo por semilla). **Techo esperado: ≈ +0,9 a +1,0 M por mes**, no medido:
      interpolando los dos costos de RE01 (fresca(6) ≈ 2 M y fresca(8) ≈ 1,4 M por mes por debajo de los ensambles de
      20) con un costo proporcional a 1/N − 1/20, pasar de 8 a 14 semillas recupera 0,95–0,96 M por mes; con 1/√N,
