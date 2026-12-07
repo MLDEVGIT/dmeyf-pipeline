@@ -38,14 +38,14 @@ lecturas. Las pruebas pasan antes de cada commit (`python -m unittest discover -
   nota de por qué no hizo falta)
 - [x] 2.3 README: el acceso que hace falta para `catalogo bajar` y quién lo da, por rol y sin nombres. Verificar:
   lectura del texto contra el resultado de 2.1
-- [ ] 2.4 Sobre la muestra (`DMEYF_CONFIG=~/datos/dmeyf-muestra/config.toml`), copiando del README: `catalogo bajar`
+- [x] 2.4 Sobre la muestra (`DMEYF_CONFIG=~/datos/dmeyf-muestra/config.toml`), copiando del README: `catalogo bajar`
   del catálogo activo, `preparar_ejecucion` de una carpeta nueva y los meses del ensayo de la muestra (202001–202003)
   con el reentrenamiento encendido (design, decisión 4). Salidas largas a archivo. Verificar: cada mes completado; de
   cada uno, `salida_de` (origen, motivo, semillas, tiempo) del `reporte.json`; el tiempo de la bajada
-- [ ] 2.5 Lo mismo en otra carpeta nueva con `DMEYF_REAJUSTE_PLAZO_S=0`. Verificar: cada mes completado con la salida
+- [x] 2.5 Lo mismo en otra carpeta nueva con `DMEYF_REAJUSTE_PLAZO_S=0`. Verificar: cada mes completado con la salida
   de la sustituta y el motivo «no se intentó» en el reporte; la salida de cada mes, igual en sha256 a la de una
   carpeta con `cf01_m25_t10` si el README lo afirma
-- [ ] 2.6 Cada comando que no corrió tal cual: arreglo en el README (o en el código, si es chico y no cambia la salida
+- [x] 2.6 Cada comando que no corrió tal cual: arreglo en el README (o en el código, si es chico y no cambia la salida
   de un mes; si no, se escribe y va a otro cambio). Después, 2.4 y 2.5 otra vez desde carpetas nuevas con el README
   corregido. Tarea 6.6 de `openspec/changes/archive/2026-12-07-todos-los-meses/tasks.md`: tildada con una nota de lo
   hecho y lo corregido. Verificar: las dos corridas del final sin ningún paso fuera del README
@@ -61,7 +61,7 @@ lecturas. Las pruebas pasan antes de cada commit (`python -m unittest discover -
 
 ## 4. Cierre
 
-- [ ] 4.1 `openspec validate cierres-de-la-v7 --strict` y la suite completa en verde. Verificar: las dos salidas
+- [x] 4.1 `openspec validate cierres-de-la-v7 --strict` y la suite completa en verde. Verificar: las dos salidas
 - [ ] 4.2 Revisión del código y de los documentos antes del PR (`/code-review`), correcciones, PR a `main` con las
   pruebas de GitHub Actions en verde. Verificar: PR mergeado; la etiqueta `clase-cf01-m25-v7` no se mueve (este
   cambio no cambia la salida de ningún mes)

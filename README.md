@@ -234,8 +234,8 @@ for m in 202001 202002 202003; do
 done
 ```
 
-En la muestra la ventana es chica y el reentrenamiento termina (en la Mac, 62–74 s con 8 semillas; el mes entero,
-72–87 s de `tiempos.total_desde_entrada_s`): `salida_de.origen` es «reajuste». Con `DMEYF_REAJUSTE_PLAZO_S=0` es
+En la muestra la ventana es chica y el reentrenamiento termina (en la Mac, 62–76 s con 8 semillas; el mes entero,
+72–88 s «desde la entrada», en dos corridas): `salida_de.origen` es «reajuste». Con `DMEYF_REAJUSTE_PLAZO_S=0` es
 «sustituta», con el motivo «plazo en 0: el reajuste no se intenta» (`diagnosticos/<mes>/reporte.json`; 7-dic, cambio
 `cierres-de-la-v7`).
 
