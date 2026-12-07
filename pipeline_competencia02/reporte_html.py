@@ -231,6 +231,11 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
         "estr": {}}
     if rep.get("coincidencias_extra"):   # solo con más de una alternativa: la recomendada contra cada extra, por id
         out["coincidencias_extra"] = rep["coincidencias_extra"]
+    if rep.get("respaldo"):   # modelo-de-respaldo: qué habría enviado el respaldo; la salida fue la recomendada
+        r = rep["respaldo"]
+        out["respaldo"] = {"id": r["id"], "degradado": bool(r.get("degradado")), "envios": r.get("envios"),
+                           "jaccard": (r.get("coincidencia") or {}).get("jaccard"),
+                           "interseccion": (r.get("coincidencia") or {}).get("interseccion"), "salida": r.get("salida")}
     for rol, e in estr.items():
         d = e.get("distribucion") or {}
         r = por_rol_retro.get(rol) or {}

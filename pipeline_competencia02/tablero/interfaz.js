@@ -33,6 +33,11 @@
     }
     return ks[0];
   }
+  // modelo-de-respaldo: en un mes degradado, qué habría enviado el respaldo sin historia (la salida no cambia)
+  function respaldo(m) {
+    var r = m.respaldo;
+    return r ? " Respaldo sin historia (<code>" + esc(r.id) + "</code>): habría enviado " + r.envios + " clientes; coincide con la recomendada en " + r.interseccion + " (Jaccard " + (r.jaccard === null ? "—" : r.jaccard.toFixed(3)) + "). La salida es la de la recomendada." : "";
+  }
   // Tratamiento de variables rotas (etapa calidad, catálogo con `tratamiento`). Meses sin etapa calidad (ejecuciones
   // anteriores, con el detector de E06) o con tratamiento «ninguno»: se conserva el dato recibido.
   function tratadas(m) { return m.tratamiento && m.tratamiento.metodo !== "ninguno" ? m.tratamiento.rotas : []; }
@@ -389,7 +394,7 @@
         return '<details class="alerta"><summary><b>⚠ ' + L.mesTxt(m.mes) + "</b> · " + m.alertas.map(function (a) { return esc(a.nombre) + " (" + (a.variables.length || 1) + ")"; }).join(" · ") + " · " + textoDato(m) + "</summary>" +
           m.alertas.map(function (a) { return '<div class="sub"><b>' + esc(a.nombre) + ":</b> " + a.variables.map(function (v) { return "<code>" + esc(v) + "</code>"; }).join(", ") + "</div>"; }).join("") +
           (m.deteccion && m.deteccion.detectadas.length ? '<div class="sub">E (valores distintos de 0 esperados): ' + L.n0(Math.min.apply(null, m.deteccion.detectadas.map(function (d) { return d.E; }))) + "–" + L.n0(Math.max.apply(null, m.deteccion.detectadas.map(function (d) { return d.E; }))) + ", referencia " + L.mesTxt(m.deteccion.detectadas[0].ref) + "</div>" : "") +
-          (tratadas(m).length ? '<div class="sub">Tratamiento del catálogo <code>' + esc(D.catalogo.nombre) + "</code>: las variables rotas toman el último valor sano del cliente (hasta dos observaciones previas) antes de calcular lags y deltas; la historia guarda el dato crudo (C02, docs/PLAN_PRUEBAS.md § 23–24). Las demás alertas no cambian el dato." + (m.tratamiento.degradado ? " Mes degradado: más variables rotas que el máximo de 2019; misma estrategia." : "") + (m.tratamiento.regimen.length ? " Cambio de régimen (3 meses seguidos, quedan faltantes): " + m.tratamiento.regimen.map(function (v) { return "<code>" + esc(v) + "</code>"; }).join(", ") + "." : "") + "</div>"
+          (tratadas(m).length ? '<div class="sub">Tratamiento del catálogo <code>' + esc(D.catalogo.nombre) + "</code>: las variables rotas toman el último valor sano del cliente (hasta dos observaciones previas) antes de calcular lags y deltas; la historia guarda el dato crudo (C02, docs/PLAN_PRUEBAS.md § 23–24). Las demás alertas no cambian el dato." + (m.tratamiento.degradado ? " Mes degradado: más variables rotas que el máximo de 2019; misma estrategia." + respaldo(m) : "") + (m.tratamiento.regimen.length ? " Cambio de régimen (3 meses seguidos, quedan faltantes): " + m.tratamiento.regimen.map(function (v) { return "<code>" + esc(v) + "</code>"; }).join(", ") + "." : "") + "</div>"
             : '<div class="sub">Las features, el score y la selección usan el dato recibido' + (m.tratamiento ? " (catálogo sin tratamiento)." : " (E06: ningún tratamiento cumplió el criterio).") + "</div>") + "</details>";
       }).join("") + "</div>");
     }

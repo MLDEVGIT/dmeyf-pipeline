@@ -306,6 +306,25 @@ cruda (con `tratamiento` «ninguno» y bloques, error) y deja `fabrica.variables
 la pendiente con ejemplos a mano, la ventana 201911–202002, 201903 truncado, sin fuga (agregar meses posteriores no
 cambia nada), una variable rota dentro de la ventana, e igualdad bit a bit entre la fábrica y la corrida.
 
+## Variables por estrategia y respaldo (cambio `modelo-de-respaldo`)
+
+Una **estrategia** (no el catálogo) puede declarar `"variables": {"solo_mes": true, "excluidas": [...], "n": …,
+"sha256_nombres": …}`: entrena y puntúa con esa parte de la lista del catálogo, en su orden
+(`catalogo.predictores_de`). `solo_mes` saca los lags y deltas (las que terminan en `_lag1`, `_delta1`, `_lag2` y
+`_delta2`); `excluidas`, esas variables del mes y sus derivadas. `n` y `sha256_nombres` los escribe `derivar`, y quien
+arma la lista comprueba que la huella sea esa. Sin el campo, la lista entera: los catálogos de antes no cambian.
+
+- **Fábrica:** un `Dataset` binado propio con `X[:, columnas]`; el modelo queda con esos nombres y el manifiesto dice
+  `fabrica.variables_por_estrategia`.
+- **Corrida:** la etapa `features` calcula las 760 de siempre; `inferencia` verifica cada modelo contra la lista de su
+  estrategia y predice con sus columnas.
+- **Respaldo:** una estrategia con `respaldo: true` es una alternativa más (a lo sumo una, nunca la recomendada,
+  `catalogo.validar`), con el corte de la recomendada. La salida es siempre la recomendada; el reporte del mes guarda
+  `respaldo` (envíos y coincidencia) y, en un mes degradado, el tablero lo dice en la nota de calidad.
+- **Brazos de S01** (`docs/PLAN_PRUEBAS.md` § 43): `cf01_m25_sh` (152 variables del mes) y `cf01_m25_shr` (sin las 10
+  rotas en 201901–201905: 142), derivados de `cf01_m25_s2`. El catálogo con el respaldo, `cf01_m25_rs`
+  (`con_respaldo` y `derivar_respaldo`), se registra y se deriva solo si S01 dice que entra.
+
 ## Receta de reajuste (cambio `reajuste-mensual`)
 
 Un catálogo puede traer una estrategia con `tipo: "reajuste"`: una alternativa **sin modelos**, con una `receta` que la

@@ -32,6 +32,11 @@ Relleno de faltantes (cambio imputacion-de-faltantes): un catálogo que declara 
 variables rellenadas por features.sql_rellena, después del tratamiento de rotas y la limpieza, con las variables y el
 reemplazo escritos en el catálogo (los mismos que usa la corrida). Sin el campo, las variables son las de siempre.
 
+Variables por estrategia (cambio modelo-de-respaldo): una estrategia que declara `variables` (solo_mes, excluidas)
+entrena con esa parte de las columnas de X (catalogo.predictores_de), en un Dataset binado propio, y el modelo se
+guarda con esos nombres; el manifiesto dice cuántas son y su huella (`fabrica.variables_por_estrategia`). Sin el
+campo, el camino es el de siempre.
+
 Variante para los pliegues (cambio regla-de-mejora-con-pliegues, PLAN_PRUEBAS.md § 35): con --meses distintos de
 201903–201906, --objetivo (solo las estrategias de ese objetivo) o --semillas-extra N (N modelos más por estrategia, con
 las semillas siguientes a la última), la fábrica entrena en --modelos una variante del catálogo: `adaptar_a_meses`
@@ -107,7 +112,8 @@ def sha256(p: Path) -> str:
 
 
 def vista_features(con, meses: list[int], tratamiento: str, historia: Path | None = None,
-                   limpieza: dict | None = None, relleno: dict | None = None, bloques=(), escala=None) -> dict:
+                   limpieza: dict | None = None, relleno: dict | None = None, bloques=(), escala=None,
+                   inyectar: dict | None = None) -> dict:
     """Crea la vista `f` con las features de `meses`. Sin tratamiento, las versionadas (RUTAS.features_2019). Con un
     tratamiento, las calcula desde la historia cruda igual que la corrida mensual: máscara de calidad.py (cada mes
     contra los anteriores, umbrales de la política), features.sql_tratada, features.sql_limpieza (la limpieza del
@@ -115,6 +121,8 @@ def vista_features(con, meses: list[int], tratamiento: str, historia: Path | Non
     `bloques`: los bloques de variables del catálogo (features.BLOQUES), calculados con las mismas funciones que la
     corrida; la historia se corta en el último de `meses`, así que ninguna ventana ve meses posteriores. `escala`: la de
     los montos del catálogo (features.escalar, estrategias-del-podio), también sobre la historia cruda.
+    `inyectar` (S01, PLAN_PRUEBAS.md § 43; solo para medir, nunca para entrenar): {mes: variables} que llegan en 0
+    para todos los clientes de ese mes, como en C02; la detección y el tratamiento las ven como a una rotura real.
     Devuelve la máscara usada (mes -> variables rotas)."""
     bloques = comprobar_bloques(bloques)   # un bloque desconocido falla antes de leer datos
     if comprobar_escala(escala) != "ninguna" and tratamiento == "ninguno":
@@ -133,12 +141,32 @@ def vista_features(con, meses: list[int], tratamiento: str, historia: Path | Non
     con.execute(f"CREATE TEMP VIEW crudo AS SELECT * FROM read_parquet('{Path(historia).as_posix()}') "
                 f"WHERE foto_mes <= {max(meses)}")
     cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
+    if inyectar:
+        inyectar_ceros(con, inyectar, cols, max(meses))
     props = calidad.proporciones_por_mes(con, "crudo", cols)
     rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
     crear_src(con, "crudo", rotas, tratamiento, limpieza, relleno, bloques, escala)
     con.execute("CREATE TEMP TABLE f AS " + " UNION ALL ".join(f"SELECT * FROM ({sql_mes('src', cols, m, bloques)})"
                                                                 for m in meses))
     return rotas
+
+
+def inyectar_ceros(con, inyectar: dict, cols: list[str], ultimo: int) -> None:
+    """Reemplaza la vista `crudo` por una con las variables de `inyectar` ({mes: variables}) en 0 para todos los
+    clientes de cada mes. Una variable que no existe o un mes posterior a `ultimo` (el último que se lee) son errores."""
+    por_variable: dict[str, list[int]] = {}
+    for mes, vs in inyectar.items():
+        if int(mes) > ultimo:
+            raise ValueError(f"inyección en {mes}, posterior al último mes leído ({ultimo})")
+        for v in vs:
+            por_variable.setdefault(v, []).append(int(mes))
+    faltan = sorted(set(por_variable) - set(cols))
+    if faltan:
+        raise ValueError(f"variables a inyectar que no están en la historia: {faltan}")
+    rep = ", ".join(f'CASE WHEN foto_mes IN ({", ".join(map(str, sorted(ms)))}) THEN 0 ELSE "{v}" END AS "{v}"'
+                    for v, ms in sorted(por_variable.items()))
+    con.execute("ALTER VIEW crudo RENAME TO crudo_sin_inyectar")
+    con.execute(f"CREATE TEMP VIEW crudo AS SELECT * REPLACE ({rep}) FROM crudo_sin_inyectar")
 
 
 def resumen_relleno(relleno: dict | None) -> dict:
@@ -413,17 +441,24 @@ def plan(cat: dict) -> list[dict]:
             out.append({"estrategia": e["id"], "objetivo": e["objetivo"], "num_class": e.get("num_class"),
                         "params": e["params"], "rondas": e["rondas"], "semilla": m["semilla"],
                         "muestreo": e.get("muestreo_continua"), "pesos_clase": e.get("pesos_clase"),
-                        "baja3": e.get("baja3"),
+                        "baja3": e.get("baja3"), "variables": e.get("variables"),
                         "archivo": m["archivo"], "sha256_versionado": m["sha256"],
                         "sha256_equipo": m.get("sha256_equipo", m["sha256"])})
     return out
+
+
+def clave_dataset(r: dict) -> tuple:
+    """Los renglones con la misma clave comparten el Dataset binado: mismo objetivo, binado y variables."""
+    return (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"),
+            json.dumps(r.get("variables"), sort_keys=True))
 
 
 def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictores: list[str], destino: Path,
              hilos: int, al_terminar: Callable[[dict], None] | None = None,
              al_empezar: Callable[[dict], None] | None = None, b3: np.ndarray | None = None) -> list[dict]:
     """Entrena los modelos que faltan en `destino`; los que ya están se dejan como están (reanudar). `b3`: el vector
-    de cargar_baja3, necesario solo si algún renglón que falta declara `baja3`."""
+    de cargar_baja3, necesario solo si algún renglón que falta declara `baja3`. Un renglón que declara `variables`
+    (modelo-de-respaldo) entrena con esas columnas de X (catalogo.predictores_de), en un Dataset propio."""
     faltan = [r for r in renglones if not (destino / r["archivo"]).exists()]
     if any(con_baja3(r) for r in faltan):
         if b3 is None or len(b3) != len(clase):
@@ -431,11 +466,13 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
         if (b3 & (clase != CLASES["CONTINUA"])).any():
             raise ValueError("hay BAJA+3 que no son CONTINUA")
     datasets: dict = {}
-    for r in faltan:  # un Dataset binado por objetivo, solo si hace falta entrenar alguno
-        clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
+    for r in faltan:  # un Dataset binado por objetivo y lista de variables, solo si hace falta entrenar alguno
+        clave = clave_dataset(r)
         if clave not in datasets:
             etiqueta = (clase > 0).astype("int8") if r["objetivo"] == "binary" else clase
-            datasets[clave] = dataset_binado(X, etiqueta, predictores, r["params"])
+            pred_r = K.predictores_de(r, predictores)
+            X_r = X if pred_r == predictores else X[:, [predictores.index(c) for c in pred_r]]
+            datasets[clave] = dataset_binado(X_r, etiqueta, pred_r, r["params"])
     hechos = []
     for r in renglones:
         if al_empezar:
@@ -446,7 +483,7 @@ def entrenar(renglones: list[dict], X: np.ndarray, clase: np.ndarray, predictore
             info["origen"] = "reanudado"
         else:
             ruta.parent.mkdir(parents=True, exist_ok=True)
-            clave = (r["objetivo"], r["params"].get("max_bin"), r["params"].get("data_random_seed"))
+            clave = clave_dataset(r)
             t = time.perf_counter()   # con muestreo, el tiempo incluye armar el subconjunto
             ds = datasets[clave]
             clase_r = np.where(b3, CLASES["BAJA+3"], clase).astype("int8") if con_baja3(r) else clase
@@ -495,6 +532,8 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | N
                       "relleno": resumen_relleno(cat.get("relleno")),
                       "variables": {"bloques": list(K.bloques(cat)), "n": len(K.predictores(cat)["predictores"]),
                                     "sha256_nombres": K.predictores(cat)["sha256_nombres"]},
+                      "variables_por_estrategia": {e["id"]: variables_de(e, cat) for e in cat["estrategias"]
+                                                   if e.get("variables")},
                       "muestreo_continua": {e["id"]: (e.get("muestreo_continua") or {}).get("fraccion", 1)
                                             for e in cat["estrategias"]},
                       "pesos_clase": {e["id"]: e.get("pesos_clase") for e in cat["estrategias"]},
@@ -509,6 +548,12 @@ def manifiesto(cat: dict, hechos: list[dict], nombre: str, baja3_leida: dict | N
     if K.escala(cat) != "ninguna":   # estrategias-del-podio; sin escala, el manifiesto de siempre
         out["fabrica"]["variables"]["escala"] = K.escala(cat)
     return out
+
+
+def variables_de(e: dict, cat: dict) -> dict:
+    """Cuántas variables usa una estrategia que declara `variables`, con la huella de su lista (modelo-de-respaldo)."""
+    pr = K.predictores_de(e, [c for c, _ in K.predictores(cat)["predictores"]])
+    return {"n": len(pr), "sha256_nombres": K.sha_lista(pr)}
 
 
 def subir(destino: Path, nombre: str) -> str:

@@ -1,5 +1,5 @@
 """Estrategias: cada una corta su ensamble en su fracción de clientes; coincidencia de la recomendada con cada
-alternativa y salida oficial (la recomendada). Una estrategia de reajuste que no estuvo disponible en el mes no tiene
+alternativa y salida oficial (la recomendada, también en un mes degradado). Una estrategia de reajuste que no estuvo disponible en el mes no tiene
 puntajes, envíos ni coincidencia: queda en `estrategias_no_disponibles` del reporte del mes, con el motivo."""
 from __future__ import annotations
 
@@ -56,6 +56,8 @@ def correr(ctx) -> dict:
             "fraccion": e["corte"]["fraccion"], "envios": int(dec.sum()), "proporcion": round(float(dec.sum()) / n, 6),
             "probabilidad_minima_enviada": umbral, "empates_en_el_corte": int((prob == umbral).sum()),
             "distribucion": dist})
+        if e.get("variables"):   # el respaldo (modelo-de-respaldo): con cuántas variables y si es el respaldo
+            rep["estrategias"][-1].update({"variables": e["variables"].get("n"), "respaldo": bool(e.get("respaldo"))})
         if e.get("reajuste"):   # se entrenó en esta corrida: con qué meses, cuántas semillas y cuánto tardó
             rep["estrategias"][-1].update({"tipo": e["tipo"], "reajuste": e["reajuste"]})
     if inf.get("no_disponibles"):
@@ -74,6 +76,12 @@ def correr(ctx) -> dict:
     rep["coincidencia"] = par(alt)
     if extra:
         rep["coincidencias_extra"] = {a["id"]: par(a) for a in extra}
+    resp = [a for a in estrategias if a.get("respaldo")]
+    if resp:   # modelo-de-respaldo, opción (b): el respaldo se puntúa y se muestra; la salida sigue siendo la recomendada
+        r = resp[0]
+        rep["respaldo"] = {"id": r["id"], "degradado": bool((rep.get("calidad") or {}).get("degradado")),
+                           "envios": int(decisiones[r["id"]].sum()), "coincidencia": par(r),
+                           "salida": rec["id"]}
     rep["salida_oficial"] = {"archivo": f"output/churn_{mes}.csv", "estrategia": rec["id"],
                              "columnas": "numero_de_cliente, probabilidad (= " + rec["score"] + "), enviar"}
     rep["metricas_con_target"] = {

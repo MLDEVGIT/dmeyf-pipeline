@@ -502,7 +502,8 @@ class TestR01Completo(unittest.TestCase):
         (carpeta / f"estrategias_{nombre}.json").write_text(json.dumps(man), encoding="utf-8")
         return man
 
-    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None):
+    def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None,
+                     inyectar=None):
         (d,) = meses   # un mes por vez: la historia se corta en el mes de validación
         self.assertIn(d, PL.VALIDACION)
         self.leido.append(d)
