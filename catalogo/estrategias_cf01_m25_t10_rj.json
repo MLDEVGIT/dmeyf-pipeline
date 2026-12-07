@@ -1,0 +1,666 @@
+{
+  "version": 1,
+  "nombre": "cf01_m25_t10_rj",
+  "creado": "2026-12-07T14:55:34",
+  "estado": "CANDIDATO DE TODOS-LOS-MESES, no activo: cf01_m25_t10 con los mismos modelos y huellas; la recomendación es su binario reentrenado en cada corrida con 201903…M−2 (las primeras N semillas, N fijada por el tiempo en TR01) y, si no termina dentro del plazo, el binario estático (la sustituta). Decisión a priori del 7-dic, no validada en 2019 (PLAN_PRUEBAS.md § 47)",
+  "target_version": 2,
+  "origen": {
+    "modelos_de": "ejecuciones/ce02/20261125T094345_13976",
+    "resumen": "resultados/ce02_ensambles_20.json",
+    "resumen_sha256": "9f7a5d3fcb5f973b149940c86f0491f6b522de29dca8b92a51632d51b1ce6a64"
+  },
+  "features": {
+    "definicion": "152 variables crudas + lag1, delta1, lag2, delta2 de cada una (760). lag_k = k-ésima observación previa del cliente (por fila, ordenado por foto_mes); delta_k = x − lag_k. Sin imputaciones. Igual a experimento_sampling/04 y pipeline_competencia02/features.py.",
+    "n": 760,
+    "sha256_nombres": "70759f43cfd86cb4cf430716375efcaeb98dc33b41e125c347bc8a7ea43f272f",
+    "archivo": "catalogo/predictores.json",
+    "lags": "por fila (k-ésima observación previa), NO por calendario"
+  },
+  "promedio": "media aritmética de las probabilidades de las semillas, en el orden de 'modelos'",
+  "orden_y_desempate": "probabilidad descendente; a igual probabilidad, numero_de_cliente ascendente",
+  "estrategias": [
+    {
+      "id": "reajuste_cf01_m25_t10",
+      "rol": "recomendacion_provisional",
+      "tipo": "reajuste",
+      "sustituta": "binario_cf01_m25_t10_20s",
+      "objetivo": "binary",
+      "columna_score": null,
+      "num_class": null,
+      "score": "P(BAJA+1 ∪ BAJA+2): probabilidad del objetivo binario del baseline 208135 (positivo = BAJA+1 o BAJA+2); el mismo binario reentrenado en cada corrida con los meses de la ventana (hasta M−2)",
+      "score_corto": "P(BAJA+1∪BAJA+2), reajustado",
+      "candidato": "binario_cf01_m25_t10_20s reentrenado en cada corrida: misma receta, 8 semillas, ventana 201903…M−2 sin tope; si no está disponible, la salida es la de binario_cf01_m25_t10_20s",
+      "target_version": 2,
+      "receta": {
+        "params": {
+          "learning_rate": 0.05,
+          "num_leaves": 63,
+          "min_data_in_leaf": 200,
+          "feature_fraction": 0.5,
+          "bagging_fraction": 1.0,
+          "bagging_freq": 0,
+          "lambda_l2": 0.0,
+          "max_bin": 255,
+          "data_random_seed": 1,
+          "deterministic": true,
+          "force_col_wise": true,
+          "verbosity": -1
+        },
+        "rondas": 300,
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131
+        ],
+        "ventana": {
+          "primer_mes": 201903,
+          "max_meses": null,
+          "ultimo": "M-2"
+        },
+        "muestreo_continua": {
+          "fraccion": 0.25,
+          "peso": 4.0,
+          "muestra": "semilla del modelo: numpy.random.default_rng(semilla) elige round(f · n_continua) CONTINUA sin reposición en el orden del entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 (entrenamiento.fabrica.muestra_continua)"
+        },
+        "plazo_s": 780,
+        "medido_en": "docs/PLAN_PRUEBAS.md § 47–48 (TR01: tiempo de la ventana más larga, equivalencias) y la receta de la sustituta",
+        "fuentes": {
+          "params, rondas y muestreo": "los de la sustituta binario_cf01_m25_t10_20s (catálogo cf01_m25_t10), sin búsqueda",
+          "semillas": "las primeras 8 de binario_cf01_m25_t10_20s; la cantidad la fija el tiempo de la ventana de 17 meses: min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋), mínimo 5 (§ 47, TR01 (a))",
+          "ventana": "de 201903 a M−2, sin tope: todos los meses con clase madura (decisión del 7-dic; design de todos-los-meses, decisión 8)",
+          "plazo_s": "segundos desde el inicio del comando: 900 − T_después − 120; se puede pisar con DMEYF_REAJUSTE_PLAZO_S (0: la salida es la de la sustituta en cualquier máquina)"
+        },
+        "tiempo": {
+          "estado": "medido en TR01 (a), resultados/tr01_tiempo.json",
+          "fijo_s": 69.6,
+          "s_por_semilla": 60.1,
+          "antes_s": 29.9,
+          "despues_s": 79.8,
+          "pico_memoria_mb": 25007,
+          "ventana_medida": {
+            "leida": [
+              201903,
+              201904,
+              201905,
+              201906,
+              201907,
+              201908,
+              201909,
+              201910,
+              201911,
+              201912,
+              202001,
+              202002,
+              202003,
+              202004
+            ],
+            "meses_reales": 14,
+            "repetidos": [
+              202002,
+              202003,
+              202004
+            ],
+            "extra": 0.03,
+            "filas_reales": 1900886,
+            "filas": 2357514,
+            "meses": 17,
+            "como_la_de": "202009 (201903–202007)"
+          }
+        }
+      },
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.02325,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "heredado_de": "binario_cf01_m25_t10_20s",
+        "fuente": "heredado de binario_cf01_m25_t10_20s (resultados/m01_muestreo.json → catalogos.cf01_m25.estrategias.binario.corte_recomendado)",
+        "nota": "no se volvió a derivar para el reajuste: misma receta y mismo objetivo que la sustituta; cambian la ventana y la cantidad de semillas (design de todos-los-meses, decisión 7)"
+      },
+      "modelos": []
+    },
+    {
+      "id": "binario_cf01_m25_t10_20s",
+      "rol": "alternativa",
+      "objetivo": "binary",
+      "columna_score": null,
+      "score": "P(BAJA+1 ∪ BAJA+2): probabilidad del objetivo binario del baseline 208135 (positivo = BAJA+1 o BAJA+2)",
+      "num_class": null,
+      "candidato": "300 rondas, sin optimización (CE02: ensamble de 20 semillas, target versión 2); muestreo de CONTINUA f = 0.25; train 201903–201910; sustituta de reajuste_cf01_m25_t10: la salida cuando el reajuste no está",
+      "target_version": 2,
+      "params": {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_data_in_leaf": 200,
+        "feature_fraction": 0.5,
+        "bagging_fraction": 1.0,
+        "bagging_freq": 0,
+        "lambda_l2": 0.0,
+        "max_bin": 255,
+        "data_random_seed": 1,
+        "deterministic": true,
+        "force_col_wise": true,
+        "verbosity": -1
+      },
+      "rondas": 300,
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.02325,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14 y § 25) con los modelos de cf01_m25 y las variables tratadas",
+        "minimax": 0.0245,
+        "mve": 0.02325,
+        "tau": 0.007572760874039611,
+        "fuente": "resultados/m01_muestreo.json → catalogos.cf01_m25.estrategias.binario.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)",
+        "nota": "heredado de binario_cf01_m25_20s sin volver a derivarlo: no queda ningún mes de 2019 con clase después de su train (todos-los-meses, design decisión 5)",
+        "heredado_de": "binario_cf01_m25_20s (cf01_m25)"
+      },
+      "modelos": [
+        {
+          "semilla": 20261124,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261124.txt",
+          "sha256": "1ead75eab6d6e5678d0685d69dac92deda2c87502faf919cdc664294b542d8c2",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261125,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261125.txt",
+          "sha256": "65dcd42005e83a5b655681f99db0d478d513fc103bf644e110097d1d1cf7f38f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261126,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261126.txt",
+          "sha256": "9d977e135f972759dab285cc94b4ec59cfe8290144abe8dec426efbff3728e77",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261127,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261127.txt",
+          "sha256": "4a6e627a570d2b01e4ec0af48715e1cd2529ad5f810b31e55c74c303cba1169f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261128,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261128.txt",
+          "sha256": "761ca981953a4845283e85f5f37dc64805ed4398d5e098335b5dfc102d01680c",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261129,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261129.txt",
+          "sha256": "8717d7470837423d78f91a14b6189885aab276f977b89ae35a92564a5432a78b",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261130,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261130.txt",
+          "sha256": "131805993c6d312eb9d5d224e83d84622c9f2924e2ff14b2b90d8c50b2696a69",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261131,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261131.txt",
+          "sha256": "7afd86c21959c4494f61e3e3d63e36b77d7bc63c02c030e3184355c868ab9f99",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261132,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261132.txt",
+          "sha256": "077cd05ffcf4060698d6cbad9a88e85a2b6bffd2b8ae90a8aa80586835c2ce1f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261133,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261133.txt",
+          "sha256": "7c7ccca3b766905c11008270a7cfad8c2d9b4789a0170926671fea1810197cd4",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261134,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261134.txt",
+          "sha256": "03d41d48406eb1f856f58e8613f31654302fbd1192a2d944fc939b57a52053f5",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261135,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261135.txt",
+          "sha256": "05022f4c8c67bbc30e1d49b38f9c58b0c10b58ccecd09e7f7b283e8b292116b6",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261136,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261136.txt",
+          "sha256": "7c06530784eaa519b6c025b6cc1c4cd22a80773ea6898e1238115111a9f8e392",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261137,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261137.txt",
+          "sha256": "ca881bbc69d98e8c22996783cc2717b8a0f880935c9d6aa2f98b7aad4b5f175c",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261138,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261138.txt",
+          "sha256": "3f9ce6560a620c5fd5b7c5549dc5cc400cb46c6cb5519f9e007a6f556d804006",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261139,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261139.txt",
+          "sha256": "f87ece3975226f6fff0284602027a8acba425f7356ee4be42e171d43af3bb1f5",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261140,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261140.txt",
+          "sha256": "270ee545e674812aa3d91e3dbf47e8db7fc9a8a5eac4e9ce6d19c56a31f2423f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261141,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261141.txt",
+          "sha256": "b472fce134cae88527abe9c3a5cc4b7951f4125a96f5a69a1e4904518f55cc1f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261142,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261142.txt",
+          "sha256": "e2b2710ca52482265cb842aa6a9db5eeae734ec59750b12a760fb3c7f5ddda8f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261143,
+          "archivo": "binario_cf01_m25_t10_20s/semilla_20261143.txt",
+          "sha256": "2fe4e4bcd298183053daece3b9e24d5266e19b236aaee6a34ca719b00bffef33",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        }
+      ],
+      "muestreo_continua": {
+        "fraccion": 0.25,
+        "peso": 4.0,
+        "muestra": "semilla del modelo: numpy.random.default_rng(semilla) elige round(f · n_continua) CONTINUA sin reposición en el orden del entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 (entrenamiento.fabrica.muestra_continua)"
+      }
+    },
+    {
+      "id": "multiclase_p1_cf01_m25_t10_20s",
+      "rol": "alternativa",
+      "objetivo": "multiclass",
+      "columna_score": 2,
+      "score": "P(BAJA+2): columna 2 del multiclase CONTINUA/BAJA+1/BAJA+2 (BAJA+1 con peso 1)",
+      "num_class": 3,
+      "candidato": "300 rondas, sin optimización (CE02: ensamble de 20 semillas, target versión 2); muestreo de CONTINUA f = 0.25; train 201903–201910",
+      "target_version": 2,
+      "params": {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_data_in_leaf": 200,
+        "feature_fraction": 0.5,
+        "bagging_fraction": 1.0,
+        "bagging_freq": 0,
+        "lambda_l2": 0.0,
+        "max_bin": 255,
+        "data_random_seed": 1,
+        "deterministic": true,
+        "force_col_wise": true,
+        "verbosity": -1
+      },
+      "rondas": 300,
+      "corte": {
+        "tipo": "fraccion_clientes",
+        "fraccion": 0.03525,
+        "redondeo": "techo(fraccion · n) (evaluacion.ganancia.envios)",
+        "procedimiento": "MVE del ensamble de 20 (PLAN_PRUEBAS.md § 13–14 y § 25) con los modelos de cf01_m25 y las variables tratadas",
+        "minimax": 0.0365,
+        "mve": 0.03525,
+        "tau": 0.009087780478313413,
+        "fuente": "resultados/m01_muestreo.json → catalogos.cf01_m25.estrategias.multiclase_p1.corte_recomendado",
+        "elegido_con": "201908 y 201909 (desarrollo; octubre bloqueado; nada de 2020)",
+        "nota": "heredado de multiclase_p1_cf01_m25_20s sin volver a derivarlo: no queda ningún mes de 2019 con clase después de su train (todos-los-meses, design decisión 5)",
+        "heredado_de": "multiclase_p1_cf01_m25_20s (cf01_m25)"
+      },
+      "modelos": [
+        {
+          "semilla": 20261124,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261124.txt",
+          "sha256": "24a8d18655e6b97dce3d4b351ef71392e1ad29ed768d8ee987fa066568ee2d53",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261125,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261125.txt",
+          "sha256": "8b338bcc5d880841036c0673705e058cc01def5b3c1187af527034e446e6ab6c",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261126,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261126.txt",
+          "sha256": "d2dbf747946a71c97a06bb5fea06681790b6634005355cf594eeb29f17875f61",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261127,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261127.txt",
+          "sha256": "02bd7455a1f3df9c639a107c5bc3379828abbf65ecd768ad842644025a511317",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261128,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261128.txt",
+          "sha256": "efec78e21023c9c4aa3e91b358500cb7e08f7070bbc24b63dd2020daa1a7066f",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261129,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261129.txt",
+          "sha256": "05587af664945788bcc87788b1a728d154524f66bb871620f13bd1663d1401de",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261130,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261130.txt",
+          "sha256": "f3dfbf3590137eab1079d804730d8921cda0655ed0254c1d2578255839d06696",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261131,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261131.txt",
+          "sha256": "9a76cd49d72d220e74342aa71e60fe584e930da2cecae5861aa17d4cf84a3cae",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261132,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261132.txt",
+          "sha256": "d0df509866d99d4d36954cec7abb018f2e61296dfea40944c41f854d915838cd",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261133,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261133.txt",
+          "sha256": "43341c3f129a01298588dd38d710f8b82581de3d8b51ad0b9b08220f17aa8cbb",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261134,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261134.txt",
+          "sha256": "a3f45142ec2239e1c0293d6f717464001fb96115a4c62827c70d4c2c5ac6d540",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261135,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261135.txt",
+          "sha256": "591ef03da76c03654640fc389c40e2b4f601578fa92b948cee065725b8e88f6e",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261136,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261136.txt",
+          "sha256": "18286ac4c67cff6030f9b7b065cfa6adaa7522523b1a6448855a7680df59fdde",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261137,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261137.txt",
+          "sha256": "7c99eec38163cf4a031c7f033a946cd5b4d69284ff68d9d980baca276c07b507",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261138,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261138.txt",
+          "sha256": "fc4fb1143b7782477889388d61a60af9e6991d790df82d25f57ac64bc76e2c39",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261139,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261139.txt",
+          "sha256": "7f9083c384e16e184d256a7953b9e813cab80196ea28c4d71441e3aabeac72bf",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261140,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261140.txt",
+          "sha256": "b963f957b5458fadf615703175a37142bf7ce0fbf22954f05cf5629e6daf7e44",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261141,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261141.txt",
+          "sha256": "49c47e6425cae144a7b115f95367eb414b509ebe8c8deeb3d70d204d81869aa6",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261142,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261142.txt",
+          "sha256": "a8420b152048c8c62210dd856556ab78486fe7f721b6b1228580729b94007038",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        },
+        {
+          "semilla": 20261143,
+          "archivo": "multiclase_p1_cf01_m25_t10_20s/semilla_20261143.txt",
+          "sha256": "d793c20997c210cdaadab239a227636472b21e756f34e6bdc70e2ce2885eefcc",
+          "sha256_equipo": null,
+          "entrenado_en": "fábrica (entrenamiento.fabrica)"
+        }
+      ],
+      "muestreo_continua": {
+        "fraccion": 0.25,
+        "peso": 4.0,
+        "muestra": "semilla del modelo: numpy.random.default_rng(semilla) elige round(f · n_continua) CONTINUA sin reposición en el orden del entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 (entrenamiento.fabrica.muestra_continua)"
+      }
+    }
+  ],
+  "target": {
+    "archivo": "pipeline_competencia02/target_2019_v2.parquet",
+    "sha256": "f533e499940b9bf1c144d616a63235a36e907ff1dd462b7628634c6b21836da0",
+    "version": 2
+  },
+  "composicion": {
+    "registro": "resultados/ce02_composicion.json",
+    "sha256": "5f430c8f5e6ce9498e444c9ffd0019b3cb77047b047cd54b101c0b5203c1fc72",
+    "tipo": "anidado: prefijo de la lista de semillas registrada antes de entrenar",
+    "por_estrategia": {
+      "binario_ce02_20s": {
+        "tamano": 20,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131,
+          20261132,
+          20261133,
+          20261134,
+          20261135,
+          20261136,
+          20261137,
+          20261138,
+          20261139,
+          20261140,
+          20261141,
+          20261142,
+          20261143
+        ]
+      },
+      "multiclase_p1_ce02_20s": {
+        "tamano": 20,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "semillas": [
+          20261124,
+          20261125,
+          20261126,
+          20261127,
+          20261128,
+          20261129,
+          20261130,
+          20261131,
+          20261132,
+          20261133,
+          20261134,
+          20261135,
+          20261136,
+          20261137,
+          20261138,
+          20261139,
+          20261140,
+          20261141,
+          20261142,
+          20261143
+        ]
+      }
+    }
+  },
+  "tratamiento": "ultimo_valor",
+  "deriva_de": {
+    "catalogo": "cf01_m25_t10",
+    "archivo": "catalogo/estrategias_cf01_m25_t10.json",
+    "sha256": "c717e7a62fa468bf71833af8843941c927251363ffa4c5547e1ec4a743258eee"
+  },
+  "meses_train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907,
+    201908,
+    201909,
+    201910
+  ],
+  "validacion": {
+    "propia": null,
+    "motivo": "entrenado con 201903–201910: no queda ningún mes de 2019 con clase después de su train",
+    "receta_de": "cf01_m25: ganó la regla de pliegues (PLAN_PRUEBAS.md § 36 y § 40) y se volvió a juzgar con cinco pliegues (TM01, § 47–48)",
+    "evidencia_descriptiva": "W01, largo de la ventana en 201910 (PLAN_PRUEBAS.md § 48, resultados/w01_ventanas.json)",
+    "decision": "usar todos los datos posibles (decisión de Agustina del 7-dic, docs/CONSIGNA.md)",
+    "cortes_heredados_de": {
+      "binario_cf01_m25_t10_20s": "binario_cf01_m25_20s (cf01_m25)",
+      "multiclase_p1_cf01_m25_t10_20s": "multiclase_p1_cf01_m25_20s (cf01_m25)"
+    }
+  },
+  "fabrica": {
+    "catalogo_versionado": "catalogo/estrategias_cf01_m25_t10.json",
+    "meses": [
+      201903,
+      201904,
+      201905,
+      201906,
+      201907,
+      201908,
+      201909,
+      201910
+    ],
+    "tratamiento": "ultimo_valor",
+    "limpieza": null,
+    "relleno": {
+      "metodo": "ninguno"
+    },
+    "variables": {
+      "bloques": [],
+      "n": 760,
+      "sha256_nombres": "70759f43cfd86cb4cf430716375efcaeb98dc33b41e125c347bc8a7ea43f272f"
+    },
+    "variables_por_estrategia": {},
+    "muestreo_continua": {
+      "binario_cf01_m25_t10_20s": 0.25,
+      "multiclase_p1_cf01_m25_t10_20s": 0.25
+    },
+    "pesos_clase": {
+      "binario_cf01_m25_t10_20s": null,
+      "multiclase_p1_cf01_m25_t10_20s": null
+    },
+    "baja3": {},
+    "todos_iguales_al_versionado": false,
+    "todos_iguales_al_equipo": false,
+    "fabricado": "2026-12-07T16:51:20"
+  }
+}

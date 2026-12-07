@@ -1,0 +1,63 @@
+{
+  "experimento": "tr01_tiempo",
+  "protocolo": "PLAN_PRUEBAS.md § 47, TR01 (a)",
+  "inicio_utc": "2026-12-07T17:53:56",
+  "carpeta": "pipeline_competencia02/entornos/tr01_tiempo_20261207T173544",
+  "estrategia": "reajuste_cf01_m25_t10",
+  "ventana": {
+    "leida": [
+      201903,
+      201904,
+      201905,
+      201906,
+      201907,
+      201908,
+      201909,
+      201910,
+      201911,
+      201912,
+      202001,
+      202002,
+      202003,
+      202004
+    ],
+    "meses_reales": 14,
+    "repetidos": [
+      202002,
+      202003,
+      202004
+    ],
+    "extra": 0.03,
+    "filas_reales": 1900886,
+    "filas": 2357514,
+    "meses": 17,
+    "como_la_de": "202009 (201903–202007)"
+  },
+  "lectura_14_s": 40.4,
+  "dataset_s": 19.5,
+  "fijo_s": 69.6,
+  "por_semilla": [
+    60.2,
+    60.3,
+    60.1,
+    60.1,
+    59.8,
+    60.2,
+    59.9,
+    60.4,
+    60.2,
+    60.1
+  ],
+  "s_por_semilla": 60.1,
+  "pico_memoria_mb": 25007,
+  "hilos": 8,
+  "antes_s": 29.9,
+  "despues_s": 79.8,
+  "plazo_s": 700.2,
+  "N": 8,
+  "minimo": 5,
+  "entra": true,
+  "mes_estimado_s": 660.3,
+  "formula": "N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)",
+  "nota_formula": "corregida a mano el 7-dic: el texto que escribió la VM era el de la versión anterior del código; N = 8 se calculó con 0,90 (con 0,75 daría 7)"
+}

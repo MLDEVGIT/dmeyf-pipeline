@@ -160,7 +160,7 @@ def main(argv=None) -> int:
            "pico_memoria_mb": R.pico_memoria_mb(), "hilos": a.hilos, "antes_s": a.antes, "despues_s": a.despues,
            "plazo_s": plazo, "N": n, "minimo": MIN_SEMILLAS, "entra": n >= MIN_SEMILLAS,
            "mes_estimado_s": round(a.antes + fijo + n * por_semilla + a.despues, 1),
-           "formula": "N = min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋)"}
+           "formula": f"N = min({MAXIMO}, ⌊({FRACCION:.2f}·(plazo − T_antes) − f₁₇) / t₁₇⌋)".replace(".", ",")}
     a.salida.write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"f₁₇ {fijo:.1f} s, t₁₇ {por_semilla:.1f} s, plazo {plazo:g} s: N = {n} "
           f"({'entra' if res['entra'] else 'NO entra: el activo es el estático'}); resumen en {mostrar(a.salida)}")

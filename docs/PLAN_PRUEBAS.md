@@ -5339,3 +5339,18 @@ con la ventana de cada caso, contra los modelos fabricados:
 Determinismo en 201912: las 10 semillas dos veces dan los mismos sha256, y las 3 primeras solas, los de las 3 primeras de
 las 10. **Cumplido:** la recomendación reentrenada y su sustituta son la misma receta, y con la ventana del estático
 (M = 201912) el reentrenamiento reproduce sus primeras semillas exactamente.
+
+### TR01 (a), tiempo y N (7-dic): N = 8, escrito antes del control y del ensayo
+
+Respaldo: `resultados/tr01_tiempo.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh tiempo`). Ventana sintética de 17 meses (la de
+202009): 201903–202004 (14 meses reales, 1.900.886 filas) más 202002, 202003 y 202004 repetidos con 3 % de filas extra,
+**2.357.514 filas**; con 202001 en plazo 0, T_antes = 29,9 s y T_después = 79,8 s.
+
+| f₁₇ (lectura 40,4 s + Dataset 19,5 s) | t₁₇ por semilla | Pico de memoria | Plazo (900 − 79,8 − 120) | N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 60,1⌋ | Mes estimado |
+| --- | --- | --- | --- | --- | --- |
+| 69,6 s | 60,1 s | 25,0 GB (de 64) | 700,2 s | **8** (con la regla vieja del 75 %, 7) | ≈ 660 s |
+
+**N = 8**: `catalogo/estrategias_cf01_m25_t10_rj.json` derivado con 8 semillas (20261124–20261131, las 8 primeras de la
+sustituta), ventana 201903…M−2 sin tope, corte heredado, la opción `rodante` apagada (RE01 no entró). El texto
+`formula` que escribió la VM en el JSON era el de la versión anterior del código (0,75); se corrigió a mano con una
+nota: N se calculó con 0,90.
