@@ -5140,10 +5140,12 @@ pliegues anteriores).
 
 **Brazos, con N = 6 fijo** (la guía de TR01; si TR01 da otro N, se informa también con ese, descriptivo):
 - fresca(N): N semillas del pool del pliegue d (la recomendación de TR01 tal como está escrita).
-- rodante(3N): N semillas del pool de d, N **distintas** del de d−1 y N distintas del de d−2 (cada corrida usa sus
-  propias semillas), promedio de probabilidades.
+- rodante(3N): las **mismas** N semillas en el pool de d, en el de d−1 y en el de d−2, promedio de probabilidades.
+  *Corregido el 7-dic, antes de calcular nada:* la primera versión decía semillas distintas por corrida, pero la corrida
+  reentrena cada mes con las mismas N primeras semillas de la sustituta (TR01); se mide lo que la corrida hace. Los
+  modelos difieren por la ventana, no por la semilla.
 
-**Ruido y regla.** 1.000 sorteos (semilla 20261207) de semillas disjuntas del pool: en cada sorteo, Δ_d = M_d(rodante) −
+**Ruido y regla.** 1.000 sorteos (semilla 20261207) de semillas del pool: en cada sorteo, Δ_d = M_d(rodante) −
 M_d(fresca) con la métrica de la banda (§ 35), y R_d, σ_d y σ_S3 salen de los mismos sorteos con la diferencia de dos
 fresca(N) disjuntas (el ruido nulo de N contra N). **Rodante entra** si la media de S3 = Σ_d Δ_d supera 2·σ_S3 y
 ningún Δ_d medio queda debajo de −2·σ_d. Descriptivo: rodante(3N) contra fresca(3N) del pliegue d (lo que cuesta el
