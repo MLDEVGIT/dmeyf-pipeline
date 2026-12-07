@@ -5173,12 +5173,16 @@ ensayo) más las filas de 202002, 202003 y 202004 repetidas como si fueran tres 
 modelos no se puntúan. Se mide con el mismo código del proceso hijo (`reajuste.entrenar`), con la receta del catálogo
 elegido y hasta 10 semillas: lo fijo f₁₇ (leer las variables y armar el `Dataset` completo), el tiempo por semilla
 t₁₇ y el pico de memoria. Con T_antes y T_después medidos en la carpeta (≈ 31 s y ≈ 90 s con `cf01_rj`) y el plazo
-vigente (`900 − T_después − reajuste.RESERVA_S`, 120 s; tope 680 s):
+vigente (`900 − T_después − reajuste.RESERVA_S`, 120 s; tope 780 s):
 
-    N = min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋)
+    N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)
 
-la regla del 75 % de `reajuste-mensual` (decisión 3). **Mínimo 5.** Como guía (M25 entrena ≈ 0,26 de las filas por
-semilla; 17 meses ≈ 2,5 millones de filas): f₁₇ ≈ 90 s y t₁₇ ≈ 60–65 s dan **N ≈ 6** y un mes de ≈ 600 s. Si N < 5,
+*Corregido el 7-dic, antes de medir nada de TR01, por pedido de Agustina de usar la mayor parte de los 900 s:* la
+primera versión usaba la regla del 75 % de `reajuste-mensual` (decisión 3), un tope de 680 s y a lo sumo 20 semillas,
+y dejaba el mes en ≈ 600 s. Con 0,90 el margen dentro del plazo cubre que cada semilla tarde ≈ 10 % más que lo medido
+en la misma máquina, y los 120 s de `RESERVA_S` siguen fuera del plazo; si igual se pasa, el hijo se corta y el mes sale
+con la sustituta (todo o nada), sin pasar de 900 s. **Mínimo 5.** Como guía (M25 entrena ≈ 0,26 de las filas por
+semilla; 17 meses ≈ 2,5 millones de filas): f₁₇ ≈ 90 s y t₁₇ ≈ 60–65 s dan **N ≈ 8** y un mes de ≈ 700 s. Si N < 5,
 el reentrenamiento no entra como recomendación (no se acorta la ventana ni se cambia la receta: sería otra decisión), el
 catálogo activo es el estático y se escribe por qué. **N lo fija el tiempo, nunca una ganancia**, y se escribe y se
 commitea en el § 48 con el catálogo `cf01_m25_t10_rj` derivado **antes de correr el ensayo**. Después, el mes más largo

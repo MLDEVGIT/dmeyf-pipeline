@@ -335,7 +335,7 @@ TR01_TIEMPO = RAIZ / "resultados" / "tr01_tiempo.json"   # N, f₁₇ y t₁₇ 
 CATALOGOS["cf01_m25_t10_rj"] = {
     "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_t10_rj.json", "deriva_de": "cf01_m25_t10",
     "modelos_de": "cf01_m25_t10", "sufijo": "cf01_m25_t10_rj", "target_version": 2,
-    "reajuste": {"id": "reajuste_cf01_m25_t10", "de": "binario_cf01_m25_t10_20s", "semillas": None, "plazo_s": 680,
+    "reajuste": {"id": "reajuste_cf01_m25_t10", "de": "binario_cf01_m25_t10_20s", "semillas": None, "plazo_s": 780,
                  "ventana": {"primer_mes": REAJUSTE_PRIMER_MES, "max_meses": None, "ultimo": "M-2"},
                  "recomendado": True},
     "estado": ("CANDIDATO DE TODOS-LOS-MESES, no activo: cf01_m25_t10 con los mismos modelos y huellas; la "

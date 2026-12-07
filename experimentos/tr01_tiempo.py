@@ -14,7 +14,7 @@ hijo), hasta MAX_SEMILLAS semillas:
     pico de memoria de este proceso (como el del hijo: la matriz de la ventana y el Dataset).
 Con T_antes y T_después medidos en una carpeta que corrió un mes (--antes, --despues) y el plazo vigente
 plazo = min(PLAZO_TOPE, 900 − T_después − reajuste.RESERVA_S):
-    N = min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋)          (la regla del 75 % de reajuste-mensual)
+    N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)          (§ 47, corregido el 7-dic antes de medir)
 Si N < MIN_SEMILLAS (5), el reentrenamiento no entra como recomendación: `entra` es falso y el activo es el estático.
 N lo fija el tiempo, nunca una ganancia; se escribe en el § 48 y en docs/tiempos.md y se deriva cf01_m25_t10_rj con N
 ANTES del ensayo (catalogo.tiempo_de_tr01 lee resultados/tr01_tiempo.json).
@@ -50,8 +50,8 @@ EXTRA = 0.03                          # filas de más en cada mes repetido
 SEMILLA_EXTRA = 20261207              # el sorteo de las filas de más (solo reloj)
 MESES_CLASE = 17                      # la ventana de 202009: 201903–202007
 MAX_SEMILLAS = 10
-MAXIMO, MIN_SEMILLAS, FRACCION = 20, 5, 0.75   # N = min(MAXIMO, ⌊(FRACCION·(plazo − T_antes) − f) / t⌋), mínimo 5
-PLAZO_TOPE = 680
+MAXIMO, MIN_SEMILLAS, FRACCION = 30, 5, 0.90   # N = min(MAXIMO, ⌊(FRACCION·(plazo − T_antes) − f) / t⌋), mínimo 5
+PLAZO_TOPE = 780   # 900 − RESERVA_S: sin tope propio; manda 900 − T_después − RESERVA_S (§ 47, 7-dic)
 SALIDA = RAIZ / "resultados" / "tr01_tiempo.json"
 
 
@@ -61,7 +61,7 @@ def plazo_vigente(despues: float) -> float:
 
 
 def semillas_que_entran(plazo: float, antes: float, fijo: float, por_semilla: float) -> int:
-    """N = min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋), sin bajar de 0. El mínimo (5) lo decide quien lo usa."""
+    """N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋), sin bajar de 0. El mínimo (5) lo decide quien lo usa."""
     return max(0, min(MAXIMO, math.floor((FRACCION * (plazo - antes) - fijo) / por_semilla)))
 
 

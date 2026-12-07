@@ -674,12 +674,12 @@ class TestReajusteSinTope(unittest.TestCase):
 # ---------------------------------------------------------------- TR01 (a) y (b)
 class TestTR01(unittest.TestCase):
     def test_formula_de_n(self):
-        self.assertEqual(TR.plazo_vigente(90), 680)
+        self.assertEqual(TR.plazo_vigente(90), 690)
         self.assertEqual(TR.plazo_vigente(150), 630)
-        self.assertEqual(TR.semillas_que_entran(680, 31, 90, 62), 6)   # la guía del § 47
-        self.assertEqual(TR.semillas_que_entran(680, 31, 90, 1), 20)    # nunca más de 20
+        self.assertEqual(TR.semillas_que_entran(690, 31, 90, 62), 8)   # la guía del § 47 (0,90)
+        self.assertEqual(TR.semillas_que_entran(690, 31, 90, 1), 30)    # nunca más de 30
         self.assertEqual(TR.semillas_que_entran(100, 90, 90, 62), 0)
-        self.assertEqual(math.floor((0.75 * (680 - 31) - 90) / 62), 6)
+        self.assertEqual(math.floor((0.90 * (690 - 31) - 90) / 62), 8)
 
     def test_ventana_sintetica(self):
         meses = list(range(201903, 201913)) + [202001, 202002, 202003, 202004]

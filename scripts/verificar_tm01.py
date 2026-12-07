@@ -73,7 +73,7 @@ def esperados() -> list[str]:
         f"{round(TR.EXTRA * 100)} % de filas extra",
         f"hasta {TR.MAX_SEMILLAS} semillas",
         f"**Mínimo {TR.MIN_SEMILLAS}.**",
-        f"N = min({TR.MAXIMO}, ⌊({TR.FRACCION:.2f}·(plazo − T_antes) − f₁₇) / t₁₇⌋)".replace("0.75", "0,75"),
+        f"N = min({TR.MAXIMO}, ⌊({TR.FRACCION:.2f}·(plazo − T_antes) − f₁₇) / t₁₇⌋)".replace(f"{TR.FRACCION:.2f}", f"{TR.FRACCION:.2f}".replace(".", ",")),
         f"`900 − T_después − reajuste.RESERVA_S`, {R.RESERVA_S} s; tope {TR.PLAZO_TOPE} s",
         "**tope declarado: 16 VM-hora**",
         # RE01, ensamble rodante
