@@ -318,14 +318,15 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    `graficos-de-calidad` en la misma versión de la clase (`clase-cf01-m25-v7`): `produccion` se rehace una sola vez.
    **Resultado (7-dic, `PLAN_PRUEBAS.md` § 48):** con cinco pliegues ningún brazo mejora (Sección 5) y RE01 no entra;
    la receta es la de `cf01_m25`. `cf01_m25_t10` se fabricó con 201903–201910; el reentrenamiento reproduce sus modelos
-   y los de los pliegues (sha256 iguales); el tiempo fijó **N = 8**; el mes más largo medido tarda 590,5 s de 900 y el
+   y los de los pliegues (sha256 iguales); el tiempo fijó **N = 8**; el mes más largo medido (202006 del ensayo) tarda 591,7 s de 900 y el
    ensayo 202001–202006 completó los seis meses con la salida del reentrenamiento. **Adoptado:**
    `catalogo.ACTIVO = "cf01_m25_t10_rj"` (tarea 9.1).
    **Decisión de adopción, con lo que queda sin medir:** (1) el catálogo estático no tiene validación propia en 2019
    (no queda ningún mes con clase después de su train); lo respaldan la decisión del 7-dic, la receta medida con
    pliegues y W01. (2) El reentrenamiento tampoco: es una decisión a priori, y paga **el costo de usar menos semillas**:
-   en RE01, fresca(6) quedó ≈ 4 a 5 M por debajo del estático de 20 semillas del mismo pliegue en 201908 y 201909
-   (−5,26 y −4,14 M; +0,30 M en 201910); con 8 semillas el costo es algo menor, sin medir. (3) El tiempo de
+   en RE01, el efecto de la cantidad de semillas solo, R_d (ensambles de 20 del pool) − R_d de fresca(6), es +1,67,
+   +2,55 y +1,98 M en 201908–201910, ≈ 2 M por mes (la columna «contra el estático de 20» de RE01 usa las 20 semillas
+   particulares de la fila 0, que se desvían de R_d); con 8 semillas el costo es algo menor (RE01 con N = 8, § 48). (3) El tiempo de
    202007–202009 es una extrapolación (≈ 689 s para 202009, con 17 meses); si un mes no entra, sale la sustituta y el
    reporte lo dice. El ensayo (reentrenamiento 669,0 M, sustituta 643,7 M y `cf01_m25` 625,0 M en 202001–202004) es
    descriptivo y no decidió nada.

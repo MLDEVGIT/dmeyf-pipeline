@@ -353,7 +353,7 @@ CATALOGOS["cf01_m25"]["estado"] = ("fue el predeterminado del 6 al 7-dic (activa
                                    "pliegues contra cf01 (PLAN_PRUEBAS.md § 36 y § 40). Se pide por nombre")
 # El predeterminado desde el 7-dic (todos-los-meses, tarea 9.1): la decisión de Agustina del 7-dic (usar todos los
 # datos posibles), con la receta de cf01_m25 (TM01: ningún brazo la mejora con cinco pliegues, § 48), N = 8 fijado por
-# el tiempo (TR01 (a)), las equivalencias cumplidas (TR01 (c)), el mes más largo medido en 590,5 s de 900 (TR01, 8.3)
+# el tiempo (TR01 (a)), las equivalencias cumplidas (TR01 (c)), el mes más largo medido en 591,7 s de 900 (TR01, 8.4)
 # y el ensayo 202001–202006 con los seis meses completos y la salida del reentrenamiento (8.4). Sus manifiestos dicen
 # «CANDIDATO … no activo» porque cambiar ese texto cambia la huella del catálogo que se midió; el estado vigente es
 # este. Volver atrás: revertir el commit que cambió ACTIVO (las carpetas preparadas conservan su catálogo) o correr

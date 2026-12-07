@@ -1,8 +1,8 @@
 {
   "version": 1,
   "nombre": "cf01_m25_t10_rj",
-  "creado": "2026-12-07T14:55:34",
-  "estado": "CANDIDATO DE TODOS-LOS-MESES, no activo: cf01_m25_t10 con los mismos modelos y huellas; la recomendación es su binario reentrenado en cada corrida con 201903…M−2 (las primeras N semillas, N fijada por el tiempo en TR01) y, si no termina dentro del plazo, el binario estático (la sustituta). Decisión a priori del 7-dic, no validada en 2019 (PLAN_PRUEBAS.md § 47)",
+  "creado": "2026-12-07T16:50:58",
+  "estado": "ACTIVO desde el 7-dic (todos-los-meses): la recomendación es el binario de cf01_m25_t10 reentrenado en cada corrida con 201903…M−2 y 8 semillas, y si no termina dentro del plazo, el estático (la sustituta). Decisión a priori del 7-dic, no validada en 2019; tiempo y ensayo en PLAN_PRUEBAS.md § 48",
   "target_version": 2,
   "origen": {
     "modelos_de": "ejecuciones/ce02/20261125T094345_13976",
@@ -71,7 +71,7 @@
         "medido_en": "docs/PLAN_PRUEBAS.md § 47–48 (TR01: tiempo de la ventana más larga, equivalencias) y la receta de la sustituta",
         "fuentes": {
           "params, rondas y muestreo": "los de la sustituta binario_cf01_m25_t10_20s (catálogo cf01_m25_t10), sin búsqueda",
-          "semillas": "las primeras 8 de binario_cf01_m25_t10_20s; la cantidad la fija el tiempo de la ventana de 17 meses: min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋), mínimo 5 (§ 47, TR01 (a))",
+          "semillas": "las primeras 8 de binario_cf01_m25_t10_20s; la cantidad la fija el tiempo de la ventana de 17 meses: N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋), mínimo 5 y nunca más que los 20 modelos de la sustituta (§ 47, TR01 (a))",
           "ventana": "de 201903 a M−2, sin tope: todos los meses con clase madura (decisión del 7-dic; design de todos-los-meses, decisión 8)",
           "plazo_s": "segundos desde el inicio del comando: 900 − T_después − 120; se puede pisar con DMEYF_REAJUSTE_PLAZO_S (0: la salida es la de la sustituta en cualquier máquina)"
         },

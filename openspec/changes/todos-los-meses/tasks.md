@@ -55,43 +55,48 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 - [x] 3.1 Revisión del código de los grupos 2 (`/code-review`), correcciones, rama pusheada y PR abierto. Verificar:
   pruebas en verde en GitHub Actions; ninguna tarea del grupo 4 se lanzó antes
-  Hecho: revisión del orquestador y una independiente; todos los hallazgos corregidos (validar_sustituta exige otra alternativa, `meses_train` sin relleno ni BAJA+3, motivo de variables faltantes con el comando, coincidencia no medida en meses con la sustituta, rol del catálogo en `dim_estrategia`, Negocio dice por qué falta la alternativa); PR #54
+  Hecho, con su historia: el código lo revisaron el orquestador y un agente independiente antes de crear ninguna VM (hallazgos corregidos en `76f519c`, 10:52 hora local); la casilla se tildó en `f9385fc` (10:56), unos minutos después de lanzar las VMs de TM01 (≈ 10:53). PR #54
 
 ## 4. TM01 y W01 en la VM
 
-- [ ] 4.1 **[VM]** Etapa 1 (`tm01_vm.sh referencia-201910` y `nulo`): clase de 201910, pool y catálogo de `cf01_m25` en
+- [x] 4.1 **[VM]** Etapa 1 (`tm01_vm.sh referencia-201910` y `nulo`): clase de 201910, pool y catálogo de `cf01_m25` en
   201903–201908, ruido de cinco pliegues. Escribir en el § 48 σ_201910, σ_S5, σ_fuera3, R_201910, la fila 0, U por
   brazo, el error de familia condicional y la potencia; `resultados/tm01_etapa1.json`. Verificar: commit **anterior a
   puntuar ningún brazo** en 201910; `nulo_igual_a_la_etapa_1` y `cuatro_pliegues_iguales` verdaderos
-- [ ] 4.2 **[VM]** Etapa 2 y W01 (hasta 3 VMs: `brazos` de `cf01_m25_s2`, `cf01_m25_b305`, `cf01_m25_hr`,
+  Hecho (`7f94705`, § 48): σ_201910 = 2,74 M, σ_S5 = 5,52 M, σ_fuera3 = 4,65 M, R_201910 = 279,59 M, U por brazo y error de familia, commiteados antes de puntuar ningún brazo; controles verdaderos
+- [x] 4.2 **[VM]** Etapa 2 y W01 (hasta 3 VMs: `brazos` de `cf01_m25_s2`, `cf01_m25_b305`, `cf01_m25_hr`,
   `cf01_m25_hb` y `cf01_m25_z`; `ventanas`; `evaluar`): § 48 con la tabla de cinco pliegues, la lectura de cuatro al
   lado, las condiciones por brazo, las filas 0 y 0b, W01 y los cortes MVE por pliegue (descriptivos); fila de cada
   brazo en la Sección 5 de `docs/MEJORAS.md`; `resultados/tm01_pliegues.json` y `w01_ventanas.json`
-- [ ] 4.3 **La receta elegida** (`cf01_m25` o el brazo adoptable de mayor S5) y, si es otra, su corte derivado, escritos
+  Hecho (`652be77`, § 48 y Sección 5 de MEJORAS): ningún brazo mejora; lectura pareada contra la fila 0b y S40_5 de `rango_bz` agregadas después; W01 sin riesgo. **No se escribieron** los cortes MVE por pliegue (descriptivos): quedan sin hacer
+- [x] 4.3 **La receta elegida** (`cf01_m25` o el brazo adoptable de mayor S5) y, si es otra, su corte derivado, escritos
   en el § 48 y commiteados. Verificar: el commit es anterior a cualquier corrida de la fábrica del grupo 5
+  Hecho (`652be77`): ningún brazo adoptable; la receta es la de `cf01_m25`, commiteada antes de la fábrica de 5.3 (`775aaf4`)
 
 - [x] 4.4 RE01 en código (`experimentos/re01_rodante.py`, sobre los pools de `cf01_m25` de los pliegues; sin fabricar) y
   en `reajuste`/inferencia la opción del catálogo de promediar los modelos de este mes con los de los dos meses
   anteriores completos en la carpeta (apagada por defecto; el reporte dice de qué meses son). Verificar: pruebas con
   datos sintéticos; sin la opción, salidas idénticas
   Hecho: `re01_rodante.py` con las **mismas** N semillas en los tres pliegues (decisión (a), design 23); opción `rodante` (1 o 2) de la estrategia de reajuste, `reajuste.anteriores`; `salida_de.rodante`
-- [ ] 4.5 **[VM]** RE01 (§ 47) en la VM de la etapa 2, después de que esté el pool de 201910. Escribir el resultado en el
+- [x] 4.5 **[VM]** RE01 (§ 47) en la VM de la etapa 2, después de que esté el pool de 201910. Escribir el resultado en el
   § 48 y, si rodante entra, prender la opción en `cf01_m25_t10_rj` antes de TR01. Verificar: `resultados/re01_rodante.json`
+  Hecho (`2d53298`, § 48): con N = 6, S3 = +1,26 M, σ_S3 = 7,00 M: no entra, la opción `rodante` queda apagada. Con N = 8 (descriptivo), en curso en la VM: `resultados/re01_rodante_n8.json`
 
 ## 5. Catálogo estático con toda la clase de 2019
 
-- [ ] 5.1 `catalogo.py`: `cf01_m25_t10` (la receta elegida, ventana publicada 201903–201910, mismas semillas, cortes
+- [x] 5.1 `catalogo.py`: `cf01_m25_t10` (la receta elegida, ventana publicada 201903–201910, mismas semillas, cortes
   heredados con `heredado_de`, `estado` que dice que no tiene validación propia, de qué medición sale y la evidencia
   de W01); la fábrica entrena y sube con la ventana que declara el catálogo; `adaptar_a_meses` sin cambios. Verificar:
   pruebas del catálogo (valida; cortes y receta iguales a los de `cf01_m25`; los catálogos versionados siguen
   validando con las mismas huellas)
-  Código listo (`CATALOGOS["cf01_m25_t10"]` con la receta de `cf01_m25`, `meses_train`, la fábrica publica esa ventana, pruebas en verde); el JSON se deriva después de 4.3
+  Hecho (`f6766db`): `catalogo/estrategias_cf01_m25_t10.json` derivado con la receta de `cf01_m25` y `meses_train` 201903–201910
 - [x] 5.2 `docs/fabrica.md`: tabla «Roles de los meses» con 201910 como pliegue y train (nota fechada), el catálogo
   `cf01_m25_t10` y de dónde sale cada campo. Verificar: cada campo tiene su fuente escrita
   Hecho: nota fechada con la tabla de roles desde el 7-dic y la sección «Toda la clase de 2019 y el reentrenamiento como recomendación»
-- [ ] 5.3 **[VM]** `python -m entrenamiento.fabrica --catalogo cf01_m25_t10 --hilos 8 --subir` (20 binarios y 20
+- [x] 5.3 **[VM]** `python -m entrenamiento.fabrica --catalogo cf01_m25_t10 --hilos 8 --subir` (20 binarios y 20
   multiclase); sha256 en el catálogo versionado. Verificar: `catalogo bajar --catalogo cf01_m25_t10` en otra máquina
   comprueba las huellas; el manifiesto dice 201903–201910
+  Hecho (`775aaf4`): 40 modelos en `dmeyf-vm-tm01-e1` (2.305 s), subidos a `gs://…/catalogo/cf01_m25_t10/`; el manifiesto versionado es el de la fábrica, con 201903–201910 y el sha256 de cada modelo; TR01 los bajó y verificó en otra VM
 
 ## 6. Reentrenamiento como recomendación (código; sin VM)
 
@@ -115,16 +120,17 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
   Hecho por `reajuste.meses_a_guardar` sin tope
 - [ ] 6.5 Reporte y tablero: origen de la salida por mes, marca en la serie de la recomendación, también en la copia
   guardada. Verificar: pruebas en Python y en Node; abrir el reporte guardado de la muestra chica en el navegador
-  Python y Node hechos; falta abrir el reporte guardado de la muestra chica (necesita los modelos de 5.3)
+  Los modelos de 5.3 ya existen; sigue faltando abrir a mano el reporte guardado de la muestra chica con `cf01_m25_t10_rj`
 - [ ] 6.6 Documentación: `README.md` (qué es la recomendación, la sustituta, `DMEYF_REAJUSTE_PLAZO_S=0` para la salida
   estática en cualquier máquina, qué pasa en una notebook), `docs/INTEGRACION.md`, `docs/OPERACION.md`. Verificar: los
   comandos escritos corren tal cual sobre la muestra chica
-  Escrita; falta correr los comandos sobre la muestra chica (necesita los modelos de 5.3)
+  Los modelos de 5.3 ya existen; sigue faltando correr los comandos tal cual sobre la muestra chica
 
 ## 7. Revisión antes de la VM de TR01
 
-- [ ] 7.1 Revisión del código de los grupos 5 y 6 (`/code-review`), correcciones y push. Verificar: pruebas en verde en
+- [x] 7.1 Revisión del código de los grupos 5 y 6 (`/code-review`), correcciones y push. Verificar: pruebas en verde en
   GitHub Actions; ninguna tarea del grupo 8 se lanzó antes
+  Hecho: la primera revisión independiente cubrió los grupos 5 y 6 antes de cualquier VM del grupo 8; la revisión previa al merge encontró después la caída de `correr_meses` al imprimir un mes de la sustituta (corregida antes del ensayo, `0c7c029`) y la guarda de la tarea 1.4 en TM01 (sin efecto: ningún brazo mejoró)
 
 ## 8. TR01 en la VM: equivalencias, tiempo y ensayo (en ese orden)
 
@@ -172,6 +178,6 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 - [x] 11.1 `docs/nube.md` con cada VM de los grupos 4, 5, 8 y 10 (horas y gasto estimado); total contra el tope de 16
   VM-hora
-  Hecho: tres filas y el total, ≈ 10,7 VM-hora de 16 (≈ US$ 5,9; horarios aproximados). Las VMs del grupo 10 se anotan con esa tarea
+  Hecho: tres filas y el total, ≈ 10,4 VM-hora de 16 hasta TR01 (≈ US$ 5,7; horarios aproximados, de los registros de creación y borrado); falta sumar la VM de RE01 con N = 8. Las VMs del grupo 10 se anotan con esa tarea
 - [ ] 11.2 `openspec validate todos-los-meses --strict`, PR mergeado y archivo del cambio (`/opsx:archive`)
 - [ ] 11.3 Borrar el worktree y la rama, local y remota, después del merge; borrar las VMs que hayan quedado

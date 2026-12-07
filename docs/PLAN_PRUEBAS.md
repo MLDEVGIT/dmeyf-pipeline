@@ -5250,7 +5250,7 @@ VM nueva y carpeta vacía (`muestras_distintas` y `mismas_filas` fallan con mode
 
 Respaldo: `resultados/tm01_etapa1.json` (copia de `gs://…/tm01/tm01_etapa1.json`; VM `dmeyf-vm-tm01-e1`, clase de
 201910 con `tc05`, `cf01_m25` en el pliegue de 201910 con sus 20 semillas y el pool de 60, train 201903–201908; ruido
-en 486,8 s, terminado 14:43 UTC). **Controles: cumplidos** (`semillas_del_protocolo`, `muestras_distintas` 60 de 60,
+en 486,8 s, terminado 14:43 UTC, que es el `inicio_utc` del JSON: el script lo escribe al final). **Controles: cumplidos** (`semillas_del_protocolo`, `muestras_distintas` 60 de 60,
 `nulo_igual_a_la_etapa_1` contra R02 y `cuatro_pliegues_iguales` de la fila 0).
 
 | | 201906 | 201907 | 201908 | 201909 | 201910 | Suma de cinco | 201908 a 201910 |
@@ -5291,10 +5291,17 @@ de `cf01_m25` de R02 y el de 201910 de TM01). N = 6, las mismas 6 semillas en lo
 apagada en `cf01_m25_t10_rj`.
 
 Lectura (descriptiva, posterior al resultado): sumar los modelos de las dos corridas anteriores da tanto como lo que
-cuesta su atraso: contra 18 modelos frescos del mismo pliegue, el rodante pierde en 201909 y 201910 (−2,16 y −5,52 M),
-que es donde las ventanas viejas quedan más lejos del mes. Y fresca(6) queda por debajo del estático de 20 semillas del
-mismo pliegue (−5,26, −4,14 y +0,30 M): **la cantidad de semillas pesa**, y es el costo que el reentrenamiento paga en
-la corrida a cambio de los meses nuevos; TR01 fija N por el tiempo (≈ 8) y el ensayo lo muestra, sin decidir.
+cuesta su atraso: contra 18 modelos frescos del mismo pliegue, el rodante gana en 201908 (+3,03 M) y pierde en 201909 y
+201910 (−2,16 y −5,52 M): el costo del atraso crece en esos meses, sin que esta medición diga por qué (los lags son los
+mismos; solo cambia el largo de las ventanas). **El costo de la cantidad de semillas**, solo: R_d (ensambles de 20 del
+pool, etapa 1 de TM01) − R_d de fresca(6) = +1,67, +2,55 y +1,98 M en 201908, 201909 y 201910, ≈ 2 M por mes. La columna
+«rodante − estático de 20» compara contra las 20 semillas **particulares** de la fila 0, que en estos meses se desvían de
+R_d (+3,59, +1,58 y −2,27 M); por eso fresca(6) queda por debajo de ellas en 201908 y 201909 y por encima en 201910. Es
+el costo que el reentrenamiento paga en la corrida a cambio de los meses nuevos; TR01 fijó N por el tiempo (8) y el
+ensayo lo muestra, sin decidir.
+
+**RE01 con N = 8 (descriptivo, el N de TR01):** _pendiente: `resultados/re01_rodante_n8.json` (`tm01_vm.sh rodante 8`);
+se completa con S3, σ_S3 y la lectura por mes al llegar. No cambia la decisión: la regla se aplicó con N = 6._
 
 ### TM01, etapa 2 (7-dic): ningún brazo mejora con cinco pliegues
 
@@ -5312,6 +5319,11 @@ de 201910 fabricados en `dmeyf-vm-tm01-a` y `-b`, 20 semillas cada uno). **Contr
 | `cf01_m25_b305` | +0,84 M | −0,78 M | +4,85 M | +1,20 M | +1,87 M | +7,98 M | > 4,92 M | **no mejora** |
 | `rango_bz` | +4,13 M | −0,67 M | +3,81 M | −0,12 M | −1,52 M | +5,64 M | > 3,88 M | **no mejora** |
 
+**Lectura pareada contra la fila 0b** (mismas semillas y filas; descriptiva, § 47 punto 5): `cf01_m25_b305` **+9,65 M,
+positivo en los cinco pliegues** (+0,35, +1,67, +2,19, +1,40 y +4,03 M); `cf01_m25_hr` −2,35 M; `cf01_m25_hb` +0,33 M;
+`rango_bz` +7,31 M. `rango_bz` contra ensambles de 40 semillas del pool: **S40_5 = +3,18 M**. **Potencia incondicional**
+con σ_S5 = 5,52 M (punto 7): 99,9 % para +5 M por mes y 100 % para +10 M; 80 % para ≈ +3,0 M por mes.
+
 Ningún pliegue veta. **Candidato: ninguno; la receta de `cf01_m25_t10` y del reentrenamiento es la de `cf01_m25`**
 (punto 8 y tarea 1.4). Lectura: los dos brazos de H01 caen en 201910, el mes que su búsqueda nunca vio; `rango_bz`
 también; `cf01_m25_b305` sigue positivo en cuatro de cinco pliegues (+1,6 M por mes) sin llegar: es el único que un
@@ -5322,9 +5334,13 @@ cambio siguiente podría volver a mirar, con su propio protocolo.
 Respaldo: `resultados/w01_ventanas.json` (VM `dmeyf-vm-tm01-c` fabricó las dos ventanas cortas con las semillas de la
 fila 0b). M_201910 con `cf01_m25_s2`: 201907–201908 (2 meses) 275,46 M; 201905–201908 (4 meses) 273,27 M; **201903–201908
 (6 meses) 277,42 M**. `riesgo` = no (ninguna ventana corta le gana a la larga por más de 2·σ_201910). Va en el sentido
-de la decisión del 7-dic: con el mismo mes validado, más meses de train no pierden.
+de la decisión del 7-dic: con el mismo mes validado, más meses de train no pierden. Contra lo que el § 47 esperaba
+(6 ≥ 4 > 2), la de 4 meses quedó **por debajo** de la de 2 (−2,19 M, menos de σ_201910 = 2,74 M; comparten semillas).
 
 ### TR01 (c), equivalencias (7-dic): el reentrenamiento de la corrida da los mismos modelos
+
+Orden usado: equivalencias (c), tiempo (a), control de tiempo y ensayo (b), el de las tareas 8.1 a 8.4; la
+introducción de TR01 en el § 47 los nombra en otro orden.
 
 Respaldo: `resultados/tr01_equivalencia_201910.json`, `_201909.json` y `_201912.json` (VM `dmeyf-vm-tr01`,
 `tr01_vm.sh equivalencia`, con `cf01_m25_t10_rj` derivado con 10 semillas solo para medir). El reajuste de la corrida
@@ -5346,14 +5362,14 @@ Respaldo: `resultados/tr01_tiempo.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh tiempo`
 202009): 201903–202004 (14 meses reales, 1.900.886 filas) más 202002, 202003 y 202004 repetidos con 3 % de filas extra,
 **2.357.514 filas**; con 202001 en plazo 0, T_antes = 29,9 s y T_después = 79,8 s.
 
-| f₁₇ (lectura 40,4 s + Dataset 19,5 s) | t₁₇ por semilla | Pico de memoria | Plazo (900 − 79,8 − 120) | N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 60,1⌋ | Mes estimado |
+| f₁₇ (lectura escalada a 17 meses 50,1 s = 40,4 × 2.357.514 / 1.900.886, + Dataset 19,5 s) | t₁₇ por semilla | Pico de memoria | Plazo (900 − 79,8 − 120) | N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 60,1⌋ | Mes estimado |
 | --- | --- | --- | --- | --- | --- |
 | 69,6 s | 60,1 s | 25,0 GB (de 64) | 700,2 s | **8** (con la regla vieja del 75 %, 7) | ≈ 660 s |
 
 **N = 8**: `catalogo/estrategias_cf01_m25_t10_rj.json` derivado con 8 semillas (20261124–20261131, las 8 primeras de la
 sustituta), ventana 201903…M−2 sin tope, corte heredado, la opción `rodante` apagada (RE01 no entró). El texto
 `formula` que escribió la VM en el JSON era el de la versión anterior del código (0,75); se corrigió a mano con una
-nota: N se calculó con 0,90.
+nota (`nota_formula`): era un texto fijo en el código que `73eb486` no actualizó; N se calculó con 0,90.
 
 ### TR01, control de tiempo (8.3, 7-dic): el mes más largo medido deja 309,5 s
 
@@ -5396,7 +5412,7 @@ la carpeta no se respaldó en el bucket (el ensayo corrió sin `--respaldo`); 20
 0,786784) coinciden con el registro de seguimiento de la VM durante la corrida, y los otros tres son los que informó
 quien la orquestó. Desde ahora `experimentos/tr01_ensayo.py` guarda `jaccard_con_la_sustituta` por mes en su resumen
 (el ensayo no se rehace por esto). La
-secuencia con `cf01_m25` (la `v6`) tardó ≈ 116 a 131 s por mes.
+secuencia con `cf01_m25` (la `v6`) tardó ≈ 116 a 131 s por mes (del registro de seguimiento de la VM, no versionado).
 
 **Comparación descriptiva** (ganancia en el corte, 2,325 %; los meses cuya clase completa el ensayo):
 
@@ -5411,5 +5427,9 @@ secuencia con `cf01_m25` (la `v6`) tardó ≈ 116 a 131 s por mes.
 Salvedad (del JSON, tal cual): «cuatro meses, un solo ensamble por estrategia, sin σ propio; ±5 M son menos de cinco
 clientes. No cambia la receta, N, el corte, la ventana ni cuál es la recomendación.» **No cambia nada:** la decisión es
 del 7-dic y estaba escrita antes. La receta, N (8), el corte y la ventana de `cf01_m25_t10_rj` no cambiaron después de
-verlo: el último commit que toca `catalogo/estrategias_cf01_m25_t10*.json` es `c85f570` (8.2, 14:56 hora local =
-17:56 UTC), anterior al ensayo (18:18 UTC).
+verlo: el último commit que toca `catalogo/estrategias_cf01_m25_t10*.json` antes del ensayo es `c85f570` (8.2, 14:56
+hora local = 17:56 UTC), anterior al ensayo (18:18 UTC). Después del ensayo, con la adopción, `estrategias_cf01_m25_t10_rj.json`
+se volvió a derivar: cambian solo `creado`, `estado` («ACTIVO desde el 7-dic…») y el texto de `receta.fuentes.semillas`
+(la fórmula vigente, 0,90 y 30); la receta, las 8 semillas, la ventana, el plazo (780 s) y el corte son los mismos con
+los que corrió el ensayo. `estrategias_cf01_m25_t10.json` (el manifiesto de la fábrica) no se tocó: su `estado` sigue
+diciendo «CANDIDATO»; el vigente está en `catalogo.CATALOGOS`.

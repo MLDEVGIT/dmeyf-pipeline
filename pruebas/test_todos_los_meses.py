@@ -492,6 +492,28 @@ class TestScriptsYProtocolo(unittest.TestCase):
                 self.assertEqual(V.main(), 1)
 
 
+class TestResultadosEscritos(unittest.TestCase):
+    """§ 48 y la Sección 5 de MEJORAS contra los JSON de resultados/ (scripts/verificar_tm01_resultados.py)."""
+
+    def test_las_cifras_coinciden_con_los_json(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("verificar_tm01_resultados",
+                                                      RAIZ / "scripts" / "verificar_tm01_resultados.py")
+        V = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(V)
+        with mock.patch("builtins.print"):
+            self.assertEqual(V.main(), 0)
+            leer = V.leer
+
+            def cambiado(nombre):   # una cifra del JSON distinta de la escrita ya no coincide
+                d = leer(nombre)
+                if nombre == "tm01_pliegues.json":
+                    d["brazos"]["cf01_m25_b305"]["suma"] += 1e6
+                return d
+            with mock.patch.object(V, "leer", cambiado):
+                self.assertEqual(V.main(), 1)
+
+
 # ---------------------------------------------------------------- 5.1 y 6.1: los catálogos
 class TestCatalogos(unittest.TestCase):
     def setUp(self):

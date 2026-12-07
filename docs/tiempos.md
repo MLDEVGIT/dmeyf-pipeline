@@ -249,7 +249,8 @@ Control de tiempo (8.3, `resultados/tr01_control_<mes>.json`) y ensayo (8.4, `re
 | 202005 | 13 | | | 540,2 | 413,2 | 16,1 GB |
 | 202006 | 14 meses | **590,5** | **309,5** | **591,7** | 455,7 / 459,0 | 17,5 GB |
 
-**Pasa: el mes más largo medido deja 309,5 s de los 900**, con el reentrenamiento disponible los seis meses del ensayo.
+**Pasa: el mes más largo medido es el 202006 del ensayo, 591,7 s, y deja 308,3 s de los 900** (en el control de
+tiempo, 590,5 s y 309,5 s), con el reentrenamiento disponible los seis meses del ensayo.
 El mes crece ≈ 32 s por mes de ventana. **202007–202009 no se miden** (reservados): extrapolado, 202009 (17 meses)
 tardaría ≈ 689 s (sobran ≈ 210 s), con el reentrenamiento en ≈ 546 s (plazo 680 s) y ≈ 21 GB; si no entra, la salida es
-la de la sustituta. La corrida con `cf01_m25` tardaba 116 a 131 s por mes: el reentrenamiento usa ≈ 300 a 460 s más.
+la de la sustituta. La corrida con `cf01_m25` tardaba 116 a 131 s por mes (registro de la VM, no versionado): el reentrenamiento usa ≈ 300 a 460 s más.
