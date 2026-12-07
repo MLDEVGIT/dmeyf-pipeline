@@ -1,0 +1,167 @@
+{
+  "descripcion": "Duración de agregados_y_reporte en produccion v6 y v7 (de los registros de cada mes) y Jaccard con la sustituta de la v7 (de diagnosticos/<mes>/reporte.json) contra el § 48. Entre la v6 (cf01_m25) y la v7 (cf01_m25_t10_rj) cambió también el catálogo: la diferencia es una cota del costo del tablero, no su costo aislado.",
+  "generado_por": "scripts/leer_cierres_v7.py",
+  "pared_v7": "docs/OPERACION.md, paso 4 de la v7 (pared de correr_meses); 202002 sin anotar: registro",
+  "limite_s": 900,
+  "meses": {
+    "202001": {
+      "agregados_y_reporte_s": {
+        "v6": 1.26,
+        "v7": 1.367
+      },
+      "fuentes": {
+        "v6": {
+          "ruta": "gs://agustinarazanov_buckito2026/archivo/produccion-v6/registro/log_202001_20261207T001024_15281.txt",
+          "sha256": "5e5d7b40c5f0d3fb89fb6ac69b379b5a448cfe0c684c33650c0b457d9f58a44a"
+        },
+        "v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/registro/log_202001_20261207T204822_20390.txt",
+          "sha256": "15b5ce2c5ded29e4a54bbc2f0095a05cfb580e3664f7addbbc73b3f869309e27"
+        },
+        "jaccard_v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/diagnosticos/202001/reporte.json",
+          "sha256": "1efad257914365f099a6e103c8f4fab39c60beaa91ae8d16829a788f0908cfb6"
+        }
+      },
+      "diferencia_s": 0.107,
+      "pared_v7_s": 433.3,
+      "sobra_s": 466.7,
+      "jaccard_v7": 0.85958,
+      "jaccard_plan_48": "0,860",
+      "coincide": true
+    },
+    "202002": {
+      "agregados_y_reporte_s": {
+        "v6": 0.9,
+        "v7": 0.985
+      },
+      "fuentes": {
+        "v6": {
+          "ruta": "gs://agustinarazanov_buckito2026/archivo/produccion-v6/registro/log_202002_20261207T001237_17591.txt",
+          "sha256": "10a36c5578ef68171b5aef08fb4068d5573c6c223670ef68f5ce42aa8660ded9"
+        },
+        "v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/registro/log_202002_20261207T205539_25763.txt",
+          "sha256": "7d2331c6f8069b4371d09db6687a951c1fd5d33657b5a85f4a25a4887bb04802"
+        },
+        "jaccard_v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/diagnosticos/202002/reporte.json",
+          "sha256": "02f8824c22d7270e68bcbda4254f776575b0d00e6b549f9285975a72e65cedd8"
+        }
+      },
+      "diferencia_s": 0.085,
+      "pared_v7_s": null,
+      "corrida_registro_v7_s": 450.3,
+      "sobra_s": 449.7,
+      "jaccard_v7": 0.811351,
+      "jaccard_plan_48": "0,811351",
+      "coincide": true
+    },
+    "202003": {
+      "agregados_y_reporte_s": {
+        "v6": 1.681,
+        "v7": 2.051
+      },
+      "fuentes": {
+        "v6": {
+          "ruta": "gs://agustinarazanov_buckito2026/archivo/produccion-v6/registro/log_202003_20261207T001449_19876.txt",
+          "sha256": "70d413d1a4e667a899faeb7761306cbdef9719bf73cdcb672f1254995d71a0ca"
+        },
+        "v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/registro/log_202003_20261207T210317_31306.txt",
+          "sha256": "823c6e2125ec0ae5beec321d364ca84f6452dfd4bd4bc5ecef1841399f318b6a"
+        },
+        "jaccard_v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/diagnosticos/202003/reporte.json",
+          "sha256": "be20a9b2f3234a61dbe1930250efb6c94c92d3c9a5900d63e050b9f58a41876c"
+        }
+      },
+      "diferencia_s": 0.37,
+      "pared_v7_s": 486.7,
+      "sobra_s": 413.3,
+      "jaccard_v7": 0.808126,
+      "jaccard_plan_48": "0,808126",
+      "coincide": true
+    },
+    "202004": {
+      "agregados_y_reporte_s": {
+        "v6": 1.68,
+        "v7": 1.962
+      },
+      "fuentes": {
+        "v6": {
+          "ruta": "gs://agustinarazanov_buckito2026/archivo/produccion-v6/registro/log_202004_20261207T001706_22269.txt",
+          "sha256": "2cdeddf3f8d0ef62e817cd8a8a312ec5a5aff36db9b8019d5fab9f7c30014d46"
+        },
+        "v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/registro/log_202004_20261207T211128_37188.txt",
+          "sha256": "42cbf6c22feb60a2f358c2a9e720c03aaeb9157d7ee5ec82c100dd8335c2b477"
+        },
+        "jaccard_v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/diagnosticos/202004/reporte.json",
+          "sha256": "a2a06e983f084c8d5421d8f5305cc8e0df0fd2ef9cba196460f30e3f24b23999"
+        }
+      },
+      "diferencia_s": 0.282,
+      "pared_v7_s": 526.8,
+      "sobra_s": 373.2,
+      "jaccard_v7": 0.786784,
+      "jaccard_plan_48": "0,786784",
+      "coincide": true
+    },
+    "202005": {
+      "agregados_y_reporte_s": {
+        "v6": 1.697,
+        "v7": 1.976
+      },
+      "fuentes": {
+        "v6": {
+          "ruta": "gs://agustinarazanov_buckito2026/archivo/produccion-v6/registro/log_202005_20261207T001923_24613.txt",
+          "sha256": "4c99d793b556099728989df9f898571e90a444dced1e458fe4159eaaeae86d54"
+        },
+        "v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/registro/log_202005_20261207T212019_43472.txt",
+          "sha256": "62241a3192a59df6f9bb2c6b634f2d264bc51c06ea6385d03f4b2d68c6c0c7e8"
+        },
+        "jaccard_v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/diagnosticos/202005/reporte.json",
+          "sha256": "60997d0c487aedca7cdebb2d82c2a6849d962ca29274368eecffe7f08175e85c"
+        }
+      },
+      "diferencia_s": 0.279,
+      "pared_v7_s": 548.7,
+      "sobra_s": 351.3,
+      "jaccard_v7": 0.75843,
+      "jaccard_plan_48": "0,758",
+      "coincide": true
+    },
+    "202006": {
+      "agregados_y_reporte_s": {
+        "v6": 1.748,
+        "v7": 2.076
+      },
+      "fuentes": {
+        "v6": {
+          "ruta": "gs://agustinarazanov_buckito2026/archivo/produccion-v6/registro/log_202006_20261207T002143_26991.txt",
+          "sha256": "3aed47ac3e778086ac7f611dd3bd55c38b0942d6a244565482a7391a15477c75"
+        },
+        "v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/registro/log_202006_20261207T212932_50018.txt",
+          "sha256": "5ab01039b13aad0df6a5339c3576b30091d8cb35d9f06e5a89ff49c082a4705c"
+        },
+        "jaccard_v7": {
+          "ruta": "gs://agustinarazanov_buckito2026/entornos/produccion/diagnosticos/202006/reporte.json",
+          "sha256": "40f0cb4cc49dc27390d59fda2f68569261a2259369e30a6a66ce34abfdd94968"
+        }
+      },
+      "diferencia_s": 0.328,
+      "pared_v7_s": 596.0,
+      "sobra_s": 304.0,
+      "jaccard_v7": 0.708033,
+      "jaccard_plan_48": "0,708",
+      "coincide": true
+    }
+  },
+  "faltantes": [],
+  "todos_coinciden": true
+}

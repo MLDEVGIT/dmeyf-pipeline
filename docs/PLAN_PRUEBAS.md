@@ -5423,7 +5423,12 @@ el resumen de la secuencia (`pruebas/secuencia_202001_202006.json` de la carpeta
 la carpeta no se respaldó en el bucket (el ensayo corrió sin `--respaldo`); 202002 a 202004 (0,811351, 0,808126 y
 0,786784) coinciden con el registro de seguimiento de la VM durante la corrida, y los otros tres son los que informó
 quien la orquestó. Desde ahora `experimentos/tr01_ensayo.py` guarda `jaccard_con_la_sustituta` por mes en su resumen
-(el ensayo no se rehace por esto). La
+(el ensayo no se rehace por esto). **Confirmado el 7-dic con una fuente guardada (`cierres-de-la-v7`):** los
+`diagnosticos/<mes>/reporte.json` de `produccion` con la `v7` (el mismo catálogo, los mismos meses y el mismo commit de
+la receta que el ensayo; el reentrenamiento es determinista, TR01 c) dan 0,859580, 0,811351, 0,808126, 0,786784,
+0,758430 y 0,708033 (202001 a 202006; `resultados/cierres_v7.json`, con la ruta y el sha256 de cada reporte, leídos
+por `scripts/leer_cierres_v7.py`): los seis coinciden con las cifras de arriba, incluidos los tres que venían de quien
+orquestó el ensayo. La
 secuencia con `cf01_m25` (la `v6`) tardó ≈ 116 a 131 s por mes (del registro de seguimiento de la VM, no versionado).
 
 **Comparación descriptiva** (ganancia en el corte, 2,325 %; los meses cuya clase completa el ensayo):

@@ -331,6 +331,43 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    202007–202009 es una extrapolación (≈ 689 s para 202009, con 17 meses); si un mes no entra, sale la sustituta y el
    reporte lo dice. El ensayo (reentrenamiento 669,0 M, sustituta 643,7 M y `cf01_m25` 625,0 M en 202001–202004) es
    descriptivo y no decidió nada.
+12. **Decisiones de la exploración del 7-dic-2026** (después de la `v7`; cambio `cierres-de-la-v7`, design,
+   decisión 7). Nada de esto se midió: es el orden y los descartes, con su porqué.
+   - **Siguiente: `modelos-mas-baratos`.** La receta de `cf01_m25` con CONTINUA al 10 % (f = 0,10, peso 10; todo lo
+     demás igual), en el estático y en el reentrenamiento, con N fijado por el tiempo con la fórmula de TR01 (§ 47).
+     *Por qué:* lo que el § 48 muestra que paga el reentrenamiento es **la cantidad de semillas**: con las 8 de la
+     corrida, ≈ 1,4 M por mes por debajo de los ensambles de 20 (RE01 con N = 8). Una semilla con f = 0,10 tarda ≈ 0,60
+     de una con f = 0,25 (M01, § 26: 38,1 s contra 63,9 s por semilla; el binario solo, 9,7 s contra 16,1 s, en
+     `resultados/m01_exploratorio_f010.json`). Con los números de TR01 (a) y t₁₇ ≈ 0,60 × 60,1 ≈ 36,2 s,
+     N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 36,2⌋ = **14** en lugar de 8 (f₁₇ se deja igual: el `Dataset` completo se arma
+     igual y el subconjunto entra en el tiempo por semilla). **Techo esperado: ≈ +0,9 a +1,0 M por mes**, no medido:
+     interpolando los dos costos de RE01 (fresca(6) ≈ 2 M y fresca(8) ≈ 1,4 M por mes por debajo de los ensambles de
+     20) con un costo proporcional a 1/N − 1/20, pasar de 8 a 14 semillas recupera 0,95–0,96 M por mes; con 1/√N,
+     0,90–0,97 M. Es un techo porque supone que un modelo con f = 0,10 vale lo mismo que uno con f = 0,25, y eso no está
+     demostrado: en M01 f = 0,10 fue exploratorio y no habría cumplido por la transferencia del corte del binario
+     (0,0485 contra el tope de 0,0286).
+   - **Su regla, «no pierde», escrita antes de medir.** Un efecto de ≈ 0,9–1 M por mes en cinco pliegues da S5 ≈ 4,5–5 M
+     contra el umbral de 11,03 M (σ_S5 = 5,52 M): con la potencia del § 47, punto 7,
+     Φ((5·δ − 2·σ_S5) / (σ_S5·√(2/3))), la regla de mejora lo vería **≈ 7–8 %** de las veces (7,3 % con 0,90 M y
+     8,3 % con 0,96 M por mes). Medido con esa regla, saldría «no mejora» casi seguro aunque el efecto exista. Por eso,
+     como M01 (§ 25: «acá no se busca ganar: se busca **no perder** y ahorrar tiempo»), su protocolo escribe una regla
+     de no pierde justificada por el tiempo (margen, meses y control del corte, fijados ahí) y **se commitea antes de
+     cualquier código o VM**.
+   - **`cf01_m25_b305`, postergado.** Con cinco pliegues no mejora (S5 = +7,98 M contra 11,03 M), aunque la lectura
+     pareada contra la fila 0b da +9,65 M, positiva en los cinco pliegues (§ 48, descriptiva). Si se mide, va **encima
+     de `modelos-mas-baratos`** y con su propio protocolo («en orden, no en paralelo»: los dos cambian la receta).
+   - **Descartados: el especialista con segunda etapa (1.º de la Primera, Valdez) y los modelos por profundidad de
+     historia (2.º, Franco)** (`docs/antecedentes/competencia-1/podio.md`). (1) Medirlos pide **validación anidada en el
+     tiempo**: la segunda etapa de Valdez entrena con las probabilidades de un modelo de meses anteriores, y Franco
+     elige los pesos de su ensamble en una grilla sobre un mes; cada pliegue necesitaría su propio pliegue interior.
+     (2) El especialista **elige sus variables con canaritos durante la corrida**: medirlo exige repetir esa selección
+     dentro de cada pliegue, o la validación queda contaminada. (3) **El reentrenamiento no entrena `variables`
+     propias**: usa las guardadas de cada mes y no corre si no son las que esperan los modelos del catálogo
+     (`pipeline_competencia02/reajuste.py`); un especialista que elige variables cada mes no entra en él. (4) Lo que los
+     dos agregan ya se midió acá en contra: **sin historia se pierde −70,39 M** en meses sanos (S01, § 44,
+     `cf01_m25_sh`), así que el modelo «actual» de Franco no aporta solo, y combinar dos modelos por rangos **no ganó**
+     (EP01, § 46: `rango_bm` −12,69 M; `rango_bz` +7,15 M sin alcanzar 9,85 M, y +5,64 M con cinco pliegues). (5) Es
+     **código difícil de explicar a mano en el examen**: tres modelos por semilla, una selección y una segunda etapa.
 
 El catálogo de la clase quedó congelado el 28-nov (`cf01`): lo que se adopte ahora obliga a repetir cortes, tiempo y
 ensayo, y a volver a congelar. Las propuestas no declaran su propio orden: apuntan acá.
