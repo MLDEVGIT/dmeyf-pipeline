@@ -338,6 +338,213 @@ class TestDibujoSaltoDeCierre(TestDibujo):
     test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
 
 
+# ------------------------------------------------------------------ graficos-de-calidad
+def ejecucion_con_calidad(raiz: Path):
+    """La ejecución de siempre con tres variables (x, y, z) y la etapa calidad: 202001 con PSI por variable (y sobre
+    0,25), 202002 de una versión anterior (sin PSI, con y rota), 202003 con z en cambio de régimen y la historia de 2019
+    (x rota en 201905). La importancia del catálogo, con variables del modelo (lags, deltas y dos sin columna)."""
+    ejecucion(raiz)
+    p = raiz / "entorno.json"
+    cfg = json.loads(p.read_text(encoding="utf-8"))
+    cfg["esquema_crudo"] += [["y", "BIGINT"], ["z", "BIGINT"]]
+    escribir(p, cfg)
+    cal = {202001: {"rotas": [], "cambio_de_regimen": [], "psi": {"x": 0.05, "y": 0.31, "z": 0.12}},
+           202002: {"rotas": ["y"], "cambio_de_regimen": []},
+           202003: {"rotas": ["z"], "cambio_de_regimen": ["z"], "psi": {"x": 0.02, "y": 0.40, "z": 0.26},
+                    "meses_con_rotas_en_la_historia": {"201905": ["x"], "202002": ["y"]}}}
+    for mes, c in cal.items():
+        p = raiz / "diagnosticos" / str(mes) / "reporte.json"
+        rep = json.loads(p.read_text(encoding="utf-8"))
+        rep["calidad"] = {"tratamiento": "ninguno", "degradado": False, **c}
+        rep["catalogo"] = {"sha256": "c" * 64}
+        if mes == 202003:
+            rep["faltantes"] = {"por_columna": {"x": 200, "y": 100}, "ceros": {"por_columna": {"x": 400, "z": 140}}}
+            rep["incidentes"] = [{"regla": "cambio_tasa_nulos", "variables": ["y"]},
+                                 {"regla": "constante_no_nula", "variables": ["x", "z"]}]
+            rep["calidad_historia"] = {str(m): {"x": [0.5, 0.2], "y": [None, 1.0], "z": [0.1, 0.0]}
+                                       for m in list(range(201901, 201913)) + [202001, 202002]}
+        escribir(p, rep)
+    imp = [("x_lag1", 0.3), ("y", 0.2), ("razon_a", 0.15), ("z_delta2", 0.12), ("x", 0.1), ("meses_presentes4", 0.05)]
+    escribir(raiz / "diagnosticos" / f"importancia_{'c' * 12}.json",
+             [{"catalogo_sha256": "c" * 64, "catalogo": "ce02_b20m10", "estrategia": e, "puesto": i + 1, "variable": v,
+               "proporcion": x, "semillas": 2} for e in ("b", "m") for i, (v, x) in enumerate(imp if e == "b" else imp[::-1])])
+
+
+class TestDatosDeCalidad(unittest.TestCase):
+    """graficos-de-calidad, tarea 1.1: el PSI por variable de cada mes y la historia de 2019 en los datos del reporte;
+    un reporte de una versión anterior da None (sin dato), no ceros."""
+
+    def test_psi_por_variable_e_historia_de_2019(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ejecucion_con_calidad(Path(tmp))
+            d = H.datos(Path(tmp))
+        m = {x["mes"]: x for x in d["meses"]}
+        self.assertEqual(m[202001]["psi_var"], {"x": 0.05, "y": 0.31, "z": 0.12})
+        self.assertIsNone(m[202002]["psi_var"])
+        h = d["historia_2019"]
+        self.assertEqual([x["mes"] for x in h], list(range(201901, 201913)))   # 2020 no entra
+        self.assertEqual(h[4], {"mes": 201905, "props": {"x": [0.5, 0.2], "y": [None, 1.0], "z": [0.1, 0.0]}, "rotas": ["x"]})
+        self.assertEqual(h[0]["rotas"], [])
+
+    def test_reporte_de_una_version_anterior(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ejecucion(Path(tmp))
+            d = H.datos(Path(tmp))
+        self.assertIsNone(d["historia_2019"])
+        self.assertEqual([x["psi_var"] for x in d["meses"]], [None, None, None])
+
+    def test_redondeo(self):
+        self.assertEqual(H.psi_var({"psi": {"a": 0.123456}}), {"a": 0.1235})
+        self.assertIsNone(H.psi_var({"rotas": []}))
+        self.assertIsNone(H.historia_2019({"calidad": {}}))
+
+
+ESCENARIOS_CALIDAD_JS = r"""
+const fs = require("fs"); const L = require(process.argv[2]);
+const D = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+const V = JSON.parse(fs.readFileSync(process.argv[4], "utf8"));   // el mismo reporte de una versión anterior
+const g = L.grilla(D, D.meses, 0.25);
+const fila = v => g.filas.filter(f => f.variable === v)[0];
+// cambio de catálogo entre meses: a en 202001, b en 202002
+const h = c => c.repeat(64);
+const C = { variables: ["x", "y", "z"], importancia: [
+    { catalogo_sha256: h("a"), estrategia: "b", variable: "x_lag2", proporcion: 0.5 }, { catalogo_sha256: h("a"), estrategia: "b", variable: "y", proporcion: 0.3 },
+    { catalogo_sha256: h("b"), estrategia: "b", variable: "z", proporcion: 0.6 }, { catalogo_sha256: h("b"), estrategia: "b", variable: "x", proporcion: 0.2 }],
+  meses: [{ mes: 202001, catalogo_sha12: h("a").slice(0, 12), estr: { [L.REC]: { id: "b" } }, psi_var: { x: 0.1, y: 0.2, z: 0.3 } },
+          { mes: 202002, catalogo_sha12: h("b").slice(0, 12), estr: { [L.REC]: { id: "b" } }, psi_var: { x: 0.4, y: 0.5, z: 0.6 } }] };
+console.log(JSON.stringify({
+  columnas: g.columnas.map(c => c.mes), orden: g.filas.map(f => f.variable), sinDato: g.sinDato,
+  estados: Object.fromEntries(["x", "y", "z"].map(v => [v, fila(v).celdas.map(c => c.letra || "-").join(" ")])),
+  senales: g.filas.map(f => f.senales),
+  textos: [fila("x").celdas[4].texto, fila("y").celdas[12].texto, fila("x").celdas[13].texto],
+  viejo: L.grilla(V, V.meses, 0.25).sinDato,
+  dataset: L.datasetEntero(D, D.meses).map(r => [r.mes, r.faltantes, r.ceros]),
+  tabla: L.datasetEntero(D, D.meses).filter(r => r.tabla).map(r => r.tabla),
+  datasetViejo: L.datasetEntero(V, V.meses).map(r => r.mes),
+  porMes: L.senalesPorMes(D.meses, 0.25),
+  top: [L.topPsi(D.meses[2], 2), L.topPsi(D.meses[1], 2)],
+  columnaDe: ["x_lag1", "x_delta2", "razon_a", "meses_presentes4", "z"].map(v => L.columnaDe(v, D.variables)),
+  importantes: L.importantesDelMes(D, D.meses[2], 2),
+  deriva: L.derivaImportantes(D, D.meses, 2),
+  cambio: L.derivaImportantes(C, C.meses, 1)
+}));
+"""
+
+
+@unittest.skipUnless(NODE, "Node no está instalado")
+class TestLogicaDeCalidad(unittest.TestCase):
+    """graficos-de-calidad, tareas 2.1 a 2.3: grilla, dataset entero, señales por mes, PSI de un mes y deriva de las
+    importantes, con cifras calculadas a mano."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            ejecucion_con_calidad(raiz / "nueva")
+            ejecucion(raiz / "vieja")
+            (raiz / "d.json").write_text(json.dumps(H.datos(raiz / "nueva")), encoding="utf-8")
+            (raiz / "v.json").write_text(json.dumps(H.datos(raiz / "vieja")), encoding="utf-8")
+            (raiz / "e.js").write_text(ESCENARIOS_CALIDAD_JS, encoding="utf-8")
+            r = subprocess.run([NODE, str(raiz / "e.js"), str(LOGICA), str(raiz / "d.json"), str(raiz / "v.json")],
+                               capture_output=True, text=True, encoding="utf-8", timeout=60)
+        if r.returncode:
+            raise RuntimeError(r.stderr)
+        cls.o = json.loads(r.stdout)
+
+    def test_grilla_cinco_estados_y_mes_sin_psi(self):
+        self.assertEqual(self.o["columnas"], list(range(201901, 201913)) + [202001, 202002, 202003])
+        # 12 meses de 2019, 202001, 202002 (sin PSI: sin dato salvo la rota), 202003
+        self.assertEqual(self.o["estados"], {
+            "x": "- - - - R - - - - - - - - · -",
+            "y": "- - - - - - - - - - - - P R P",
+            "z": "- - - - - - - - - - - - - · CR"})
+        self.assertEqual(self.o["sinDato"], [202002])
+
+    def test_orden_con_senal_primero(self):
+        self.assertEqual(self.o["orden"], ["y", "x", "z"])   # y con 3 señales; x y z con 1, por nombre
+        self.assertEqual(self.o["senales"], [3, 1, 1])
+
+    def test_texto_de_cada_celda(self):
+        self.assertEqual(self.o["textos"], [
+            "2019-05 · x: ceros 50,0 % · faltantes 20,0 % · PSI — (referencia) · rota",
+            "2020-01 · y: ceros — · faltantes 0,0 % · PSI 0,31 · PSI alto",
+            "2020-02 · x: ceros — · faltantes 20,0 % · PSI — · sin dato"])
+
+    def test_reporte_de_una_version_anterior_sin_dato(self):
+        self.assertEqual(self.o["viejo"], list(range(201901, 201913)) + [202001, 202002, 202003])
+        self.assertEqual(self.o["datasetViejo"], [202001, 202002, 202003])   # sin historia, sin 2019
+
+    def test_dataset_entero(self):
+        d = {m: (f, c) for m, f, c in self.o["dataset"]}
+        # 2019: faltantes (0,2 + 1 + 0) / 3; en 0, (0,5 × 0,8 + 0,1 × 1) / (0,8 + 1) (y no tiene observados)
+        self.assertAlmostEqual(d[201901][0], 40.0)
+        self.assertAlmostEqual(d[201901][1], 100 * 0.5 / 1.8)
+        # 202001: 200 nulos de 1.000 × 3 celdas; ceros no registrados
+        self.assertAlmostEqual(d[202001][0], 100 * 200 / 3000)
+        self.assertIsNone(d[202001][1])
+        # 202003: 300 nulos de 3.000; 540 ceros de 2.700 observadas
+        self.assertEqual(d[202003], (10, 20))
+        self.assertEqual(self.o["tabla"][2], {"celdas_faltantes": 300, "columnas_con_faltantes": 2, "observados_en_cero": 0,
+                                               "columna_100_nula": 0, "constante_no_nula": 2, "cambio_tasa_nulos": 1})
+
+    def test_senales_por_mes(self):
+        self.assertEqual(self.o["porMes"], [{"mes": 202001, "rotas": 0, "psi": 1, "nulos": 0},
+                                            {"mes": 202002, "rotas": 1, "psi": None, "nulos": 0},
+                                            {"mes": 202003, "rotas": 1, "psi": 2, "nulos": 1}])
+
+    def test_top_psi(self):
+        self.assertEqual(self.o["top"], [[{"variable": "y", "psi": 0.4}, {"variable": "z", "psi": 0.26}], None])
+
+    def test_importantes_llevadas_a_su_columna(self):
+        self.assertEqual(self.o["columnaDe"], ["x", "x", None, None, "z"])
+        i = self.o["importantes"]
+        self.assertEqual((i["columnas"], i["sinColumna"]), (["x", "y"], 2))   # x = 0,3 + 0,1; y = 0,2; z = 0,12
+        self.assertAlmostEqual(i["proporcion"][0], 0.4)
+        s = {x["columna"]: [(p["valor"], p["estado"]) for p in x["pts"]] for x in self.o["deriva"]["series"]}
+        self.assertEqual(s["x"], [(0.05, "ok"), (None, "no_disponible"), (0.02, "ok")])   # 202002 sin PSI por variable
+
+    def test_cambio_de_catalogo(self):
+        c = self.o["cambio"]
+        self.assertEqual([(x["mes"], x["columnas"], x["cambio"]) for x in c["porMes"]],
+                         [(202001, ["x"], False), (202002, ["z"], True)])
+        s = {x["columna"]: [(p["valor"], p["estado"]) for p in x["pts"]] for x in c["series"]}
+        self.assertEqual(s, {"x": [(0.1, "ok"), (None, "fuera")], "z": [(None, "fuera"), (0.6, "ok")]})
+
+
+@unittest.skipUnless(CHROME, "Chrome no está instalado")
+class TestDibujoDeCalidad(TestDibujo):
+    """graficos-de-calidad, tarea 3.1: los bloques nuevos de Modelo y datos en el reporte guardado, sin conexión."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        raiz = Path(cls.tmp.name)
+        ejecucion_con_calidad(raiz)
+        cls.url = H.generar(raiz).resolve().as_uri()
+
+    def test_bloques_nuevos(self):
+        d = self.dom("#v=modelo")
+        for t in ("Calidad de datos: variable × mes", "3 de 3 variables con alguna señal", '<td class="regimen"',
+                  '<td class="psi"', '<td class="rota"', '<td class="sin_dato"', "Sin PSI por variable en 2020-02",
+                  "Ceros y faltantes del dataset entero", "Columnas anómalas por mes", "Variables con señales por mes",
+                  "PSI por variable", 'aria-label="PSI por variable 2020-03"', "Deriva de las variables más importantes",
+                  "Sin columna propia (sin PSI), entre las 20 más importantes: 2"):
+            self.assertIn(t, d)
+        self.assertNotIn("Variables con alertas", d)
+
+    def test_reporte_de_una_version_anterior(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ejecucion(Path(tmp))
+            self.url = H.generar(Path(tmp)).resolve().as_uri()
+            d = self.dom("#v=modelo")
+        for t in ("2019 sin dato en 12 meses", "Sin PSI por variable en 2020-01, 2020-02, 2020-03",
+                  "Ningún mes de la selección trae el PSI por variable", "El reporte no trae la importancia"):
+            self.assertIn(t, d)
+
+    test_negocio = test_copia_sin_pestañas_en_vivo = test_meses_sin_target = None
+    test_seleccion_vacia = test_modelo_con_filtro_de_estrategia = test_operacion = None
+
+
 # ------------------------------------------------------------------ reajuste-mensual: estrategia que puede faltar
 RJ = "reajuste_x"
 MOTIVO = "no terminó dentro del plazo de 680 s desde el inicio del comando"

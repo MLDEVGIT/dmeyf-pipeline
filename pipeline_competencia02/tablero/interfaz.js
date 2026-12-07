@@ -14,7 +14,7 @@
   var ETQ_T = { completa: "✓ completa", parcial: "◐ parcial", pendiente: "○ pendiente", no_disponible: "— no disponible" };
   var S = L.leerEstado(location.hash, null);
   var U0 = { metNeg: "ganancia", metScore: "0.5", escala: "log", mesDist: null, variable: null, metVar: "ceros",
-             metCli: "nuevos", metCoinc: "jaccard", ocultas: {}, metMem: null, aviso: { mes: "", etapa: "", nivel: "", regla: "" } };
+             metCli: "nuevos", metCoinc: "jaccard", ocultas: {}, metMem: null, soloSenales: true, mesPsi: null, aviso: { mes: "", etapa: "", nivel: "", regla: "" } };
   var U = JSON.parse(JSON.stringify(U0));
   function ponerReporte(R) {
     D = R; EST = {}; TODOS = [];
@@ -60,7 +60,7 @@
     return '<span class="chip ' + esc(t) + '" title="' + esc((ETQ_T[t] || t) + falta) + '">' + L.mesTxt(m.mes) + " " + (ETQ_T[t] || t).split(" ")[0] + "</span>";
   }
   function fmtv(v, dec, unidad) { return v === null || v === undefined ? "—" : L.nd(v, dec) + (unidad || ""); }
-  function pendTxt(p) { return p.estado === "parcial" ? "parcial" : p.estado === "pendiente" ? "pendiente" : "no disponible"; }
+  function pendTxt(p) { return p.estado === "parcial" ? "parcial" : p.estado === "pendiente" ? "pendiente" : p.estado === "fuera" ? "no está entre las importantes de ese catálogo" : "no disponible"; }
   function opciones(obj, sel) {
     return Object.keys(obj).map(function (k) {
       return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(obj[k].nombre) + "</option>";
@@ -95,7 +95,9 @@
     var W = 600, H = c.alto || 220, ml = 56, mr = 78, mt = 12, mb = 28;
     var vals = [];
     c.series.forEach(function (s) { s.pts.forEach(function (p) { if (p.valor !== null && (!c.log || p.valor > 0)) vals.push(p.valor); }); });
-    var hayHuecos = c.series.some(function (s) { return s.pts.some(function (p) { return p.valor === null; }); });
+    var refs = c.refs || [];   // líneas horizontales de referencia (umbrales), que entran en la escala si hay valores
+    // «fuera»: la serie no corresponde a ese mes (deriva de las importantes); se corta la línea sin marcar hueco
+    var hayHuecos = c.series.some(function (s) { return s.pts.some(function (p) { return p.valor === null && p.estado !== "fuera"; }); });
     if (!vals.length) {
       var motivos = {};
       c.series.forEach(function (s) { s.pts.forEach(function (p) { motivos[pendTxt(p)] = 1; }); });
@@ -108,7 +110,7 @@
       yt = []; for (var k = lo; k <= hi; k++) yt.push(Math.pow(10, k));
       tr = function (v) { return Math.log10(v); }; d0 = lo; d1 = hi;
     } else {
-      yt = ticks(Math.min(0, Math.min.apply(null, vals)), Math.max.apply(null, vals) * 1.05, 5);
+      yt = ticks(Math.min(0, Math.min.apply(null, vals)), Math.max.apply(null, vals.concat(refs.map(function (r) { return r.valor; }))) * 1.05, 5);
       tr = function (v) { return v; }; d0 = yt[0]; d1 = yt[yt.length - 1];
     }
     var n = c.x.length;
@@ -119,7 +121,11 @@
       o.push('<line class="grid" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>' +
              '<text x="' + (ml - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + esc(c.fmtEje ? c.fmtEje(v) : L.nd(v, c.decEje === undefined ? 0 : c.decEje)) + "</text>");
     });
-    c.x.forEach(function (m, i) { o.push('<text x="' + X(i).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + L.mesTxt(m) + "</text>"); });
+    c.x.forEach(function (m, i) { if (n <= 12 || i % 2 === 0) o.push('<text x="' + X(i).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + L.mesTxt(m) + "</text>"); });   // con más de 12 meses, una sí y una no
+    refs.forEach(function (r) {
+      o.push('<line class="ref" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(r.valor).toFixed(1) + '" y2="' + Y(r.valor).toFixed(1) + '"/>' +
+             '<text class="ref-t" x="' + (W - mr + 6) + '" y="' + (Y(r.valor) + 4).toFixed(1) + '">' + esc(r.nombre) + "</text>");
+    });
     var base = Y(c.log ? Math.pow(10, d0) : Math.max(d0, 0));
     c.series.forEach(function (s, si) {
       var tramo = [];
@@ -131,6 +137,7 @@
       cerrar();
       s.pts.forEach(function (p, i) {
         var tip;
+        if (p.estado === "fuera") return;
         if (p.valor === null || (c.log && !(p.valor > 0))) {
           tip = L.mesTxt(p.mes) + " · " + s.nombre + ": " + pendTxt(p);
           o.push('<g data-tip="' + esc(tip) + '"><circle class="hueco" cx="' + (X(i) + si * 7 - 3).toFixed(1) + '" cy="' + (base - 6).toFixed(1) + '" r="4"/>' +
@@ -186,6 +193,28 @@
     o.push('<line class="lim" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(D.limites.limite_s).toFixed(1) + '" y2="' + Y(D.limites.limite_s).toFixed(1) + '"/>' +
            '<text class="lim-t" x="' + (W - mr + 6) + '" y="' + (Y(D.limites.limite_s) + 4).toFixed(1) + '">límite ' + D.limites.limite_s + " s</text>" +
            '<line class="base" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (H - mb) + '" y2="' + (H - mb) + '"/></svg>');
+    return o.join("");
+  }
+
+  // PSI por variable de un mes: barras horizontales de mayor a menor, con las líneas de los umbrales (refs, el último
+  // es el que pinta la barra)
+  function barrasPsi(lista, refs, mes) {
+    var W = 600, fila = 16, ml = 190, mr = 50, mt = 18, mb = 18, H = mt + mb + fila * lista.length;
+    var top = Math.max.apply(null, lista.map(function (x) { return x.psi; }).concat(refs.map(function (r) { return r.valor; }))) * 1.05;
+    var X = function (v) { return escala(v, 0, top, ml, W - mr); };
+    var o = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="PSI por variable ' + L.mesTxt(mes) + '">'];
+    lista.forEach(function (x, i) {
+      var y = mt + i * fila, sobre = x.psi > refs[refs.length - 1].valor;
+      o.push('<g data-tip="' + esc(L.mesTxt(mes) + " · " + x.variable + ": PSI " + L.nd(x.psi, 3)) + '">' +
+             '<text x="' + (ml - 6) + '" y="' + (y + 12) + '" text-anchor="end">' + esc(x.variable) + "</text>" +
+             '<rect x="' + ml + '" y="' + (y + 3) + '" width="' + Math.max(0.5, X(x.psi) - ml).toFixed(1) + '" height="' + (fila - 5) + '" fill="var(--' + (sobre ? "warning" : "s1") + ')"/>' +
+             '<text x="' + (X(x.psi) + 4).toFixed(1) + '" y="' + (y + 12) + '">' + L.nd(x.psi, 2) + "</text></g>");
+    });
+    refs.forEach(function (r, i) {   // rótulos alternados arriba y abajo, para que no se pisen si quedan cerca
+      o.push('<line class="ref" x1="' + X(r.valor).toFixed(1) + '" x2="' + X(r.valor).toFixed(1) + '" y1="' + (mt - 4) + '" y2="' + (H - mb + 4) + '"/>' +
+             '<text class="ref-t" x="' + X(r.valor).toFixed(1) + '" y="' + (i % 2 ? H - 2 : mt - 6) + '" text-anchor="middle">' + esc(r.nombre) + "</text>");
+    });
+    o.push('<line class="base" x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (H - mb) + '"/></svg>');
     return o.join("");
   }
 
@@ -417,27 +446,24 @@
       lineas({ titulo: dS.nombre, x: x, log: logOk, series: roles.map(function (r) { return { nombre: EST[r].corto, corto: EST[r].corto, color: COLOR[r], pts: L.serieScore(meses, r, U.metScore) }; }), dec: dS.entero ? 0 : 4, decEje: dS.entero ? 0 : 3, fmtEje: logOk ? function (v) { return L.nd(v, Math.max(0, -Math.round(Math.log10(v)))); } : null }) + "</div>");
     var md = meses.filter(function (m) { return m.mes === U.mesDist; })[0] || meses[meses.length - 1];
     o.push('<div class="panel"><div class="t"><h2>Distribución del mes</h2><div class="ctl">' + (meses.length ? '<label class="ctl"><span class="sub">Mes</span><select data-ctl="mesDist">' + meses.map(function (m) { return '<option value="' + m.mes + '"' + (m === md ? " selected" : "") + ">" + L.mesTxt(m.mes) + "</option>"; }).join("") + "</select></label>" : "") + ayuda("Cuantiles del score en escala logarítmica.") + "</div></div>" + (md ? perfil(md, roles) : vacio("Sin meses seleccionados.")) + "</div></div>");
-    // variables
+    // calidad de datos (graficos-de-calidad): la grilla variable × mes, ceros y faltantes de una variable y del dataset
+    // entero, señales por mes, PSI por variable y deriva de las más importantes
+    var up = D.limites.umbral_psi;
     var apv = L.alertasPorVariable(meses);
     var conAl = Object.keys(apv).sort();
     var v = U.variable && D.variables.indexOf(U.variable) >= 0 ? U.variable : (conAl[0] || D.variables[0]);
+    o.push(panelGrilla(meses, up, v));
     var MV = { ceros: { nombre: "% en 0 (entre observados)" }, nulos: { nombre: "% faltantes" } };
     var ptsV = meses.map(function (m) { var val = U.metVar === "ceros" ? L.pctCeros(m, v) : L.pctNulos(m, v); return { mes: m.mes, valor: val, estado: val === null ? "no_disponible" : "ok" }; });
-    var ab = { variable_rota: "R", mes_degradado: "D", cambio_de_regimen: "CR", cero_anomalo: "CA", observados_en_cero: "0", columna_100_nula: "N", constante_no_nula: "K", cambio_tasa_nulos: "Δn", scores_saturados: "S" };
-    var calor = conAl.length ? '<div style="max-height:320px;overflow:auto">' + tabla(["Variable"].concat(x.map(L.mesTxt)), conAl.map(function (vr) {
-      return [td('<button class="boton" data-accion="variable" data-valor="' + esc(vr) + '">' + esc(vr) + "</button>")].concat(x.map(function (mm) {
-        var rr = apv[vr][mm];
-        return rr ? '<td class="c on" title="' + esc(rr.join(", ")) + '">' + rr.map(function (q) { return esc(ab[q] || q); }).join(" ") + "</td>" : '<td class="c"></td>';
-      }));
-    })) + '</div><div class="nota">R = variable rota (tratada según el catálogo) · D = mes degradado · CR = cambio de régimen · CA = columna en 0 inesperada (E06, ejecuciones anteriores) · 0 = todos los observados en 0 · N = 100 % nula · K = constante · Δn = cambio de tasa de nulos</div>' : '<div class="nota">Ninguna variable con alertas en la selección.</div>';
     o.push('<div class="grid g2"><div class="panel"><div class="t"><h2>Ceros y faltantes por variable</h2><div class="ctl"><label class="ctl"><span class="sub">Variable</span><select data-ctl="variable">' +
       D.variables.map(function (vv) { return '<option value="' + esc(vv) + '"' + (vv === v ? " selected" : "") + ">" + esc(vv) + (apv[vv] ? " ⚠" : "") + "</option>"; }).join("") + "</select></label>" +
-      sel("metVar", MV, U.metVar, "Medida") + ayuda("% en 0: celdas iguales a 0 sobre las observadas (no nulas). Los meses procesados antes de registrar los ceros figuran como no disponibles.") + "</div></div>" +
-      lineas({ titulo: MV[U.metVar].nombre + " · " + v, x: x, series: [{ nombre: v, corto: "", color: "s1", pts: ptsV }], dec: 2, unidad: " %", decEje: 0 }) +
-      '<h3 style="margin-top:8px">Variables con alertas</h3>' + calor + "</div>");
-    // clientes
+      sel("metVar", MV, U.metVar, "Medida") + ayuda("% en 0: celdas iguales a 0 sobre las observadas (no nulas). Los meses procesados antes de registrar los ceros figuran como no disponibles. Tocar una fila de la grilla elige la variable.") + "</div></div>" +
+      lineas({ titulo: MV[U.metVar].nombre + " · " + v, x: x, series: [{ nombre: v, corto: "", color: "s1", pts: ptsV }], dec: 2, unidad: " %", decEje: 0 }) + "</div>" +
+      panelDataset(meses) + "</div>");
+    o.push('<div class="grid g2">' + panelSenales(meses, up) + panelPsi(meses, up) + "</div>");
+    // deriva de las importantes y clientes
     var dC = L.MET_CLIENTES[U.metCli];
-    o.push('<div class="panel"><div class="t"><h2>Clientes e historia</h2><div class="ctl">' + sel("metCli", L.MET_CLIENTES, U.metCli, "Métrica") + ayuda("Cliente nuevo: sin observación previa (lags y deltas vacíos). Lag por fila ≠ calendario: le falta algún mes intermedio; los lags usan la observación previa, como en el entrenamiento.") + "</div></div>" +
+    o.push('<div class="grid g2">' + panelDerivaImportantes(meses, up) + '<div class="panel"><div class="t"><h2>Clientes e historia</h2><div class="ctl">' + sel("metCli", L.MET_CLIENTES, U.metCli, "Métrica") + ayuda("Cliente nuevo: sin observación previa (lags y deltas vacíos). Lag por fila ≠ calendario: le falta algún mes intermedio; los lags usan la observación previa, como en el entrenamiento.") + "</div></div>" +
       lineas({ titulo: dC.nombre, x: x, series: [{ nombre: dC.nombre, corto: "", color: "s1", pts: L.serieSimple(meses, dC.f) }], dec: dC.dec, unidad: dC.unidad, decEje: dC.dec ? 1 : 0 }) + "</div></div>");
     // coincidencia y deriva
     var dK = L.MET_COINC[U.metCoinc];
@@ -460,6 +486,88 @@
     })) + '<details class="mas"><summary>Definiciones</summary>' + defs + "</details></div></div>");
     o.push('<!--en vivo--><div class="grid g2">' + bloqueCatalogo(meses) + bloqueImportancia() + "</div>");
     return o.join("");
+  }
+
+  // ---------------------------------------------------------------- Modelo y datos: calidad (graficos-de-calidad)
+  // Grilla variable × mes: 2019 (la referencia del PSI) y los meses elegidos. Celda en rojo: rota (R) o cambio de
+  // régimen (CR); amarilla: PSI sobre el umbral (P); gris: sin dato. Al pasar el cursor, ceros, faltantes, PSI y
+  // decisión (title); al tocar una fila, la línea de esa variable. «solo con señales» esconde las demás.
+  function panelGrilla(meses, umbral, elegida) {
+    var g = L.grilla(D, meses, umbral);
+    var con = g.filas.filter(function (f) { return f.senales > 0; });
+    var filas = U.soloSenales ? con : g.filas;
+    var cab = "<tr><th>Variable</th>" + g.columnas.map(function (c) { return "<th" + (c.ref ? ' class="ref"' : "") + ">" + L.mesTxt(c.mes) + "</th>"; }).join("") + "</tr>";
+    var cuerpo = filas.map(function (f) {
+      return '<tr data-accion="variable" data-valor="' + esc(f.variable) + '"' + (f.variable === elegida ? ' class="sel"' : "") + "><th>" + esc(f.variable) + "</th>" +
+        f.celdas.map(function (c) { return '<td class="' + c.estado + '" title="' + esc(c.texto) + '">' + c.letra + "</td>"; }).join("") + "</tr>";
+    }).join("");
+    var ref = g.sinDato.filter(function (m) { return m < 202001; }), otros = g.sinDato.filter(function (m) { return m >= 202001; });
+    var avisos = (ref.length ? "<div class=\"nota\">2019 sin dato en " + ref.length + " meses: el reporte del último mes no trae la historia de 2019 (versión anterior del pipeline).</div>" : "") +
+      (otros.length ? '<div class="nota">Sin PSI por variable en ' + otros.map(L.mesTxt).join(", ") + ": reporte de una versión anterior; esas celdas figuran sin dato salvo las rotas, no sanas.</div>" : "");
+    return '<div class="panel" style="margin-top:12px"><div class="t"><h2>Calidad de datos: variable × mes</h2><div class="ctl">' +
+      '<button class="toggle" data-accion="soloSenales" aria-pressed="' + U.soloSenales + '">solo con señales</button>' +
+      ayuda("Cada variable del esquema en cada mes, desde 2019. Rojo: rota (R, proporción de ceros o de faltantes fuera de su historia) o cambio de régimen (CR, rota 3 meses seguidos). Amarillo: PSI contra 201903–201906 mayor que " + L.nd(umbral, 2) + " (P). Gris: sin dato. 2019 es la referencia del PSI y no lo tiene. Al pasar el cursor, ceros, faltantes, PSI y decisión; al tocar una fila, su línea en «Ceros y faltantes por variable».") + "</div></div>" +
+      leyenda([{ nombre: "R / CR: rota o cambio de régimen", cls: "c-rota" }, { nombre: "P: PSI > " + L.nd(umbral, 2), cls: "c-psi" }, { nombre: "· sin dato", cls: "c-sin" }, { nombre: "sana", cls: "c-sana" }]) +
+      '<div class="sub">' + con.length + " de " + g.filas.length + " variables con alguna señal" + (U.soloSenales ? "; se muestran solo esas" : "") + "</div>" +
+      (filas.length ? '<div class="grilla"><table><thead>' + cab + "</thead><tbody>" + cuerpo + "</tbody></table></div>" : vacio("Ninguna variable con señales en la selección.")) + avisos + "</div>";
+  }
+  // Ceros y faltantes del dataset entero por mes (2019 y los meses elegidos) y la tabla de columnas anómalas por mes
+  function panelDataset(meses) {
+    var d = L.datasetEntero(D, meses);
+    var pts = function (k) { return d.map(function (r) { return { mes: r.mes, valor: r[k], estado: r[k] === null ? "no_disponible" : "ok" }; }); };
+    var pct = function (v) { return v === null ? tdp("no disponible") : td(L.nd(v, 2) + " %", true); };
+    return '<div class="panel"><div class="t"><h2>Ceros y faltantes del dataset entero</h2>' +
+      ayuda("Todas las columnas del esquema juntas. Faltantes: celdas nulas sobre clientes × columnas. En 0: celdas iguales a 0 sobre las observadas (no nulas). 2019 sale de la historia que trae el reporte; los meses procesados, de sus conteos. La tabla cuenta las columnas de cada alerta de calidad del mes.") + "</div>" +
+      lineas({ titulo: "Ceros y faltantes del dataset entero", x: d.map(function (r) { return r.mes; }), series: [
+        { nombre: "% de celdas en 0 (entre observadas)", corto: "en 0", color: "s1", pts: pts("ceros") },
+        { nombre: "% de celdas faltantes", corto: "faltantes", color: "s2", pts: pts("faltantes") }], dec: 2, unidad: " %", decEje: 0 }) +
+      '<details class="mas"><summary>Columnas anómalas por mes</summary>' + tabla(["Mes", "Todos los observados en 0", "100 % nulas", "Constantes no nulas", "Cambio de tasa de nulos", "Celdas faltantes", "Columnas con faltantes", "% en 0", "% faltantes"],
+        d.filter(function (r) { return r.tabla; }).map(function (r) {
+          var t = r.tabla;
+          return [td(L.mesTxt(r.mes)), td(L.n0(t.observados_en_cero), true), td(L.n0(t.columna_100_nula), true), td(L.n0(t.constante_no_nula), true),
+                  td(L.n0(t.cambio_tasa_nulos), true), td(L.n0(t.celdas_faltantes), true), td(L.n0(t.columnas_con_faltantes), true), pct(r.ceros), pct(r.faltantes)];
+        })) + "</details></div>";
+  }
+  // Cantidad de variables con cada señal por mes
+  function panelSenales(meses, umbral) {
+    var s = L.senalesPorMes(meses, umbral);
+    var pts = function (k) { return s.map(function (r) { return { mes: r.mes, valor: r[k], estado: r[k] === null ? "no_disponible" : "ok" }; }); };
+    return '<div class="panel"><div class="t"><h2>Variables con señales por mes</h2>' +
+      ayuda("Cuántas variables están rotas (etapa calidad), cuántas tienen PSI mayor que " + L.nd(umbral, 2) + " contra 201903–201906 y cuántas cambiaron su tasa de nulos más de " + D.limites.umbral_deriva_pp + " pp contra el mes anterior (alerta cambio_tasa_nulos).") + "</div>" +
+      lineas({ titulo: "Variables con señales por mes", x: s.map(function (r) { return r.mes; }), series: [
+        // sin rótulos directos: los tres terminan cerca de 0 y se pisarían; alcanza la leyenda
+        { nombre: "Rotas", corto: "", color: "s1", pts: pts("rotas") },
+        { nombre: "PSI > " + L.nd(umbral, 2), corto: "", color: "s2", pts: pts("psi") },
+        { nombre: "Cambio de tasa de nulos", corto: "", color: "s3", pts: pts("nulos") }], dec: 0, decEje: 0 }) + "</div>";
+  }
+  // PSI por variable de un mes (las 20 mayores), con selector de mes
+  function panelPsi(meses, umbral) {
+    var con = meses.filter(function (m) { return m.psi_var; });
+    var m = con.filter(function (x) { return x.mes === U.mesPsi; })[0] || con[con.length - 1];
+    var lista = L.topPsi(m, 20);
+    return '<div class="panel"><div class="t"><h2>PSI por variable</h2><div class="ctl">' +
+      (con.length ? '<label class="ctl"><span class="sub">Mes</span><select data-ctl="mesPsi">' + con.map(function (x) { return '<option value="' + x.mes + '"' + (x === m ? " selected" : "") + ">" + L.mesTxt(x.mes) + "</option>"; }).join("") + "</select></label>" : "") +
+      ayuda("Las 20 variables de mayor PSI del mes contra 201903–201906 (los meses de entrenamiento del catálogo), en 10 intervalos por cuantiles más uno de faltantes. Convención: menos de 0,10 estable; más de " + L.nd(umbral, 2) + ", corrida (en amarillo).") + "</div></div>" +
+      (lista && lista.length ? barrasPsi(lista, [{ valor: 0.1, nombre: "0,10" }, { valor: umbral, nombre: L.nd(umbral, 2) }], m.mes)
+        : vacio("Ningún mes de la selección trae el PSI por variable (reportes de una versión anterior).")) + "</div>";
+  }
+  // Deriva de las 10 columnas más importantes de la recomendada, según el catálogo de cada mes
+  function panelDerivaImportantes(meses, umbral) {
+    var r = L.derivaImportantes(D, meses, 10);
+    var t = "Deriva de las variables más importantes";
+    var ay = ayuda("PSI de cada mes de las 10 columnas más importantes de la estrategia recomendada, según el catálogo con que se puntuó cada mes. La importancia es por variable del modelo (con lags y deltas): cada una se lleva a su columna del crudo sacando el sufijo y se suma su parte del gain, entre las 20 más importantes que guarda el reporte. Las que no tienen columna propia (razones, tendencias, eventos) no tienen PSI y se cuentan aparte.");
+    if (!r.series.length) return panel(t, "", vacio(D.importancia && D.importancia.length ? "Ningún mes de la selección tiene la importancia de su catálogo." : "El reporte no trae la importancia de las variables."));
+    var cambios = r.porMes.filter(function (x) { return x.cambio; });
+    var fuera = {};
+    r.porMes.forEach(function (x) { if (x.sha12) fuera[x.sha12] = x.sinColumna; });
+    return '<div class="panel"><div class="t"><h2>' + t + "</h2>" + ay + "</div>" +
+      lineas({ titulo: t, x: meses.map(function (m) { return m.mes; }), series: r.series.map(function (s, i) { return { nombre: s.columna, corto: "", color: color(i), pts: s.pts }; }),
+               dec: 3, decEje: 2, refs: [{ valor: umbral, nombre: "PSI " + L.nd(umbral, 2) }] }) +
+      (cambios.length ? '<div class="nota"><b>Cambio de catálogo</b> en ' + cambios.map(function (x) { return L.mesTxt(x.mes); }).join(", ") + ": desde ahí cambian las variables.</div>" : "") +
+      '<div class="nota">Sin columna propia (sin PSI), entre las 20 más importantes: ' + Object.keys(fuera).map(function (h) { return fuera[h] + " (catálogo <code>" + esc(h) + "</code>)"; }).join(", ") + ".</div>" +
+      '<details class="mas"><summary>Columnas de cada mes</summary>' + tabla(["Mes", "Catálogo", "Columnas, de la más importante a la menos"], r.porMes.map(function (x) {
+        return [td(x.cambio ? "<b>" + L.mesTxt(x.mes) + "</b>" : L.mesTxt(x.mes)), td("<code>" + esc(x.sha12 || "—") + "</code>"), td(x.columnas.map(esc).join(", ") || "—")];
+      })) + "</details></div>";
   }
 
   // ---------------------------------------------------------------- Operación
@@ -652,6 +760,7 @@
     else if (a === "escala") U.escala = U.escala === "log" ? "lineal" : "log";
     else if (a === "etapa") U.ocultas[v] = !U.ocultas[v];
     else if (a === "variable") U.variable = v;
+    else if (a === "soloSenales") U.soloSenales = !U.soloSenales;
     else if (a === "corrida") { if (VIVO) VIVO.elegirCorrida(+v); return; }
     else return;
     render();
@@ -670,6 +779,7 @@
     else if (c === "target") S.t = v;
     else if (c === "curva") S.c = +v;
     else if (c === "mesDist") U.mesDist = +v;
+    else if (c === "mesPsi") U.mesPsi = +v;
     else U[c] = v;
     render();
   });

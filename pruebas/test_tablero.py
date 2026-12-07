@@ -19,7 +19,7 @@ from pipeline_competencia02 import registro as R
 from pipeline_competencia02.tablero import servidor as T
 from pipeline_competencia02 import reporte_html as H
 from pruebas.test_registro import URL, base_local, hay_base_local
-from pruebas.test_reporte_tablero import CHROME, NODE, ejecucion
+from pruebas.test_reporte_tablero import CHROME, NODE, ejecucion_con_calidad
 
 NAVEGADOR = Path(__file__).with_name("navegador.js")
 
@@ -57,7 +57,7 @@ class TestTablero(unittest.TestCase):
         # el reporte publicado del entorno, como lo deja `respaldo` en el bucket: <esquema>/index.html
         cls.tmp = tempfile.TemporaryDirectory()
         cls.carpeta = Path(cls.tmp.name) / "ejecucion"
-        ejecucion(cls.carpeta)
+        ejecucion_con_calidad(cls.carpeta)   # con los bloques de calidad (graficos-de-calidad), para comparar también esos
         cls.guardado = H.generar(cls.carpeta)
         cls.reportes = Path(cls.tmp.name) / "bucket"
         (cls.reportes / cls.esquema).mkdir(parents=True)
@@ -241,6 +241,11 @@ class TestTablero(unittest.TestCase):
             guardado = cuerpo_de_meses(navegar(self.guardado.resolve().as_uri() + f"#v={v}", "document.querySelector('.filtros')"))
             self.assertGreater(len(guardado), 1000, v)
             self.assertEqual(vivo, guardado, v)
+            if v == "modelo":   # los bloques de calidad están dentro de lo que se compara
+                for t in ("Calidad de datos: variable × mes", "Ceros y faltantes del dataset entero",
+                          "Variables con señales por mes", 'aria-label="PSI por variable 2020-03"',
+                          "Deriva de las variables más importantes"):
+                    self.assertIn(t, guardado)
 
     @unittest.skipUnless(CHROME and NODE, "sin Chrome o sin Node")
     def test_corridas_avanza_sin_recargar(self):

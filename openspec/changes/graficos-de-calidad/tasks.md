@@ -2,34 +2,51 @@
 
 ## 1. Datos del reporte
 
-- [ ] 1.1 `reporte_html.mes_datos` con `psi_var` (PSI de cada variable del mes, 4 decimales) y `datos()` con
+- [x] 1.1 `reporte_html.mes_datos` con `psi_var` (PSI de cada variable del mes, 4 decimales) y `datos()` con
   `historia_2019` (ceros, faltantes y rotas de 201901–201912, del `reporte.json` del último mes). Verificar: prueba
   con una carpeta sintética (con y sin esos campos: un reporte viejo da `null`, no ceros) y el tamaño del reporte
   guardado de la muestra antes y después
+  Hecho: `reporte_html.psi_var` e `historia_2019`; `TestDatosDeCalidad` (un reporte viejo da `None`). Copia guardada
+  de la muestra (`e2e_96899`, tres meses): 139 KB → 239 KB (77 KB de datos, 22 KB de código).
 
 ## 2. Lógica (logica.js, probada en Node)
 
-- [ ] 2.1 Grilla: estado de cada celda variable × mes (rota o cambio de régimen > PSI > 0,25 > sana > sin dato; 2019
+- [x] 2.1 Grilla: estado de cada celda variable × mes (rota o cambio de régimen > PSI > 0,25 > sana > sin dato; 2019
   sin PSI), orden (con señal primero) y texto de cada celda. Verificar: pruebas en Node con los cinco estados y un
   mes sin PSI
-- [ ] 2.2 Dataset entero: % de celdas faltantes y % de celdas en 0 entre observadas por mes, y la tabla por mes de
+  Hecho: `L.grilla`, `L.celda`, `L.columnasCalidad`; `TestLogicaDeCalidad` (cinco estados, 202002 sin PSI, orden y
+  textos).
+- [x] 2.2 Dataset entero: % de celdas faltantes y % de celdas en 0 entre observadas por mes, y la tabla por mes de
   columnas anómalas. Verificar: prueba en Node con cifras calculadas a mano
-- [ ] 2.3 Conteo de señales por mes (rotas, PSI > 0,25, cambio de tasa de nulos), top 20 de PSI de un mes y deriva
+  Hecho: `L.datasetEntero` (2019 incluido, desde la historia); prueba con 40 %, 27,8 %, 10 % y 20 % calculados a
+  mano.
+- [x] 2.3 Conteo de señales por mes (rotas, PSI > 0,25, cambio de tasa de nulos), top 20 de PSI de un mes y deriva
   de las 10 columnas más importantes de la recomendada (variables del modelo llevadas a su columna; las sin columna
   se cuentan aparte). Verificar: pruebas en Node, incluido un cambio de catálogo entre meses
+  Hecho: `L.senalesPorMes`, `L.topPsi`, `L.columnaDe`, `L.importantesDelMes`, `L.derivaImportantes`; pruebas con el
+  cambio de catálogo (las columnas fuera de las 10 de un mes quedan «fuera», sin hueco).
 
 ## 3. Página (interfaz.js, tablero.css)
 
-- [ ] 3.1 Modelo y datos: la grilla (tabla con color y letra por celda, «solo con señales», desplazamiento propio con
+- [x] 3.1 Modelo y datos: la grilla (tabla con color y letra por celda, «solo con señales», desplazamiento propio con
   encabezados fijos; tocar una fila elige la variable de la línea) en lugar de «Variables con alertas»; el gráfico y
   la tabla del dataset entero; el conteo de señales; PSI por variable con selector de mes; deriva de las importantes.
   Verificar: Chrome (pruebas existentes de mismas cifras en vivo y guardado, ampliadas a los bloques nuevos) y a mano
   con el reporte de la muestra en tema claro, oscuro y ancho de teléfono
-- [ ] 3.2 `docs/reporte.md` (tabla de pestañas y bloques, de dónde sale cada cifra) y `README.md` si cambia algo de
+  Hecho: `panelGrilla`, `panelDataset`, `panelSenales`, `panelPsi` (con `barrasPsi`), `panelDerivaImportantes`;
+  `lineas` con líneas de referencia y una etiqueta sí y una no con más de 12 meses. `TestDibujoDeCalidad` (Chrome) y
+  `test_mismas_cifras_en_vivo_y_en_el_guardado` con `ejecucion_con_calidad`; mirado a mano con la muestra en claro,
+  oscuro y 390 px. `pruebas/referencia_dos_estrategias.json` regenerada: solo suma `psi_var` e `historia_2019`
+  (null).
+- [x] 3.2 `docs/reporte.md` (tabla de pestañas y bloques, de dónde sale cada cifra) y `README.md` si cambia algo de
   lo que se ve. Verificar: la suite pasa; `openspec validate graficos-de-calidad --strict` pasa
+  Hecho: `docs/reporte.md` § Gráficos de calidad y fila de la tabla de pestañas; `README.md`. Suite: 722 pruebas en
+  verde; `validate --strict` pasa.
 - [ ] 3.3 Control de tiempo del mes más largo (`scripts/control_de_tiempo.py --catalogo cf01_m25 --mes 202006
   --limite 900`) con la duración de la etapa `agregados_y_reporte` antes y después, y cuánto sobra, en
   `docs/tiempos.md`
+  Pendiente (7-dic): no corre en la Mac (no están los modelos de `cf01_m25` ni el insumo de 202006); va en la VM de
+  4.4. Generar la página del reporte de la muestra: 9 ms → 13 ms.
 - [ ] 3.4 PR a `main`, CI en verde y merge
 
 ## 4. Versión de la clase y produccion

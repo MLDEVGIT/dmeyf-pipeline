@@ -71,8 +71,23 @@ th,td{padding:5px 7px;border-bottom:1px solid var(--grid);text-align:left;white-
 th{color:var(--ink2);font-weight:600}
 td.n{text-align:right;font-variant-numeric:tabular-nums}
 .p{color:var(--muted);font-style:italic}
-.calor td.c{text-align:center;font-size:.72rem}
-.calor td.on{background:var(--warn-bg);color:var(--ink)}
+/* grilla variable × mes (graficos-de-calidad): desplazamiento propio, encabezado y columna de variables fijos; la
+   letra de cada celda repite el color (R, CR, P, ·) para no depender solo de él */
+.grilla{max-height:420px;overflow:auto;margin-top:6px;border:1px solid var(--grid);border-radius:6px}
+.grilla table{width:auto}
+.grilla th,.grilla td{padding:2px 6px;font-size:.72rem}
+.grilla thead th{position:sticky;top:0;z-index:2;background:var(--surface)}
+.grilla thead th.ref{color:var(--muted)}
+.grilla tbody th{position:sticky;left:0;z-index:1;background:var(--surface);font-weight:400;color:var(--ink)}
+.grilla thead th:first-child{left:0;z-index:3}
+.grilla td{text-align:center;min-width:34px;border-left:1px solid var(--grid)}
+.grilla tbody tr{cursor:pointer}.grilla tbody tr:hover th,.grilla tr.sel th{background:var(--wash);font-weight:600}
+.grilla td.rota,.grilla td.regimen,.leyenda .c-rota{background:var(--critical);color:#fff;font-weight:600}
+.grilla td.psi,.leyenda .c-psi{background:var(--warning);color:#0b0b0b;font-weight:600}
+.grilla td.sin_dato,.leyenda .c-sin{background:var(--wash);color:var(--muted)}
+.leyenda .c-sana{background:var(--surface);border:1px solid var(--ring)}
+svg .ref{stroke:var(--ink2);stroke-width:1;stroke-dasharray:4 3}
+svg .ref-t{fill:var(--ink2);font-size:10px}
 details.mas>summary{cursor:pointer;color:var(--ink2);font-size:.8rem;margin-top:6px}
 details.ayuda{display:inline-block;position:relative}
 details.ayuda>summary{list-style:none;cursor:pointer;width:18px;height:18px;border-radius:50%;border:1px solid var(--ring);
