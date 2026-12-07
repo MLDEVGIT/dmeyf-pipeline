@@ -10,8 +10,10 @@ Estructura:
   registro/                          meses/<yyyymm>.json (estado), ejecuciones.jsonl (intentos), reporte_acumulado.csv
   tmp/                               intentos en curso
   features/<yyyymm>.parquet          solo con una estrategia de reajuste en el catálogo: las variables de los meses que
-                                     una ventana de reajuste puede pedir (los seis anteriores al primero a procesar,
-                                     calculados acá; después, cada corrida deja las de su mes)
+                                     una ventana de reajuste puede pedir (con un tope de cinco meses, los seis
+                                     anteriores al primero a procesar; sin tope, desde el primer mes de la receta:
+                                     201903–201912 para una carpeta que empieza en 202001; reajuste.meses_a_guardar),
+                                     calculados acá; después, cada corrida deja las de su mes
   modelos_reajuste/<yyyymm>/         ídem: los modelos reajustados de cada mes y su reajuste.json (reajuste.py)
   entorno.json                       esquema crudo, cobertura de la historia, catálogo y hashes
 

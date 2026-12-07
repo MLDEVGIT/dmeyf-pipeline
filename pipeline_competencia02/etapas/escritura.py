@@ -29,7 +29,9 @@ def correr(ctx) -> dict:
     tabla = {"numero_de_cliente": clientes[orden], "foto_mes": np.full(n, mes, np.int64)}
     for e in estrategias:
         for m, arr in zip(e["modelos"], semillas[e["id"]]):
-            tabla[f"{e['id']}__semilla_{m['semilla']}"] = arr[orden]
+            # con el ensamble rodante (RE01) la misma semilla viene de varios meses: el mes va en el nombre
+            tabla[f"{e['id']}__{m['mes']}_semilla_{m['semilla']}" if "mes" in m
+                  else f"{e['id']}__semilla_{m['semilla']}"] = arr[orden]
         tabla[f"{e['id']}__ensamble"] = ensamble[e["id"]][orden]
     pdf = pd.DataFrame(tabla)
     con.register("pdf", pdf)

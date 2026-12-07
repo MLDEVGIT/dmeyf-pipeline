@@ -19,10 +19,13 @@ from pruebas.test_fabrica import PARAMS, catalogo, datos
 
 
 class TestPliegues(unittest.TestCase):
-    def test_las_cuatro_ventanas_del_protocolo(self):
+    def test_las_cinco_ventanas_del_protocolo(self):
+        # PLAN_PRUEBAS § 47 (decisión del 7-dic): 201910 es el quinto pliegue, con seis meses de train
         self.assertEqual({d: PL.train_de(d) for d in PL.VALIDACION}, {
             201906: (201903, 201904), 201907: (201903, 201904, 201905),
-            201908: (201903, 201904, 201905, 201906), 201909: (201903, 201904, 201905, 201906, 201907)})
+            201908: (201903, 201904, 201905, 201906), 201909: (201903, 201904, 201905, 201906, 201907),
+            201910: (201903, 201904, 201905, 201906, 201907, 201908)})
+        self.assertEqual(PL.VALIDACION[:4], PL.CUATRO_PLIEGUES)   # las mediciones de antes del 7-dic, como se hicieron
 
     def test_todo_mes_de_train_cumple_t_mas_2(self):
         for d in PL.VALIDACION:
@@ -32,11 +35,16 @@ class TestPliegues(unittest.TestCase):
     def test_el_pliegue_de_201908_es_el_catalogo_de_la_clase(self):
         self.assertEqual(PL.train_de(201908), P.ENTRENAMIENTO)
 
-    def test_octubre_y_posteriores_rechazados(self):
-        for d in (201910, 201911, 201912, 202001):
-            with self.assertRaises(PermissionError):
+    def test_noviembre_y_posteriores_rechazados(self):
+        # hasta el 7-dic esta prueba exigía 201910 bloqueado; desde la decisión del 7-dic (PLAN_PRUEBAS § 47) es el
+        # quinto pliegue, y lo que se rechaza es todo lo posterior
+        for d in (201911, 201912, 202001):
+            with self.assertRaisesRegex(PermissionError, "nada después de 201910"):
                 PL.comprobar_ventana(PL.train_de(201909), d)
-        self.assertNotIn(201910, PL.VALIDACION)
+        self.assertEqual(PL.comprobar_ventana(list(range(201903, 201909)), 201910), PL.train_de(201910))
+        with self.assertRaisesRegex(PermissionError, "201909"):   # un train con 201909 no valida 201910
+            PL.comprobar_ventana(list(range(201903, 201910)), 201910)
+        self.assertEqual(PL.VALIDACION[-1], 201910)
 
     def test_train_con_un_mes_de_mas_o_de_menos(self):
         with self.assertRaisesRegex(PermissionError, "201907"):   # julio no puede entrenar para agosto
@@ -52,10 +60,13 @@ class TestPliegues(unittest.TestCase):
 
 
 class TestParticionesConJulio(unittest.TestCase):
-    def test_julio_permitido_y_octubre_en_adelante_no(self):
+    def test_julio_y_octubre_permitidos_y_noviembre_en_adelante_no(self):
+        # hasta el 7-dic 201910 estaba bloqueado acá; desde el § 47 se permite, desde su archivo aparte
         self.assertIn(201907, P.PERMITIDOS_DESARROLLO)
+        self.assertIn(201910, P.PERMITIDOS_DESARROLLO)
+        self.assertFalse(hasattr(P, "EVALUACION_FINAL"))
         con = duckdb.connect()
-        for m in (201910, 201911, 201912):
+        for m in (201911, 201912):
             with self.assertRaises(PermissionError):
                 P.leer_target(con, ["a.parquet", "b.parquet"], [201907, m])
 
@@ -66,9 +77,13 @@ class TestParticionesConJulio(unittest.TestCase):
         self.assertEqual(TC1.MESES, [201903, 201904, 201905, 201906, 201908, 201909])   # su archivo no cambia
 
     def test_rutas_target(self):
-        r = mock.Mock(target_2019_v2=Path("/x/v2.parquet"), target_2019_jul=Path("/x/jul.parquet"))
+        r = mock.Mock(target_2019_v2=Path("/x/v2.parquet"), target_2019_jul=Path("/x/jul.parquet"),
+                      target_2019_oct=Path("/x/oct.parquet"))
         self.assertEqual(P.rutas_target(r, [201903, 201906]), ["/x/v2.parquet"])
         self.assertEqual(P.rutas_target(r, [201906, 201907]), ["/x/v2.parquet", "/x/jul.parquet"])
+        self.assertEqual(P.rutas_target(r, [201908, 201910]), ["/x/v2.parquet", "/x/oct.parquet"])
+        self.assertEqual(P.rutas_target(r, range(201903, 201911)),
+                         ["/x/v2.parquet", "/x/jul.parquet", "/x/oct.parquet"])
 
     def test_leer_target_de_dos_archivos(self):
         with tempfile.TemporaryDirectory() as d:
@@ -150,7 +165,7 @@ class TestGananciaBanda(unittest.TestCase):
         self.assertEqual((a, b), (float(G.GANANCIA_NETA_ACIERTO), float(-G.COSTO_ENVIO)))
 
 
-def referencia_sintetica(semillas=60, pliegues=PL.VALIDACION, ruido=6.0):
+def referencia_sintetica(semillas=60, pliegues=PL.CUATRO_PLIEGUES, ruido=6.0):
     rng = np.random.default_rng(3)
     meta, P_ = {}, {}
     for i, d in enumerate(pliegues):
@@ -166,7 +181,7 @@ class TestRuidoNulo(unittest.TestCase):
         a, b = PL.ruido_nulo(P_, meta, sorteos=30), PL.ruido_nulo(P_, meta, sorteos=30)
         self.assertEqual(a, b)
         self.assertNotEqual(a["sigma_suma"], PL.ruido_nulo(P_, meta, sorteos=30, semilla=1)["sigma_suma"])
-        self.assertEqual((a["semillas"], a["tam"], set(a["sigma"])), (60, 20, set(PL.VALIDACION)))
+        self.assertEqual((a["semillas"], a["tam"], set(a["sigma"])), (60, 20, set(PL.CUATRO_PLIEGUES)))
 
     def test_menos_de_40_semillas_o_distintas_por_pliegue(self):
         P_, meta = referencia_sintetica(semillas=39)
@@ -197,11 +212,11 @@ class TestRuidoNulo(unittest.TestCase):
             self.assertLess(abs(r["referencia"][d] - m20), 4 * r["sigma"][d])
 
 
-NULO = {"referencia": {d: 100.0 for d in PL.VALIDACION}, "sigma": {d: 2.0 for d in PL.VALIDACION}, "sigma_suma": 4.0}
+NULO = {"referencia": {d: 100.0 for d in PL.CUATRO_PLIEGUES}, "sigma": {d: 2.0 for d in PL.CUATRO_PLIEGUES}, "sigma_suma": 4.0}
 
 
 def brazo(*dif):
-    return {d: 100.0 + x for d, x in zip(PL.VALIDACION, dif)}
+    return {d: 100.0 + x for d, x in zip(PL.CUATRO_PLIEGUES, dif)}
 
 
 class TestRegla(unittest.TestCase):
@@ -462,10 +477,12 @@ class TestCargaConJulio(unittest.TestCase):
                 Xv, clase_v, _ = datos_[201907]
                 self.assertEqual(set(clase_v.tolist()), {2})
                 np.testing.assert_array_equal(Xv, X[200:])        # mismas variables por la fábrica y la evaluación
-                with self.assertRaises(PermissionError):          # octubre sigue bloqueado por los dos caminos
-                    CF.datos(self.PRED, "ultimo_valor", meses=(201910,))
+                # hasta el 7-dic acá se exigía octubre bloqueado; desde el § 47 es el quinto pliegue (TestClaseDeOctubre,
+                # pruebas/test_todos_los_meses.py) y lo bloqueado por los dos caminos es noviembre
                 with self.assertRaises(PermissionError):
-                    F.cargar_entrenamiento(self.PRED, (201909, 201910), "ultimo_valor")
+                    CF.datos(self.PRED, "ultimo_valor", meses=(201911,))
+                with self.assertRaises(PermissionError):
+                    F.cargar_entrenamiento(self.PRED, (201909, 201911), "ultimo_valor")
 
 
 class TestR01Completo(unittest.TestCase):
@@ -485,7 +502,7 @@ class TestR01Completo(unittest.TestCase):
         falso = mock.patch.object(F.K, "predictores", lambda cat=None: lista)
         falso.start()
         self.addCleanup(falso.stop)
-        for d in PL.VALIDACION:
+        for d in PL.CUATRO_PLIEGUES:
             for nombre, n, rondas in (("ref", PL.TAM + PL.POOL, 5), ("brazo", PL.TAM, 6)):
                 self.fabricar(d, nombre, range(n), rondas)
 
@@ -505,7 +522,7 @@ class TestR01Completo(unittest.TestCase):
     def datos_falsos(self, pred, tratamiento, limpieza=None, relleno=None, meses=None, bloques=(), escala=None,
                      inyectar=None):
         (d,) = meses   # un mes por vez: la historia se corta en el mes de validación
-        self.assertIn(d, PL.VALIDACION)
+        self.assertIn(d, PL.CUATRO_PLIEGUES)
         self.leido.append(d)
         return {d: (self.X, self.clase, np.arange(len(self.clase)))}, {}
 
@@ -534,7 +551,7 @@ class TestR01Completo(unittest.TestCase):
         self.assertAlmostEqual(b["suma"], sum(b["diferencia"].values()))
         self.assertAlmostEqual(b["intervalo"][1] - b["intervalo"][0], 4 * r2["nulo"]["sigma_suma"])
         self.assertEqual(b["mejora"], b["1_suma_mayor_que_k_sigma"] and b["2_ningun_pliegue_pierde_mas_que_k_sigma"])
-        for d in PL.VALIDACION:
+        for d in PL.CUATRO_PLIEGUES:
             self.assertAlmostEqual(b["diferencia"][str(d)], b["metrica"][str(d)] - r2["nulo"]["referencia"][str(d)])
         # lectura pareada, descriptiva: brazo − vigente con las mismas semillas
         par = b["contra_vigente_mismas_semillas"]
@@ -546,7 +563,7 @@ class TestR01Completo(unittest.TestCase):
 
     def test_brazo_declarado_no_elegible_no_es_adoptable_aunque_cumpla(self):
         declarado = {"pliegues_contaminados": [201906, 201907], "motivo": "prueba"}
-        vigente = {d: 100.0 for d in PL.VALIDACION}
+        vigente = {d: 100.0 for d in PL.CUATRO_PLIEGUES}
         libre = self.R.lectura("brazo", brazo(3, 3, 4, -1), NULO, vigente, True)   # cumple la regla (TestRegla)
         self.assertEqual((libre["mejora"], libre["elegible"], libre["adoptable"]), (True, True, True))
         self.assertEqual(libre["contra_vigente_mismas_semillas"]["suma"], 9.0)

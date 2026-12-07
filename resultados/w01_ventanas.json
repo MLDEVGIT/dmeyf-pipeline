@@ -1,0 +1,67 @@
+{
+ "experimento": "w01_ventanas",
+ "protocolo": "PLAN_PRUEBAS.md § 47 (W01, descriptiva)",
+ "mes": 201910,
+ "catalogo": "cf01_m25_s2",
+ "semillas": [
+  20261224,
+  20261243
+ ],
+ "inicio_utc": "2026-12-07T16:01:55",
+ "banda": [
+  0.02,
+  0.035
+ ],
+ "ventanas": {
+  "201907-201908": {
+   "meses": 2,
+   "M_201910": 275458990.66797644,
+   "contra_R_201910": -4127358.030451894,
+   "contra_la_larga": -1957956.7779960632,
+   "en_sigmas": -0.7158866492697156
+  },
+  "201905-201908": {
+   "meses": 4,
+   "M_201910": 273267094.79371315,
+   "contra_R_201910": -6319253.90471518,
+   "contra_la_larga": -4149852.65225935,
+   "en_sigmas": -1.5173083203754774
+  },
+  "201903-201908": {
+   "meses": 6,
+   "M_201910": 277416947.4459725,
+   "contra_R_201910": -2169401.2524558306,
+   "contra_la_larga": 0.0,
+   "en_sigmas": 0.0
+  }
+ },
+ "larga": "201903-201908",
+ "sigma_201910": 2735009.487875487,
+ "R_201910": 279586348.69842833,
+ "riesgo": false,
+ "cortas_que_rinden_mas": [],
+ "nota": "descriptiva: comparten semillas, así que σ_201910 es una escala y no una prueba; no cambia la ventana del catálogo (decisión del 7-dic)",
+ "diagonal": {
+  "201906": {
+   "meses_de_train": 2,
+   "R_d": 229443141.6147456
+  },
+  "201907": {
+   "meses_de_train": 3,
+   "R_d": 289601294.9691992
+  },
+  "201908": {
+   "meses_de_train": 4,
+   "R_d": 205992517.1385238
+  },
+  "201909": {
+   "meses_de_train": 5,
+   "R_d": 249922612.9120879
+  },
+  "201910": {
+   "meses_de_train": 6,
+   "R_d": 279586348.69842833
+  }
+ },
+ "segundos": 48.6
+}

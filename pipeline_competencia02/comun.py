@@ -23,11 +23,16 @@ def por_clave(estrategias: list[dict]) -> dict[str, dict]:
     La recomendada es ROL_OFICIAL; la primera alternativa en el orden recibido, ROL_ALTERNATIVA; las demás, su id. Con
     dos estrategias las claves son los roles, como antes: los datos del reporte no cambian, los reportes guardados
     abren igual y las series siguen cuando cambia el catálogo (los ids cambian con él, los roles no). Sirve para
-    cualquier lista con `rol` (y `id` desde la tercera): el catálogo, reporte.json o la retrospectiva del mes."""
+    cualquier lista con `rol` (y `id` desde la tercera): el catálogo, reporte.json o la retrospectiva del mes.
+
+    Un mes en que el reajuste recomendado no estuvo (todos-los-meses), la recomendada del mes es su sustituta, que
+    llega con `sustituye_a`: ocupa la clave de la recomendada y su lugar de primera alternativa queda vacío ese mes, así
+    las demás conservan su clave (la serie de la recomendada sigue y marca el mes; la de la alternativa tiene un hueco)."""
     out, hay_alternativa = {}, False
     for e in sorted(estrategias, key=lambda e: e["rol"] != ROL_OFICIAL):   # sort estable: respeta el orden
         if e["rol"] == ROL_OFICIAL:
             out[ROL_OFICIAL] = e
+            hay_alternativa = bool(e.get("sustituye_a"))   # la sustituta es la primera alternativa del catálogo
         elif not hay_alternativa:
             out[ROL_ALTERNATIVA], hay_alternativa = e, True
         else:

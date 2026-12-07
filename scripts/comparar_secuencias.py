@@ -96,7 +96,7 @@ def main(argv=None) -> int:
                 "correlacion_de_rangos_score": corr_rangos(x["p"][r], y["p"][r]),
                 "probabilidades_identicas": bool(np.array_equal(x["p"][r], y["p"][r])),
                 "probabilidad_minima_enviada": [float(x["p"][r][x["env"][r]].min()), float(y["p"][r][y["env"][r]].min())]}
-        d["coincidencia_entre_estrategias"] = [x["rep"]["coincidencia"]["jaccard"], y["rep"]["coincidencia"]["jaccard"]]
+        d["coincidencia_entre_estrategias"] = [(z["rep"]["coincidencia"] or {}).get("jaccard") for z in (x, y)]   # None: mes de la sustituta
         d["salida_oficial"] = {"jaccard_enviar": jaccard(x["salida_env"], y["salida_env"]),
                                "correlacion_de_rangos_probabilidad": corr_rangos(x["salida_p"], y["salida_p"]),
                                "identica": bool(np.array_equal(x["salida_p"], y["salida_p"])

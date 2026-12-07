@@ -127,7 +127,8 @@ def calcular(raiz: Path, mes: int, estrategias: list[dict]) -> dict:
         p = dec[f"probabilidad_{e['id']}"].to_numpy(np.float64)
         env = dec[f"enviar_{e['id']}"].to_numpy() == 1
         k = int(env.sum())
-        r = {"id": e["id"], "rol": e["rol"], "score": e["score_corto"], "envios": k}
+        r = {"id": e["id"], "rol": e["rol"], "score": e["score_corto"], "envios": k,
+             **({"sustituye_a": e["sustituye_a"]} if e.get("sustituye_a") else {})}   # todos-los-meses (comun.por_clave)
         if en2 is None:
             r["provisional_ausentes_en_t1_enviados"] = int((env & ~en1).sum())
         else:
@@ -144,8 +145,10 @@ def calcular(raiz: Path, mes: int, estrategias: list[dict]) -> dict:
                       "nota_ex_post": "máximo de la curva con la etiqueta ya conocida: referencia, no usable para decidir"})
         out["estrategias"].append(r)
     if en2 is not None:   # contra la primera alternativa, el par de `coincidencia` (n-estrategias)
-        a, b = out["estrategias"][:2]
-        out["diferencia_ganancia_recomendacion_menos_alternativa"] = a["ganancia"] - b["ganancia"]
+        a, b = (out["estrategias"] + [None])[:2]
+        # un mes con la sustituta (todos-los-meses), la recomendada del mes es la primera alternativa: no se mide
+        out["diferencia_ganancia_recomendacion_menos_alternativa"] = (
+            None if a.get("sustituye_a") or b is None else a["ganancia"] - b["ganancia"])
     return out
 
 
@@ -164,7 +167,8 @@ def actualizar(raiz: Path, meses_completados: list[int]) -> dict:
                 estados[mes] = disp["estado"]
                 continue
         rep = json.loads((raiz / "diagnosticos" / str(mes) / "reporte.json").read_text(encoding="utf-8"))
-        estr = sorted(({k: x[k] for k in ("id", "rol", "score_corto")} for x in rep["estrategias"]),
+        estr = sorted(({k: x[k] for k in ("id", "rol", "score_corto", "sustituye_a") if k in x}
+                       for x in rep["estrategias"]),
                       key=lambda x: x["rol"] != "recomendacion_provisional")
         res = calcular(raiz, mes, estr)
         tmp = archivo.with_name(archivo.name + f".tmp-{os.getpid()}")

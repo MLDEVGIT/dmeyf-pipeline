@@ -44,7 +44,7 @@ def main(argv=None) -> int:
     curva, nulo = {n: {} for n in todos}, {b: [] for b in BANDAS}
     rng = np.random.default_rng(PL.SEMILLA_SORTEO)
     ordenes = [rng.permutation(PL.POOL) for _ in range(SORTEOS)]
-    for d in PL.VALIDACION:
+    for d in PL.CUATRO_PLIEGUES:
         cache: dict = {}
         for n in todos:
             P_, b2, cli, _ = R1.puntajes(n, a.modelos / str(d) / n, d, cache, a.hilos)
@@ -68,13 +68,13 @@ def main(argv=None) -> int:
         out["bandas"][b] = {"banda": [f0, f1], "sigma_suma": ss, "sigma": [float(x.std(ddof=1)) for x in nulo[b]],
                             "brazos": {}}
         for n in a.brazos:
-            dd = [media(curva[n][d], f0, f1) - media(curva["cf01"][d], f0, f1) for d in PL.VALIDACION]
+            dd = [media(curva[n][d], f0, f1) - media(curva["cf01"][d], f0, f1) for d in PL.CUATRO_PLIEGUES]
             out["bandas"][b]["brazos"][n] = {"diferencia": dd, "suma": sum(dd), "suma_sobre_sigma": sum(dd) / ss}
     for n in a.brazos:
         banda = [media(curva[n][d], corte[n] - SEMI, corte[n] + SEMI)
-                 - media(curva["cf01"][d], corte["cf01"] - SEMI, corte["cf01"] + SEMI) for d in PL.VALIDACION]
+                 - media(curva["cf01"][d], corte["cf01"] - SEMI, corte["cf01"] + SEMI) for d in PL.CUATRO_PLIEGUES]
         punto = [float(curva[n][d][G.envios(corte[n], len(curva[n][d])) - 1]
-                       - curva["cf01"][d][G.envios(corte["cf01"], len(curva["cf01"][d])) - 1]) for d in PL.VALIDACION]
+                       - curva["cf01"][d][G.envios(corte["cf01"], len(curva["cf01"][d])) - 1]) for d in PL.CUATRO_PLIEGUES]
         out["corte_propio"][n] = {"corte": corte[n], "banda_mas_menos_0,25pp": banda, "suma_banda": sum(banda),
                                   "punto": punto, "suma_punto": sum(punto)}
     fr = [0.015, 0.0175, 0.02, 0.0225, 0.025, 0.0275, 0.03, 0.0325, 0.035, 0.04]
@@ -82,7 +82,7 @@ def main(argv=None) -> int:
         out["curvas"][n] = {str(d): {"en_fraccion": {str(f): float(curva[n][d][G.envios(f, len(curva[n][d])) - 1]) for f in fr},
                                      "maximo": float(curva[n][d].max()),
                                      "fraccion_del_maximo": float((int(curva[n][d].argmax()) + 1) / len(curva[n][d]))}
-                            for d in PL.VALIDACION}
+                            for d in PL.CUATRO_PLIEGUES}
     SALIDA.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("fin")
     return 0

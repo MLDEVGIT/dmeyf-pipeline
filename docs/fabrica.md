@@ -29,6 +29,22 @@ modelos y su manifiesto; con `--subir` los copia a `gs://agustinarazanov_buckito
 
 La fábrica se niega a correr con un mes posterior a 201912 en su configuración (tarea 3.7).
 
+**Nota del 7-dic (cambio `todos-los-meses`, `docs/PLAN_PRUEBAS.md` § 47).** La tabla de arriba es la de los catálogos
+publicados hasta `cf01_m25`, y sigue valiendo para ellos. Desde la decisión de Agustina del 7-dic (usar todos los datos
+posibles; `docs/CONSIGNA.md`), ningún mes de 2019 queda reservado:
+
+| Meses | Rol desde el 7-dic |
+| --- | --- |
+| 201901–201902 | solo historia (lags) |
+| 201903–201909 | entrenamiento de los pliegues y validación de 201906 a 201909 (como antes) |
+| 201910 | **quinto pliegue** (validación, con train 201903–201908) y **mes de train** de `cf01_m25_t10`; su clase va en `RUTAS.target_2019_oct` (`python -m experimentos.tc05_target_201910`), aparte del target versión 2 |
+| 201903–201910 | la ventana publicada de `cf01_m25_t10` (`meses_train`) |
+| 201911–201912 | solo historia: 201911 tiene solo BAJA+1 y 201912 ninguna clase; pedir su clase sigue siendo error |
+
+`particiones.EVALUACION_FINAL` ya no existe (los resúmenes viejos dicen `no_leido: 201910`, que es
+`particiones.NO_LEIDO_ANTES_DEL_7DIC`); `leer_target` lee 201910 solo de su archivo, con las mismas comprobaciones que
+201907 (sin su archivo, en dos archivos o con filas repetidas: error).
+
 ## Hiperparámetros
 
 Iguales para el binario y el multiclase (peso 1), sin búsqueda (la búsqueda de H01 está abajo): `learning_rate`
@@ -356,6 +372,47 @@ derivar con `--semillas` y `--plazo` (cambia la huella del catálogo, como corre
 recomendada o la primera alternativa (es el par fijo de la coincidencia y tiene que estar todos los meses), trae
 modelos, no es binaria, tiene una receta a la que le falta un campo (el mensaje lo nombra), declara muestreo, o cuyo
 corte no es el de una estrategia estática del catálogo o cuyas semillas no son las primeras de esa estrategia.
+
+## Toda la clase de 2019 y el reentrenamiento como recomendación (cambio `todos-los-meses`)
+
+**`cf01_m25_t10`: la receta de `cf01_m25` entrenada con 201903–201910** (`docs/PLAN_PRUEBAS.md` § 47; design,
+decisión 5). Si un brazo pasa TM01, la receta es la suya, con otro nombre, escrita en el § 48 antes de fabricar. Se
+deriva con `python -m pipeline_competencia02.catalogo derivar --catalogo cf01_m25_t10` y se fabrica y sube con
+`python -m entrenamiento.fabrica --catalogo cf01_m25_t10 --hilos 8 --subir`: sin `--meses`, la fábrica usa la ventana
+que declara el catálogo (`catalogo.meses_train`), y para este catálogo cualquier otra ventana es una variante (no se
+sube). Cada campo y su fuente:
+
+| Campo | Valor | De dónde sale |
+| --- | --- | --- |
+| `meses_train` | 201903–201910 | la decisión del 7-dic: toda la clase de 2019 (`catalogo.MESES_T10`) |
+| `params`, `rondas`, `muestreo_continua`, semillas | los de `cf01_m25` (300 rondas, f = 0,25 con peso 4, 20261124–20261143) | la receta que ganó la regla de pliegues (§ 36 y § 40) y se volvió a juzgar en TM01 (§ 47–48) |
+| `corte` | 2,325 % el binario y 3,525 % el multiclase, con `heredado_de` | los de `cf01_m25` (MVE con 201908 y 201909, § 25), **sin volver a derivarlos**: no queda ningún mes con clase después de 201910 |
+| `validacion` | `propia: null`, motivo, receta de la que sale, evidencia descriptiva (W01), decisión, cortes heredados | `catalogo.derivar`: el catálogo dice que no tiene validación propia en 2019 |
+| `estado` | «CANDIDATO DE TODOS-LOS-MESES, no activo …» | pasa a ser el activo solo con la tarea 9.1 |
+
+`adaptar_a_meses` no cambia: `cf01_m25` no declara relleno ni BAJA+3, así que no hay nada que rehacer con la ventana
+nueva (con la receta de `cf01_m25_b305`, sus tres meses de BAJA+3 caben en el horizonte de 201910 + 2).
+
+**`cf01_m25_t10_rj`: el reentrenamiento como recomendación** (design, decisiones 7 a 10). Los mismos modelos y huellas
+de `cf01_m25_t10` (`modelos_de`), con este orden de estrategias: el reajuste (recomendada), el binario estático (la
+**sustituta**, primera alternativa) y el multiclase. Se deriva con
+`python -m pipeline_competencia02.catalogo derivar --catalogo cf01_m25_t10_rj [--semillas N] [--plazo S]`; sin
+`--semillas`, N sale de `resultados/tr01_tiempo.json` (TR01 (a)), y si no está, la derivación termina con error: N
+la fija el tiempo, nunca una ganancia.
+
+| Campo de la receta | Valor | De dónde sale |
+| --- | --- | --- |
+| `params`, `rondas`, `muestreo_continua` | los de la sustituta | el reajuste es el mismo modelo con otra ventana (decisión 4); `catalogo.validar_sustituta` rechaza cualquier diferencia y nombra el campo |
+| `semillas` | las primeras N de la sustituta, N ≥ 5 | `min(20, ⌊(0,75·(plazo − T_antes) − f₁₇) / t₁₇⌋)` con f₁₇ y t₁₇ medidos con la ventana sintética de 17 meses (`experimentos/tr01_tiempo.py`) |
+| `ventana` | `primer_mes` 201903, `max_meses` null, `ultimo` «M-2» | todos los meses con clase madura: 201903…M−2 entera (decisión 8); para 202009, 17 meses |
+| `plazo_s` | 680 | `900 − T_después − 120`; con `DMEYF_REAJUSTE_PLAZO_S=0` no se intenta y la salida es la de la sustituta en cualquier máquina |
+| `tiempo` | `fijo_s`, `s_por_semilla`, `antes_s`, `despues_s` | los de TR01 (a) o, antes de medir, la estimación del § 47 marcada «PROVISORIO» |
+| `corte` | el de la sustituta, `heredado_de` | misma receta y mismo objetivo; cambian la ventana y la cantidad de semillas |
+
+El reajuste entrena como la fábrica (`reajuste.datos_de_la_semilla` y `un_modelo`): el `Dataset` binado con **todas**
+las filas de la ventana, y para cada semilla `filas_y_pesos` (todas las bajas y round(0,25 · n_CONTINUA) CONTINUA
+sorteadas con la semilla, peso 4) y `Dataset.subset`. Con la misma ventana, las mismas filas y la misma receta da el
+mismo modelo que la fábrica (`pruebas/test_todos_los_meses.py`; en la VM, TR01 (c) con `scripts/equivalencia_reajuste.py`).
 
 ## Búsqueda de hiperparámetros (cambio `busqueda-de-hiperparametros`, H01)
 

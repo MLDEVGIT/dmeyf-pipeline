@@ -1,6 +1,8 @@
 """Inferencia: carga y verifica los modelos del catálogo y predice con todas las semillas de cada estrategia
 (dos o más). Los modelos de una estrategia de reajuste no están en el catálogo: son los que la etapa `reajuste` dejó
-para el mes en modelos_reajuste/<mes>/; si ese mes no está disponible, la estrategia no se puntúa. Una estrategia que
+para el mes en modelos_reajuste/<mes>/; si ese mes no está disponible, la estrategia no se puntúa. Si ese reajuste es
+la recomendada (todos-los-meses), su sustituta pasa a ser la recomendada del mes, con `sustituye_a` (con_sustituta):
+la salida es la suya y la corrida sigue igual que con un catálogo de solo estáticas. Una estrategia que
 declara `variables` (el respaldo, modelo-de-respaldo) predice con esas columnas de la matriz del mes
 (catalogo.predictores_de), en su orden; sus modelos se verifican contra esa lista."""
 from __future__ import annotations
@@ -66,7 +68,8 @@ def cargar_estrategias(env: Entorno, reajuste: dict | None = None) -> tuple[dict
                 continue   # no disponible este mes: sin puntajes ni envíos (etapas/estrategias.py lo deja escrito)
             carpeta = env.raiz / R.CARPETA
             e = {**e, "modelos": reajuste["modelos"],
-                 "reajuste": {k: reajuste[k] for k in ("ventana", "semillas", "filas", "positivos", "segundos")}}
+                 "reajuste": {k: reajuste[k] for k in ("ventana", "semillas", "filas", "positivos", "segundos",
+                                                       "rodante") if k in reajuste}}
         pred_e = K.predictores_de(e, pred)   # sin `variables`, la lista entera
         try:
             boosters = cargar_modelos(env, carpeta, e, pred_e)
@@ -83,8 +86,18 @@ def cargar_estrategias(env: Entorno, reajuste: dict | None = None) -> tuple[dict
                     "columnas": None if pred_e == pred else [pred.index(c) for c in pred_e],
                     "estrategia": FraccionClientes(e["corte"]["fraccion"], nombre=e["id"],
                                                    nota=f"{e['candidato']}; corte de {e['corte']['fuente']}")})
-    out.sort(key=lambda e: e["rol"] != ROL_OFICIAL)  # la recomendación primero; después, el orden del catálogo
-    return cat, out
+    return cat, con_sustituta(cat, out)
+
+
+def con_sustituta(cat: dict, estrategias: list[dict]) -> list[dict]:
+    """Las estrategias del mes con la recomendación primero y, después, el orden del catálogo. Si la recomendada del
+    catálogo es un reajuste que no está entre ellas (no disponible, o sacado por puntajes inválidos), la recomendada del
+    mes es su sustituta: rol recomendada y `sustituye_a` = el id del reajuste (todos-los-meses, design decisión 7)."""
+    rec = next(e for e in cat["estrategias"] if e["rol"] == ROL_OFICIAL)
+    if K.es_reajuste(rec) and rec["id"] not in {e["id"] for e in estrategias}:
+        estrategias = [{**e, "rol": ROL_OFICIAL, "sustituye_a": rec["id"]} if e["id"] == rec["sustituta"] else e
+                       for e in estrategias]
+    return sorted(estrategias, key=lambda e: e["rol"] != ROL_OFICIAL)   # sort estable: respeta el orden
 
 
 def inferir(con, env: Entorno, feat: Path, pred: list[str], estrategias: list[dict], tiempos: dict) -> tuple:
@@ -171,6 +184,7 @@ def correr(ctx) -> dict:
         rj.update(disponible=False, motivo="los modelos del mes fallaron al puntuar" if i not in ensamble else
                   "los modelos del mes dieron puntajes no finitos, fuera de [0,1] o incompletos")
         estrategias.remove(e)
+        estrategias[:] = con_sustituta(cat, estrategias)   # si era la recomendada, la salida es la de la sustituta
         semillas.pop(i, None)
         ensamble.pop(i, None)
         tiempos.pop(f"inferencia_{i}_s", None)

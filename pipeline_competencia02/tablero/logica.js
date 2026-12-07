@@ -73,13 +73,16 @@
   function conTarget(m) { return m.target && m.target.estado === "completa"; }
 
   // ---------------------------------------------------------------- negocio
+  var SUSTITUYE = "es la salida del mes: sustituye al reentrenamiento";
   function agregarNegocio(meses, rol, importes) {
     var r = { meses: meses.length, envios: null, costo: null, baja2: null, ganancia: null, enviosConTarget: null,
-              completos: [], sinTarget: [], noDisponible: [] };
+              completos: [], sinTarget: [], noDisponible: [], motivos: {} };
     meses.forEach(function (m) {
       var e = m.estr[rol];
       // una estrategia que se entrena en la corrida puede no estar un mes (reajuste-mensual): no suma y se cuenta aparte
       if (!e && (m.no_disponibles || []).some(function (n) { return n.clave === rol; })) r.noDisponible.push(m.mes);
+      // un mes con la sustituta (todos-los-meses), la alternativa está en la clave de la recomendada: acá no suma
+      else if (!e && rol === ALT && deLaSustituta(m)) { r.noDisponible.push(m.mes); r.motivos[m.mes] = SUSTITUYE; }
       if (!e) return;
       if (e.envios !== null && e.envios !== undefined) {
         r.envios = (r.envios || 0) + e.envios;
@@ -111,14 +114,28 @@
     captura: { nombre: "Ganancia / máximo ex post", unidad: " %", target: true, dec: 1,
                f: function (m, e) { return e.retro && e.retro.max_ex_post > 0 ? 100 * e.retro.ganancia / e.retro.max_ex_post : null; } }
   };
-  // serie por mes: valor null y estado del target cuando la métrica requiere target y no está completo
+  // serie por mes: valor null y estado del target cuando la métrica requiere target y no está completo. En la serie de
+  // la recomendada, `sustituta` marca los meses en que la salida salió de la sustituta del reajuste (todos-los-meses).
   function serie(meses, rol, def, imp) {
     return meses.map(function (m) {
-      var e = m.estr[rol];
-      if (!e) return { mes: m.mes, valor: null, estado: "no_disponible" };
-      if (def.target && !conTarget(m)) return { mes: m.mes, valor: null, estado: m.target ? m.target.estado : "no_disponible" };
-      var v = def.f(m, e, imp);
-      return { mes: m.mes, valor: v === undefined ? null : v, estado: v === null || v === undefined ? "no_disponible" : "ok" };
+      var e = m.estr[rol], p;
+      if (!e) p = { mes: m.mes, valor: null, estado: "no_disponible" };
+      else if (def.target && !conTarget(m)) p = { mes: m.mes, valor: null, estado: m.target ? m.target.estado : "no_disponible" };
+      else {
+        var v = def.f(m, e, imp);
+        p = { mes: m.mes, valor: v === undefined ? null : v, estado: v === null || v === undefined ? "no_disponible" : "ok" };
+      }
+      if (rol === REC && deLaSustituta(m)) p.sustituta = true;
+      return p;
+    });
+  }
+
+  // Reajuste recomendado (todos-los-meses): ¿la salida del mes salió de la sustituta? Y la lista de esos meses, con la
+  // sustituta, el reajuste y el motivo. Sin `salida_de` (cualquier otro catálogo), ningún mes.
+  function deLaSustituta(m) { return !!(m.salida_de && m.salida_de.origen === "sustituta"); }
+  function salidaDeSustituta(meses) {
+    return meses.filter(deLaSustituta).map(function (m) {
+      return { mes: m.mes, sustituta: m.salida_de.sustituta, reajuste: m.salida_de.reajuste, motivo: m.salida_de.motivo };
     });
   }
 
@@ -129,9 +146,13 @@
     meses.forEach(function (m) {
       Object.keys(m.estr).forEach(function (k) {
         var r = m.estr[k].reajuste;
-        if (r) out.push({ mes: m.mes, clave: k, disponible: true, ventana: r.ventana, semillas: r.semillas, segundos: r.segundos });
+        if (r) out.push({ mes: m.mes, clave: k, disponible: true, ventana: r.ventana, semillas: r.semillas, segundos: r.segundos,
+                          salida: !!m.salida_de, jaccard: m.salida_de ? m.salida_de.jaccard : null });
       });
-      (m.no_disponibles || []).forEach(function (n) { out.push({ mes: m.mes, clave: n.clave, disponible: false, motivo: n.motivo }); });
+      (m.no_disponibles || []).forEach(function (n) {
+        out.push({ mes: m.mes, clave: n.clave, disponible: false, motivo: n.motivo, salida: false,
+                   sustituta: deLaSustituta(m) ? m.salida_de.sustituta : null });
+      });
     });
     return out;
   }
@@ -425,7 +446,7 @@
   var L = { REC: REC, ALT: ALT, ROLES: ROLES, CORTO: CORTO, VISTAS: VISTAS, nd: nd, n0: n0, mill: mill, mesTxt: mesTxt,
             estadoInicial: estadoInicial, leerEstado: leerEstado, escribirEstado: escribirEstado, rolesDe: rolesDe, claves: claves,
             seleccionar: seleccionar, conTarget: conTarget, agregarNegocio: agregarNegocio, MET_NEGOCIO: MET_NEGOCIO,
-            entrenadasEnLaCorrida: entrenadasEnLaCorrida,
+            entrenadasEnLaCorrida: entrenadasEnLaCorrida, SUSTITUYE: SUSTITUYE, deLaSustituta: deLaSustituta, salidaDeSustituta: salidaDeSustituta,
             serie: serie, MET_SCORE: MET_SCORE, serieScore: serieScore, MET_CLIENTES: MET_CLIENTES, MET_COINC: MET_COINC,
             serieSimple: serieSimple, pctNulos: pctNulos, pctCeros: pctCeros, alertasPorVariable: alertasPorVariable,
             MET_MEMORIA: MET_MEMORIA, resumenOperacion: resumenOperacion, VISTAS_EN_VIVO: VISTAS_EN_VIVO,

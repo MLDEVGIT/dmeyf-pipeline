@@ -3,7 +3,10 @@
 Pliegues (origen móvil dentro de 2019). Un mes de train t sirve para evaluar d solo si t + 2 ≤ d, porque la clase de
 t usa la presencia en t+1 y t+2. Cada pliegue entrena desde 201903 hasta d − 2 y valida en d:
     201903–201904 -> 201906      201903–201905 -> 201907      201903–201906 -> 201908      201903–201907 -> 201909
-201910 queda reservado: no es un mes de validación.
+    201903–201908 -> 201910      (quinto pliegue, desde la decisión del 7-dic: PLAN_PRUEBAS.md § 47)
+Hasta el 7-dic, 201910 estaba reservado y las mediciones (R01, R02, V01, H01, EP01, S01) usaron los cuatro primeros
+(CUATRO_PLIEGUES): sus scripts los siguen usando, para que se puedan reproducir como se hicieron. Nada después de 201910
+valida: 201911 solo tiene BAJA+1 y 201912 ninguna clase.
 
 Métrica de un ensamble en un mes (sin corte por brazo):
     M = promedio de G(k) para k = ⌈0,020·n⌉ … ⌈0,035·n⌉        (G: evaluacion/ganancia.curva)
@@ -36,7 +39,8 @@ from . import ganancia as G
 from .particiones import mes_mas
 
 PRIMER_MES_TRAIN = 201903
-VALIDACION = (201906, 201907, 201908, 201909)
+CUATRO_PLIEGUES = (201906, 201907, 201908, 201909)   # el protocolo hasta el 7-dic (§ 35 a § 46)
+VALIDACION = CUATRO_PLIEGUES + (201910,)               # cinco pliegues desde el 7-dic (§ 47)
 BANDA = (0.020, 0.035)      # fracción de clientes: elegida después de ver los cortes de los brazos (2,325 %–3,30 %)
 TAM = 20                    # semillas por ensamble (las de cada brazo)
 POOL = 60                   # semillas de la referencia para el ruido nulo, distintas de las de los brazos
@@ -47,6 +51,7 @@ SEMILLAS_POOL = (20261144, 20261203)    # las 60 siguientes (fabrica --semillas-
 SEMILLAS_NUEVAS = (20261224, 20261243)
 BUSQUEDA = (201906, 201907)       # H01: los pliegues con los que se elige (§ 41)
 CONFIRMACION = (201908, 201909)   # H01: los que la búsqueda no lee y deciden la condición 3
+FUERA_TM01 = (201908, 201909, 201910)   # TM01 (§ 47, punto 5): la condición 3 de los brazos de H01 con cinco pliegues
 SORTEOS = 1000
 SEMILLA_SORTEO = 20261203
 K = 2.0
@@ -65,7 +70,8 @@ def comprobar_ventana(train, d: int) -> tuple[int, ...]:
     """El train, si d es un mes de validación y el train es exactamente el del pliegue. Si no, PermissionError que
     nombra los meses. Corre antes de leer la clase."""
     if d not in VALIDACION:
-        raise PermissionError(f"{d} no es un mes de validación de los pliegues {VALIDACION} (201910 está reservado)")
+        raise PermissionError(f"{d} no es un mes de validación de los pliegues {VALIDACION} (nada después de 201910: "
+                              "201911 solo tiene BAJA+1 y 201912 ninguna clase)")
     if train is None:
         raise PermissionError(f"pliegue {d}: el manifiesto no dice con qué meses se entrenó")
     train = tuple(int(m) for m in train)
@@ -75,11 +81,11 @@ def comprobar_ventana(train, d: int) -> tuple[int, ...]:
 
 
 def comprobar_busqueda(d: int) -> int:
-    """Candado de H01 (§ 41): d, si es un pliegue de búsqueda. Si no (201908 y 201909 son de confirmación; 201910 y
-    2020, reservados), PermissionError que nombra el mes. Corre antes de leer ningún dato."""
+    """Candado de H01 (§ 41): d, si es un pliegue de búsqueda. Si no (201908 y 201909 son de confirmación; 201910, del
+    quinto pliegue; 2020, reservado), PermissionError que nombra el mes. Corre antes de leer ningún dato."""
     if int(d) not in BUSQUEDA:
         raise PermissionError(f"{d}: la búsqueda solo lee los pliegues {BUSQUEDA}; {CONFIRMACION} son de "
-                              "confirmación y 201910 y 2020 están reservados")
+                              "confirmación, 201910 es del quinto pliegue y 2020 está reservado")
     return int(d)
 
 
@@ -89,14 +95,15 @@ VALIDACION_PAR = (201907, 201908, 201909)   # meses en que A01 puntúa un modelo
 def comprobar_par(train, d: int) -> tuple[int, ...]:
     """Candado de A01 (PLAN_PRUEBAS § 37): un modelo de un pliegue puntuado en un mes posterior al suyo. Devuelve el
     train si d es 201907, 201908 o 201909 y el train es el de un pliegue (201903…t) con t + 2 ≤ d: el del pliegue de d
-    (la diagonal) o el de uno anterior. Si no, PermissionError. Corre antes de leer la clase; 201910 no entra nunca."""
+    (la diagonal) o el de uno anterior. Si no, PermissionError. Corre antes de leer la clase; 201910 no entra nunca (A01
+    se midió antes del 7-dic, con los cuatro pliegues)."""
     if d not in VALIDACION_PAR:
         raise PermissionError(f"{d} no es un mes de A01 {VALIDACION_PAR} (201906 no tiene un modelo más viejo que el "
-                              "de su pliegue; 201910 está reservado)")
+                              "de su pliegue; 201910 no es de A01, que se midió antes del 7-dic)")
     if train is None:
         raise PermissionError(f"mes {d}: el manifiesto no dice con qué meses se entrenó")
     train = tuple(int(m) for m in train)
-    validos = [train_de(x) for x in VALIDACION if x <= d]   # train_de(x) termina en x − 2: t + 2 = x ≤ d
+    validos = [train_de(x) for x in CUATRO_PLIEGUES if x <= d]   # train_de(x) termina en x − 2: t + 2 = x ≤ d
     if train not in validos:
         raise PermissionError(f"mes {d}: train {train}; tiene que ser 201903…t de un pliegue con t + 2 ≤ {d}: "
                               f"{validos}")
@@ -110,11 +117,12 @@ def ganancia_banda(score, es_baja2, clientes, banda=BANDA) -> float:
     return float(g[k0 - 1:k1].mean())
 
 
-def ruido_nulo(P_: dict, meta: dict, tam: int = TAM, sorteos: int = SORTEOS, semilla: int = SEMILLA_SORTEO) -> dict:
+def ruido_nulo(P_: dict, meta: dict, tam: int = TAM, sorteos: int = SORTEOS, semilla: int = SEMILLA_SORTEO, *,
+               confirmacion: tuple = CONFIRMACION) -> dict:
     """P_[d] = matriz semillas × clientes de la referencia en el pliegue d; meta[d] = (es_baja2, clientes).
     Devuelve referencia[d], sigma[d] y sigma_suma (ver el encabezado). Mismo sorteo con la misma semilla. Si están
-    los pliegues de CONFIRMACION, también sigma_confirmacion: el desvío de la suma de sus diferencias en los mismos
-    sorteos (σ_fuera de H01)."""
+    los pliegues de `confirmacion`, también sigma_confirmacion: el desvío de la suma de sus diferencias en los mismos
+    sorteos (σ_fuera de H01 con CONFIRMACION; σ_fuera3 de TM01 con FUERA_TM01)."""
     semillas = {len(p) for p in P_.values()}
     if len(semillas) != 1 or min(semillas) < 2 * tam:
         raise ValueError(f"la referencia necesita las mismas semillas en todos los pliegues y al menos {2 * tam}: "
@@ -132,15 +140,17 @@ def ruido_nulo(P_: dict, meta: dict, tam: int = TAM, sorteos: int = SORTEOS, sem
            "referencia": {d: float(np.mean(a[d] + b[d])) for d in P_},
            "sigma": {d: float(dif[d].std(ddof=1)) for d in P_},
            "sigma_suma": float(sum(dif.values()).std(ddof=1))}
-    if set(CONFIRMACION) <= set(P_):
-        out["sigma_confirmacion"] = float(sum(dif[d] for d in CONFIRMACION).std(ddof=1))
+    if set(confirmacion) <= set(P_):
+        out["sigma_confirmacion"] = float(sum(dif[d] for d in confirmacion).std(ddof=1))
     return out
 
 
-def regla(brazo: dict, nulo: dict, k: float = K, de_busqueda: bool = False) -> dict:
+def regla(brazo: dict, nulo: dict, k: float = K, de_busqueda: bool = False,
+          confirmacion: tuple = CONFIRMACION) -> dict:
     """brazo[d] = métrica del ensamble del brazo en el pliegue d; nulo = lo que devuelve ruido_nulo.
-    `de_busqueda`: un brazo de H01, elegido con los pliegues de BUSQUEDA: se agrega la condición 3 (encabezado), que
-    necesita sigma_confirmacion en `nulo`."""
+    `de_busqueda`: un brazo de H01, elegido con los pliegues de BUSQUEDA: se agrega la condición 3 (encabezado) sobre
+    los pliegues de `confirmacion` (H01: CONFIRMACION; TM01: FUERA_TM01), que necesita su sigma_confirmacion en
+    `nulo` (calculado con los mismos pliegues)."""
     if set(brazo) != set(nulo["referencia"]):
         raise ValueError(f"pliegues distintos: {sorted(brazo)} contra {sorted(nulo['referencia'])}")
     dif = {d: brazo[d] - nulo["referencia"][d] for d in sorted(brazo)}
@@ -154,9 +164,9 @@ def regla(brazo: dict, nulo: dict, k: float = K, de_busqueda: bool = False) -> d
                            "desvio_entre_pliegues": float(d_.std(ddof=1)) if len(d_) > 1 else None},
            "mejora": bool(suma > margen and not vetan)}
     if de_busqueda:
-        if not set(CONFIRMACION) <= set(dif) or "sigma_confirmacion" not in nulo:
-            raise ValueError(f"un brazo de búsqueda se mide con los pliegues {CONFIRMACION} y su σ (sigma_confirmacion)")
-        fuera, margen3 = sum(dif[d] for d in CONFIRMACION), k * nulo["sigma_confirmacion"]
+        if not set(confirmacion) <= set(dif) or "sigma_confirmacion" not in nulo:
+            raise ValueError(f"un brazo de búsqueda se mide con los pliegues {confirmacion} y su σ (sigma_confirmacion)")
+        fuera, margen3 = sum(dif[d] for d in confirmacion), k * nulo["sigma_confirmacion"]
         out.update({"suma_confirmacion": fuera, "intervalo_confirmacion": [fuera - margen3, fuera + margen3],
                     "3_confirmacion_mayor_que_k_sigma": bool(fuera > margen3),
                     "usados_en_la_busqueda": [d for d in BUSQUEDA if d in dif],
@@ -166,7 +176,7 @@ def regla(brazo: dict, nulo: dict, k: float = K, de_busqueda: bool = False) -> d
     return out
 
 
-def potencia(efecto: float, sigma_suma: float, pliegues: int = len(VALIDACION), k: float = K, tam: int = TAM,
+def potencia(efecto: float, sigma_suma: float, pliegues: int = len(CUATRO_PLIEGUES), k: float = K, tam: int = TAM,
              pool: int = POOL) -> float:
     """P(S > k·σ_suma) si el efecto verdadero es `efecto` por pliegue, solo con ruido de semillas y sin el veto.
 

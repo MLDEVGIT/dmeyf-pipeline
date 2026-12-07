@@ -67,7 +67,7 @@ def reajuste_de(d: int) -> int:
 
 def celdas() -> list[tuple[int, int]]:
     """Las nueve (t, d): cada mes de A01 con el modelo de su pliegue y los de los pliegues anteriores."""
-    return [(PL.train_de(x)[-1], d) for d in MESES for x in PL.VALIDACION if x <= d]
+    return [(PL.train_de(x)[-1], d) for d in MESES for x in PL.CUATRO_PLIEGUES if x <= d]
 
 
 def sortear(pool: dict, meta: dict, tams=TAMS, sorteos: int = SORTEOS, semilla: int = SEMILLA_SORTEO) -> dict:

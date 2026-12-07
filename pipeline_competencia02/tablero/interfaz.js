@@ -144,7 +144,8 @@
                  '<circle cx="' + X(i).toFixed(1) + '" cy="' + (base - 6).toFixed(1) + '" r="11" fill="transparent"/></g>');
           return;
         }
-        tip = L.mesTxt(p.mes) + " · " + s.nombre + ": " + fmtv(p.valor, c.dec, c.unidad);
+        tip = L.mesTxt(p.mes) + " · " + s.nombre + ": " + fmtv(p.valor, c.dec, c.unidad) + (p.sustituta ? " (salida de la sustituta)" : "");
+        if (p.sustituta) o.push('<circle class="sustituta" cx="' + X(i).toFixed(1) + '" cy="' + Y(p.valor).toFixed(1) + '" r="7"/>');
         o.push('<g data-tip="' + esc(tip) + '"><circle class="pt" cx="' + X(i).toFixed(1) + '" cy="' + Y(p.valor).toFixed(1) + '" r="4" fill="var(--' + s.color + ')"/>' +
                '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.valor).toFixed(1) + '" r="12" fill="transparent"/></g>');
       });
@@ -340,31 +341,46 @@
   // Estrategias que se entrenan en la corrida (reajuste-mensual). `bandaNoDisponibles`: los meses en que no estuvieron,
   // con el motivo. `panelEntrenadas`: la tabla completa (ventana, semillas y tiempo cuando estuvieron).
   function bandaNoDisponibles(meses) {
-    var no = L.entrenadasEnLaCorrida(meses).filter(function (x) { return !x.disponible; });
+    var no = L.entrenadasEnLaCorrida(meses).filter(function (x) { return !x.disponible && !x.sustituta; });   // el recomendado: bandaSustituta
     if (!no.length) return "";
     return '<div class="banda"><b>Estrategia no disponible:</b> ' + no.map(function (x) {
       return '<span class="chip">' + L.mesTxt(x.mes) + " · " + esc(EST[x.clave] ? EST[x.clave].corto : x.clave) + "</span> " + esc(x.motivo);
     }).join("; ") + ' <span class="sub">Se entrena en la corrida y ese mes no terminó: sin puntajes ni envíos (no cuenta como 0). La salida, que es la de la recomendada, no cambia.</span></div>';
+  }
+  // Reajuste recomendado (todos-los-meses): los meses en que la salida salió de la sustituta, con el motivo. En las
+  // series de la recomendada, esos meses llevan un anillo (lineas, `p.sustituta`).
+  function bandaSustituta(meses) {
+    var s = L.salidaDeSustituta(meses);
+    if (!s.length) return "";
+    return '<div class="banda"><b>Salida de la sustituta:</b> ' + s.map(function (x) {
+      return '<span class="chip">' + L.mesTxt(x.mes) + " · <code>" + esc(x.sustituta) + "</code></span> " + esc(x.motivo);
+    }).join("; ") + ' <span class="sub">La recomendación es el reentrenamiento; esos meses no terminó dentro del plazo o falló, y la salida fue la del binario estático (la sustituta). En las series de la recomendada, el anillo marca esos meses.</span></div>';
   }
   function panelEntrenadas(meses) {
     var filas = L.entrenadasEnLaCorrida(meses);
     if (!filas.length) return "";
     return '<div class="panel" style="margin-top:12px"><div class="t"><h2>Estrategias que se entrenan en la corrida</h2>' +
       ayuda("El reajuste reentrena cada mes el binario del catálogo con los últimos meses que ya tienen clase (hasta dos meses antes del que se procesa), dentro de un plazo. Si no termina o falla, ese mes no está disponible; la salida es siempre la de la recomendada.") + "</div>" +
-      tabla(["Mes", "Estrategia", "Estado", "Meses de entrenamiento", "Semillas", "Tiempo", "Motivo"], filas.map(function (x) {
+      tabla(["Mes", "Estrategia", "Estado", "Meses de entrenamiento", "Semillas", "Tiempo", "Salida", "Motivo"], filas.map(function (x) {
         var nombre = td(esc(EST[x.clave] ? EST[x.clave].corto : x.clave));
+        var salida = x.salida ? td("del reajuste" + (x.jaccard === null || x.jaccard === undefined ? "" : " (Jaccard con la sustituta " + L.nd(x.jaccard, 3) + ")")) :
+          x.sustituta ? td("de la sustituta <code>" + esc(x.sustituta) + "</code>") : tdp("—");
         return x.disponible ?
-          [td(L.mesTxt(x.mes)), nombre, td("disponible"), td(L.mesTxt(x.ventana[0]) + " a " + L.mesTxt(x.ventana[x.ventana.length - 1]) + " (" + x.ventana.length + ")"), td(L.n0(x.semillas), true), td(seg(x.segundos), true), td("")] :
-          [td(L.mesTxt(x.mes)), nombre, td('<span class="chip pendiente">no disponible</span>'), tdp("—"), tdp("—"), tdp("—"), td(esc(x.motivo))];
+          [td(L.mesTxt(x.mes)), nombre, td("disponible"), td(L.mesTxt(x.ventana[0]) + " a " + L.mesTxt(x.ventana[x.ventana.length - 1]) + " (" + x.ventana.length + ")"), td(L.n0(x.semillas), true), td(seg(x.segundos), true), salida, td("")] :
+          [td(L.mesTxt(x.mes)), nombre, td('<span class="chip pendiente">no disponible</span>'), tdp("—"), tdp("—"), tdp("—"), salida, td(esc(x.motivo))];
       })) + "</div>";
   }
 
   // ---------------------------------------------------------------- Negocio
   function vistaNegocio(meses, roles) {
     var sinT = meses.filter(function (m) { return !L.conTarget(m); });
-    var o = [chipsAlertas(meses), bandaNoDisponibles(meses)];
+    var o = [chipsAlertas(meses), bandaNoDisponibles(meses), bandaSustituta(meses)];
     // meses que suma cada estrategia: todos, salvo aquellos en que no estuvo disponible
-    var nM = function (a) { return (meses.length - a.noDisponible.length) + " meses" + (a.noDisponible.length ? ", no disponible en " + a.noDisponible.length : ""); };
+    var nM = function (a) {
+      var sust = a.noDisponible.filter(function (m) { return a.motivos[m]; }).length;   // todos-los-meses
+      return (meses.length - a.noDisponible.length) + " meses" + (a.noDisponible.length ? ", no disponible en " + a.noDisponible.length : "") +
+        (sust ? " (" + sust + ": " + L.SUSTITUYE + ")" : "");
+    };
     if (sinT.length) o.push('<div class="banda">Sin target completo: ' + sinT.map(chipT).join(" ") + ' <span class="sub">ganancia y BAJA+2 pendientes en esos meses; no se cuentan como 0</span></div>');
     var ag = {}; roles.forEach(function (r) { ag[r] = L.agregarNegocio(meses, r, D.importes); });
     function card(titulo, ayudaTxt, fn) {

@@ -199,7 +199,7 @@ class TestA01Completo(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dir = Path(cls.tmp.name)
         cls.X, cls.clase, pred = datos()
-        for d in PL.VALIDACION:
+        for d in PL.CUATRO_PLIEGUES:
             cat = {"tratamiento": "ultimo_valor", "target_version": 2, "estrategias": [
                 {"id": "bin", "objetivo": "binary", "num_class": None, "columna_score": None,
                  "params": {**PARAMS, "feature_fraction": 0.5}, "rondas": 3 + d % 10,

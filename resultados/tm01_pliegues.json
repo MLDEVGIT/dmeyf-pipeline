@@ -1,0 +1,613 @@
+{
+ "experimento": "tm01_pliegues",
+ "protocolo": "PLAN_PRUEBAS.md § 47",
+ "referencia": "cf01_m25",
+ "fila_0b": "cf01_m25_s2",
+ "inicio_utc": "2026-12-07T15:59:01",
+ "banda": [
+  0.02,
+  0.035
+ ],
+ "k": 2.0,
+ "pliegues": {
+  "201906": {
+   "train": [
+    201903,
+    201904
+   ],
+   "clientes": 128370,
+   "baja2": 589,
+   "nuevo": false
+  },
+  "201907": {
+   "train": [
+    201903,
+    201904,
+    201905
+   ],
+   "clientes": 129853,
+   "baja2": 656,
+   "nuevo": false
+  },
+  "201908": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906
+   ],
+   "clientes": 131775,
+   "baja2": 543,
+   "nuevo": false
+  },
+  "201909": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907
+   ],
+   "clientes": 133419,
+   "baja2": 615,
+   "nuevo": false
+  },
+  "201910": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907,
+    201908
+   ],
+   "clientes": 135633,
+   "baja2": 632,
+   "nuevo": true
+  }
+ },
+ "controles": {
+  "semillas_del_protocolo": true,
+  "muestras_distintas": {
+   "del_pool": 60,
+   "con_huella": 60,
+   "distintas": 60,
+   "ok": true
+  },
+  "mismas_filas": {
+   "ok": true,
+   "semillas_distintas": []
+  },
+  "nulo_igual_a_la_etapa_1": {
+   "archivo": "resultados/r02_pliegues_etapa1.json",
+   "ok": true
+  },
+  "nulo_igual_a_la_etapa_1_de_tm01": {
+   "archivo": "resultados/tm01_etapa1.json",
+   "ok": true
+  },
+  "cuatro_pliegues_iguales": {
+   "catalogos": [
+    "cf01_m25_b305",
+    "cf01_m25_hb",
+    "cf01_m25_hr",
+    "fila_0",
+    "fila_0b",
+    "rango_bz"
+   ],
+   "pliegues": [
+    201906,
+    201907,
+    201908,
+    201909
+   ],
+   "ok": true
+  }
+ },
+ "nulo": {
+  "semillas": 60,
+  "tam": 20,
+  "sorteos": 1000,
+  "semilla_sorteo": 20261203,
+  "referencia": {
+   "201906": 229443141.6147456,
+   "201907": 289601294.9691992,
+   "201908": 205992517.1385238,
+   "201909": 249922612.9120879,
+   "201910": 279586348.69842833
+  },
+  "sigma": {
+   "201906": 3128308.1915347176,
+   "201907": 2602695.527277311,
+   "201908": 1941475.492607895,
+   "201909": 3209218.145704537,
+   "201910": 2735009.487875487
+  },
+  "sigma_suma": 5516700.984389235,
+  "sigma_confirmacion": 4650972.954038385,
+  "sigma_fuera3": 4650972.954038385,
+  "pliegues_fuera3": [
+   201908,
+   201909,
+   201910
+  ]
+ },
+ "sigma_201910": 2735009.487875487,
+ "R_201910": 279586348.69842833,
+ "umbrales": {
+  "cf01_m25_hr": {
+   "S4": -1094474.3330638707,
+   "U": 12127876.301842341,
+   "U3": 9203315.416904666,
+   "delta_201908_mas_201909": 98630.49117210507,
+   "umbral_que_manda": 12127876.301842341,
+   "p_pasar_sin_efecto": 2.803577592302986e-08,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 1.4006376503061801e-08
+  },
+  "cf01_m25_hb": {
+   "S4": 2625047.656473458,
+   "U": 8408354.312305013,
+   "U3": 8520556.164024062,
+   "delta_201908_mas_201909": 781389.7440527081,
+   "umbral_que_manda": 8520556.164024062,
+   "p_pasar_sin_efecto": 6.794580288160823e-05,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 0.0002144326481222647
+  },
+  "cf01_m25_b305": {
+   "S4": 6112774.409460992,
+   "U": 4920627.559317479,
+   "umbral_que_manda": 4920627.559317479,
+   "p_pasar_sin_efecto": 0.01378079370328189,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 0.06436345629677653
+  },
+  "rango_bz": {
+   "S4": 7152415.048897177,
+   "U": 3880986.9198812936,
+   "umbral_que_manda": 3880986.9198812936,
+   "p_pasar_sin_efecto": 0.04111274107908347,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 0.174328124916109
+  }
+ },
+ "error_de_familia": {
+  "incondicional_por_brazo": 0.0071529392177148154,
+  "incondicional_familia": 0.028611756870859262,
+  "condicional_familia": 0.05496150862102289,
+  "nota": "cota de la unión: los brazos comparten semillas y la fila 0b"
+ },
+ "potencia": {
+  "5 M por mes": 0.9990346128708519,
+  "10 M por mes": 1.0
+ },
+ "brazos_declarados": {
+  "cf01_m25_hr": {
+   "medicion": "H01, § 41–42",
+   "resumen": "h01_busqueda.json",
+   "por_que": "el número de rondas que conviene crece con las filas de train"
+  },
+  "cf01_m25_hb": {
+   "medicion": "H01, § 41–42",
+   "resumen": "h01_busqueda.json",
+   "por_que": "min_data_in_leaf y las hojas escalan con la cantidad de datos; se buscaron con 2 y 3 meses"
+  },
+  "cf01_m25_b305": {
+   "medicion": "R02, § 39–40",
+   "resumen": "r02_pliegues.json",
+   "por_que": "las BAJA+3 pesan distinto con más meses"
+  },
+  "rango_bz": {
+   "medicion": "EP01, § 45–46",
+   "resumen": "ep01_podio.json",
+   "por_que": "la deriva en pesos que corrige el rango crece con la distancia entre train y mes"
+  }
+ },
+ "no_se_vuelven_a_juzgar": {
+  "cf01_m25_sh": "S01 (§ 44): el respaldo pierde de 14 a 27 veces σ_S; un modelo sin historia",
+  "cf01_m25_shr": "S01 (§ 44): ídem",
+  "rango_bm": "EP01 (§ 46): −12,69 M con 201907 vetando; el multiclase pierde contra el binario en los cuatro pliegues",
+  "rango_de_semillas": "EP01 (§ 46): −8,74 M, descriptivo; una forma de promediar"
+ },
+ "filas_0": {
+  "fila_0": {
+   "metrica": {
+    "201906": 230110990.3946002,
+    "201907": 289160495.3798768,
+    "201908": 209586967.89686552,
+    "201909": 251507431.31868133,
+    "201910": 277312134.086444
+   },
+   "diferencia": {
+    "201906": 667848.7798546255,
+    "201907": -440799.5893223882,
+    "201908": 3594450.7583417296,
+    "201909": 1584818.406593442,
+    "201910": -2274214.6119843125
+   },
+   "suma": 3132103.7434830964,
+   "intervalo": [
+    -7901298.225295374,
+    14165505.712261567
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 3,
+    "media": 626420.7486966193,
+    "desvio_entre_pliegues": 2195568.7894083224
+   },
+   "mejora": false,
+   "delta_201910": -2274214.6119843125,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 230110990.3946002,
+     "201907": 289160495.3798768,
+     "201908": 209586967.89686552,
+     "201909": 251507431.31868133
+    },
+    "diferencia": {
+     "201906": 667848.7798546255,
+     "201907": -440799.5893223882,
+     "201908": 3594450.7583417296,
+     "201909": 1584818.406593442
+    },
+    "suma": 5406318.355467409
+   },
+   "catalogo": "cf01_m25",
+   "dentro_de_k_sigma": true
+  },
+  "fila_0b": {
+   "metrica": {
+    "201906": 229933368.3800623,
+    "201907": 287147405.0308008,
+    "201908": 208653803.08392316,
+    "201909": 249721717.03296703,
+    "201910": 277416947.4459725
+   },
+   "diferencia": {
+    "201906": 490226.7653167248,
+    "201907": -2453889.938398361,
+    "201908": 2661285.945399374,
+    "201909": -200895.87912085652,
+    "201910": -2169401.2524558306
+   },
+   "suma": -1672674.3592589498,
+   "intervalo": [
+    -12706076.32803742,
+    9360727.60951952
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 2,
+    "media": -334534.87185178994,
+    "desvio_entre_pliegues": 2093527.766735257
+   },
+   "mejora": false,
+   "delta_201910": -2169401.2524558306,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 229933368.3800623,
+     "201907": 287147405.0308008,
+     "201908": 208653803.08392316,
+     "201909": 249721717.03296703
+    },
+    "diferencia": {
+     "201906": 490226.7653167248,
+     "201907": -2453889.938398361,
+     "201908": 2661285.945399374,
+     "201909": -200895.87912085652
+    },
+    "suma": 496726.8931968808
+   },
+   "catalogo": "cf01_m25_s2",
+   "dentro_de_k_sigma": true
+  }
+ },
+ "compuerta": true,
+ "referencia_40": {
+  "201906": 230010429.49117354,
+  "201907": 290040734.8049283,
+  "201908": 206176725.9858444,
+  "201909": 250769899.4505494,
+  "201910": 280009532.36738694
+ },
+ "brazos": {
+  "cf01_m25_hr": {
+   "metrica": {
+    "201906": 229912807.63239875,
+    "201907": 287938524.12731004,
+    "201908": 207993691.8604651,
+    "201909": 248020068.68131867,
+    "201910": 276660562.3772102
+   },
+   "diferencia": {
+    "201906": 469666.01765316725,
+    "201907": -1662770.841889143,
+    "201908": 2001174.721941322,
+    "201909": -1902544.230769217,
+    "201910": -2925786.321218133
+   },
+   "suma": -4020260.6542820036,
+   "intervalo": [
+    -15053662.623060474,
+    7013141.314496467
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 2,
+    "media": -804052.1308564007,
+    "desvio_entre_pliegues": 1996089.5715309607
+   },
+   "mejora": false,
+   "suma_confirmacion": -2827155.830046028,
+   "intervalo_confirmacion": [
+    -12129101.738122799,
+    6474790.078030743
+   ],
+   "3_confirmacion_mayor_que_k_sigma": false,
+   "usados_en_la_busqueda": [
+    201906,
+    201907
+   ],
+   "advertencia": "los Δ de los pliegues de búsqueda están sesgados hacia arriba por la selección; S los suma y la condición 3 no",
+   "delta_201910": -2925786.321218133,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 229912807.63239875,
+     "201907": 287938524.12731004,
+     "201908": 207993691.8604651,
+     "201909": 248020068.68131867
+    },
+    "diferencia": {
+     "201906": 469666.01765316725,
+     "201907": -1662770.841889143,
+     "201908": 2001174.721941322,
+     "201909": -1902544.230769217
+    },
+    "suma": -1094474.3330638707
+   },
+   "pliegues_de_la_condicion_3": [
+    201908,
+    201909,
+    201910
+   ],
+   "contra_fila_0b": {
+    "diferencia": {
+     "201906": -20560.74766355753,
+     "201907": 791119.0965092182,
+     "201908": -660111.2234580517,
+     "201909": -1701648.3516483605,
+     "201910": -756385.0687623024
+    },
+    "suma": -2347586.295023054,
+    "entra_en_la_regla": false
+   },
+   "U": 12127876.301842341,
+   "supera_U": false,
+   "adoptable": false,
+   "recomendado": false
+  },
+  "cf01_m25_hb": {
+   "metrica": {
+    "201906": 228604344.49636552,
+    "201907": 292283750.0,
+    "201908": 206234692.87158746,
+    "201909": 250461826.92307693,
+    "201910": 275619992.63261294
+   },
+   "diferencia": {
+    "201906": -838797.1183800697,
+    "201907": 2682455.0308008194,
+    "201908": 242175.733063668,
+    "201909": 539214.0109890401,
+    "201910": -3966356.065815389
+   },
+   "suma": -1341308.4093419313,
+   "intervalo": [
+    -12374710.378120402,
+    9692093.55943654
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 3,
+    "media": -268261.6818683863,
+    "desvio_entre_pliegues": 2430056.852443961
+   },
+   "mejora": false,
+   "suma_confirmacion": -3184966.321762681,
+   "intervalo_confirmacion": [
+    -12486912.229839452,
+    6116979.58631409
+   ],
+   "3_confirmacion_mayor_que_k_sigma": false,
+   "usados_en_la_busqueda": [
+    201906,
+    201907
+   ],
+   "advertencia": "los Δ de los pliegues de búsqueda están sesgados hacia arriba por la selección; S los suma y la condición 3 no",
+   "delta_201910": -3966356.065815389,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 228604344.49636552,
+     "201907": 292283750.0,
+     "201908": 206234692.87158746,
+     "201909": 250461826.92307693
+    },
+    "diferencia": {
+     "201906": -838797.1183800697,
+     "201907": 2682455.0308008194,
+     "201908": 242175.733063668,
+     "201909": 539214.0109890401
+    },
+    "suma": 2625047.656473458
+   },
+   "pliegues_de_la_condicion_3": [
+    201908,
+    201909,
+    201910
+   ],
+   "contra_fila_0b": {
+    "diferencia": {
+     "201906": -1329023.8836967945,
+     "201907": 5136344.969199181,
+     "201908": -2419110.2123357058,
+     "201909": 740109.8901098967,
+     "201910": -1796954.8133595586
+    },
+    "suma": 331365.9499170184,
+    "entra_en_la_regla": false
+   },
+   "U": 8408354.312305013,
+   "supera_U": false,
+   "adoptable": false,
+   "recomendado": false
+  },
+  "cf01_m25_b305": {
+   "metrica": {
+    "201906": 230285185.61786085,
+    "201907": 288819427.6180698,
+    "201908": 210845461.32457027,
+    "201909": 251122266.48351648,
+    "201910": 281451721.5127701
+   },
+   "diferencia": {
+    "201906": 842044.0031152666,
+    "201907": -781867.351129353,
+    "201908": 4852944.186046481,
+    "201909": 1199653.571428597,
+    "201910": 1865372.8143417835
+   },
+   "suma": 7978147.223802775,
+   "intervalo": [
+    -3055254.7449756954,
+    19011549.192581244
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 4,
+    "media": 1595629.444760555,
+    "desvio_entre_pliegues": 2065190.0477812656
+   },
+   "mejora": false,
+   "delta_201910": 1865372.8143417835,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 230285185.61786085,
+     "201907": 288819427.6180698,
+     "201908": 210845461.32457027,
+     "201909": 251122266.48351648
+    },
+    "diferencia": {
+     "201906": 842044.0031152666,
+     "201907": -781867.351129353,
+     "201908": 4852944.186046481,
+     "201909": 1199653.571428597
+    },
+    "suma": 6112774.409460992
+   },
+   "contra_fila_0b": {
+    "diferencia": {
+     "201906": 351817.2377985418,
+     "201907": 1672022.5872690082,
+     "201908": 2191658.2406471074,
+     "201909": 1400549.4505494535,
+     "201910": 4034774.066797614
+    },
+    "suma": 9650821.583061725,
+    "entra_en_la_regla": false
+   },
+   "U": 4920627.559317479,
+   "supera_U": false,
+   "adoptable": false,
+   "recomendado": false
+  },
+  "rango_bz": {
+   "metrica": {
+    "201906": 233574905.24402907,
+    "201907": 288934622.6899384,
+    "201908": 209800516.9362993,
+    "201909": 249801936.81318682,
+    "201910": 278070680.25540274
+   },
+   "diferencia": {
+    "201906": 4131763.629283488,
+    "201907": -666672.2792607546,
+    "201908": 3807999.797775507,
+    "201909": -120676.0989010632,
+    "201910": -1515668.443025589
+   },
+   "suma": 5636746.605871588,
+   "intervalo": [
+    -5396655.362906883,
+    16670148.574650059
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 2,
+    "media": 1127349.3211743175,
+    "desvio_entre_pliegues": 2644523.4053762653
+   },
+   "mejora": false,
+   "delta_201910": -1515668.443025589,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 233574905.24402907,
+     "201907": 288934622.6899384,
+     "201908": 209800516.9362993,
+     "201909": 249801936.81318682
+    },
+    "diferencia": {
+     "201906": 4131763.629283488,
+     "201907": -666672.2792607546,
+     "201908": 3807999.797775507,
+     "201909": -120676.0989010632
+    },
+    "suma": 7152415.048897177
+   },
+   "contra_fila_0b": {
+    "diferencia": {
+     "201906": 3641536.863966763,
+     "201907": 1787217.6591376066,
+     "201908": 1146713.8523761332,
+     "201909": 80219.78021979332,
+     "201910": 653732.8094302416
+    },
+    "suma": 7309420.965130538,
+    "entra_en_la_regla": false
+   },
+   "U": 3880986.9198812936,
+   "supera_U": false,
+   "adoptable": false,
+   "contra_40_semillas": {
+    "diferencia": {
+     "201906": 3564475.7528555393,
+     "201907": -1106112.1149898767,
+     "201908": 3623790.9504548907,
+     "201909": -967962.6373625696,
+     "201910": -1938852.1119841933
+    },
+    "suma": 3175339.8389737904,
+    "entra_en_la_regla": false
+   },
+   "recomendado": false
+  }
+ },
+ "candidato": null,
+ "receta": "cf01_m25",
+ "segundos": 1064.0
+}

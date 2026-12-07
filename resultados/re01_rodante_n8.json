@@ -1,0 +1,61 @@
+{
+ "experimento": "re01_rodante",
+ "protocolo": "PLAN_PRUEBAS.md § 47, RE01",
+ "referencia": "cf01_m25",
+ "inicio_utc": "2026-12-07T20:11:46",
+ "banda": [
+  0.02,
+  0.035
+ ],
+ "descriptivo": true,
+ "n": 8,
+ "sorteos": 1000,
+ "semilla": 20261207,
+ "k": 2.0,
+ "por_mes": {
+  "201908": {
+   "R_d": 205025489.23154703,
+   "delta": 4278320.980788675,
+   "sigma": 3159333.108795682,
+   "desvio_de_delta": 2145301.213475772,
+   "rodante": 209303810.2123357,
+   "contra_fresca_3n": 3241757.8361981795,
+   "contra_estatico_20": -283157.68452981114,
+   "estatico_20": 209586967.89686552
+  },
+  "201909": {
+   "R_d": 248088519.23076922,
+   "delta": -285848.3516483515,
+   "sigma": 3965486.6189444005,
+   "desvio_de_delta": 2385970.7128225635,
+   "rodante": 247802670.8791209,
+   "contra_fresca_3n": -2351229.670329671,
+   "contra_estatico_20": -3704760.439560443,
+   "estatico_20": 251507431.31868133
+  },
+  "201910": {
+   "R_d": 278334687.2789784,
+   "delta": -4192356.630648331,
+   "sigma": 3836595.7614589697,
+   "desvio_de_delta": 2280780.212616289,
+   "rodante": 274142330.64833003,
+   "contra_fresca_3n": -5573783.202357564,
+   "contra_estatico_20": -3169803.4381139874,
+   "estatico_20": 277312134.086444
+  }
+ },
+ "S3": -199884.00150800718,
+ "sigma_S3": 6367585.071271013,
+ "intervalo": [
+  -12935054.144050032,
+  12535286.141034018
+ ],
+ "1_S3_mayor_que_k_sigma": false,
+ "pliegues_que_vetan": [],
+ "entra": false,
+ "descriptivos_no_entran_en_la_regla": [
+  "contra_fresca_3n",
+  "contra_estatico_20"
+ ],
+ "segundos": 711.3
+}

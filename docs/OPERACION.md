@@ -18,8 +18,9 @@ salida, el mensaje y el tablero son el aviso. `E` es la carpeta de ejecución y 
 
 | Síntoma, código y estado | Causa | Comando |
 | --- | --- | --- |
-| 0 · aviso `reajuste_no_disponible` (solo con un catálogo con reajuste, `cf01_rj`) | el reentrenamiento del mes no terminó dentro de su plazo, falló o no se intentó; el motivo está en el aviso, en el reporte y en `E/modelos_reajuste/<mes>/reajuste.json` | nada: el mes está completado y la salida es la de la recomendada; esa alternativa no tiene puntajes ese mes y no se rehace. Si el motivo es «faltan las variables guardadas» (carpeta restaurada): `python -m pipeline_competencia02.reajuste variables --ejecucion E` antes del mes siguiente. Si es «hay otro entrenamiento … todavía en curso»: el intento anterior murió y su hijo corta solo antes de un minuto; no hace falta nada |
+| 0 · aviso `reajuste_no_disponible` (solo con un catálogo con reajuste, `cf01_rj`) | el reentrenamiento del mes no terminó dentro de su plazo, falló o no se intentó; el motivo está en el aviso, en el reporte y en `E/modelos_reajuste/<mes>/reajuste.json` | nada: el mes está completado y la salida es la de la recomendada; esa alternativa no tiene puntajes ese mes y no se rehace. Si el motivo es «faltan las variables guardadas» (carpeta restaurada, o un archivo de `E/features/` borrado): `python -m pipeline_competencia02.reajuste variables --ejecucion E` antes del mes siguiente. **Sin tope de meses (`cf01_m25_t10_rj`) el mes que falta está en la ventana de todos los meses siguientes**: hasta correr ese comando, el reajuste queda no disponible (y la salida es la de la sustituta) en cada mes; la corrida no lo rehace sola porque no entra en el tiempo. Si es «hay otro entrenamiento … todavía en curso»: el intento anterior murió y su hijo corta solo antes de un minuto; no hace falta nada |
 | el mes con `cf01_rj` tarda más de 900 s, o la máquina es más lenta que la VM (notebook) | el plazo del reajuste está calculado con los tiempos de la VM (`min(plazo_s, 900 − etapas siguientes − 120)`, medido en la carpeta desde el segundo mes) | correr con `DMEYF_REAJUSTE_PLAZO_S=0`: el reajuste no se intenta y el mes tarda lo que con `cf01`; es la única forma de garantizar el límite fuera de la VM |
+| 0 · `salida_de` «sustituta» (catálogo con el reajuste recomendado, `cf01_m25_t10_rj`) | el reentrenamiento del mes no estuvo disponible (mismo motivo que el aviso `reajuste_no_disponible`) | nada: el mes está completado y la salida es la del binario estático (la sustituta), con el motivo en el reporte; no se rehace. En una notebook es lo esperado (memoria y plazo); para que no dependa de la máquina, `DMEYF_REAJUSTE_PLAZO_S=0` |
 | 4 · «es parte de la historia inicial» | se pidió un mes que la carpeta ya tiene como historia | pedir el mes siguiente al último de `historia/` |
 | 4 · «meses previos procesados sin estado completado» | un mes anterior quedó publicado pero sin completar (murió después de publicar, o falló una etapa posterior) | reintentar ese mes: `python -m pipeline_competencia02.mensual --ejecucion E --mes <ese mes>`; se recupera sin recalcular |
 | 4 · «completado por la ejecución …» o «completado por la corrida … (según la base)» | el mes ya está procesado | nada: cada archivo se procesa una sola vez |
@@ -119,6 +120,34 @@ la vista Modelos). Para que entre:
    migrar`), `gs://agustinarazanov_buckito2026/entornos/produccion/` y `gs://dmeyf-reporte-…/produccion/index.html`;
 4. rehacerlo en una VM desde la etiqueta (`correr_meses --nueva produccion --desde 202001 --hasta 202006 …`, como en
    la tarea 10.4 del cambio archivado `2026-12-02-esqueleto-del-pipeline`) y comprobar la restauración.
+
+### Rehecho de `produccion` con la `v7` (procedimiento; cambio `todos-los-meses`, tarea 10.1)
+
+La `v7` (`clase-cf01-m25-v7`, una sola, sobre el commit de `main` con `todos-los-meses` y `graficos-de-calidad`) lleva
+el catálogo `cf01_m25_t10_rj`: la recomendación es el binario reentrenado en cada corrida (201903…M−2, 8 semillas) y su
+sustituta, el binario estático `cf01_m25_t10` (201903–201910). Pasos 1 a 3 como arriba (exportar y archivar
+`produccion-v6`, vaciar); después, en una VM nueva desde la etiqueta:
+
+```bash
+python entrenamiento/legado/02_convertir_parquet.py
+python -m pipeline_competencia02.preparar_insumos --desde 202001 --hasta 202006
+python -m pipeline_competencia02.catalogo bajar --catalogo cf01_m25_t10_rj        # los modelos de cf01_m25_t10
+python -m pipeline_competencia02.correr_meses --nueva produccion --desde 202001 --hasta 202006 \
+    --catalogo cf01_m25_t10_rj --registro produccion --respaldo gs://agustinarazanov_buckito2026 \
+    --reporte-publico gs://dmeyf-reporte-proj-uba-261012163242176
+```
+
+- **Duración: ≈ 50 min** para los seis meses (el ensayo de TR01 tardó 433 a 592 s por mes; `docs/tiempos.md`), más la
+  preparación, que ahora calcula también las variables de 201903–201912.
+- **Hace falta la `n2-highmem-8` de 64 GB.** El proceso que reentrena llega a ≈ 11 GB en 202001 y a ≈ 17,5 GB en 202006
+  (11,4; 12,3; 13,4; 14,8; 16,1 y 17,5 GB, de 202001 a 202006). **En una máquina de 16 GB el reentrenamiento falla (o
+  no entra en el plazo) y la salida de cada mes es la de la sustituta**, con el motivo en el reporte: la corrida se
+  completa, pero no es la de la clase. Para que no dependa de la máquina, `DMEYF_REAJUSTE_PLAZO_S=0` (sale siempre la
+  sustituta).
+- **Comprobar** que los seis meses salen del reentrenamiento: `diagnosticos/<mes>/reporte.json` → `salida_de.origen`
+  = `reajuste` (o el tablero, pestaña Negocio, sin la banda «Salida de la sustituta»); después la restauración, como
+  en la `v6` (paso 5 de abajo).
+- `scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v7` baja `cf01_m25_t10_rj` y su mes de prueba (202001) tarda ≈ 7 min.
 
 ### Rehecho de `produccion` con la `v6`
 

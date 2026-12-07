@@ -55,7 +55,7 @@ def esperados() -> list[str]:
     return [
         f"la referencia de H01 es `{HR.REFERENCIA}` sola",
         f"`MESES_BUSQUEDA = {tuple(HR.MESES_BUSQUEDA)}`",
-        *[f"| {d} | {rango((PL.train_de(d)[0], PL.train_de(d)[-1]))} | {roles[d]}" for d in PL.VALIDACION],
+        *[f"| {d} | {rango((PL.train_de(d)[0], PL.train_de(d)[-1]))} | {roles[d]}" for d in PL.CUATRO_PLIEGUES],
         f"**{rango((curva[0], curva[-1]))}** ({len(curva)})",
         f"**{rango((prueba[0], prueba[-1]))}** ({len(prueba)}, las primeras de esas {len(curva)})",
         f"`TPESampler`: **{HB.SEMILLA}**",
@@ -77,8 +77,8 @@ def esperados() -> list[str]:
         f"**{ref['rondas']} rondas**",
         *[f"`{b}`" for b in R.DE_BUSQUEDA],
         f"σ_S = {mill(nulo['sigma_suma'])}",
-        "σ_d = " + ", ".join(mill(nulo["sigma"][str(d)])[:-2] for d in PL.VALIDACION[:3])
-        + f" y {mill(nulo['sigma'][str(PL.VALIDACION[3])])}",
+        "σ_d = " + ", ".join(mill(nulo["sigma"][str(d)])[:-2] for d in PL.CUATRO_PLIEGUES[:3])
+        + f" y {mill(nulo['sigma'][str(PL.CUATRO_PLIEGUES[3])])}",
     ]
 
 

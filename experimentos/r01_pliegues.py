@@ -134,16 +134,17 @@ def clave_datos(man: dict, inyectar: dict | None = None) -> str:
 
 
 def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primeros: int | None = None,
-             objetivo: str = "binary", inyectar: dict | None = None) -> tuple:
+             objetivo: str = "binary", inyectar: dict | None = None, ventana=PL.comprobar_ventana) -> tuple:
     """(matriz semillas × clientes, es_baja2, clientes, manifiesto) de la estrategia de `objetivo` de `nombre` en el
     pliegue d. `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos, sus
     bloques y su escala de montos; una estrategia que declara `variables` (S01) predice con esas columnas
     (catalogo.predictores_de). `primeros`: solo los N primeros modelos del manifiesto (un descriptivo: sus 20
     semillas del catálogo, sin su pool). Un multiclase da la columna `columna_score` de su predicción (EP01: P(BAJA+2)).
     `inyectar`: {mes: variables} en cero antes de detectar y tratar (S01, PLAN_PRUEBAS.md § 43); la máscara de rotas
-    que resultó queda en la caché, cuarto elemento."""
+    que resultó queda en la caché, cuarto elemento. `ventana`: el candado de los meses de train (el de los pliegues;
+    W01, PLAN_PRUEBAS.md § 47, pasa el suyo)."""
     man = json.loads((carpeta / f"estrategias_{nombre}.json").read_text(encoding="utf-8"))
-    PL.comprobar_ventana((man.get("fabrica") or {}).get("meses"), d)   # candado: antes de leer la clase
+    ventana((man.get("fabrica") or {}).get("meses"), d)   # candado: antes de leer la clase
     e = estrategia(man, objetivo)
     modelos = verificar_modelos(nombre, carpeta, man, d, objetivo)[:primeros]
     bloques, pr = K.bloques(man), K.predictores(man)
@@ -402,7 +403,7 @@ def main(argv=None) -> int:
     pool, meta, metrica, pliegues = {}, {}, {n: {} for n in todos}, {}
     controles: dict = {"modelos_publicados": {}, "muestras_distintas": {}, "semillas_del_protocolo": True}
     mismas = {n: True for n in a.brazos}
-    for d in PL.VALIDACION:
+    for d in PL.CUATRO_PLIEGUES:
         cache: dict = {}   # variables del mes, por tratamiento + limpieza + relleno; se libera al cambiar de pliegue
         for n in todos:
             carpeta = a.modelos / str(d) / n

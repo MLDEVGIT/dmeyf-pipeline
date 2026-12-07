@@ -7,7 +7,7 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
   ce02         catalogo/estrategias_ce02.json        CE02, 20 + 20 semillas, cortes MVE 2,35 % / 2,725 %. CANDIDATO.
   ce02_b20m10  catalogo/estrategias_ce02_b20m10.json CE02, binario 20 + multiclase 10 (semillas 0–9). Respaldo de tiempo.
   cf01_m50     catalogo/estrategias_cf01_m50.json    cf01 con muestreo de CONTINUA f = 0,5 (peso 2). Brazo de M01.
-  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). ACTIVO desde el 6-dic (activar-cf01-m25).
+  cf01_m25     catalogo/estrategias_cf01_m25.json    cf01 con muestreo de CONTINUA f = 0,25 (peso 4). Activo del 6 al 7-dic (activar-cf01-m25).
   cf01_m10     catalogo/estrategias_cf01_m10.json    cf01 con muestreo de CONTINUA f = 0,1 (peso 10). Exploratorio de M01.
   ce02_m25     catalogo/estrategias_ce02_m25.json    ce02 (sin tratar) con muestreo f = 0,25. Control de fidelidad de M01 (5.4).
   cf01_p03     catalogo/estrategias_cf01_p03.json    cf01 con el binario a BAJA+1 peso 0,3 (multiclase de cf01). Brazo de P01.
@@ -35,6 +35,12 @@ Catálogos (CATALOGOS), cada uno con un binario y un multiclase de peso 1, 300 r
 Variables por estrategia (modelo-de-respaldo): una estrategia puede declarar `variables` ({"solo_mes": true,
 "excluidas": [...]}); entrena y puntúa con esa parte de la lista del catálogo (`predictores_de`), en su orden. Sin el
 campo, todas, como siempre. Una estrategia con `respaldo: true` es una alternativa más: no decide la salida.
+  cf01_m25_t10                                       la receta de cf01_m25 entrenada con toda la clase de 2019,
+                                                     201903–201910 (`meses_train`); cortes heredados de cf01_m25; sin
+                                                     validación propia (todos-los-meses, PLAN_PRUEBAS.md § 47).
+  cf01_m25_t10_rj                                    cf01_m25_t10 (mismos modelos y huellas) con el binario reentrenado
+                                                     en cada corrida como RECOMENDACIÓN y el estático como sustituta.
+                                                     ACTIVO desde el 7-dic (todos-los-meses, tarea 9.1).
   cf01_m25_hr, cf01_m25_hb                           cf01_m25 con las rondas de la curva de H01 (k*) y con los
                                                      hiperparámetros y rondas de la búsqueda de H01 (PLAN_PRUEBAS.md
                                                      § 41); con las semillas nuevas de R02. Se derivan de los
@@ -80,10 +86,19 @@ corrida aplica cada mes (reajuste.py) y el corte heredado del binario estático.
 recomendada, si es la primera alternativa o si a la receta le falta un campo. Sus modelos son los de cf01: `bajar` los
 toma de gs://…/catalogo/cf01/ (`modelos_de`).
 
+Todos los meses (cambio todos-los-meses, PLAN_PRUEBAS.md § 47; design decisiones 5, 7 a 10). Un catálogo puede
+declarar `meses_train` (cf01_m25_t10: 201903–201910): la fábrica entrena y sube con esa ventana, y el catálogo dice en
+`validacion` que no tiene validación propia y de dónde heredó cada corte. Un reajuste puede ser la RECOMENDADA si nombra
+una `sustituta`: una estrategia estática del mismo objetivo, la primera alternativa, con la misma receta (params, rondas
+y muestreo de CONTINUA) y cuyas primeras semillas son las del reajuste; el corte se hereda de ella. Cada mes, la salida
+es la del reajuste si está disponible y la de la sustituta si no (etapas/inferencia.py). La ventana puede no tener tope
+(`max_meses: null`: 201903…M−2 entera).
+
 Uso: python -m pipeline_competencia02.catalogo bajar --catalogo tc01 [--destino DIR]
      python -m pipeline_competencia02.catalogo verificar --catalogo tc01 [--destino DIR]
      python -m pipeline_competencia02.catalogo derivar --catalogo cf01_m50
      python -m pipeline_competencia02.catalogo derivar --catalogo cf01_rj [--semillas 7] [--plazo 680]
+     python -m pipeline_competencia02.catalogo derivar --catalogo cf01_m25_t10_rj [--semillas N] [--plazo S]
      python -m pipeline_competencia02.catalogo construir --catalogo tc01 --modelos-de ejecuciones/tc01/<marca>   # histórico
 """
 from __future__ import annotations
@@ -291,6 +306,7 @@ REAJUSTE_TIPO = "reajuste"
 REAJUSTE_PRIMER_MES = 201903  # el primer mes de train de siempre (lag2 completo desde 201903)
 REAJUSTE_MAX_MESES = 12       # cota de la ventana: el tiempo crece ≈ 12 s por semilla y por mes; la receta usa 5
 REAJUSTE_MIN_SEMILLAS = 5   # el tamaño del ensamble de tc01: con menos, el cambio no sigue sin otra decisión
+REAJUSTE_MAX_RODANTE = 2    # RE01 (PLAN_PRUEBAS.md § 47): los modelos de este mes y los de hasta dos meses anteriores
 CAMPOS_RECETA = ("params", "rondas", "semillas", "ventana", "muestreo_continua", "plazo_s", "medido_en")
 CAMPOS_VENTANA = ("primer_mes", "max_meses", "ultimo")
 CATALOGOS["cf01_rj"] = {
@@ -300,15 +316,57 @@ CATALOGOS["cf01_rj"] = {
                  "ventana": {"primer_mes": 201903, "max_meses": 5, "ultimo": "M-2"}},
     "estado": ("ALTERNATIVA DE REAJUSTE, no activo: cf01 con los mismos modelos y huellas, más el binario reentrenado "
                "en cada corrida con los últimos meses con clase (reajuste-mensual); la salida es la de cf01")}
-# El predeterminado de las carpetas nuevas (activar-cf01-m25): cf01_m25 ganó la regla de pliegues contra cf01 (R01,
+# Todos los meses (todos-los-meses, PLAN_PRUEBAS.md § 47; design decisiones 4, 5 y 7 a 10). Se registran antes de
+# medir; ninguno es el activo hasta el paso de adopción (tarea 9.1), que escribe en ACTIVO el que pase TR01.
+#   cf01_m25_t10     la receta de cf01_m25 (la de TM01 si un brazo pasa: otro nombre, p. ej. cf01_m25_b305_t10,
+#                    escrito en el § 48 antes de fabricar) con 201903–201910. Cortes heredados (decisión 5).
+#   cf01_m25_t10_rj  sus mismos modelos y huellas, con el reajuste como recomendada y el binario estático como
+#                    sustituta. La cantidad de semillas la fija TR01 (a) con el tiempo de la ventana más larga de la
+#                    clase (17 meses): `derivar --semillas N`, nunca una ganancia; mínimo REAJUSTE_MIN_SEMILLAS.
+MESES_T10 = (201903, 201904, 201905, 201906, 201907, 201908, 201909, 201910)
+CATALOGOS["cf01_m25_t10"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_t10.json", "deriva_de": "cf01_m25", "meses_train": MESES_T10,
+    "sufijo": "cf01_m25_t10", "target_version": 2,
+    "estado": ("CANDIDATO DE TODOS-LOS-MESES, no activo: la receta de cf01_m25 (mismos hiperparámetros, rondas, "
+               "muestreo, semillas y cortes) entrenada con toda la clase de 2019, 201903–201910. No tiene validación "
+               "propia en 2019 (no queda ningún mes con clase después de su train): la respaldan la decisión del 7-dic, "
+               "la receta medida con pliegues (PLAN_PRUEBAS.md § 36, § 40 y TM01, § 47–48) y la evidencia descriptiva "
+               "de W01 (§ 48); cortes heredados de cf01_m25 (todos-los-meses)")}
+TR01_TIEMPO = RAIZ / "resultados" / "tr01_tiempo.json"   # N, f₁₇ y t₁₇ medidos en la VM (TR01 (a), § 47)
+CATALOGOS["cf01_m25_t10_rj"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_t10_rj.json", "deriva_de": "cf01_m25_t10",
+    "modelos_de": "cf01_m25_t10", "sufijo": "cf01_m25_t10_rj", "target_version": 2,
+    "reajuste": {"id": "reajuste_cf01_m25_t10", "de": "binario_cf01_m25_t10_20s", "semillas": None, "plazo_s": 780,
+                 "ventana": {"primer_mes": REAJUSTE_PRIMER_MES, "max_meses": None, "ultimo": "M-2"},
+                 "recomendado": True},
+    "estado": ("CANDIDATO DE TODOS-LOS-MESES, no activo: cf01_m25_t10 con los mismos modelos y huellas; la "
+               "recomendación es su binario reentrenado en cada corrida con 201903…M−2 (las primeras N semillas, N "
+               "fijada por el tiempo en TR01) y, si no termina dentro del plazo, el binario estático (la sustituta). "
+               "Decisión a priori del 7-dic, no validada en 2019 (PLAN_PRUEBAS.md § 47)")}
+# El predeterminado de las carpetas nuevas del 6 al 7-dic (activar-cf01-m25): cf01_m25 ganó la regla de pliegues contra cf01 (R01,
 # PLAN_PRUEBAS.md § 36; R02, § 40: +36,34 M pool contra pool, los cuatro pliegues a favor) y pasó el control de tiempo
 # (202006 en 129,3 s de 900) y el ensayo 202001–202006 (docs/tiempos.md). Su manifiesto conserva el texto de estado
 # «BRAZO DE M01» porque los catálogos de R02 fijan su sha256 (design.md, decisión 2); el estado vigente es este.
 # Volver atrás es revertir el commit que cambió esta línea; las carpetas ya preparadas conservan su catálogo.
-CATALOGOS["cf01_m25"]["estado"] = ("ACTIVO desde el 6-dic (activar-cf01-m25): cf01 entrenado con todas las bajas y el "
-                                   "25 % de CONTINUA con peso 4; ganó la regla de pliegues contra cf01 (PLAN_PRUEBAS.md "
-                                   "§ 36 y § 40) y pasó el control de tiempo y el ensayo 202001–202006")
-ACTIVO = "cf01_m25"
+CATALOGOS["cf01_m25"]["estado"] = ("fue el predeterminado del 6 al 7-dic (activar-cf01-m25) y el de la clase hasta la v6: "
+                                   "cf01 entrenado con todas las bajas y el 25 % de CONTINUA con peso 4; ganó la regla de "
+                                   "pliegues contra cf01 (PLAN_PRUEBAS.md § 36 y § 40). Se pide por nombre")
+# El predeterminado desde el 7-dic (todos-los-meses, tarea 9.1): la decisión de Agustina del 7-dic (usar todos los
+# datos posibles), con la receta de cf01_m25 (TM01: ningún brazo la mejora con cinco pliegues, § 48), N = 8 fijado por
+# el tiempo (TR01 (a)), las equivalencias cumplidas (TR01 (c)), el mes más largo medido en 591,7 s de 900 (TR01, 8.4)
+# y el ensayo 202001–202006 con los seis meses completos y la salida del reentrenamiento (8.4). Sus manifiestos dicen
+# «CANDIDATO … no activo» porque cambiar ese texto cambia la huella del catálogo que se midió; el estado vigente es
+# este. Volver atrás: revertir el commit que cambió ACTIVO (las carpetas preparadas conservan su catálogo) o correr
+# con DMEYF_REAJUSTE_PLAZO_S=0 (sale la sustituta).
+CATALOGOS["cf01_m25_t10"]["estado"] = ("SUSTITUTA DEL ACTIVO desde el 7-dic: la receta de cf01_m25 entrenada con "
+                                       "201903–201910; es la salida del mes cuando el reentrenamiento de "
+                                       "cf01_m25_t10_rj no está disponible. No tiene validación propia en 2019; cortes "
+                                       "heredados de cf01_m25 (todos-los-meses, PLAN_PRUEBAS.md § 47–48)")
+CATALOGOS["cf01_m25_t10_rj"]["estado"] = ("ACTIVO desde el 7-dic (todos-los-meses): la recomendación es el binario de "
+                                          "cf01_m25_t10 reentrenado en cada corrida con 201903…M−2 y 8 semillas, y si no "
+                                          "termina dentro del plazo, el estático (la sustituta). Decisión a priori del "
+                                          "7-dic, no validada en 2019; tiempo y ensayo en PLAN_PRUEBAS.md § 48")
+ACTIVO = "cf01_m25_t10_rj"
 
 
 def limpieza_l01(patrones) -> dict:
@@ -353,6 +411,13 @@ def bloques(cat: dict) -> tuple[str, ...]:
 def escala(cat: dict) -> str:
     """La escala de los montos que declara un catálogo o un manifiesto (`variables.escala`); ninguna: «ninguna»."""
     return FE.comprobar_escala((cat.get("variables") or {}).get("escala"))
+
+
+def meses_train(cat: dict) -> tuple[int, ...]:
+    """Los meses con que se entrenan y se publican los modelos del catálogo: los que declara (`meses_train`,
+    todos-los-meses: cf01_m25_t10, 201903–201910) o, sin el campo, los de siempre (201903–201906)."""
+    from evaluacion.particiones import ENTRENAMIENTO
+    return tuple(int(m) for m in cat.get("meses_train") or ENTRENAMIENTO)
 
 
 def predictores(cat: dict | None = None) -> dict:
@@ -681,7 +746,10 @@ def derivar(nombre: str) -> dict:
     - `hiperparametros_de` (H01): las estrategias de `objetivos` llevan los hiperparámetros y las rondas de los
       resultados de H01 (hiperparametros_h01) y su `hiperparametros_de`; las demás, «sin búsqueda».
     - `escala` (EP01): `variables.escala` en el catálogo (los montos en esa escala antes de lags y deltas, para todas
-      las estrategias; las variables se llaman igual)."""
+      las estrategias; las variables se llaman igual).
+    - `meses_train` (todos-los-meses): `meses_train` en el catálogo (la fábrica entrena y sube con esa ventana), las
+      mismas estrategias, semillas y cortes en otra carpeta de modelos, cada corte con `heredado_de`, y `validacion`:
+      que no tiene validación propia, de qué receta y medición sale y qué evidencia descriptiva lo acompaña."""
     spec = CATALOGOS[nombre]
     if spec.get("reajuste"):
         return derivar_reajuste(nombre)
@@ -711,6 +779,19 @@ def derivar(nombre: str) -> dict:
         cat["features"] = {**cat["features"], "definicion": pr["definicion"], "n": len(pr["predictores"]),
                            "sha256_nombres": pr["sha256_nombres"],
                            "archivo": "catalogo/predictores.json más los bloques (catalogo.predictores)"}
+    if spec.get("meses_train"):   # todos-los-meses: otra ventana publicada; nada más cambia
+        cat["meses_train"] = [int(m) for m in spec["meses_train"]]
+        comprobar_meses_train(cat)
+        cat["validacion"] = {
+            "propia": None,
+            "motivo": (f"entrenado con {texto_meses(spec['meses_train'])}: no queda ningún mes de 2019 con clase "
+                       "después de su train"),
+            "receta_de": (f"{base}: ganó la regla de pliegues (PLAN_PRUEBAS.md § 36 y § 40) y se volvió a juzgar con "
+                          "cinco pliegues (TM01, § 47–48)"),
+            "evidencia_descriptiva": "W01, largo de la ventana en 201910 (PLAN_PRUEBAS.md § 48, resultados/w01_ventanas.json)",
+            "decision": "usar todos los datos posibles (decisión de Agustina del 7-dic, docs/CONSIGNA.md)",
+            "cortes_heredados_de": {e["id"].replace(f"_{base}_", f"_{spec['sufijo']}_"): f"{e['id']} ({base})"
+                                    for e in cat["estrategias"]}}
     if spec.get("escala"):   # EP01: los montos en otra escala, para todas las estrategias
         cat["variables"] = {**(cat.get("variables") or {}), "escala": FE.comprobar_escala(spec["escala"]),
                             "protocolo": "PLAN_PRUEBAS.md § 45"}
@@ -722,6 +803,7 @@ def derivar(nombre: str) -> dict:
             if h01:   # H01: el multiclase conserva todo (modelos y sha256) y dice que no salió de una búsqueda
                 e["hiperparametros_de"] = {"origen": "sin búsqueda"}
             continue   # igual que en la base: mismos modelos
+        id_base = e["id"]
         e["id"] = e["id"].replace(f"_{base}_", f"_{spec['sufijo']}_")
         if f is not None:
             e["candidato"] = f"{e['candidato']}; muestreo de CONTINUA f = {f:g}"
@@ -776,6 +858,11 @@ def derivar(nombre: str) -> dict:
             else "experimentos/i01_relleno" if spec.get("relleno") else "experimentos/l01_limpieza")
         e["corte"] = {**e["corte"], "nota": (f"el corte de {base} hasta que {evaluador} derive el del "
                                              "brazo con el mismo procedimiento")}
+        if spec.get("meses_train"):   # todos-los-meses: el corte se hereda y no se vuelve a derivar (decisión 5)
+            e["candidato"] = f"{e['candidato']}; train {texto_meses(spec['meses_train'])}"
+            e["corte"] = {**e["corte"], "heredado_de": f"{id_base} ({base})",
+                          "nota": (f"heredado de {id_base} sin volver a derivarlo: no queda ningún mes de 2019 con "
+                                   "clase después de su train (todos-los-meses, design decisión 5)")}
         semillas = [m["semilla"] for m in e["modelos"]]
         if spec.get("semillas"):   # R02: otras semillas que las de la base (primera y última, consecutivas)
             semillas = list(range(spec["semillas"][0], spec["semillas"][1] + 1))
@@ -817,8 +904,11 @@ def derivar_reajuste(nombre: str, semillas: int | None = None, plazo_s: int | No
     """Catálogo con reajuste (cf01_rj): las estrategias de `deriva_de` tal cual (mismos archivos, huellas y cortes) y,
     al final, la de reajuste: sin modelos, con la receta del binario estático `de` (sus hiperparámetros y rondas, sus
     primeras `semillas` semillas, todas las filas) y su corte, heredado sin volver a derivarlo. `semillas` y `plazo_s`
-    pisan los de CATALOGOS (los fija el tiempo medido, nunca la ganancia)."""
+    pisan los de CATALOGOS (los fija el tiempo medido, nunca la ganancia). Con `recomendado` en la spec
+    (cf01_m25_t10_rj), derivar_reajuste_recomendado."""
     spec = CATALOGOS[nombre]
+    if spec["reajuste"].get("recomendado"):
+        return derivar_reajuste_recomendado(nombre, semillas, plazo_s)
     r, base = spec["reajuste"], spec["deriva_de"]
     n = r["semillas"] if semillas is None else int(semillas)
     plazo = r["plazo_s"] if plazo_s is None else int(plazo_s)
@@ -868,22 +958,120 @@ def derivar_reajuste(nombre: str, semillas: int | None = None, plazo_s: int | No
     return cat
 
 
+# La fórmula de N de TR01 (a), la de experimentos/tr01_tiempo (MAXIMO, FRACCION); catalogo no importa ese módulo
+# (lo importa a él, vía reajuste): el texto se lee de resultados/tr01_tiempo.json y, sin medir, es este.
+FORMULA_N = "N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)"
+
+
+def tiempo_de_tr01() -> dict:
+    """Lo que TR01 (a) midió en la VM con la ventana sintética de 17 meses (resultados/tr01_tiempo.json: N, f₁₇, t₁₇ y
+    el pico de memoria) o, si todavía no se midió, la estimación del § 47, marcada PROVISORIO."""
+    if TR01_TIEMPO.exists():
+        t = json.loads(TR01_TIEMPO.read_text(encoding="utf-8"))
+        return {"estado": f"medido en TR01 (a), {mostrar(TR01_TIEMPO)}", "semillas": t["N"],
+                "fijo_s": t["fijo_s"], "s_por_semilla": t["s_por_semilla"], "antes_s": t["antes_s"],
+                "despues_s": t["despues_s"], "pico_memoria_mb": t.get("pico_memoria_mb"),
+                "ventana_medida": t["ventana"], "formula": t.get("formula") or FORMULA_N}
+    return {"estado": ("PROVISORIO: estimación del § 47 (17 meses ≈ 2,5 millones de filas, M25 ≈ 0,26 de las filas "
+                       "por semilla); se fija con TR01 (a), tarea 8.2 de todos-los-meses"),
+            "semillas": None, "fijo_s": 90, "s_por_semilla": 62, "antes_s": 31, "despues_s": 90, "formula": FORMULA_N}
+
+
+def derivar_reajuste_recomendado(nombre: str, semillas: int | None = None, plazo_s: int | None = None) -> dict:
+    """Catálogo con el reajuste como RECOMENDADA (cf01_m25_t10_rj, design de todos-los-meses, decisiones 7 a 10): el
+    reajuste primero, con rol recomendada y `sustituta` = el binario estático `de`; después `de` como primera
+    alternativa y las demás estrategias de `deriva_de` tal cual (mismos archivos, huellas y cortes). La receta es la del
+    binario estático (params, rondas y muestreo de CONTINUA), con sus primeras N semillas; la ventana, la de la spec
+    (sin tope). N: `semillas`, o la que midió TR01 (a); sin ninguna de las dos, error (N la fija el tiempo)."""
+    spec = CATALOGOS[nombre]
+    r, base = spec["reajuste"], spec["deriva_de"]
+    tiempo = tiempo_de_tr01()
+    n = semillas if semillas is not None else r["semillas"] if r["semillas"] is not None else tiempo["semillas"]
+    if n is None:
+        raise ValueError(f"{nombre}: la cantidad de semillas la fija TR01 (a) con el tiempo de la ventana más larga "
+                         f"({mostrar(TR01_TIEMPO)}) o `derivar --semillas N`")
+    n, plazo = int(n), r["plazo_s"] if plazo_s is None else int(plazo_s)
+    cat = cargar(archivo(base))
+    de = next(e for e in cat["estrategias"] if e["id"] == r["de"])
+    if not REAJUSTE_MIN_SEMILLAS <= n <= len(de["modelos"]):
+        raise ValueError(f"semillas del reajuste: {n}; tiene que estar entre {REAJUSTE_MIN_SEMILLAS} y "
+                         f"{len(de['modelos'])} (las de {de['id']}); con menos de {REAJUSTE_MIN_SEMILLAS}, el "
+                         f"reajuste no es la recomendación y el activo es {base}")
+    v = dict(r["ventana"])
+    reajuste = {
+        "id": r["id"], "rol": ROL_OFICIAL, "tipo": REAJUSTE_TIPO, "sustituta": de["id"], "objetivo": de["objetivo"],
+        "columna_score": de["columna_score"], "num_class": de.get("num_class"),
+        "score": (f"{de['score']}; el mismo binario reentrenado en cada corrida con los meses de la ventana "
+                  "(hasta M−2)"),
+        "score_corto": "P(BAJA+1∪BAJA+2), reajustado",
+        "candidato": (f"{de['id']} reentrenado en cada corrida: misma receta, {n} semillas, ventana "
+                      f"{v['primer_mes']}…M−2 sin tope; si no está disponible, la salida es la de {de['id']}"),
+        "target_version": de.get("target_version"),
+        "receta": {
+            "params": dict(de["params"]), "rondas": de["rondas"],
+            "semillas": [m["semilla"] for m in de["modelos"][:n]], "ventana": v,
+            "muestreo_continua": de.get("muestreo_continua"), "plazo_s": plazo,
+            "medido_en": ("docs/PLAN_PRUEBAS.md § 47–48 (TR01: tiempo de la ventana más larga, equivalencias) y la "
+                          "receta de la sustituta"),
+            "fuentes": {
+                "params, rondas y muestreo": f"los de la sustituta {de['id']} (catálogo {base}), sin búsqueda",
+                "semillas": (f"las primeras {n} de {de['id']}; la cantidad la fija el tiempo de la ventana de 17 meses: "
+                             f"{tiempo['formula']}, mínimo {REAJUSTE_MIN_SEMILLAS} y nunca más que los "
+                             f"{len(de['modelos'])} modelos de la sustituta (§ 47, TR01 (a))"),
+                "ventana": ("de 201903 a M−2, sin tope: todos los meses con clase madura (decisión del 7-dic; "
+                            "design de todos-los-meses, decisión 8)"),
+                "plazo_s": ("segundos desde el inicio del comando: 900 − T_después − 120; se puede pisar con "
+                            "DMEYF_REAJUSTE_PLAZO_S (0: la salida es la de la sustituta en cualquier máquina)")},
+            "tiempo": {k: x for k, x in tiempo.items() if k not in ("semillas", "formula")}},
+        "corte": {"tipo": "fraccion_clientes", "fraccion": de["corte"]["fraccion"],
+                  "redondeo": de["corte"]["redondeo"], "heredado_de": de["id"],
+                  "fuente": f"heredado de {de['id']} ({de['corte']['fuente']})",
+                  "nota": ("no se volvió a derivar para el reajuste: misma receta y mismo objetivo que la sustituta; "
+                           "cambian la ventana y la cantidad de semillas (design de todos-los-meses, decisión 7)")},
+        "modelos": [], **({"rodante": r["rodante"]} if r.get("rodante") else {})}
+    sustituta = {**de, "rol": ROL_ALTERNATIVA,
+                 "candidato": f"{de['candidato']}; sustituta de {r['id']}: la salida cuando el reajuste no está"}
+    otras = [e for e in cat["estrategias"] if e is not de]
+    cat.update({"nombre": nombre, "creado": time.strftime("%Y-%m-%dT%H:%M:%S"), "estado": spec["estado"],
+                "deriva_de": {"catalogo": base, "archivo": mostrar(archivo(base)),
+                              "sha256": sha256(archivo(base))},
+                "estrategias": [reajuste, sustituta, *otras]})
+    validar(cat)
+    spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return cat
+
+
+def sustituta_de(cat: dict) -> dict | None:
+    """La sustituta de la recomendada, si la recomendada es un reajuste (todos-los-meses); si no, None."""
+    rec = next((e for e in cat["estrategias"] if e.get("rol") == ROL_OFICIAL), None)
+    if rec is None or not es_reajuste(rec):
+        return None
+    return next((e for e in cat["estrategias"] if e.get("id") == rec.get("sustituta")), None)
+
+
 def es_reajuste(e: dict) -> bool:
     """¿La estrategia se entrena en la corrida (tipo reajuste)? Sus modelos no están en el catálogo."""
     return e.get("tipo") == REAJUSTE_TIPO
 
 
 def validar_reajuste(e: dict, cat: dict) -> None:
-    """Una estrategia de reajuste: alternativa (nunca la recomendada ni la primera alternativa, que es el par fijo de
-    la coincidencia y tiene que estar todos los meses), binaria, sin modelos, con la receta completa y el corte
-    heredado de una estrategia estática del mismo objetivo. El mensaje nombra el campo que falta."""
+    """Una estrategia de reajuste: binaria, sin modelos, con la receta completa y el corte heredado de una estrategia
+    estática del mismo objetivo. Como alternativa (cf01_rj): nunca la primera alternativa (es el par fijo de la
+    coincidencia y tiene que estar todos los meses) y sin muestreo (todas las filas). Como recomendada
+    (todos-los-meses): solo con una `sustituta` (validar_sustituta). El mensaje nombra el campo que falta o difiere."""
     i = e.get("id")
-    if e.get("rol") != ROL_ALTERNATIVA:
-        raise ValueError(f"{i}: una estrategia de reajuste no puede ser la recomendada (puede no estar disponible "
-                         "un mes y sus modelos cambian con la máquina); solo alternativa")
-    primera = next(x for x in cat["estrategias"] if x.get("rol") == ROL_ALTERNATIVA)
-    if primera is e:
-        raise ValueError(f"{i}: la primera alternativa no puede ser de reajuste (va después de las estáticas)")
+    recomendada = e.get("rol") == ROL_OFICIAL
+    if not recomendada:
+        if e.get("rol") != ROL_ALTERNATIVA:
+            raise ValueError(f"{i}: una estrategia de reajuste es la recomendada (con sustituta) o una alternativa")
+        primera = next(x for x in cat["estrategias"] if x.get("rol") == ROL_ALTERNATIVA)
+        if primera is e:
+            raise ValueError(f"{i}: la primera alternativa no puede ser de reajuste (va después de las estáticas)")
+        if "sustituta" in e:
+            raise ValueError(f"{i}: solo un reajuste recomendado tiene sustituta")
+    elif not e.get("sustituta"):
+        raise ValueError(f"{i}: un reajuste no puede ser la recomendada sin una sustituta estática (puede no estar "
+                         "disponible un mes y la salida tiene que existir siempre)")
     if e.get("modelos"):
         raise ValueError(f"{i}: una estrategia de reajuste no trae modelos (se entrenan en la corrida)")
     if e.get("objetivo") != "binary":
@@ -901,15 +1089,22 @@ def validar_reajuste(e: dict, cat: dict) -> None:
             raise ValueError(f"{i}: a la receta le falta el campo ventana.{campo}")
     v, semillas = receta["ventana"], receta["semillas"]
     entero = lambda x: isinstance(x, int) and not isinstance(x, bool)  # noqa: E731
-    if v["ultimo"] != "M-2" or not entero(v["max_meses"]) or not 1 <= v["max_meses"] <= REAJUSTE_MAX_MESES:
-        raise ValueError(f"{i}: la ventana termina en M-2 y tiene entre 1 y {REAJUSTE_MAX_MESES} meses; dice {v}")
+    sin_tope = v["max_meses"] is None   # todos-los-meses: 201903…M−2 entera
+    if v["ultimo"] != "M-2" or not (sin_tope or entero(v["max_meses"]) and 1 <= v["max_meses"] <= REAJUSTE_MAX_MESES):
+        raise ValueError(f"{i}: la ventana termina en M-2 y tiene entre 1 y {REAJUSTE_MAX_MESES} meses o ningún tope "
+                         f"(null); dice {v}")
     if not entero(v["primer_mes"]) or v["primer_mes"] < REAJUSTE_PRIMER_MES or not 1 <= v["primer_mes"] % 100 <= 12:
         raise ValueError(f"{i}: primer_mes es un mes (yyyymm) desde {REAJUSTE_PRIMER_MES}, el primero con lags "
                          f"completos; dice {v['primer_mes']!r}")
-    if receta["muestreo_continua"] is not None:
+    if not recomendada and receta["muestreo_continua"] is not None:
         raise ValueError(f"{i}: la receta entrena con todas las filas (muestreo_continua tiene que ser null)")
     if not semillas or len(set(semillas)) != len(semillas) or int(receta["rondas"]) < 1:
         raise ValueError(f"{i}: la receta necesita al menos una semilla, sin repetir, y al menos una ronda")
+    if "rodante" in e:   # RE01: promediar con los reajustes completos de los `rodante` meses anteriores
+        r = e["rodante"]
+        if not entero(r) or not 1 <= r <= REAJUSTE_MAX_RODANTE:
+            raise ValueError(f"{i}: rodante es cuántos meses anteriores se promedian, entre 1 y {REAJUSTE_MAX_RODANTE} "
+                             f"(sin el campo, ninguno); dice {r!r}")
     plazo = receta["plazo_s"]
     if isinstance(plazo, bool) or not isinstance(plazo, (int, float)) or not 0 <= plazo < LIMITE_S:
         raise ValueError(f"{i}: plazo_s son segundos desde el inicio del comando, entre 0 y el límite de la corrida "
@@ -927,6 +1122,43 @@ def validar_reajuste(e: dict, cat: dict) -> None:
                          "ese modelo reentrenado, sin búsqueda)")
     if semillas != [m["semilla"] for m in de["modelos"][:len(semillas)]]:
         raise ValueError(f"{i}: las semillas de la receta son las primeras de {de['id']}, en su orden")
+    if recomendada:
+        validar_sustituta(e, cat)
+
+
+def validar_sustituta(e: dict, cat: dict) -> None:
+    """El reajuste recomendado y su sustituta (todos-los-meses, design decisión 7): la sustituta es una estrategia
+    estática del catálogo, del mismo objetivo, la primera alternativa y de la que se hereda el corte; la receta es la
+    suya (params, rondas y muestreo de CONTINUA) y las semillas, sus primeras, al menos REAJUSTE_MIN_SEMILLAS. La
+    sustituta entrena solo con la clase binaria (sin pesos por clase, BAJA+3 ni variables propias), que es lo que el
+    reajuste sabe etiquetar."""
+    i, receta = e["id"], e["receta"]
+    s = next((x for x in cat["estrategias"] if x.get("id") == e["sustituta"]), None)
+    if s is None or es_reajuste(s):
+        raise ValueError(f"{i}: la sustituta {e['sustituta']!r} tiene que ser una estrategia estática del catálogo")
+    primera = next((x for x in cat["estrategias"] if x.get("rol") == ROL_ALTERNATIVA), None)
+    if primera is not s:
+        raise ValueError(f"{i}: la sustituta {s['id']} tiene que ser la primera alternativa (el par fijo de la "
+                         "coincidencia, puntuada todos los meses)")
+    if s.get("objetivo") != e["objetivo"] or e["corte"]["heredado_de"] != s["id"]:
+        raise ValueError(f"{i}: el corte se hereda de la sustituta {s['id']}, del mismo objetivo; heredado_de dice "
+                         f"{e['corte']['heredado_de']!r}")
+    for campo in ("params", "rondas"):
+        if receta[campo] != s.get(campo):
+            raise ValueError(f"{i}: la receta difiere de la sustituta en {campo}")
+    if receta["muestreo_continua"] != s.get("muestreo_continua"):
+        raise ValueError(f"{i}: la receta difiere de la sustituta en muestreo_continua")
+    if len(receta["semillas"]) < REAJUSTE_MIN_SEMILLAS:
+        raise ValueError(f"{i}: la receta tiene {len(receta['semillas'])} semillas; un reajuste recomendado necesita "
+                         f"al menos {REAJUSTE_MIN_SEMILLAS}")
+    for campo in ("pesos_clase", "baja3", "variables"):
+        if s.get(campo):
+            raise ValueError(f"{i}: la sustituta declara {campo}; el reajuste solo entrena con la clase binaria y "
+                             "todas las variables")
+    otras = [x for x in cat["estrategias"] if x.get("rol") == ROL_ALTERNATIVA and x is not s and not es_reajuste(x)]
+    if not otras:   # un mes sin el reajuste, la sustituta es la recomendada: tiene que quedar otra estrategia puntuada
+        raise ValueError(f"{i}: además de la sustituta {s['id']} hace falta otra alternativa estática (un mes sin el "
+                         "reajuste la sustituta es la recomendada y se puntúan al menos dos estrategias)")
 
 
 def arboles_esperados(e: dict, m: dict) -> int:
@@ -943,6 +1175,17 @@ def arboles_esperados(e: dict, m: dict) -> int:
     return e["rondas"] * (e.get("num_class") or 1)
 
 
+def comprobar_meses_train(cat: dict) -> None:
+    """Un catálogo con su propia ventana publicada (`meses_train`, todos-los-meses) no puede declarar relleno ni BAJA+3:
+    los dos se aprenden o se recortan con el train (fabrica.adaptar_a_meses, que toma como base 201903–201906), y
+    quedarían rehechos con otra ventana que la que el catálogo declara. Para eso hace falta otro cambio."""
+    if not cat.get("meses_train"):
+        return
+    if cat.get("relleno") or any(e.get("baja3") for e in cat.get("estrategias") or []):
+        raise ValueError("un catálogo con meses_train no puede declarar relleno ni baja3: se rehacen con la ventana "
+                         "201903–201906 (fabrica.adaptar_a_meses), no con la que declara el catálogo")
+
+
 def validar(cat: dict) -> None:
     """Forma de las estrategias del catálogo (n-estrategias, decisión 2): al menos dos, exactamente una
     recomendada y las demás alternativas, sin ids repetidos. De una estrategia estática lee `id` y `rol` y, de cada
@@ -951,6 +1194,7 @@ def validar(cat: dict) -> None:
     validar_reajuste. Un id no puede ser un rol: el reporte usa los roles como clave de la recomendada y de la primera
     alternativa (comun.por_clave)."""
     escala(cat)   # una escala de montos desconocida se rechaza al preparar la carpeta
+    comprobar_meses_train(cat)
     estr = cat.get("estrategias") or []
     roles = [e.get("rol") for e in estr]
     ids = [e.get("id") for e in estr]

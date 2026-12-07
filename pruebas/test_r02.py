@@ -92,7 +92,7 @@ class TestBrazosR02(unittest.TestCase):
 
     def test_baja3_recortada_al_horizonte_de_cada_pliegue(self):
         cat = F.solo_objetivo(K.cargar(K.archivo("cf01_m25_b305")), "binary")
-        meses = {d: F.adaptar_a_meses(cat, PL.train_de(d))["estrategias"][0]["baja3"]["meses"] for d in PL.VALIDACION}
+        meses = {d: F.adaptar_a_meses(cat, PL.train_de(d))["estrategias"][0]["baja3"]["meses"] for d in PL.CUATRO_PLIEGUES}
         self.assertEqual(meses, {201906: [201903], 201907: [201903, 201904], 201908: [201903, 201904, 201905],
                                  201909: [201903, 201904, 201905]})
 
@@ -270,7 +270,7 @@ class TestR02Completo(unittest.TestCase):
         cls.X, cls.clase, cls.pred, cls.b3 = baja3_sintetica()
         p05 = {"CONTINUA": 1, "BAJA+1": 0.5, "BAJA+2": 1}
         b305 = {"CONTINUA": 1, "BAJA+1": 1, "BAJA+2": 1, "BAJA+3": 0.5}
-        for d in PL.VALIDACION:
+        for d in PL.CUATRO_PLIEGUES:
             cls.fabricar(d, catalogo_sintetico("cf01_m25", SEMILLAS, 0.25), "cf01_m25")
             cls.fabricar(d, catalogo_sintetico("cf01", SEMILLAS, rondas=4), "cf01")
             cls.fabricar(d, catalogo_sintetico(FILA_0B, NUEVAS, 0.25), FILA_0B)
@@ -343,7 +343,7 @@ class TestR02Completo(unittest.TestCase):
         self.assertTrue(c["semillas_del_protocolo"])
         self.assertEqual(c["modelos_publicados"], {"cf01_m25": True})
         self.assertEqual(c["muestras_distintas"], {str(d): {"del_pool": 60, "con_huella": 60, "distintas": 60,
-                                                            "ok": True} for d in PL.VALIDACION})
+                                                            "ok": True} for d in PL.CUATRO_PLIEGUES})
         self.assertNotIn("nulo_de_los_brazos", r)          # la fila 0b es de la etapa 2
         self.assertEqual(c["igual_a_la_medicion_anterior"]["catalogos"], {"cf01_m25": True})
         self.assertNotIn("reproduce_cf01_cortes", c)       # cf01 no se puntúa en la etapa 1 de R02
@@ -367,7 +367,7 @@ class TestR02Completo(unittest.TestCase):
         self.assertEqual(c["reproduce_cf01_cortes"], {"ok": True})   # cf01 puntuado: su control corre
         for b in BRAZOS:
             x = r["brazos"][b]
-            for d in PL.VALIDACION:
+            for d in PL.CUATRO_PLIEGUES:
                 self.assertAlmostEqual(x["diferencia"][str(d)], x["metrica"][str(d)] - r["nulo"]["referencia"][str(d)])
             par = x["contra_vigente_mismas_semillas"]   # contra la fila 0b (mismas semillas), nunca contra la fila 0
             self.assertEqual((par["contra"], par["mismas_semillas"]), (FILA_0B, True))
@@ -378,7 +378,7 @@ class TestR02Completo(unittest.TestCase):
         self.assertEqual((d["entra_en_la_regla"], d["adoptable"]), (False, False))
         self.assertNotIn("contra_vigente_mismas_semillas", d)
         self.assertAlmostEqual(d["suma"], sum(d["metrica"][str(m)] - r["nulo"]["referencia"][str(m)]
-                                              for m in PL.VALIDACION))
+                                              for m in PL.CUATRO_PLIEGUES))
         self.assertNotIn("cf01", r["brazos"])
 
     def test_el_combinado_se_lee_contra_el_mejor_componente(self):
@@ -472,7 +472,7 @@ class TestR02Completo(unittest.TestCase):
 
     def enlazar(self, otra, salvo=None):
         """Otra carpeta de modelos con todo enlazado a la base, salvo el pliegue `salvo` de la referencia."""
-        for x in PL.VALIDACION:
+        for x in PL.CUATRO_PLIEGUES:
             (otra / str(x)).mkdir(parents=True)
             for c in (self.base / str(x)).iterdir():
                 if (x, c.name) != (salvo, "cf01_m25"):
@@ -522,7 +522,7 @@ class TestR02Completo(unittest.TestCase):
 
 class TestLecturasR02(unittest.TestCase):
     """Las cuentas del brazo condicionado, a mano. Ruido: σ_d = 2 en cada pliegue y σ_S = 4 (umbral 8)."""
-    NULO = {"referencia": {d: 100.0 for d in PL.VALIDACION}, "sigma": {d: 2.0 for d in PL.VALIDACION},
+    NULO = {"referencia": {d: 100.0 for d in PL.CUATRO_PLIEGUES}, "sigma": {d: 2.0 for d in PL.CUATRO_PLIEGUES},
             "sigma_suma": 4.0}
 
     def setUp(self):
@@ -530,7 +530,7 @@ class TestLecturasR02(unittest.TestCase):
         self.R = R
 
     def metrica(self, *dif):
-        return {d: 100.0 + x for d, x in zip(PL.VALIDACION, dif)}
+        return {d: 100.0 + x for d, x in zip(PL.CUATRO_PLIEGUES, dif)}
 
     def leer(self, a, b, combinado, compuerta=True):
         """Las lecturas de los tres brazos como las deja main: la regla, la compuerta de las filas 0 y 0b y, después,
@@ -618,7 +618,7 @@ class TestProtocoloR02(unittest.TestCase):
         esperado += ["–".join(map(str, PL.SEMILLAS_BRAZO)), "–".join(map(str, PL.SEMILLAS_POOL)),
                      "–".join(map(str, PL.SEMILLAS_NUEVAS)), "R01_NULO_BRAZOS=cf01_m25_s2", "R01_REUSAR=pliegues",
                      f"**{PL.TAM} semillas**", f"**{PL.POOL} semillas**", f"semilla {PL.SEMILLA_SORTEO}",
-                     f"K = {PL.K:g}", "⌈0,020·n⌉", "⌈0,035·n⌉", *map(str, PL.VALIDACION),
+                     f"K = {PL.K:g}", "⌈0,020·n⌉", "⌈0,035·n⌉", *map(str, PL.CUATRO_PLIEGUES),
                      "R01_REFERENCIA=cf01_m25", "R01_NOMBRE=r02_pliegues", "R01_DESCRIPTIVOS=cf01",
                      "R01_PLIEGUES=r02/pliegues", "numpy.random.default_rng(semilla)"]
         self.assertEqual([x for x in esperado if x not in sec], [])
@@ -677,7 +677,7 @@ case "$*" in *--puede-fabricarse*) [ -z "${NO_MEJORAN:-}" ] || { echo "no se fab
 
     def test_r01_sin_variables_es_el_de_siempre(self):
         pliegues = [f"gcloud storage rsync --recursive gs://b/pliegues/{d}/{c}/ /pl/{d}/{c}"
-                    for d in PL.VALIDACION for c in ("cf01",)]
+                    for d in PL.CUATRO_PLIEGUES for c in ("cf01",)]
         self.assertEqual(self.correr("r01_vm.sh", "nulo"), [
             "python -m experimentos.r01_pliegues --referencia cf01 --comprobar-anterior --salida "
             "resultados/r01_pliegues.json",   # cf01 no tiene medición anterior: no comprueba nada
@@ -688,7 +688,7 @@ case "$*" in *--puede-fabricarse*) [ -z "${NO_MEJORAN:-}" ] || { echo "no se fab
         evaluar = self.correr("r01_vm.sh", "evaluar", "cf01_p05")
         evaluar = [l for l in evaluar if "tiene_publicados" not in l]   # el candado de V01 (publicados)
         self.assertEqual(evaluar[:8], [f"gcloud storage rsync --recursive gs://b/pliegues/{d}/{c}/ /pl/{d}/{c}"
-                                       for d in PL.VALIDACION for c in ("cf01", "cf01_p05")])
+                                       for d in PL.CUATRO_PLIEGUES for c in ("cf01", "cf01_p05")])
         self.assertEqual(evaluar[8:], [
             "python -m experimentos.r01_pliegues --modelos /pl --hilos 8 --referencia cf01 --brazos cf01_p05 "
             "--descriptivos --salida resultados/r01_pliegues.json --experimento r01_pliegues "
@@ -728,14 +728,14 @@ case "$*" in *--puede-fabricarse*) [ -z "${NO_MEJORAN:-}" ] || { echo "no se fab
                              for l in brazos), 4)
         self.assertEqual([l for l in brazos if l.startswith("gcloud")],
                          [f"gcloud storage rsync --recursive /pl/{d}/cf01_m25_p05 gs://b/r02/pliegues/{d}/cf01_m25_p05/"
-                          for d in PL.VALIDACION])
+                          for d in PL.CUATRO_PLIEGUES])
 
         evaluar = self.correr("r02_vm.sh", "evaluar", *BRAZOS)
         evaluar = [l for l in evaluar if "tiene_publicados" not in l]   # el candado de V01 (publicados)
         self.assertEqual(evaluar[:16], [f"gcloud storage rsync --recursive gs://b/r02/pliegues/{d}/{c}/ /pl/{d}/{c}"
-                                        for d in PL.VALIDACION for c in ("cf01_m25", FILA_0B, *BRAZOS)])
+                                        for d in PL.CUATRO_PLIEGUES for c in ("cf01_m25", FILA_0B, *BRAZOS)])
         self.assertEqual(evaluar[16:20], [f"gcloud storage rsync --recursive gs://b/pliegues/{d}/cf01/ /pl/{d}/cf01"
-                                          for d in PL.VALIDACION])   # cf01, de la carpeta de R01, solo lectura
+                                          for d in PL.CUATRO_PLIEGUES])   # cf01, de la carpeta de R01, solo lectura
         self.assertEqual(evaluar[20:], [
             "python -m experimentos.r01_pliegues --modelos /pl --hilos 8 --referencia cf01_m25 --brazos "
             "cf01_m25_p05 cf01_m25_b305 --nulo-brazos cf01_m25_s2 --descriptivos cf01 --salida resultados/r02_pliegues.json "

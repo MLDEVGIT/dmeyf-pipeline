@@ -112,7 +112,7 @@ class TestEP01Completo(unittest.TestCase):
         cls.addClassCleanup(cls._tmp.cleanup)
         cls.base = Path(cls._tmp.name) / "pliegues"
         cls.X, cls.clase, cls.pred = datos()
-        for d in PL.VALIDACION:
+        for d in PL.CUATRO_PLIEGUES:
             cls.fabricar(d, "cf01_m25", catalogo("cf01_m25", SEMILLAS))
             cls.fabricar(d, "cf01_m25_s2", catalogo("cf01_m25_s2", NUEVAS))
             cls.fabricar(d, "cf01_m25_s2mc", catalogo("cf01_m25_s2mc", NUEVAS, "multiclass"))
@@ -162,7 +162,7 @@ class TestEP01Completo(unittest.TestCase):
     def copia(self, cambiar: dict) -> Path:
         """Los pliegues enlazados, con `cambiar` = {catálogo: catálogo sintético} fabricado en su lugar."""
         otra = Path(tempfile.mkdtemp(dir=self.dir))
-        for d in PL.VALIDACION:
+        for d in PL.CUATRO_PLIEGUES:
             for c in ("cf01_m25", "cf01_m25_s2", "cf01_m25_s2mc", "cf01_m25_z"):
                 if c in cambiar:
                     self.fabricar(d, c, cambiar[c], base=otra)
@@ -183,7 +183,7 @@ class TestEP01Completo(unittest.TestCase):
         self.assertIn("rango_cero_fijo", self.escalas_pedidas)       # el de cero fijo pidió sus propias variables
         self.assertEqual(set(r["brazos"]), {"rango_bm", "rango_bz"})
         self.assertEqual(set(r["descriptivos"]), {"multiclase", "cero_fijo", "rango_de_semillas"})
-        self.assertEqual(set(r["referencia_40"]), {str(d) for d in PL.VALIDACION})
+        self.assertEqual(set(r["referencia_40"]), {str(d) for d in PL.CUATRO_PLIEGUES})
         for k, b in r["brazos"].items():
             self.assertEqual(b["contra_vigente_mismas_semillas"]["contra"], "cf01_m25_s2")
             self.assertAlmostEqual(b["contra_40_semillas"]["suma"],
@@ -212,7 +212,7 @@ class TestEP01Completo(unittest.TestCase):
 
     def test_un_modelo_reanudado_no_tiene_huella(self):
         otra = self.copia({})
-        d = PL.VALIDACION[0]
+        d = PL.CUATRO_PLIEGUES[0]
         destino = otra / str(d) / "cf01_m25_z"
         destino.unlink()
         shutil.copytree(self.base / str(d) / "cf01_m25_z", destino)
@@ -245,13 +245,13 @@ class TestComandosEP01(unittest.TestCase):
                                  for l in lineas), 4)
             self.assertEqual([l for l in lineas if l.startswith("gcloud")],
                              [f"gcloud storage rsync --recursive /pl/{d}/{c} gs://b/ep01/pliegues/{d}/{c}/"
-                              for d in PL.VALIDACION])
+                              for d in PL.CUATRO_PLIEGUES])
         self.assertEqual(self.correr("ep01_vm.sh", "brazo", "cf01_m25", codigo=2), [])
 
     def test_evaluar(self):
         lineas = self.correr("ep01_vm.sh", "evaluar")
         self.assertEqual(lineas[:-2], [f"gcloud storage rsync --recursive gs://b/{de}/pliegues/{d}/{c}/ /pl/{d}/{c}"
-                                       for d in PL.VALIDACION
+                                       for d in PL.CUATRO_PLIEGUES
                                        for de, c in (("r02", "cf01_m25"), ("r02", "cf01_m25_s2"),
                                                      ("ep01", "cf01_m25_s2mc"), ("ep01", "cf01_m25_z"))])
         self.assertEqual(lineas[-2:], [

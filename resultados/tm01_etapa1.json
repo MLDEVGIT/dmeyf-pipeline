@@ -1,0 +1,249 @@
+{
+ "experimento": "tm01_etapa1",
+ "protocolo": "PLAN_PRUEBAS.md § 47",
+ "referencia": "cf01_m25",
+ "fila_0b": "cf01_m25_s2",
+ "inicio_utc": "2026-12-07T14:43:45",
+ "banda": [
+  0.02,
+  0.035
+ ],
+ "k": 2.0,
+ "pliegues": {
+  "201906": {
+   "train": [
+    201903,
+    201904
+   ],
+   "clientes": 128370,
+   "baja2": 589,
+   "nuevo": false
+  },
+  "201907": {
+   "train": [
+    201903,
+    201904,
+    201905
+   ],
+   "clientes": 129853,
+   "baja2": 656,
+   "nuevo": false
+  },
+  "201908": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906
+   ],
+   "clientes": 131775,
+   "baja2": 543,
+   "nuevo": false
+  },
+  "201909": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907
+   ],
+   "clientes": 133419,
+   "baja2": 615,
+   "nuevo": false
+  },
+  "201910": {
+   "train": [
+    201903,
+    201904,
+    201905,
+    201906,
+    201907,
+    201908
+   ],
+   "clientes": 135633,
+   "baja2": 632,
+   "nuevo": true
+  }
+ },
+ "controles": {
+  "semillas_del_protocolo": true,
+  "muestras_distintas": {
+   "del_pool": 60,
+   "con_huella": 60,
+   "distintas": 60,
+   "ok": true
+  },
+  "mismas_filas": null,
+  "nulo_igual_a_la_etapa_1": {
+   "archivo": "resultados/r02_pliegues_etapa1.json",
+   "ok": true
+  },
+  "cuatro_pliegues_iguales": {
+   "catalogos": [
+    "fila_0"
+   ],
+   "pliegues": [
+    201906,
+    201907,
+    201908,
+    201909
+   ],
+   "ok": true
+  }
+ },
+ "nulo": {
+  "semillas": 60,
+  "tam": 20,
+  "sorteos": 1000,
+  "semilla_sorteo": 20261203,
+  "referencia": {
+   "201906": 229443141.6147456,
+   "201907": 289601294.9691992,
+   "201908": 205992517.1385238,
+   "201909": 249922612.9120879,
+   "201910": 279586348.69842833
+  },
+  "sigma": {
+   "201906": 3128308.1915347176,
+   "201907": 2602695.527277311,
+   "201908": 1941475.492607895,
+   "201909": 3209218.145704537,
+   "201910": 2735009.487875487
+  },
+  "sigma_suma": 5516700.984389235,
+  "sigma_confirmacion": 4650972.954038385,
+  "sigma_fuera3": 4650972.954038385,
+  "pliegues_fuera3": [
+   201908,
+   201909,
+   201910
+  ]
+ },
+ "sigma_201910": 2735009.487875487,
+ "R_201910": 279586348.69842833,
+ "umbrales": {
+  "cf01_m25_hr": {
+   "S4": -1094474.3330638707,
+   "U": 12127876.301842341,
+   "U3": 9203315.416904666,
+   "delta_201908_mas_201909": 98630.49117210507,
+   "umbral_que_manda": 12127876.301842341,
+   "p_pasar_sin_efecto": 2.803577592302986e-08,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 1.4006376503061801e-08
+  },
+  "cf01_m25_hb": {
+   "S4": 2625047.656473458,
+   "U": 8408354.312305013,
+   "U3": 8520556.164024062,
+   "delta_201908_mas_201909": 781389.7440527081,
+   "umbral_que_manda": 8520556.164024062,
+   "p_pasar_sin_efecto": 6.794580288160823e-05,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 0.0002144326481222647
+  },
+  "cf01_m25_b305": {
+   "S4": 6112774.409460992,
+   "U": 4920627.559317479,
+   "umbral_que_manda": 4920627.559317479,
+   "p_pasar_sin_efecto": 0.01378079370328189,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 0.06436345629677653
+  },
+  "rango_bz": {
+   "S4": 7152415.048897177,
+   "U": 3880986.9198812936,
+   "umbral_que_manda": 3880986.9198812936,
+   "p_pasar_sin_efecto": 0.04111274107908347,
+   "potencia_si_el_efecto_es_su_media_de_cuatro": 0.174328124916109
+  }
+ },
+ "error_de_familia": {
+  "incondicional_por_brazo": 0.0071529392177148154,
+  "incondicional_familia": 0.028611756870859262,
+  "condicional_familia": 0.05496150862102289,
+  "nota": "cota de la unión: los brazos comparten semillas y la fila 0b"
+ },
+ "potencia": {
+  "5 M por mes": 0.9990346128708519,
+  "10 M por mes": 1.0
+ },
+ "brazos_declarados": {
+  "cf01_m25_hr": {
+   "medicion": "H01, § 41–42",
+   "resumen": "h01_busqueda.json",
+   "por_que": "el número de rondas que conviene crece con las filas de train"
+  },
+  "cf01_m25_hb": {
+   "medicion": "H01, § 41–42",
+   "resumen": "h01_busqueda.json",
+   "por_que": "min_data_in_leaf y las hojas escalan con la cantidad de datos; se buscaron con 2 y 3 meses"
+  },
+  "cf01_m25_b305": {
+   "medicion": "R02, § 39–40",
+   "resumen": "r02_pliegues.json",
+   "por_que": "las BAJA+3 pesan distinto con más meses"
+  },
+  "rango_bz": {
+   "medicion": "EP01, § 45–46",
+   "resumen": "ep01_podio.json",
+   "por_que": "la deriva en pesos que corrige el rango crece con la distancia entre train y mes"
+  }
+ },
+ "no_se_vuelven_a_juzgar": {
+  "cf01_m25_sh": "S01 (§ 44): el respaldo pierde de 14 a 27 veces σ_S; un modelo sin historia",
+  "cf01_m25_shr": "S01 (§ 44): ídem",
+  "rango_bm": "EP01 (§ 46): −12,69 M con 201907 vetando; el multiclase pierde contra el binario en los cuatro pliegues",
+  "rango_de_semillas": "EP01 (§ 46): −8,74 M, descriptivo; una forma de promediar"
+ },
+ "filas_0": {
+  "fila_0": {
+   "metrica": {
+    "201906": 230110990.3946002,
+    "201907": 289160495.3798768,
+    "201908": 209586967.89686552,
+    "201909": 251507431.31868133,
+    "201910": 277312134.086444
+   },
+   "diferencia": {
+    "201906": 667848.7798546255,
+    "201907": -440799.5893223882,
+    "201908": 3594450.7583417296,
+    "201909": 1584818.406593442,
+    "201910": -2274214.6119843125
+   },
+   "suma": 3132103.7434830964,
+   "intervalo": [
+    -7901298.225295374,
+    14165505.712261567
+   ],
+   "k": 2.0,
+   "1_suma_mayor_que_k_sigma": false,
+   "2_ningun_pliegue_pierde_mas_que_k_sigma": true,
+   "pliegues_que_vetan": [],
+   "descriptivo": {
+    "pliegues_a_favor": 3,
+    "media": 626420.7486966193,
+    "desvio_entre_pliegues": 2195568.7894083224
+   },
+   "mejora": false,
+   "delta_201910": -2274214.6119843125,
+   "lectura_de_cuatro_pliegues": {
+    "metrica": {
+     "201906": 230110990.3946002,
+     "201907": 289160495.3798768,
+     "201908": 209586967.89686552,
+     "201909": 251507431.31868133
+    },
+    "diferencia": {
+     "201906": 667848.7798546255,
+     "201907": -440799.5893223882,
+     "201908": 3594450.7583417296,
+     "201909": 1584818.406593442
+    },
+    "suma": 5406318.355467409
+   },
+   "catalogo": "cf01_m25",
+   "dentro_de_k_sigma": true
+  }
+ },
+ "segundos": 486.8
+}

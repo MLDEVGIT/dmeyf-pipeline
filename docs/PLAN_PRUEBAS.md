@@ -21,7 +21,7 @@ Actualizado el 24-nov-2026. Requisitos en `CONSIGNA.md`, ganancia en `GANANCIA.m
 | 201907 | **Hueco**: sólo historia para agosto/septiembre | — | 201908–201909 | Completa, **no se usa** (ver abajo) |
 | 201908 | **Desarrollo** y elección de cortes | 201906–201907 | 201909–201910 | Completa |
 | 201909 | **Desarrollo** y elección de cortes | 201907–201908 | 201910–201911 | Completa |
-| 201910 | **Evaluación final**, una sola vez | 201908–201909 | 201911–201912 | Completa, **reservada** |
+| 201910 | **Validación del quinto pliegue** y train del catálogo estático (desde el 7-dic, § 47; hasta entonces «evaluación final, una sola vez») | 201908–201909 | 201911–201912 | Completa; **reservada hasta el 7-dic** |
 | 201911 | Pendiente | 201909–201910 | 201912–**202001** | Sólo BAJA+1 (ausentes en 201912). BAJA+2/CONTINUA necesitan 202001 |
 | 201912 | Pendiente | 201910–201911 | **202001–202002** | Ninguna |
 
@@ -68,6 +68,12 @@ pliegue y siempre con t + 2 ≤ d: train 201903–201904 → 201906; 201903–20
 cambia. Julio como train de septiembre no contradice las dos razones de arriba: su etiqueta se conoce al recibir
 201909. La clase de 201907 está en un archivo aparte (`experimentos/tc04_target_201907.py`). 201910 sigue reservado.
 
+**Desde el 7-dic (decisión de Agustina, § 47; `docs/CONSIGNA.md`), 201910 deja de estar reservado.** Es la validación
+de un quinto pliegue (train 201903–201908) y un mes de train del catálogo estático, que entrena con **201903–201910**
+(`cf01_m25_t10`); su clase va en un archivo aparte, como la de 201907. La corrida reentrena con 201903…M−2. **No queda
+ningún mes de 2019 sin mirar:** la única prueba fuera de muestra es el ensayo 202001–202006, que compara y nunca elige.
+201911 y 201912 siguen siendo solo historia (la tabla de arriba describe el catálogo `cf01` y queda como se escribió).
+
 ## 2. Antecedente: octubre de 2019 ya se usó
 
 | Dónde | Uso de 201910 | ¿Se eligió algo con 201910? |
@@ -98,6 +104,10 @@ cambia. Julio como train de septiembre no contradice las dos razones de arriba: 
 5. **Evidencia de transferencia sin octubre**: cada experimento mide la transferencia cruzada del
    corte (elegido en agosto y medido en septiembre, y al revés). Es la evidencia principal de
    robustez temporal; octubre la confirma o no.
+
+**Nota del 7-dic (§ 47).** La evaluación final no se hace: por decisión de Agustina, 201910 pasa a ser el quinto
+pliegue y un mes de train. Lo de arriba sobre qué no es independiente en octubre sigue siendo cierto y es una
+limitación de TM01: la idea de M25 salió, en parte, de conclusiones del experimento de sampling medidas en 201910.
 
 ## 3. Detección, alerta y tratamiento de anomalías
 
@@ -155,7 +165,7 @@ Cada paso cambia **una** cosa respecto del de referencia. Todos comparten:
 | E06 | Tratamiento de anomalías (§ 3; protocolo ampliado en § 19) | `ce02_b20m10` fijo | **Ejecutada** (§ 20): N y L no cumplen el criterio; se conserva advertir |
 | C02 | Tratamiento de variables rotas, con modelos reentrenados (posterior a E06, otro diseño y criterio; § 23) | `ce02`, 5 semillas reentrenadas | **Ejecutada** (§ 24): último valor; catálogo `cf01` |
 | T01 | Tiempo de inferencia con modelos representativos | Modelos de E01 | **Ejecutada** (§ 6) |
-| F01 | Evaluación final en 201910, protocolo congelado (§ 2) | Todo lo anterior | Al final, una vez |
+| F01 | Evaluación final en 201910, protocolo congelado (§ 2) | Todo lo anterior | Al final, una vez. **Sin efecto desde el 7-dic** (§ 47): 201910 es un pliegue y un mes de train |
 
 **Regla de decisión de E01, escrita antes de ver resultados.** Gana un objetivo si cumple las tres:
 1. mayor ganancia del ensamble en su propia fracción, **en los dos** meses de desarrollo;
@@ -4945,3 +4955,493 @@ se archiva sin implementar (paso 10 de `docs/MEJORAS.md`).
   de probabilidades sigue.
 - **Veinte semillas más del mismo binario valen ≈ +2 M** en la suma de los cuatro pliegues (R40 − R_d): es la escala
   de lo que S40 descuenta.
+
+## 47. Todos los meses (protocolo, escrito antes de calcular)
+
+Rama `agustina/todos-los-meses` (cambio de OpenSpec `todos-los-meses`; paso 11 de `docs/MEJORAS.md` § Orden
+planeado). Los § 41 y § 42 son de H01 (`agustina/busqueda-de-hiperparametros`, PR #50). Tres mediciones: **TM01**
+(nueva juzgada de cuatro brazos en cinco pliegues), **W01** (largo de la ventana de train, descriptiva) y **TR01**
+(reentrenamiento en la corrida: tiempo, equivalencias y ensayo). Los resultados van al § 48. **Este protocolo se
+commitea antes que el código que mide; ninguna VM se crea y ningún número se calcula hasta que el código esté
+revisado.**
+
+**Decisión de Agustina del 7-dic** (`docs/CONSIGNA.md`, § Observación de clase): usar todos los datos posibles dentro
+de R1 y R6. (1) **201910 deja de estar reservado** y es el quinto pliegue: validación 201910, train 201903–201908. (2)
+Se vuelven a juzgar en cinco pliegues los brazos cuyo veredicto de cuatro pliegues podría depender del largo del train.
+(3) El catálogo estático entrena con **201903–201910** (`cf01_m25_t10`) y pasa a ser el activo y el de la clase. (4) La
+corrida reentrena el binario con **201903…M−2** y ese reentrenamiento es la **recomendación** cuando termina dentro del
+plazo; si no, la recomendación es el binario estático. La decisión es a priori (la consigna permite reentrenar dentro
+del pipeline y el principio es no dejar datos sin usar): **no se eligió con 2020 y no cambia por lo que muestre el
+ensayo.**
+
+**Qué deja de valer desde hoy.** El § 2 (evaluación final en 201910 con el protocolo congelado) y la fila F01 del § 4
+quedan sin efecto: no hay evaluación final en 2019. **No queda ningún mes de 2019 sin mirar**: la única prueba fuera
+de muestra es el ensayo 202001–202006, que compara y nunca elige, y las mediciones eventuales (tope de 3). Las
+secciones anteriores que dicen «201910 sigue bloqueado» quedan como se escribieron: eran ciertas en su fecha.
+
+**Lo que no cambia respecto de los § 35, 39 y 41:** la métrica (promedio de la curva de ganancia entre ⌈0,020·n⌉ y
+⌈0,035·n⌉), ensambles de **20 semillas**, la referencia **`cf01_m25`** con su pool de **60 semillas**
+(20261144–20261203), los **1.000 sorteos** con semilla 20261203 (las mismas permutaciones en los cinco pliegues),
+K = 2, solo el binario (salvo `rango_bz`, que combina dos binarios), las semillas nuevas de R02 (20261224–20261243)
+para los brazos y la fila 0b, las 20 del catálogo (20261124–20261143) para la fila 0.
+
+### TM01 — nueva juzgada en cinco pliegues
+
+**1. El quinto pliegue.** Validación **201910**, train **201903–201908** (seis meses; t + 2 ≤ d). La clase de 201910
+sale de la presencia en 201911 y 201912 (regla versión 2) y va en un archivo aparte, como la de 201907
+(`experimentos/tc05_target_201910.py`): el target versión 2 versionado y su sha256 no cambian. La clase de 201907 y
+201908 del train son las que ya existen. Las variables de 201910 se calculan con la historia hasta 201910 (la prueba
+del § 35 que agrega meses posteriores sigue valiendo). Candado: `pliegues.comprobar_ventana` acepta 201910 con ese
+train y nada después de 201910 (201911 solo tiene BAJA+1 y 201912 ninguna clase).
+
+**2. Qué se reusa y qué se fabrica.** Los modelos de los cuatro pliegues viejos están en el bucket y **no se vuelven a
+fabricar**: el pool y las 20 del catálogo de `cf01_m25` y la fila 0b (`gs://…/r02/pliegues/<d>/`), `cf01_m25_b305`
+(ídem), `cf01_m25_hr` y `cf01_m25_hb` (`gs://…/h01/pliegues/<d>/`) y `cf01_m25_z` (`gs://…/ep01/pliegues/<d>/`). Cada
+archivo se comprueba contra el sha256 del manifiesto de su carpeta, y la métrica de cada catálogo en cada pliegue viejo
+tiene que ser la escrita (`resultados/r02_pliegues.json`, `h01_busqueda.json` y `ep01_podio.json`; tolerancia
+relativa 1e-9; control `cuatro_pliegues_iguales`). Solo se fabrica el pliegue de 201910, en
+`gs://…/tm01/pliegues/201910/<catálogo>/` (las carpetas de R01, R02, H01 y EP01 solo se leen):
+
+| Catálogo en el pliegue de 201910 | Semillas | Para qué |
+| --- | --- | --- |
+| `cf01_m25` | pool 20261144–20261203 (60) y catálogo 20261124–20261143 (20) | R_201910, σ_201910, σ_S5, fila 0 |
+| `cf01_m25_s2` | 20261224–20261243 | fila 0b y B de `rango_bz` |
+| `cf01_m25_hr`, `cf01_m25_hb`, `cf01_m25_b305`, `cf01_m25_z` | 20261224–20261243 | los cuatro brazos |
+
+`cf01_m25_b305` declara BAJA+3 en 201903–201905; en el pliegue de 201910 los tres caben en el horizonte (201908 + 2):
+se usan esos tres, como en el catálogo de R02 (`adaptar_a_meses` no agrega meses que el catálogo no declara).
+
+**3. Brazos que se vuelven a juzgar, declarados antes de calcular** (los cuatro que no mejoraron con cuatro pliegues y
+cuyo mecanismo puede depender del largo del train):
+
+| Brazo | Medición de origen | S con cuatro pliegues | Por qué puede depender de la ventana |
+| --- | --- | --- | --- |
+| `cf01_m25_hr` (400 rondas) | H01, § 41–42 | −1,09 M | el número de rondas que conviene crece con las filas de train |
+| `cf01_m25_hb` (hiperparámetros de la prueba 34) | H01, § 41–42 | +2,63 M | `min_data_in_leaf` 1.202 y 114 hojas escalan con la cantidad de datos; se buscaron con 2 y 3 meses |
+| `cf01_m25_b305` (BAJA+3 a 0,5) | R02, § 39–40 | +6,11 M | positivo en los cuatro pliegues en la pareada; las BAJA+3 pesan distinto con más meses |
+| `rango_bz` (binario + binario de cero fijo) | EP01, § 45–46 | +7,15 M | la deriva en pesos que corrige el rango crece con la distancia entre train y mes |
+
+**No se vuelven a juzgar** el respaldo de S01 (`cf01_m25_sh`, `cf01_m25_shr`: −70 a −131 M, § 44), la combinación con
+el multiclase (`rango_bm`: −12,69 M con 201907 vetando a −3,94·σ_d, § 46) ni el promedio de rangos por semilla
+(−8,74 M, descriptivo, § 46): pierden con claridad (el respaldo, de 14 a 27 veces σ_S) por mecanismos que no dependen
+del largo de la ventana (un modelo sin historia, un multiclase que pierde contra el binario en los cuatro pliegues, una
+forma de promediar). Tampoco los brazos de la Sección 2 de `docs/MEJORAS.md`
+medidos contra `cf01` (otra referencia) ni los de V01. Rehacer todo en 201910 se descartó (`design.md` del cambio).
+
+**4. Ruido con cinco pliegues.** Con los 60 modelos del pool en cada pliegue y los mismos 1.000 sorteos (A y B, las
+mismas permutaciones en los cinco): σ_201910 = desvío de M_201910(A) − M_201910(B); **σ_S5** = desvío de
+Σ_{d=201906..201910} [M_d(A) − M_d(B)]; **σ_fuera3** = desvío de la misma suma restringida a 201908, 201909 y 201910;
+R_201910 = media de M_201910 sobre los 2.000 ensambles de 20. σ_d, R_d y σ_S de los cuatro pliegues viejos tienen que
+ser los de `resultados/r02_pliegues_etapa1.json` (control `nulo_igual_a_la_etapa_1`). Se calculan en la etapa 1, se
+escriben en el § 48 y en el punto 7 y se commitean **antes de puntuar ningún brazo** en 201910.
+
+**5. Regla de los cinco pliegues.** Con Δ_d = M_d(brazo) − R_d y **S5 = Σ_{d=201906..201910} Δ_d**, un brazo **mejora**
+si
+
+1. S5 > 2·σ_S5, **y**
+2. Δ_d ≥ −2·σ_d en los cinco pliegues.
+
+Para **`cf01_m25_hr` y `cf01_m25_hb`** (salieron de una búsqueda con 201906 y 201907) vale además la análoga de la
+condición 3 del § 41:
+
+3. **S_fuera3 = Δ_201908 + Δ_201909 + Δ_201910 > 2·σ_fuera3** (los tres pliegues que la búsqueda no usó).
+
+Para **`rango_bz`** vale además la condición de adopción del § 45, punto 4, con cinco pliegues: se recomienda adoptarlo
+solo si **S40_5 > 0** (contra la media de ensambles de 40 semillas del pool), porque promedia 40 modelos y suma una
+segunda cuenta de variables. Un brazo es **adoptable** si mejora (con las condiciones que le tocan) y las filas 0 y 0b
+quedan dentro de ±2·σ_S5. Se informa siempre: Δ_d por pliegue, S5 ± 2·σ_S5, S_fuera3 para los de H01, la pareada
+contra la fila 0b (descriptiva) y, al lado, la lectura de cuatro pliegues ya publicada.
+
+**6. Lo que la regla quiere decir para estos brazos, dicho antes de calcular.** Los cuatro Δ viejos de cada brazo ya se
+conocen: S5 = S4 + Δ_201910. Entonces la condición 1 es, en los hechos, un umbral sobre **un mes**:
+
+    Δ_201910 > U = 2·σ_S5 − S4        (S4: −1,09, +2,63, +6,11 y +7,15 M)
+
+U se escribe en el § 48 con el σ_S5 de la etapa 1, antes de puntuar ningún brazo. Como guía, si σ_S5 ≈ 6 M,
+U ≈ 13,1 M (`hr`), 9,4 M (`hb`), 5,9 M (`b305`) y 4,9 M (`rango_bz`). Con σ_201910 ≈ 3 M (los cuatro σ_d de R02 van de
+1,94 a 3,21 M), los dos primeros solo pasan con un efecto en 201910 de tres a cuatro desvíos; `b305` y `rango_bz`
+necesitan uno de ≈ 2 desvíos. Para H01, la condición 3 pide además Δ_201910 > 2·σ_fuera3 − (Δ_201908 + Δ_201909),
+o sea > 2·σ_fuera3 − 0,10 M (`hr`) y > 2·σ_fuera3 − 0,78 M (`hb`).
+
+**7. Error de la familia y potencia.**
+
+- **Incondicional** (como en los § 35, 39 y 41): sin efecto, un brazo cumple la condición 1 a lo sumo el 0,7 % de las
+  veces (2·σ_S5 son 2,45 desvíos de brazo − referencia); los cuatro, ≤ 2,8 % (cota de la unión; comparten semillas y la
+  fila 0b). Con la condición 3, menos.
+- **Condicional a lo ya visto, que es la lectura honesta:** sin efecto en 201910, P(Δ_201910 > U) = 1 − Φ(U /
+  (0,82·σ_201910)). Con la guía de arriba: ≈ 0 para `hr` y `hb`, ≈ 1 % para `b305` y ≈ 2,5 % para `rango_bz`; la
+  familia, ≤ 3,5 %. Se recalcula con los σ de la etapa 1 y se escribe antes de puntuar.
+- **Potencia:** P(mejora) = Φ((5·δ − 2·σ_S5) / (σ_S5·√(2/3))) para un efecto de δ por mes en los cinco pliegues
+  (`evaluacion.pliegues.potencia` con cinco pliegues); se escribe con el σ_S5 de la etapa 1. Condicional: si el efecto
+  verdadero fuera el de su media de cuatro pliegues (+1,53 M por mes `b305`, +1,79 M `rango_bz`), pasaría
+  Φ((δ − U) / (0,82·σ_201910)) ≈ 4 % y 11 % de las veces con la guía. **Un «no mejora» en TM01 es lo esperado aunque
+  esos efectos sean reales**; TM01 solo puede detectar un efecto que **crezca** con la ventana (lo que justifica
+  medirlo) y que en 201910, con seis meses de train, sea de dos desvíos o más.
+
+**8. Qué se elige con TM01, y cuándo.** Si ningún brazo es adoptable, la receta del catálogo estático y del
+reentrenamiento es la de **`cf01_m25`**. Si alguno lo es, se adopta el de mayor S5 (los demás quedan registrados y no
+se miden encima: «en orden, no en paralelo» pediría otra medición que este cambio no hace) y su receta reemplaza a la
+de `cf01_m25` en el catálogo estático y en el reentrenamiento, con el nombre del brazo (por ejemplo
+`cf01_m25_b305_t10`). **La receta elegida se escribe en el § 48 y se commitea antes de fabricar el catálogo estático.**
+**Decidido el 7-dic (tarea 1.4, antes de la etapa 2):** solo `cf01_m25_hr` y `cf01_m25_hb` pueden cambiar la receta
+(el reentrenamiento los entrena tal cual). Si `cf01_m25_b305` o `rango_bz` son adoptables, quedan registrados y su
+adopción va a un cambio siguiente, medido encima; la receta de este cambio es la del mejor adoptable entre `hr` y `hb`,
+o la de `cf01_m25`. El corte se hereda (2,325 % y 3,525 %). Por qué: `design.md`, decisión de la tarea 1.4.
+
+**9. Fila 0 y fila 0b con cinco pliegues.** Fila 0 (`cf01_m25` con las 20 del catálogo): S0_5 = +5,41 M + Δ0_201910;
+fila 0b (`cf01_m25_s2`): +0,50 M + Δ0b_201910. Si alguna queda fuera de ±2·σ_S5, ningún brazo es adoptable hasta
+entender por qué (como en el § 39). La fila 0 de 201910 es la primera lectura de esas 20 semillas en un mes que no
+las eligió: si su Δ_201910 es ≈ 0, confirma que los +5,41 M eran suerte de los cuatro pliegues viejos (§ 40).
+
+**10. Controles** (la medición termina con error si alguno falla): `nulo_igual_a_la_etapa_1` (cuatro pliegues
+viejos), `cuatro_pliegues_iguales` (métrica de cada catálogo en los pliegues viejos igual a la escrita),
+`semillas_del_protocolo` (en los cinco pliegues), `muestras_distintas` (60 huellas de filas distintas en el pool de
+201910), `mismas_filas` (Z con las filas de B en 201910), train del pliegue y sha256 de cada modelo contra su
+manifiesto, la clase de 201910 solo de su archivo (pedirla sin él, en dos archivos o con filas repetidas es error,
+como la de 201907).
+
+### W01 — largo de la ventana de train (descriptiva; no entra en ninguna regla)
+
+**Pregunta.** En un mes que nadie usó para elegir el largo de ventana, ¿rinde más el train largo que uno corto y
+reciente? Es la evidencia que acompaña al catálogo estático de 201903–201910, que no se puede validar en 2019.
+
+**Qué se compara.** En el pliegue de 201910, la receta de `cf01_m25` con las 20 semillas de la fila 0b
+(20261224–20261243), tres ventanas que terminan en 201908:
+
+| Ventana | Meses | Modelos |
+| --- | --- | --- |
+| 201907–201908 | 2 | nuevos, `gs://…/tm01/ventanas/201907-201908/cf01_m25_s2/` |
+| 201905–201908 | 4 | nuevos, `gs://…/tm01/ventanas/201905-201908/cf01_m25_s2/` |
+| 201903–201908 | 6 | los de la fila 0b de TM01 (no se fabrican otra vez) |
+
+Se informan M_201910 de cada una, su diferencia con R_201910 (la referencia de seis meses del pool) y las diferencias
+entre ventanas, con σ_201910 como escala (dos ensambles de 20 independientes difieren con desvío ≈ σ_201910; acá
+comparten semillas, así que es una escala y no una prueba). Además, sin fabricar nada: la diagonal de los cinco
+pliegues (R_d con 2, 3, 4, 5 y 6 meses de train) como serie descriptiva, sabiendo que cada pliegue valida otro mes.
+
+**Qué se espera, dicho antes:** 6 ≥ 4 > 2 meses, con diferencias del orden de σ_201910 o menores entre 4 y 6. A01
+(§ 37) no vio una ganancia clara por datos más frescos (V_S = +4,58 M ± 6,59 M) y Features Históricos dijo ≈ +5,8 M
+por mes para la ventana creciente. **W01 no decide nada:** la ventana del catálogo estático es la de la decisión del
+7-dic y no cambia por este resultado, sea cual sea. Si la ventana corta rinde más que la larga por más de 2·σ_201910,
+se escribe como riesgo del catálogo y de la recomendación, para que el equipo lo sepa en la clase.
+
+### RE01 — ensamble rodante (regla propia; agregado el 7-dic antes de calcular nada de este §)
+
+**Pregunta.** En la corrida, cada mes entrena N modelos (TR01, ≈ 6) y los de los meses anteriores quedan en la carpeta.
+¿Conviene que la recomendación promedie los N de este mes con los N de cada uno de los **dos meses anteriores** (3·N
+modelos, ventanas que terminan en M−2, M−3 y M−4) en vez de usar solo los N de este mes? Lo pidió Agustina el 7-dic: la
+corrida usa ≈ 2 de sus 15 minutos y el reentrenamiento solo entra con ≈ 6 semillas. A01 (§ 37) midió que un mes de
+atraso no pierde de forma medible; acá se mide el ensamble entero.
+
+**Sin fabricar nada nuevo.** El modelo de la corrida del mes M es el del pliegue d = M (train 201903…d−2), y el de la
+corrida anterior es el del pliegue d−1 (train hasta d−3): los pools de 60 semillas de `cf01_m25` de los pliegues ya
+existen (R02, § 40) y el de 201910 lo fabrica TM01. Se mide en **d = 201908, 201909 y 201910** (los que tienen dos
+pliegues anteriores).
+
+**Brazos, con N = 6 fijo** (la guía de TR01; si TR01 da otro N, se informa también con ese, descriptivo):
+- fresca(N): N semillas del pool del pliegue d (la recomendación de TR01 tal como está escrita).
+- rodante(3N): las **mismas** N semillas en el pool de d, en el de d−1 y en el de d−2, promedio de probabilidades.
+  *Corregido el 7-dic, antes de calcular nada:* la primera versión decía semillas distintas por corrida, pero la corrida
+  reentrena cada mes con las mismas N primeras semillas de la sustituta (TR01); se mide lo que la corrida hace. Los
+  modelos difieren por la ventana, no por la semilla.
+
+**Ruido y regla.** 1.000 sorteos (semilla 20261207) de semillas del pool: en cada sorteo, Δ_d = M_d(rodante) −
+M_d(fresca) con la métrica de la banda (§ 35), y R_d, σ_d y σ_S3 salen de los mismos sorteos con la diferencia de dos
+fresca(N) disjuntas (el ruido nulo de N contra N). **Rodante entra** si la media de S3 = Σ_d Δ_d supera 2·σ_S3 y
+ningún Δ_d medio queda debajo de −2·σ_d. Descriptivo: rodante(3N) contra fresca(3N) del pliegue d (lo que cuesta el
+atraso a igual cantidad de modelos) y contra el binario estático de 20 semillas del pliegue.
+
+**Qué se espera.** Rodante gana casi seguro contra fresca(N) por tamaño (R02: de 20 a 40 semillas valen ≈ +0,5 M por mes;
+de 6 a 18, bastante más); lo que puede hacerlo perder es el atraso. Si entra, el catálogo de reentrenamiento promedia
+los modelos de este mes y de los dos anteriores que estén completos en la carpeta (con uno o dos, los que haya; con
+ninguno anterior, solo los de este mes) y el reporte dice de qué meses son. Si no entra, queda la recomendación fresca.
+
+**Limitación.** Las tres ventanas en los pliegues tienen 2 a 6 meses; en la corrida, 9 a 17. Lo mismo que W01: se mide
+el mecanismo, no el tamaño de 2020.
+
+### TR01 — reentrenamiento en la corrida (tiempo, equivalencias y ensayo)
+
+**Qué se mide y qué no.** El reentrenamiento como recomendación es una decisión a priori: **no tiene una regla de
+mejora** y no se valida con 2020. TR01 mide si entra en el tiempo, si hace lo que dice (equivalencias) y cómo se ve en
+el ensayo, en ese orden; cada paso se escribe en el § 48 antes del siguiente.
+
+**(a) Tiempo y cantidad de semillas** (`n2-highmem-8`, CPU libre; escrito antes del ensayo). La ventana más larga de la
+clase es la de 202009: **201903–202007, 17 meses**. Para no tocar meses de 202007 en adelante (reservados), la
+medición de tiempo arma una ventana sintética del mismo tamaño: 201903–202004 (14 meses, la más larga que permite el
+ensayo) más las filas de 202002, 202003 y 202004 repetidas como si fueran tres meses más, con un 3 % de filas extra
+(lo que creció la cartera entre 202001 y 202006, ≈ 7 % en seis meses, extrapolado). Es solo para el reloj: esos
+modelos no se puntúan. Se mide con el mismo código del proceso hijo (`reajuste.entrenar`), con la receta del catálogo
+elegido y hasta 10 semillas: lo fijo f₁₇ (leer las variables y armar el `Dataset` completo), el tiempo por semilla
+t₁₇ y el pico de memoria. Con T_antes y T_después medidos en la carpeta (≈ 31 s y ≈ 90 s con `cf01_rj`) y el plazo
+vigente (`900 − T_después − reajuste.RESERVA_S`, 120 s; tope 780 s):
+
+    N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)
+
+*Corregido el 7-dic, antes de medir nada de TR01, por pedido de Agustina de usar la mayor parte de los 900 s:* la
+primera versión usaba la regla del 75 % de `reajuste-mensual` (decisión 3), un tope de 680 s y a lo sumo 20 semillas,
+y dejaba el mes en ≈ 600 s. Con 0,90 el margen dentro del plazo cubre que cada semilla tarde ≈ 10 % más que lo medido
+en la misma máquina, y los 120 s de `RESERVA_S` siguen fuera del plazo; si igual se pasa, el hijo se corta y el mes sale
+con la sustituta (todo o nada), sin pasar de 900 s. **Mínimo 5.** Como guía (M25 entrena ≈ 0,26 de las filas por
+semilla; 17 meses ≈ 2,5 millones de filas): f₁₇ ≈ 90 s y t₁₇ ≈ 60–65 s dan **N ≈ 8** y un mes de ≈ 700 s. Si N < 5,
+el reentrenamiento no entra como recomendación (no se acorta la ventana ni se cambia la receta: sería otra decisión), el
+catálogo activo es el estático y se escribe por qué. **N lo fija el tiempo, nunca una ganancia**, y se escribe y se
+commitea en el § 48 con el catálogo `cf01_m25_t10_rj` derivado **antes de correr el ensayo**. Después, el mes más largo
+real se mide con `scripts/control_de_tiempo.py --catalogo cf01_m25_t10_rj --limite 900` en 202001 y 202006 (ventanas
+de 9 y 14 meses) y se escribe cuánto sobra. 202007–202009 no se miden (reservados): su tiempo es la extrapolación de
+(a), y si un mes de la clase no entra, la corrida sale con la sustituta y lo dice.
+
+**(b) Ensayo 202001–202006** con `cf01_m25_t10_rj` en un entorno de ensayo. **Verificación (decide si el catálogo
+puede ser el activo):** seis corridas completadas dentro de 900 s, la salida de cada mes válida
+(`scripts/verificar_salida.py`), el reentrenamiento disponible o, si no, la salida de la sustituta con el motivo en el
+reporte. **Comparación (solo descriptiva, no decide nada):** para 202001–202004 (los meses cuya clase completa el
+ensayo), la ganancia en el corte de cada uno de: el reentrenamiento (la recomendación), el binario estático de
+`cf01_m25_t10` (la sustituta, puntuada todos los meses como alternativa) y el binario de `cf01_m25` (la `v6`, del
+ensayo de `activar-cf01-m25` o de `produccion`). **Lo que muestre no cambia la receta, N, el corte, la ventana ni cuál
+es la recomendación**: la decisión es del 7-dic y está escrita antes. Se informa con la salvedad de que son cuatro
+meses, uno solo de cada uno, sin σ propio, y que las diferencias de ±5 M son menos de cinco clientes.
+
+**(c) Equivalencias y determinismo** (en la VM, antes del ensayo):
+
+1. Reentrenar M = 201910 (ventana 201903–201908) con el código del hijo y las primeras N semillas del catálogo da
+   modelos con el **mismo sha256** que los de `cf01_m25` con esas semillas en el pliegue de 201910 de TM01; y
+   M = 201909 (201903–201907), los del pliegue de 201909 de R01 (`gs://…/pliegues/201909/cf01_m25/`).
+2. Reentrenar M = 201912 (ventana 201903–201910) da los mismos sha256 que las primeras N semillas del binario de
+   `cf01_m25_t10`: el estático y el reentrenamiento son la misma receta con otra ventana.
+3. Dos veces el mismo mes en la misma VM dan los mismos sha256; con 3 semillas y con N, los primeros 3 modelos son los
+   mismos (cada modelo depende solo de su semilla).
+4. Si algún sha256 difiere, se escribe la mayor diferencia de puntaje y no se sigue hasta entender por qué.
+
+**Costo y etapas** (`scripts/tm01_vm.sh` y `scripts/tr01_vm.sh`; `n2-highmem-8` nuevas, STANDARD, a lo sumo 4 a la
+vez, borradas al terminar y anotadas en `docs/nube.md`; ≈ 15 min de cadena desde el crudo en cada una):
+
+| Paso | VMs | VM-hora (estimada) |
+| --- | --- | --- |
+| TM01 etapa 1: clase de 201910, pool (60) y catálogo (20) de `cf01_m25` en 201903–201908, `nulo` con cinco pliegues; § 48 commiteado antes de los brazos | 1 | ≈ 1,5 |
+| TM01 etapa 2 y W01: fila 0b, cuatro brazos y dos ventanas en 201910 (≈ 140 modelos de M25, ≈ 25 s cada uno), y `evaluar` en una | 3 | ≈ 3,5 |
+| Catálogo estático `cf01_m25_t10` (20 binarios y 20 multiclase con 201903–201910) | 1 | ≈ 1 |
+| TR01: (c) equivalencias, (a) tiempo con la ventana sintética y control de tiempo, (b) ensayo | 1 | ≈ 3 |
+| `produccion` rehecha con la `v7` (compartido con `graficos-de-calidad`, tarea 4.4) | 1 | ≈ 1,5 |
+
+Total ≈ 10,5 VM-hora (≈ US$ 6); **tope declarado: 16 VM-hora** (≈ US$ 9). Si una fábrica se corta, se rehace en una
+VM nueva y carpeta vacía (`muestras_distintas` y `mismas_filas` fallan con modelos reanudados).
+
+**Limitaciones conocidas de antemano:**
+
+- **201910 no es un mes virgen.** El experimento grupal de sampling lo usó como test (§ 2): de ahí salió, entre otras,
+  la conclusión de que conservar las bajas y submuestrear CONTINUA no pierde, que es la idea de M25. La referencia de
+  TM01 está, en parte, inspirada por 201910.
+- **Es la quinta lectura (o más) de 201906–201909** (reglas viejas de los § 27–34 para 201908 y 201909, R01, R02, H01,
+  EP01, S01 y ahora) y los cuatro brazos llegan acá **por haber quedado cerca** de la regla con esos meses: un efecto
+  favorable de esos clientes sigue estando en S4. La única información nueva de TM01 es Δ_201910.
+- Un solo mes nuevo: σ mide el ruido de semillas, no el de meses. Que un brazo pase dice «en 201910 sumó más de lo
+  que el ruido de semillas explica», no que se repita en 2020.
+- Los pliegues de 201906 a 201909 entrenan con 2 a 5 meses, el de 201910 con 6, el catálogo estático con 8 y el
+  reentrenamiento de la clase con 15 a 17: ningún pliegue mide la ventana de producción.
+- La banda es la del § 35. 60 semillas: cada σ tiene un error relativo de ≈ 9 %.
+- El catálogo estático **no tiene ninguna medición propia en 2019**: su respaldo es la decisión, la receta medida con
+  pliegues y W01. El reentrenamiento tampoco: A01 (§ 37) no encontró que reentrenar le gane a un estático atrasado uno
+  a tres meses y midió el costo de usar pocas semillas (≈ −1,6 a −2,7 M por mes con 7 contra 20, receta de `cf01`). En
+  la clase el atraso es de 13 a 15 meses, que 2019 no puede medir.
+- El ensayo compara cuatro meses de un solo ensamble por estrategia; no elige, y su lectura no se suma a nada.
+
+## 48. Resultados de todos-los-meses
+
+### TM01, etapa 1 (7-dic): ruido de cinco pliegues y umbrales, escritos antes de puntuar ningún brazo en 201910
+
+Respaldo: `resultados/tm01_etapa1.json` (copia de `gs://…/tm01/tm01_etapa1.json`; VM `dmeyf-vm-tm01-e1`, clase de
+201910 con `tc05`, `cf01_m25` en el pliegue de 201910 con sus 20 semillas y el pool de 60, train 201903–201908; ruido
+en 486,8 s, terminado 14:43 UTC, que es el `inicio_utc` del JSON: el script lo escribe al final). **Controles: cumplidos** (`semillas_del_protocolo`, `muestras_distintas` 60 de 60,
+`nulo_igual_a_la_etapa_1` contra R02 y `cuatro_pliegues_iguales` de la fila 0).
+
+| | 201906 | 201907 | 201908 | 201909 | 201910 | Suma de cinco | 201908 a 201910 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R_d (referencia, ensambles de 20 del pool) | 229,44 M | 289,60 M | 205,99 M | 249,92 M | **279,59 M** | | |
+| σ_d | 3,13 M | 2,60 M | 1,94 M | 3,21 M | **2,74 M** | σ_S5 = **5,52 M** | σ_fuera3 = **4,65 M** |
+| Δ fila 0 (`cf01_m25`, sus 20) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | **−2,27 M** | **+3,13 M** | |
+
+Regla con cinco pliegues: S5 > **11,03 M** y ningún Δ_d < −2·σ_d (−6,26, −5,21, −3,88, −6,42 y **−5,47 M**); para los
+brazos de H01, además la suma de 201908 a 201910 > **9,30 M**. La fila 0 queda dentro del ruido; su Δ_201910 negativo
+es lo que anticipaba el punto 9: los +5,41 M de cuatro pliegues eran en parte suerte de esas 20 semillas.
+
+**Lo que cada brazo necesita en 201910** (dado lo ya visto en cuatro pliegues; punto 6):
+
+| Brazo | S4 | Δ_201910 necesario | P(pasar sin efecto) | Potencia si el efecto es su media de cuatro |
+| --- | --- | --- | --- | --- |
+| `cf01_m25_hr` | −1,09 M | > 12,13 M | ≈ 0 | ≈ 0 |
+| `cf01_m25_hb` | +2,63 M | > 8,52 M (manda la condición 3) | 0,007 % | 0,02 % |
+| `cf01_m25_b305` | +6,11 M | > 4,92 M | 1,4 % | 6,4 % |
+| `rango_bz` | +7,15 M | > 3,88 M | 4,1 % | 17,4 % |
+
+Error de la familia: incondicional ≤ 2,9 % (0,7 % por brazo); **condicional a lo ya visto ≤ 5,5 %** (cota de la
+unión), más que la guía de ≈ 3,5 % del punto 7 porque σ_201910 (2,74 M) quedó por debajo de la guía y abarata los
+umbrales de `b305` y `rango_bz`. La regla no se toca. Lo esperado sigue siendo «no mejora» para los cuatro.
+
+### RE01 (7-dic): ensamble rodante — no entra
+
+Respaldo: `resultados/re01_rodante.json` (VM `dmeyf-vm-tm01-e1`, `tm01_vm.sh rodante`, 695,3 s, sin fabricar: los pools
+de `cf01_m25` de R02 y el de 201910 de TM01). N = 6, las mismas 6 semillas en los tres pliegues, 1.000 sorteos.
+
+| Mes d | fresca(6) (R_d) | rodante(18) | Δ_d = rodante − fresca(6) | σ_d | rodante − fresca(18) | rodante − estático de 20 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 201908 | 204,32 M | 208,98 M | +4,65 M | 3,75 M | +3,03 M | −0,61 M |
+| 201909 | 247,37 M | 247,56 M | +0,19 M | 4,30 M | −2,16 M | −3,95 M |
+| 201910 | 277,61 M | 274,03 M | −3,58 M | 4,44 M | −5,52 M | −3,28 M |
+
+**S3 = +1,26 M con σ_S3 = 7,00 M (intervalo −12,75 a +15,27 M): no entra** (ningún mes veta). La opción `rodante` queda
+apagada en `cf01_m25_t10_rj`.
+
+Lectura (descriptiva, posterior al resultado): sumar los modelos de las dos corridas anteriores da tanto como lo que
+cuesta su atraso: contra 18 modelos frescos del mismo pliegue, el rodante gana en 201908 (+3,03 M) y pierde en 201909 y
+201910 (−2,16 y −5,52 M): el costo del atraso crece en esos meses, sin que esta medición diga por qué (los lags son los
+mismos; solo cambia el largo de las ventanas). **El costo de la cantidad de semillas**, solo: R_d (ensambles de 20 del
+pool, etapa 1 de TM01) − R_d de fresca(6) = +1,67, +2,55 y +1,98 M en 201908, 201909 y 201910, ≈ 2 M por mes. La columna
+«rodante − estático de 20» compara contra las 20 semillas **particulares** de la fila 0, que en estos meses se desvían de
+R_d (+3,59, +1,58 y −2,27 M); por eso fresca(6) queda por debajo de ellas en 201908 y 201909 y por encima en 201910. Es
+el costo que el reentrenamiento paga en la corrida a cambio de los meses nuevos; TR01 fijó N por el tiempo (8) y el
+ensayo lo muestra, sin decidir.
+
+**RE01 con N = 8 (descriptivo, el N de TR01).** Respaldo: `resultados/re01_rodante_n8.json` (VM `dmeyf-vm-re01`,
+`tm01_vm.sh rodante 8`, 711,3 s; las mismas 8 semillas en los tres pliegues, 1.000 sorteos).
+
+| Mes d | fresca(8) (R_d) | rodante(24) | Δ_d = rodante − fresca(8) | σ_d | rodante − fresca(24) | rodante − estático de 20 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 201908 | 205,03 M | 209,30 M | +4,28 M | 3,16 M | +3,24 M | −0,28 M |
+| 201909 | 248,09 M | 247,80 M | −0,29 M | 3,97 M | −2,35 M | −3,70 M |
+| 201910 | 278,33 M | 274,14 M | −4,19 M | 3,84 M | −5,57 M | −3,17 M |
+
+**S3 = −0,20 M con σ_S3 = 6,37 M (intervalo −12,94 a +12,54 M): tampoco entraría** (ningún mes veta). La lectura es la
+misma que con N = 6: el rodante gana en 201908 y pierde en 201909 y 201910, y contra fresca(24) el atraso cuesta lo
+mismo. Con 8 semillas el costo de la cantidad de semillas solo, R_d (ensambles de 20 del pool) − R_d de fresca(8), es
++0,97, +1,83 y +1,25 M (≈ 1,4 M por mes, contra ≈ 2 M con 6). Es descriptivo: la regla se aplicó con N = 6 y la
+opción `rodante` sigue apagada.
+
+### TM01, etapa 2 (7-dic): ningún brazo mejora con cinco pliegues
+
+Respaldo: `resultados/tm01_pliegues.json` (VM `dmeyf-vm-tm01-e1`, `tm01_vm.sh evaluar`, 1.064 s; los brazos del pliegue
+de 201910 fabricados en `dmeyf-vm-tm01-a` y `-b`, 20 semillas cada uno). **Controles: cumplidos**
+(`cuatro_pliegues_iguales` para los seis catálogos, `nulo_igual_a_la_etapa_1` de R02 y de TM01, `mismas_filas`,
+`muestras_distintas`, semillas del protocolo). Regla: S5 > 11,03 M, ningún Δ_d < −2·σ_d.
+
+| Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | **Δ 201910** | S5 | Necesitaba en 201910 | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fila 0 (`cf01_m25`) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | −2,27 M | +3,13 M | | dentro del ruido |
+| fila 0b (`cf01_m25_s2`) | | | | | −2,17 M | −1,67 M | | dentro del ruido |
+| `cf01_m25_hr` | +0,47 M | −1,66 M | +2,00 M | −1,90 M | −2,93 M | −4,02 M | > 12,13 M | **no mejora** (201908 a 201910: −2,83 M) |
+| `cf01_m25_hb` | −0,84 M | +2,68 M | +0,24 M | +0,54 M | −3,97 M | −1,34 M | > 8,52 M | **no mejora** (201908 a 201910: −3,18 M) |
+| `cf01_m25_b305` | +0,84 M | −0,78 M | +4,85 M | +1,20 M | +1,87 M | +7,98 M | > 4,92 M | **no mejora** |
+| `rango_bz` | +4,13 M | −0,67 M | +3,81 M | −0,12 M | −1,52 M | +5,64 M | > 3,88 M | **no mejora** |
+
+**Lectura pareada contra la fila 0b** (mismas semillas y filas; descriptiva, § 47 punto 5): `cf01_m25_b305` **+9,65 M,
+positivo en los cinco pliegues** (+0,35, +1,67, +2,19, +1,40 y +4,03 M); `cf01_m25_hr` −2,35 M; `cf01_m25_hb` +0,33 M;
+`rango_bz` +7,31 M. `rango_bz` contra ensambles de 40 semillas del pool: **S40_5 = +3,18 M**. **Potencia incondicional**
+con σ_S5 = 5,52 M (punto 7): 99,9 % para +5 M por mes y 100 % para +10 M; 80 % para ≈ +3,0 M por mes.
+
+Ningún pliegue veta. **Candidato: ninguno; la receta de `cf01_m25_t10` y del reentrenamiento es la de `cf01_m25`**
+(punto 8 y tarea 1.4). Lectura: los dos brazos de H01 caen en 201910, el mes que su búsqueda nunca vio; `rango_bz`
+también; `cf01_m25_b305` sigue positivo en cuatro de cinco pliegues (+1,6 M por mes) sin llegar: es el único que un
+cambio siguiente podría volver a mirar, con su propio protocolo.
+
+### W01 (7-dic, descriptiva): la ventana más larga gana en 201910
+
+Respaldo: `resultados/w01_ventanas.json` (VM `dmeyf-vm-tm01-c` fabricó las dos ventanas cortas con las semillas de la
+fila 0b). M_201910 con `cf01_m25_s2`: 201907–201908 (2 meses) 275,46 M; 201905–201908 (4 meses) 273,27 M; **201903–201908
+(6 meses) 277,42 M**. `riesgo` = no (ninguna ventana corta le gana a la larga por más de 2·σ_201910). Va en el sentido
+de la decisión del 7-dic: con el mismo mes validado, más meses de train no pierden. Contra lo que el § 47 esperaba
+(6 ≥ 4 > 2), la de 4 meses quedó **por debajo** de la de 2 (−2,19 M, menos de σ_201910 = 2,74 M; comparten semillas).
+
+### TR01 (c), equivalencias (7-dic): el reentrenamiento de la corrida da los mismos modelos
+
+Orden usado: equivalencias (c), tiempo (a), control de tiempo y ensayo (b), el de las tareas 8.1 a 8.4; la
+introducción de TR01 en el § 47 los nombra en otro orden.
+
+Respaldo: `resultados/tr01_equivalencia_201910.json`, `_201909.json` y `_201912.json` (VM `dmeyf-vm-tr01`,
+`tr01_vm.sh equivalencia`, con `cf01_m25_t10_rj` derivado con 10 semillas solo para medir). El reajuste de la corrida
+con la ventana de cada caso, contra los modelos fabricados:
+
+| Mes reentrenado | Contra | Ventana | Filas (positivos) | Mismos modelos (sha256) | Dif. máx. de puntaje | 10 semillas | Pico de memoria |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 201910 | pliegue de 201910 (TM01) | 201903–201908 | 768.499 (7.748) | sí | 0,0 | 250,6 s | 7,5 GB |
+| 201909 | pliegue de 201909 (R01) | 201903–201907 | 636.724 (6.558) | sí | 0,0 | 217,8 s | 6,4 GB |
+| 201912 | `cf01_m25_t10` (estático) | 201903–201910 | 1.037.551 (10.163) | sí | 0,0 | 331,5 s | 9,7 GB |
+
+Determinismo en 201912: las 10 semillas dos veces dan los mismos sha256, y las 3 primeras solas, los de las 3 primeras de
+las 10. **Cumplido:** la recomendación reentrenada y su sustituta son la misma receta, y con la ventana del estático
+(M = 201912) el reentrenamiento reproduce sus primeras semillas exactamente.
+
+### TR01 (a), tiempo y N (7-dic): N = 8, escrito antes del control y del ensayo
+
+Respaldo: `resultados/tr01_tiempo.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh tiempo`). Ventana sintética de 17 meses (la de
+202009): 201903–202004 (14 meses reales, 1.900.886 filas) más 202002, 202003 y 202004 repetidos con 3 % de filas extra,
+**2.357.514 filas**; con 202001 en plazo 0, T_antes = 29,9 s y T_después = 79,8 s.
+
+| f₁₇ (lectura escalada a 17 meses 50,1 s = 40,4 × 2.357.514 / 1.900.886, + Dataset 19,5 s) | t₁₇ por semilla | Pico de memoria | Plazo (900 − 79,8 − 120) | N = ⌊(0,90·(700,2 − 29,9) − 69,6) / 60,1⌋ | Mes estimado |
+| --- | --- | --- | --- | --- | --- |
+| 69,6 s | 60,1 s | 25,0 GB (de 64) | 700,2 s | **8** (con la regla vieja del 75 %, 7) | ≈ 660 s |
+
+**N = 8**: `catalogo/estrategias_cf01_m25_t10_rj.json` derivado con 8 semillas (20261124–20261131, las 8 primeras de la
+sustituta), ventana 201903…M−2 sin tope, corte heredado, la opción `rodante` apagada (RE01 no entró). El texto
+`formula` que escribió la VM en el JSON era el de la versión anterior del código (0,75); se corrigió a mano con una
+nota (`nota_formula`): era un texto fijo en el código que `73eb486` no actualizó; N se calculó con 0,90.
+
+### TR01, control de tiempo (8.3, 7-dic): el mes más largo medido deja 309,5 s
+
+Respaldo: `resultados/tr01_control_202001.json` y `_202006.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh control`,
+`scripts/control_de_tiempo.py --catalogo cf01_m25_t10_rj --limite 900`, una carpeta nueva por mes, CPU libre). El
+reentrenamiento estuvo disponible los dos meses, con sus 8 semillas.
+
+| Mes | Ventana | Filas (positivos) | Pared del mes | Sobra de 900 s | Reentrenamiento | Pico de memoria del hijo |
+| --- | --- | --- | --- | --- | --- | --- |
+| 202001 | 201903–201911 (9 meses) | 1.175.074 (11.586) | 426,7 s | 473,3 s | 304,6 s | 11,3 GB |
+| 202006 | 201903–202004 (14 meses) | 1.900.886 (16.378) | **590,5 s** | **309,5 s** | 455,7 s | 17,5 GB |
+
+**Pasa.** Plazo aplicado en los dos: 680 s (sin meses medidos en la carpeta, `T_después` = 100 s por omisión).
+**202009, estimado (no medido: es un mes reservado):** de 202001 a 202006 el mes crece ≈ 32,8 s por mes de ventana
+((590,5 − 426,7) / 5); con 17 meses, ≈ 590,5 + 3 × 32,8 ≈ **689 s** (sobran ≈ 210 s), el reentrenamiento ≈ 455,7 + 3 ×
+30,2 ≈ 546 s (dentro del plazo de 680 s) y la memoria ≈ 21 GB; la ventana sintética de TR01 (a) daba un mes de
+≈ 660 s y un pico de 25 GB. Es una extrapolación lineal con la cartera de 2020; si un mes de la clase no entra, la
+salida es la de la sustituta y el reporte lo dice.
+
+### TR01 (b), ensayo 202001–202006 (8.4, 7-dic): seis meses completos, la salida siempre del reentrenamiento
+
+Respaldo: `resultados/tr01_ensayo.json` (VM `dmeyf-vm-tr01`, `tr01_vm.sh ensayo`, 18:18–19:23 UTC; carpetas
+`tr01_ensayo_20261207T181808` con `cf01_m25_t10_rj` y `tr01_v6_20261207T181808` con `cf01_m25`, sin base de registro).
+**Verificación: cumplida** (`verificacion_ok`): los seis meses completados, ninguna comprobación de `correr_meses`
+fallida, `salida_de` = reajuste los seis meses (`meses_con_la_sustituta` = []), mes más largo **591,7 s**.
+
+| Mes | Total del mes | Reentrenamiento (8 semillas) | Pico de memoria del hijo | Salida de |
+| --- | --- | --- | --- | --- |
+| 202001 | 432,8 s | 311,1 s | 11,4 GB | reajuste |
+| 202002 | 450,4 s | 328,0 s | 12,3 GB | reajuste |
+| 202003 | 480,3 s | 355,1 s | 13,4 GB | reajuste |
+| 202004 | 521,3 s | 394,9 s | 14,8 GB | reajuste |
+| 202005 | 540,2 s | 413,2 s | 16,1 GB | reajuste |
+| 202006 | **591,7 s** | 459,0 s | 17,5 GB | reajuste |
+
+La coincidencia de la salida con la sustituta (Jaccard) baja mes a mes: 0,860, 0,811, 0,808, 0,787, 0,758 y 0,708
+(202001 a 202006): a medida que la ventana crece, el reentrenamiento se aleja del estático. **Fuente no versionada:**
+el resumen de la secuencia (`pruebas/secuencia_202001_202006.json` de la carpeta de ensayo) quedó en la VM borrada y
+la carpeta no se respaldó en el bucket (el ensayo corrió sin `--respaldo`); 202002 a 202004 (0,811351, 0,808126 y
+0,786784) coinciden con el registro de seguimiento de la VM durante la corrida, y los otros tres son los que informó
+quien la orquestó. Desde ahora `experimentos/tr01_ensayo.py` guarda `jaccard_con_la_sustituta` por mes en su resumen
+(el ensayo no se rehace por esto). La
+secuencia con `cf01_m25` (la `v6`) tardó ≈ 116 a 131 s por mes (del registro de seguimiento de la VM, no versionado).
+
+**Comparación descriptiva** (ganancia en el corte, 2,325 %; los meses cuya clase completa el ensayo):
+
+| Mes | Reentrenamiento (la salida) | Sustituta (`cf01_m25_t10`) | `cf01_m25` (`v6`) |
+| --- | --- | --- | --- |
+| 202001 | 277,09 M | 271,59 M | 264,99 M |
+| 202002 | 45,13 M | 41,83 M | 37,43 M |
+| 202003 | 163,65 M | 160,35 M | 160,35 M |
+| 202004 | 183,12 M | 169,92 M | 162,22 M |
+| **Total** | **669,0 M** | **643,7 M** | **625,0 M** |
+
+Salvedad (del JSON, tal cual): «cuatro meses, un solo ensamble por estrategia, sin σ propio; ±5 M son menos de cinco
+clientes. No cambia la receta, N, el corte, la ventana ni cuál es la recomendación.» **No cambia nada:** la decisión es
+del 7-dic y estaba escrita antes. La receta, N (8), el corte y la ventana de `cf01_m25_t10_rj` no cambiaron después de
+verlo: el último commit que toca `catalogo/estrategias_cf01_m25_t10*.json` antes del ensayo es `c85f570` (8.2, 14:56
+hora local = 17:56 UTC), anterior al ensayo (18:18 UTC). Después del ensayo, con la adopción, `estrategias_cf01_m25_t10_rj.json`
+se volvió a derivar: cambian solo `creado`, `estado` («ACTIVO desde el 7-dic…») y el texto de `receta.fuentes.semillas`
+(la fórmula vigente, 0,90 y 30); la receta, las 8 semillas, la ventana, el plazo (780 s) y el corte son los mismos con
+los que corrió el ensayo. `estrategias_cf01_m25_t10.json` (el manifiesto de la fábrica) no se tocó: su `estado` sigue
+diciendo «CANDIDATO»; el vigente está en `catalogo.CATALOGOS`.

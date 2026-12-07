@@ -34,6 +34,8 @@ _CLAVES = {
     "target_2019_b3": ("DMEYF_TARGET_2019_B3", "pipeline_competencia02/target_2019_b3.parquet"),
     # clase de 201907 (regla versión 2), para los pliegues (PLAN_PRUEBAS § 35): experimentos/tc04_target_201907.py
     "target_2019_jul": ("DMEYF_TARGET_2019_JUL", "pipeline_competencia02/target_2019_v2_201907.parquet"),
+    # clase de 201910 (regla versión 2), quinto pliegue y train (PLAN_PRUEBAS § 47): experimentos/tc05_target_201910.py
+    "target_2019_oct": ("DMEYF_TARGET_2019_OCT", "pipeline_competencia02/target_2019_v2_201910.parquet"),
     "modelos": ("DMEYF_MODELOS", "pipeline_competencia02/modelos"),
 }
 
@@ -51,6 +53,7 @@ class Rutas:
     target_2019_v2: Path
     target_2019_b3: Path
     target_2019_jul: Path
+    target_2019_oct: Path
     modelos: Path
     archivo: Path | None
 

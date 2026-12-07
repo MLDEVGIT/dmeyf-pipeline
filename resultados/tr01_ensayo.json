@@ -1,0 +1,265 @@
+{
+ "experimento": "tr01_ensayo",
+ "protocolo": "PLAN_PRUEBAS.md § 47, TR01 (b)",
+ "carpetas": {
+  "ensayo": "pipeline_competencia02/entornos/tr01_ensayo_20261207T181808",
+  "v6": "pipeline_competencia02/entornos/tr01_v6_20261207T181808"
+ },
+ "meses": {
+  "202001": {
+   "completado": true,
+   "total_desde_entrada_s": 432.8,
+   "salida_de": "reajuste",
+   "estrategia": "reajuste_cf01_m25_t10",
+   "motivo": null,
+   "reajuste": {
+    "estrategia": "reajuste_cf01_m25_t10",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 780.0,
+     "despues_s": 100,
+     "despues_medido": false,
+     "plazo_s": 680,
+     "minimo_s": 129.7
+    },
+    "ventana": [
+     201903,
+     201904,
+     201905,
+     201906,
+     201907,
+     201908,
+     201909,
+     201910,
+     201911
+    ],
+    "semillas": 8,
+    "filas": 1175074,
+    "positivos": 11586,
+    "segundos": 311.1,
+    "pico_memoria_mb": 11362
+   }
+  },
+  "202002": {
+   "completado": true,
+   "total_desde_entrada_s": 450.4,
+   "salida_de": "reajuste",
+   "estrategia": "reajuste_cf01_m25_t10",
+   "motivo": null,
+   "reajuste": {
+    "estrategia": "reajuste_cf01_m25_t10",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 780.0,
+     "despues_s": 88.1,
+     "despues_medido": true,
+     "plazo_s": 691.9000000000001,
+     "minimo_s": 129.7
+    },
+    "ventana": [
+     201903,
+     201904,
+     201905,
+     201906,
+     201907,
+     201908,
+     201909,
+     201910,
+     201911,
+     201912
+    ],
+    "semillas": 8,
+    "filas": 1314629,
+    "positivos": 12981,
+    "segundos": 328.0,
+    "pico_memoria_mb": 12302
+   }
+  },
+  "202003": {
+   "completado": true,
+   "total_desde_entrada_s": 480.3,
+   "salida_de": "reajuste",
+   "estrategia": "reajuste_cf01_m25_t10",
+   "motivo": null,
+   "reajuste": {
+    "estrategia": "reajuste_cf01_m25_t10",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 780.0,
+     "despues_s": 89.1,
+     "despues_medido": true,
+     "plazo_s": 690.9000000000001,
+     "minimo_s": 129.7
+    },
+    "ventana": [
+     201903,
+     201904,
+     201905,
+     201906,
+     201907,
+     201908,
+     201909,
+     201910,
+     201911,
+     201912,
+     202001
+    ],
+    "semillas": 8,
+    "filas": 1457558,
+    "positivos": 14108,
+    "segundos": 355.1,
+    "pico_memoria_mb": 13411
+   }
+  },
+  "202004": {
+   "completado": true,
+   "total_desde_entrada_s": 521.3,
+   "salida_de": "reajuste",
+   "estrategia": "reajuste_cf01_m25_t10",
+   "motivo": null,
+   "reajuste": {
+    "estrategia": "reajuste_cf01_m25_t10",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 780.0,
+     "despues_s": 91.8,
+     "despues_medido": true,
+     "plazo_s": 688.2,
+     "minimo_s": 129.7
+    },
+    "ventana": [
+     201903,
+     201904,
+     201905,
+     201906,
+     201907,
+     201908,
+     201909,
+     201910,
+     201911,
+     201912,
+     202001,
+     202002
+    ],
+    "semillas": 8,
+    "filas": 1603742,
+    "positivos": 14845,
+    "segundos": 394.9,
+    "pico_memoria_mb": 14818
+   }
+  },
+  "202005": {
+   "completado": true,
+   "total_desde_entrada_s": 540.2,
+   "salida_de": "reajuste",
+   "estrategia": "reajuste_cf01_m25_t10",
+   "motivo": null,
+   "reajuste": {
+    "estrategia": "reajuste_cf01_m25_t10",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 780.0,
+     "despues_s": 92.4,
+     "despues_medido": true,
+     "plazo_s": 687.6,
+     "minimo_s": 129.7
+    },
+    "ventana": [
+     201903,
+     201904,
+     201905,
+     201906,
+     201907,
+     201908,
+     201909,
+     201910,
+     201911,
+     201912,
+     202001,
+     202002,
+     202003
+    ],
+    "semillas": 8,
+    "filas": 1752055,
+    "positivos": 15456,
+    "segundos": 413.2,
+    "pico_memoria_mb": 16084
+   }
+  },
+  "202006": {
+   "completado": true,
+   "total_desde_entrada_s": 591.7,
+   "salida_de": "reajuste",
+   "estrategia": "reajuste_cf01_m25_t10",
+   "motivo": null,
+   "reajuste": {
+    "estrategia": "reajuste_cf01_m25_t10",
+    "disponible": true,
+    "origen": "entrenado",
+    "plazo": {
+     "declarado_s": 780.0,
+     "despues_s": 92.4,
+     "despues_medido": true,
+     "plazo_s": 687.6,
+     "minimo_s": 129.7
+    },
+    "ventana": [
+     201903,
+     201904,
+     201905,
+     201906,
+     201907,
+     201908,
+     201909,
+     201910,
+     201911,
+     201912,
+     202001,
+     202002,
+     202003,
+     202004
+    ],
+    "semillas": 8,
+    "filas": 1900886,
+    "positivos": 16378,
+    "segundos": 459.0,
+    "pico_memoria_mb": 17463
+   }
+  }
+ },
+ "verificacion_ok": true,
+ "mes_mas_largo_s": 591.7,
+ "meses_con_la_sustituta": [],
+ "comparacion_descriptiva": {
+  "202001": {
+   "reajuste": 277090000,
+   "sustituta": 271590000,
+   "v6_cf01_m25": 264990000,
+   "salida_de": "reajuste"
+  },
+  "202002": {
+   "reajuste": 45127500,
+   "sustituta": 41827500,
+   "v6_cf01_m25": 37427500,
+   "salida_de": "reajuste"
+  },
+  "202003": {
+   "reajuste": 163652500,
+   "sustituta": 160352500,
+   "v6_cf01_m25": 160352500,
+   "salida_de": "reajuste"
+  },
+  "202004": {
+   "reajuste": 183122500,
+   "sustituta": 169922500,
+   "v6_cf01_m25": 162222500,
+   "salida_de": "reajuste"
+  }
+ },
+ "salvedad": "cuatro meses, un solo ensamble por estrategia, sin σ propio; ±5 M son menos de cinco clientes. No cambia la receta, N, el corte, la ventana ni cuál es la recomendación."
+}
