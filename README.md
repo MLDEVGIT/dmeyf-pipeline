@@ -14,7 +14,9 @@ cualquiera de los tres, solo, desde su cuenta de Google.
   110–123 s; `docs/tiempos.md`, `docs/calidad.md`).
 - **Cómo:** una función por etapa que un ejecutor corre en orden y registra en Postgres (Cloud SQL) si la carpeta
   nombra un esquema; sin base corre igual (registro en archivos). Un solo tablero: pestañas Corridas, Negocio, Modelo y
-  datos, Operación y Avisos, con filtros. Las cifras por mes salen de la carpeta de ejecución; lo que pasa en vivo,
+  datos, Operación y Avisos, con filtros; en Modelo y datos, la grilla variable × mes de rotas, cambio de régimen y
+  PSI desde 2019, los ceros y faltantes del dataset entero y la deriva de las variables más importantes. Las cifras
+  por mes salen de la carpeta de ejecución; lo que pasa en vivo,
   del registro ([docs/reporte.md](docs/reporte.md)). Su copia sin conexión es `registro/reporte_seguimiento.html`, la
   misma página con los datos del mes adentro. Recorrido del código: [docs/LECTURA.md](docs/LECTURA.md). Si algo falla:
   [docs/OPERACION.md](docs/OPERACION.md).

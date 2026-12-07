@@ -149,6 +149,7 @@
      "ceros": null,
      "deteccion": null,
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -297,6 +298,7 @@
      "ceros": null,
      "deteccion": null,
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -420,6 +422,7 @@
      },
      "deteccion": null,
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -489,7 +492,8 @@
       }
      }
     }
-   ]
+   ],
+   "historia_2019": null
   }
  },
  "anterior": {
@@ -639,6 +643,7 @@
       "detectadas": []
      },
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -813,6 +818,7 @@
       ]
      },
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -882,7 +888,8 @@
       }
      }
     }
-   ]
+   ],
+   "historia_2019": null
   },
   "filas_del_mes": {
    "202001": {
@@ -1185,6 +1192,7 @@
      "ceros": {},
      "deteccion": null,
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -1312,6 +1320,7 @@
      "ceros": {},
      "deteccion": null,
      "psi": null,
+     "psi_var": null,
      "estr": {
       "recomendacion_provisional": {
        "id": "b",
@@ -1386,7 +1395,8 @@
       }
      }
     }
-   ]
+   ],
+   "historia_2019": null
   },
   "filas_del_mes": {
    "202005": {

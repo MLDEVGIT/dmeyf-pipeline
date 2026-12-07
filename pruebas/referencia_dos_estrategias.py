@@ -10,6 +10,10 @@ el código de main antes de n-estrategias (commit d8d1d9f):
 
 No se regenera para que una prueba pase: si cambia, cambió lo que el reporte muestra con el catálogo de dos
 estrategias, y eso es justamente lo que la prueba tiene que detectar.
+
+Única regeneración: graficos-de-calidad (7-dic) agrega a los datos `meses[].psi_var` y `historia_2019`, que en estas
+ejecuciones valen null (no traen el PSI por variable ni la historia). Con diff, la captura nueva difiere de la anterior
+solo en esas claves agregadas.
 """
 import json
 import sys

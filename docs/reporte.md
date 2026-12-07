@@ -42,6 +42,7 @@ mes siguiente. La pestaña Corridas lo muestra completado y con su duración en 
 | **Negocio:** tarjetas, evolución, curva de ganancia, disponibilidad de etiquetas | R | sí |
 | Negocio · Mediciones eventuales | E | «solo en el tablero en vivo» |
 | **Modelo y datos:** alertas, scores, distribución, ceros y faltantes, clientes, coincidencia, deriva | R | sí |
+| Modelo y datos · Calidad de datos: grilla variable × mes, ceros y faltantes del dataset entero, variables con señales por mes, PSI por variable, deriva de las variables más importantes (abajo, § Gráficos de calidad) | R | sí |
 | Modelo y datos · Catálogo de cada mes, con el cambio marcado | R | sí |
 | Modelo y datos · Variables más importantes por catálogo, asignadas a los meses por la huella; en negrita, las nuevas | E | «solo en el tablero en vivo» |
 | **Operación:** tarjetas, tiempo por etapa con el límite de 900 s, memoria, versiones | R | sí |
@@ -156,6 +157,23 @@ por archivo, con el código de antes y con el de ahora.
 201903–201906 (`calidad.psi`, `docs/calidad.md`) y lo deja en `control_calidad` y en `reporte.json`
 (`calidad.psi`); el reporte muestra por mes el mayor, su variable y cuántas pasan 0,25 (`reporte_html.psi_mes`,
 `UMBRAL_PSI`: la convención usual para un corrimiento grande). Los meses procesados antes no lo tienen: «no disponible».
+
+**Gráficos de calidad** (cambio `graficos-de-calidad`, vista Modelo y datos). Salen todos de la carpeta (R), así que
+la copia guardada los muestra igual que el tablero en vivo. La lógica está en `logica.js` (probada en Node,
+`pruebas/test_reporte_tablero.py`) y el dibujo en `interfaz.js`.
+
+| Bloque | Qué muestra | De dónde sale cada cifra |
+| --- | --- | --- |
+| Calidad de datos: variable × mes | una fila por variable del esquema, una columna por mes desde 201901; rojo: rota (R) o cambio de régimen (CR); amarillo: PSI > 0,25 (P); gris: sin dato. Al pasar el cursor, ceros, faltantes, PSI y decisión; al tocar una fila, su línea en «Ceros y faltantes por variable». Primero las variables con alguna señal; «solo con señales» (encendido de entrada) esconde las demás | 2019: `datos().historia_2019` (del `reporte.json` del último mes: `calidad_historia` y `calidad.meses_con_rotas_en_la_historia`), sin PSI porque es su referencia. Meses procesados: rotas y régimen de `calidad`, PSI de `meses[].psi_var` (`calidad.psi` completo, 4 decimales), ceros y faltantes de los conteos del perfil. `L.grilla` |
+| Ceros y faltantes del dataset entero | % de celdas faltantes (sobre clientes × columnas) y % de celdas en 0 entre las observadas, por mes, 2019 incluido; tabla por mes con las columnas de cada alerta de calidad (todos los observados en 0, 100 % nulas, constantes, cambio de tasa de nulos), celdas faltantes y columnas con faltantes | 2019: promedio de las proporciones por variable (todas tienen los mismos clientes) y ceros ponderados por los observados. Meses procesados: `nulos`, `ceros` y `alertas` de cada mes. `L.datasetEntero` |
+| Variables con señales por mes | cuántas variables están rotas, con PSI > 0,25 y con cambio de tasa de nulos | `calidad.rotas`, `psi_var` (o, en un reporte anterior, `psi.sobre_umbral`), alerta `cambio_tasa_nulos`. `L.senalesPorMes` |
+| PSI por variable | las 20 de mayor PSI del mes elegido, con las líneas de 0,10 y 0,25 | `psi_var` del mes. `L.topPsi` |
+| Deriva de las variables más importantes | el PSI de cada mes de las 10 columnas más importantes de la recomendada, con la línea de 0,25; marca el mes en que cambia el catálogo | la importancia del catálogo de cada mes (`catalogo_sha12` contra `importancia`, estrategia recomendada): cada variable del modelo se lleva a su columna sacando `_lag1`, `_delta1`, `_lag2` o `_delta2` y se suma su parte del gain, entre las 20 que guarda el reporte; las que no tienen columna (razones, tendencias, eventos) no tienen PSI y se cuentan aparte. `L.derivaImportantes` |
+
+**Reporte de una versión anterior.** Un mes sin `psi_var` o un reporte sin `historia_2019` (por ejemplo `produccion`
+con la `v6`) muestra esas celdas como «sin dato», salvo las rotas que sí conoce, y la página dice qué meses son; nunca
+las pinta sanas. El tamaño de la copia guardada de la muestra (tres meses) pasó de 139 KB a 239 KB: 77 KB de datos (el
+PSI de 150 variables por mes y la historia de 2019) y 22 KB de código.
 
 **Variables más importantes** (`h_importancia`, vista Modelo y datos). La importancia no cambia mes a mes sino con el
 catálogo, así que se calcula una vez por huella (`dim_mes.catalogo_sha256`): `agregados_y_reporte` la calcula con los

@@ -75,6 +75,10 @@ def r6(x):
     return None if x is None else round(float(x), 6)
 
 
+def r4(x):
+    return None if x is None else round(float(x), 4)
+
+
 def total_mes(est: dict):
     """Tiempo total del mes. En un mes recuperado, el reloj del intento que lo recuperó no mide el mes (sólo la
     reconciliación y las etapas posteriores): no se informa y la vista lo explica."""
@@ -154,6 +158,26 @@ def psi_mes(cal: dict | None) -> dict | None:
             "referencia": cal.get("psi_referencia")}
 
 
+def psi_var(cal: dict | None) -> dict | None:
+    """El PSI de cada variable del mes, con 4 decimales, para la grilla variable × mes y el PSI por variable
+    (graficos-de-calidad). None en los meses procesados antes de que la etapa `calidad` lo dejara: la página dice «sin
+    dato», no «sana»."""
+    psi = (cal or {}).get("psi")
+    return None if psi is None else {v: r4(x) for v, x in psi.items()}
+
+
+def historia_2019(rep: dict | None) -> list[dict] | None:
+    """Ceros y faltantes por variable (proporciones, 4 decimales) y variables rotas de cada mes de 2019, del reporte.json
+    de un mes: `calidad_historia` y `calidad.meses_con_rotas_en_la_historia` (etapa `calidad`, que lista solo los meses
+    con alguna rota: un mes que no está tuvo 0). None si el reporte no trae la historia (versión anterior)."""
+    hist = (rep or {}).get("calidad_historia")
+    if not hist:
+        return None
+    rotas = ((rep.get("calidad") or {}).get("meses_con_rotas_en_la_historia") or {})
+    return [{"mes": int(m), "props": {v: [r4(c), r4(n)] for v, (c, n) in hist[m].items()}, "rotas": rotas.get(m, [])}
+            for m in sorted(hist) if 201901 <= int(m) <= 201912]
+
+
 def importancia_guardada(raiz: Path) -> list[dict]:
     """Las filas de diagnosticos/importancia_*.json (agregados.importancia_del_catalogo), una por catálogo ×
     estrategia × puesto, las mismas que h_importancia."""
@@ -227,7 +251,7 @@ def mes_datos(raiz: Path, est: dict, rechazos: dict) -> dict | None:
         "deteccion": None if det is None else {"candidatas": det.get("candidatas"),
                                                "detectadas": [{"columna": d["columna"], "E": d.get("esperados_no_cero"),
                                                                "ref": d.get("mes_referencia")} for d in det.get("detectadas", [])]},
-        "psi": psi_mes(cal),
+        "psi": psi_mes(cal), "psi_var": psi_var(cal),
         "estr": {}}
     if rep.get("coincidencias_extra"):   # solo con más de una alternativa: la recomendada contra cada extra, por id
         out["coincidencias_extra"] = rep["coincidencias_extra"]
@@ -357,7 +381,11 @@ def datos(raiz: Path, incluir: int | None = None) -> dict:
         "etapas": [{"clave": k, "nombre": n} for k, n, _ in
                    etapas([c for c in extra if any(c in x["estr"] for x in meses)],
                           any("reajuste" in x["etapas"] for x in meses))],
-        "variables": variables, "meses": meses}
+        "variables": variables, "meses": meses,
+        # ceros, faltantes y rotas de 2019 para la grilla y el dataset entero: del reporte.json del último mes, que trae
+        # la historia completa (todo sale de la carpeta, así que también está en la copia guardada)
+        "historia_2019": historia_2019(leer(raiz / "diagnosticos" / str(meses[-1]["mes"]) / "reporte.json"))
+                         if meses else None}
 
 
 def generar(raiz: Path, incluir: int | None = None) -> Path:
