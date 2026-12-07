@@ -187,7 +187,9 @@ pliegues de 201906 y 201907 eligieron la configuración, así que también hace 
 | H2 | `cf01_m25_hb` (prueba 34 de Optuna: lr 0,0481, 114 hojas, `min_data_in_leaf` 1.202, `feature_fraction` 0,457; 300 rondas) | −0,84 M | +2,68 M | +0,24 M | +0,54 M | +2,63 M | +0,78 M | **no mejora**: no cumple la 1 ni la 3 (pareado contra 0b: +2,13 M) | no | `resultados/h01_busqueda.json` |
 
 **No se adopta ninguna configuración**: `cf01_m25` conserva sus hiperparámetros y H01 no mueve la clase. Los +8,79 M
-que la búsqueda veía en 201906 y 201907 eran selección (§ 42).
+que la búsqueda veía en 201906 y 201907 (contra la receta de la etapa 2, con las mismas 5 semillas) son consistentes
+con sesgo de selección: con las mismas 20 semillas, `cf01_m25_hb` − fila 0b da +3,81 M en esos pliegues y −1,68 M en
+201908 y 201909 (§ 42).
 
 ## Sección 4 — dos modelos combinados por rangos (EP01; `docs/PLAN_PRUEBAS.md` § 45 y § 46; medida el 7-dic: ningún brazo mejora)
 
@@ -257,13 +259,14 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    **Resultado de H01 (7-dic, `PLAN_PRUEBAS.md` § 42): no se adopta ninguna configuración.** Más rondas
    (`cf01_m25_hr`, 400: S = −1,09 M, S_fuera = +0,10 M) y la mejor prueba de Optuna (`cf01_m25_hb`: S = +2,63 M,
    S_fuera = +0,78 M) no cumplen ni la condición 1 (9,85 M) ni la 3 (8,02 M); lo que la búsqueda ganaba en sus
-   pliegues era selección. `cf01_m25` sigue de referencia con sus hiperparámetros.
+   pliegues es consistente con sesgo de selección. `cf01_m25` sigue de referencia con sus hiperparámetros.
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
    **Protocolo S01 (6-dic, `PLAN_PRUEBAS.md` § 43):** el respaldo se puntúa y se muestra, sin cambiar la salida
    (design, decisión 1); dos brazos sin historia contra `cf01_m25` en meses sanos y con variables rotas inyectadas.
    **Resultado de S01 (7-dic, `PLAN_PRUEBAS.md` § 44): no entra ningún respaldo.** Sin historia se pierde −70,39 M en
-   meses sanos (−85,59 M sin las rotas), y con 20 o 40 variables rotas en el mes el respaldo cae tanto o más que la
-   recomendada tratada; el arrastre a M+1 ya lo tapa el tratamiento. `cf01_m25` sigue de referencia.
+   meses sanos (−85,59 M sin las rotas); con 20 variables rotas en el mes el respaldo y la recomendada tratada caen
+   parecido (el respaldo ≈ 10–12 M menos: −72,04 y −73,86 M contra −83,87 M) y con 40 el respaldo cae más (−153,64 y
+   −168,89 M contra −123,66 M); el arrastre a M+1 ya lo tapa el tratamiento. `cf01_m25` sigue de referencia.
 8. `estrategias-del-podio`. Ahí se elige entre los rangos de cero fijo y `correccion-por-inflacion` (las dos salen de
    E03).
    **Elegido (6-dic, § 45):** dos brazos, el binario de `cf01_m25` combinado por rangos con el multiclase (E04) y con

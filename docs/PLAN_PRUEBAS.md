@@ -4459,7 +4459,7 @@ no los usó para elegir, no que nadie los haya mirado nunca.
 M_201906(k) + M_201907(k) del ensamble de las 60 semillas del pool de `cf01_m25`: 506,36 M (50), 518,84 M (100),
 518,72 M (150), 518,84 M (200), 519,89 M (250) y 520,48 M (300). **A 300 rondas la suma todavía sube**, poco (+0,59 M
 de 250 a 300). σ_fuera = 4,01 M, con σ_S = 4,93 M del mismo sorteo (el de R02, que la VM reprodujo); potencia de la
-condición 3 para +5 M por mes: 73 % (§ 41, punto 8).
+condición 3 para +5 M por mes: 73 % (§ 41, punto 9).
 
 ### Etapa 2 (7-dic): curva larga y brazo H1
 
@@ -4479,7 +4479,7 @@ nuevas de R02, `hiperparametros_de` en el catálogo; el multiclase sin cambios).
 Lectura (descriptiva, no cambia la regla): la ventaja de 400 sobre 300 es +0,90 M con 5 semillas, muy por debajo de
 σ_S; después la curva baja (−15,96 M a 3.000 rondas, sobre todo en 201906). Lo esperable es que H1 no pase la regla;
 lo que la curva sí descarta es «más rondas» en el sentido de la Primera Competencia (1.000–2.000): con la tasa de
-aprendizaje de `cf01_m25`, más de 500 rondas pierde.
+aprendizaje de `cf01_m25`, más de 400 rondas pierde (500 ya queda debajo de 300).
 
 ### Etapa 3 (7-dic): búsqueda y brazo H2
 
@@ -4487,8 +4487,9 @@ aprendizaje de `cf01_m25`, más de 500 rondas pierde.
 2 h 9 min de estudio, por debajo del tope de 4 h), sin cortes ni relanzamientos. Valor de una prueba (3 semillas,
 muestra del 10 %, máximo de la curva): la prueba 0, la receta de `cf01_m25`, 439,03 M; la de Abregú (prueba 1),
 458,92 M (tercera). Las cinco mejores: 34 (459,70 M), 21 (459,57 M), 1 (458,92 M), 23 (458,63 M) y 49 (457,77 M):
-la diferencia entre la primera y la quinta (1,9 M) es menor que el ruido de 3 semillas, así que «la elegida» es una
-de varias equivalentes, como preveía el § 41.
+la diferencia entre la primera y la quinta es de 1,9 M; el ruido del valor de una prueba (3 semillas, muestra del
+10 %) no se midió, así que no se puede decir que la elegida sea mejor que las otras cuatro: probablemente es una de
+varias equivalentes, como preveía el § 41.
 
 **Elegida: la prueba 34**: `learning_rate` 0,0481, `num_leaves` 114, `min_data_in_leaf` 1.202 (en filas de la receta
 M25), `feature_fraction` 0,457; R = 1.200. Sus rondas con el train completo (`resultados/h01_rondas_elegida.json`,
@@ -4505,7 +4506,8 @@ rondas en el binario** (las 20 semillas nuevas de R02; el multiclase sin cambios
 `catalogo/estrategias_cf01_m25_hb.json` antes de fabricarlo.
 
 Lectura (descriptiva): con las mismas 5 semillas, V(300) de la elegida supera al de la receta en la etapa 2 por
-+8,79 M (519,03 contra 510,24), pero esos dos pliegues son los que eligieron: el sesgo de selección está entero ahí.
++8,79 M (519,03 contra 510,24), pero esos dos pliegues son los que eligieron: esa diferencia incluye entero el sesgo
+de selección.
 
 ### Confirmación (7-dic): los dos brazos en los cuatro pliegues
 
@@ -4514,6 +4516,17 @@ Respaldo: `resultados/h01_busqueda.json` (copia de `gs://…/h01/h01_busqueda.js
 `dmeyf-vm-h01-hr` fabricó `cf01_m25_hr` en los cuatro pliegues (≈ 45 min) y corrió `bash scripts/h01_vm.sh evaluar
 cf01_m25_hr cf01_m25_hb`; `dmeyf-vm-h01-hb` fabricó `cf01_m25_hb`. Modelos en `gs://…/h01/pliegues/<mes>/<catálogo>/`;
 las dos borradas (`docs/nube.md`). **Ningún número de un brazo se miró antes de esta corrida.**
+
+*Nota del 7-dic (revisión posterior) sobre el orden.* Los rebases de la rama cambiaron las fechas de commit (el
+commit de los catálogos, 0b325f4, tiene fecha de commit 08:53 −03), así que el orden no se prueba con ellas. Lo que se
+comprobó: las fechas de autor del protocolo (6-dic 21:58 −03 y la aclaración de 23:28 −03, 02:28 UTC del 7-dic) son
+anteriores a la etapa 1 (terminada 02:43 UTC); cada catálogo lleva el sha256 de los resultados de los que sale
+(`h01_rondas_largas.json`; `h01_busqueda_estudio.json` y `h01_rondas_elegida.json`), iguales a los versionados, y su
+`creado` (00:09:40 y 02:09:22 −03, 03:09 y 05:09 UTC) es posterior al fin de la etapa 2 (03:04:44 UTC) y de las
+rondas de la elegida (05:05:36 UTC). Lo que no se puede comprobar con git: el commit de los catálogos tiene fecha de
+autor 07:23 −03 (10:23 UTC) y las VMs de los brazos se crearon ≈ 10:20 UTC (`docs/nube.md`); que el commit haya
+precedido a la fabricación se apoya en que las VMs clonan la rama, no en una fecha. (`inicio_utc` de los JSON se
+escribe al armar el resumen: es la hora de fin.)
 
 **Controles: cumplidos.** El ruido y la referencia son los de la etapa 1 de R02 (`nulo_igual_a_la_etapa_1`: σ_S =
 4,93 M) y σ_fuera el de la etapa 1 de H01 (`sigma_confirmacion_igual_a_h01`: 4,01 M); la métrica de `cf01_m25` es la
@@ -4538,18 +4551,29 @@ H1).
 
 **Lectura crítica (descriptiva, posterior al resultado; no cambia la decisión).**
 
-- **La ventaja de la búsqueda era selección.** En la etapa 3 la elegida le sacaba +8,79 M a la receta en 201906 y
-  201907 (5 semillas). Con 20 semillas y el train completo, en esos mismos pliegues queda en −0,84 y +2,68 M
-  (+1,84 M), y en los de confirmación en +0,78 M. Es sesgo de selección y ruido de 3 a 5 semillas, lo que la
-  condición 3 estaba para separar; S, que suma también los pliegues de búsqueda, tampoco llega.
+- **La ventaja de la búsqueda es consistente con sesgo de selección.** En la etapa 3 la elegida le sacaba +8,79 M en
+  201906 y 201907 a la receta de la etapa 2 (las mismas 5 semillas, 20261204–20261208). La confirmación compara contra
+  otra cosa, la referencia del pool (R_d): ahí, con 20 semillas y el train completo, en esos mismos pliegues queda en
+  −0,84 y +2,68 M (+1,84 M), y en los de confirmación en +0,78 M. La lectura con las mismas semillas (`cf01_m25_hb` −
+  fila 0b, 20261224–20261243) da en los pliegues de búsqueda −1,33 y +5,14 M (+3,81 M) y en los de confirmación
+  −2,42 y +0,74 M (−1,68 M). La caída de +8,79 M a +3,81 M en los pliegues que eligieron, y a menos de cero en los
+  que no, es lo que se espera del sesgo de selección y del ruido de 3 a 5 semillas (lo que la condición 3 estaba
+  para separar), pero no lo demuestra; S, que suma también los pliegues de búsqueda, tampoco llega.
+- **El valor de la muestra favoreció configuraciones que se saturan pronto.** En 36 de las 60 pruebas (entre ellas
+  las seis mejores y la 34) el máximo de la curva en la muestra del 10 % está en k = 100, el borde inferior de la
+  grilla; las cinco mejores tienen `min_data_in_leaf` ≥ 962, y la prueba 0 (la receta de `cf01_m25`) tiene su
+  máximo en k = 400. Es consistente con la limitación 6 del § 41: lo que la muestra premia no se traslada al train
+  completo.
 - **Más de 300 rondas no ayuda con esta tasa de aprendizaje.** H1 queda en −1,09 M (+0,10 M fuera de la búsqueda), y
-  la curva de la etapa 2 baja después de 500. La ganancia de autoresearch y de la Primera con más árboles no se repite
+  la curva de la etapa 2 baja después de 400. La ganancia de autoresearch y de la Primera con más árboles no se repite
   acá: `cf01_m25` ya está cerca del máximo de su curva.
 - **La pareada contra la fila 0b dice lo mismo** (−1,59 y +2,13 M): no es un efecto de las semillas de los brazos.
 - **Lo que no dice:** los pliegues entrenan con 2 a 5 meses; los hiperparámetros que escalan con la cantidad de datos
   (rondas, `min_data_in_leaf`) podrían comportarse distinto con ventanas de train más largas. Un cambio posterior (un
   quinto pliegue con 201910 y ventanas más largas) vuelve a juzgar los dos brazos; hasta entonces, «no mejora en 2019
-  con estos pliegues».
+  con estos pliegues». *Nota del 7-dic, posterior:* cuando se escribió esto, 201910 estaba bloqueado («Meses» de
+  `CLAUDE.md`); el quinto pliegue pasó a ser la decisión del 7-dic con el cambio `todos-los-meses`, que es donde se
+  vuelve a juzgar.
 - El optimismo del § 41, punto 7, queda como se escribió: todos esos sesgos van hacia arriba, y el resultado no pasa
   igual.
 
@@ -4682,6 +4706,14 @@ rotos, `s01_respaldo`, 4.753,8 s), los dos del 7-dic (UTC). Corrida: dos `n2-hig
 código revisado (PR #51), una por brazo (`scripts/s01_vm.sh brazos`), y las dos mediciones después (`docs/nube.md`).
 **Ningún número de un brazo se miró antes de esta corrida.**
 
+*Nota del 7-dic (revisión posterior).* Las dos mediciones (`evaluar` e `inyectar`) corrieron en la VM de
+`cf01_m25_shr`, no en la de `cf01_m25_sh` como decía el § 43, punto 10.2; las dos VMs tenían el mismo código y
+leían los mismos modelos del bucket, así que no cambia ningún resultado. Sobre el orden: los rebases cambiaron las
+fechas de commit (el del protocolo, 372586f, tiene fecha de commit 7-dic 07:32 −03), así que el orden se apoya en
+las fechas de autor y en el grafo: el protocolo (6-dic 23:24:04 −03, 02:24 UTC) es padre del commit del código
+(308101b, 23:28:03 −03), y los dos son anteriores al fin de la medición de meses sanos (03:38:00 UTC; `inicio_utc`
+de los JSON es la hora de fin) y a la de meses rotos (03:38:03 UTC + 4.753,8 s).
+
 **Controles: cumplidos.** Meses sanos: el ruido y la referencia son los de la etapa 1 de R02
 (`nulo_igual_a_la_etapa_1`), la métrica de `cf01_m25` es la de R01 (`igual_a_la_medicion_anterior`), 60 huellas de
 filas distintas de 60 en los cuatro pliegues, semillas del protocolo. Meses rotos: sin inyectar, el ruido es el de la
@@ -4746,7 +4778,7 @@ rotura misma se obtiene como S(escenario) + costo de la rotura − S(limpio) (es
 | --- | --- | --- | --- |
 | `real_d` | −20,88 M | −6,32 M | +0,00 M |
 | `n20_d` | −83,87 M | −72,04 M | −73,86 M |
-| `n40_d` | −123,66 M | −153,64 M | −168,90 M |
+| `n40_d` | −123,66 M | −153,64 M | −168,89 M |
 
 - **Un modelo sin historia no escapa de la rotura del mes: es lo único que tiene.** La rotura en d le pega a las
   variables de d, que son todas las del respaldo; la recomendada tiene además los lags y deltas de las variables que
@@ -4870,9 +4902,13 @@ con este resultado como cierre (`design.md`, decisión 5).
 
 ## 46. Resultados de EP01
 
-Respaldo: `resultados/ep01_podio.json` (copia de `gs://…/ep01/ep01_podio.json`; evaluación iniciada
-2026-12-07T04:33:57 UTC, 894,4 s). Corrida (7-dic): dos `n2-highmem-8` nuevas sobre la rama, `scripts/ep01_vm.sh brazo
+Respaldo: `resultados/ep01_podio.json` (copia de `gs://…/ep01/ep01_podio.json`; evaluación terminada
+2026-12-07T04:33:57 UTC, 894,4 s: `inicio_utc` se escribe al armar el resumen). Corrida (7-dic): dos `n2-highmem-8` nuevas sobre la rama, `scripts/ep01_vm.sh brazo
 cf01_m25_s2mc` (≈ 1 h 15 min) y `brazo cf01_m25_z` (≈ 1 h 20 min con `evaluar`); borradas (`docs/nube.md`).
+
+*Nota del 7-dic (revisión posterior) sobre el orden.* El protocolo (9a8ed05) y el código (b9567e5) tienen la misma
+fecha de autor (6-dic 23:28:04 −03, 02:28 UTC): el orden «protocolo antes del código» lo da el grafo (el protocolo es
+padre del código), no una fecha. Los dos son anteriores a la evaluación, terminada 04:33:57 UTC.
 
 **Controles: cumplidos.** `nulo_igual_a_la_etapa_1` (σ_S = 4,93 M, los σ_d y R_d de R02), `igual_a_r02` (filas 0 y
 0b con la métrica de `resultados/r02_pliegues.json`), `semillas_del_protocolo` y `mismas_filas` (20 de 20 huellas
@@ -4886,8 +4922,8 @@ compuerta pasa. Regla: S > 9,85 M y vetos en −6,26, −5,21, −3,88 y −6,42
 
 Descriptivos (fuera de la regla, contra la referencia del pool): `multiclase` −55,87 M (−15,32, −29,60, −5,00 y
 −5,95 M), `cero_fijo` +1,10 M (+2,32, −2,04, +0,69 y +0,14 M), `rango_de_semillas` −8,74 M (−0,01, −3,33, −0,72 y
-−4,67 M). R40 (media de ensambles de 40 semillas del pool) queda +0,57, +0,44, +0,19 y +0,85 M por encima de R_d:
-+2,05 M en la suma.
+−4,67 M). R40 (media de ensambles de 40 semillas del pool) queda +0,57, +0,44, +0,18 y +0,85 M por encima de R_d:
++2,04 M en la suma.
 
 **Conclusión: ningún brazo mejora; candidato: ninguno.** La referencia sigue siendo `cf01_m25` sola y no hay nada que
 adoptar (ni estrategia «combinación», ni corte, ni control de tiempo, ni ensayo). Por el § 45, `correccion-por-inflacion`
