@@ -191,6 +191,50 @@ promedia los de este mes y los de los dos anteriores (≈ 18 modelos, ventanas a
 de los pliegues sin fabricar nada. Otras ideas de la Primera (especialista por segmento y segunda etapa del 1.º, un
 modelo por profundidad de historia del 2.º) quedan para un cambio siguiente: necesitan modelos y selección propios.
 
+### Decisiones de implementación (código revisado, PR #54)
+
+**18. Claves del reporte en un mes con la sustituta.** Ese mes la sustituta es la recomendada del mes (`rol`
+recomendada y `sustituye_a`); `comun.por_clave` le da la clave de la recomendada y deja vacía la de la primera
+alternativa (es la sustituta); el multiclase conserva su id. `churn` y `decisiones` quedan byte a byte como los de
+`cf01_m25_t10`, la serie de la recomendada sigue y marca esos meses, y ninguna serie mezcla dos estrategias. La
+coincidencia recomendada–primera alternativa no se mide (null; sin columnas `coinc_*`, sin fila en `h_coincidencia`,
+hueco en el tablero), tampoco la diferencia de ganancia de la retrospectiva; `dim_estrategia` guarda el rol del
+catálogo. En Negocio, la alternativa de esos meses cuenta como no disponible: «es la salida del mes: sustituye al
+reentrenamiento». Descartado: dejar la sustituta como alternativa (rompe lo que espera una recomendada) o promover el
+multiclase a la clave de la alternativa (mezcla series).
+
+**19. Pliegues viejos reproducibles.** `pliegues.VALIDACION` tiene cinco; `CUATRO_PLIEGUES`, los de antes del 7-dic.
+R01, EP01, S01, A01, r01_sensibilidad y sus verificadores siguen con cuatro (sus resúmenes se reproducen igual);
+`potencia` sigue con 4 por omisión y TM01 le pasa 5. TM01 es un script aparte (`tm01_pliegues.py`) que reusa los de
+R01 y EP01.
+
+**20. TR01 (a) sin N previo.** La carpeta de medir usa `cf01_m25_t10_rj` derivado en la VM con `--semillas 10` (no se
+commitea). T_antes y T_después salen de un 202001 con `DMEYF_REAJUSTE_PLAZO_S=0` (`--medido-en`). f₁₇ = lectura de los
+14 meses reales × n₁₇/n₁₄ + armar el `Dataset` de los 17. `catalogo.derivar` lee N, f₁₇ y t₁₇ de
+`resultados/tr01_tiempo.json`.
+
+**21. TR01 (c) con el script de reajuste-mensual.** `scripts/equivalencia_reajuste.py` con `--catalogo
+cf01_m25_t10_rj`, `--catalogo-pliegue` y `--determinismo` (N semillas otra vez y las 3 primeras con un `Dataset`
+nuevo, con `reajuste.un_modelo`, el código del hijo).
+
+**22. Lo que la receta del reentrenamiento no admite.** La sustituta solo entrena con la clase binaria y todas las
+variables (`validar_sustituta` rechaza `pesos_clase`, `baja3` y `variables`), tiene que haber otra alternativa
+estática además de ella (un mes con la sustituta tiene que puntuar al menos dos), y un catálogo con `meses_train` no
+puede declarar relleno ni BAJA+3 (`adaptar_a_meses` los rehace con 201903–201906 como base). Consecuencia para 4.3: si
+ganara `cf01_m25_b305`, su catálogo `_t10` y su reentrenamiento necesitan otro cambio. Una variable guardada que falta
+deja sin reentrenamiento todos los meses siguientes (sin tope, está en todas las ventanas) hasta correr
+`python -m pipeline_competencia02.reajuste variables --ejecucion <carpeta>`; el motivo lo dice y la corrida no las
+rehace (tiempo).
+
+**23. Ensamble rodante: mismas semillas, opción del catálogo.** RE01 mide rodante con las **mismas** N semillas en los
+pools de d, d−1 y d−2 (decisión (a) del 7-dic): es lo que hace la corrida, que reentrena cada mes con las primeras N de
+la sustituta. La opción `rodante` (1 o 2, apagada si falta) promedia, solo si el reentrenamiento del mes está, sus
+modelos con los de los reentrenamientos completos de los meses anteriores que estén en la carpeta (mismo catálogo,
+mismas semillas, sha256 verificado; un mes que no cumple se saltea, nunca se usan los viejos solos). Como la misma
+semilla viene de varios meses, en `predicciones_<mes>.parquet` cada columna del reajuste se llama
+`<id>__<mes>_semilla_<s>`; sin la opción, el nombre de siempre. `correr_meses.comprobar` acepta leer
+`modelos_reajuste/<mes anterior>/`.
+
 ## Protocolo
 
 Escrito en `docs/PLAN_PRUEBAS.md` § 47 antes del código que mide: TM01 (nueva juzgada en cinco pliegues), W01 (largo

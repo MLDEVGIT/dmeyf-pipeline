@@ -23,33 +23,39 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 
 ## 2. Quinto pliegue y TM01 en código (sin VM; datos sintéticos y la muestra chica)
 
-- [ ] 2.1 `experimentos/tc05_target_201910.py` (clase de 201910 con la regla versión 2, presencia en 201911 y 201912,
+- [x] 2.1 `experimentos/tc05_target_201910.py` (clase de 201910 con la regla versión 2, presencia en 201911 y 201912,
   archivo aparte `RUTAS.target_2019_oct`); `particiones.rutas_target` y `leer_target` la leen solo de ahí (sin el
   archivo, en dos archivos o con filas repetidas: error). Verificar: pruebas como las de 201907; el sha256 del target
   versión 2 no cambia
-- [ ] 2.2 `evaluacion/particiones.py` sin `EVALUACION_FINAL` y `evaluacion/pliegues.py` con `VALIDACION` de cinco
+  Hecho: `particiones.MESES_APARTE` (201907 y 201910); `tc04` quedó como `escribir_clase(mes, …)`; `tc01_target_2019` se niega a etiquetar 201907 y 201910
+- [x] 2.2 `evaluacion/particiones.py` sin `EVALUACION_FINAL` y `evaluacion/pliegues.py` con `VALIDACION` de cinco
   pliegues; `comprobar_ventana` acepta 201910 con 201903–201908 y rechaza 201911 en adelante; el candado de A01
   (`comprobar_par`) no cambia. Verificar: `pruebas/test_pliegues.py` (quinto pliegue, 201911 rechazado, un train con
   201909 para validar 201910 rechazado); las pruebas que exigían 201910 bloqueado se cambian por las nuevas, con un
   comentario que cite el § 47
-- [ ] 2.3 `experimentos/r01_pliegues.py` (o un `experimentos/tm01_pliegues.py` que lo reuse): cinco pliegues; reuso de
+  Hecho: `pliegues.CUATRO_PLIEGUES` conserva los cuatro de antes del 7-dic para R01/R02/H01/EP01/S01/A01 (se reproducen igual); `EVALUACION_FINAL` → `NO_LEIDO_ANTES_DEL_7DIC` en los resúmenes viejos
+- [x] 2.3 `experimentos/r01_pliegues.py` (o un `experimentos/tm01_pliegues.py` que lo reuse): cinco pliegues; reuso de
   los cuatro viejos con el control `cuatro_pliegues_iguales` contra `r02_pliegues.json`, `h01_busqueda.json` y
   `ep01_podio.json`; σ_S5, σ_fuera3 y R_201910 del mismo sorteo; umbral condicional U por brazo y error de familia
   condicional en el modo `nulo`; condición 3 sobre 201908–201910 para los de `DE_BUSQUEDA`; S40_5 para `rango_bz`;
   error si un brazo no tiene el pliegue de 201910. Verificar: pruebas con puntajes sintéticos (efecto conocido
   recuperado, nulo dentro de ±2·σ_S5, U = 2·σ_S5 − S4, el modo `nulo` no escribe medias de brazos)
-- [ ] 2.4 W01: `experimentos/w01_ventanas.py` (tres ventanas que terminan en 201908, validadas en 201910, con las
+  Hecho: `experimentos/tm01_pliegues.py` (etapa 1 sin `--brazos` → `tm01_etapa1.json`, sin métricas de brazos; etapa 2 → `tm01_pliegues.json`, se niega sin la etapa 1 escrita)
+- [x] 2.4 W01: `experimentos/w01_ventanas.py` (tres ventanas que terminan en 201908, validadas en 201910, con las
   semillas de la fila 0b; candado propio: la ventana termina en d − 2 y empieza en 201903 o después; solo lectura
   descriptiva). Verificar: pruebas con puntajes sintéticos y el candado
-- [ ] 2.5 `scripts/tm01_vm.sh` (acciones `referencia-201910`, `nulo`, `brazos <catálogo>`, `ventanas`, `evaluar`;
+  Hecho: `r01_pliegues.puntajes` acepta el candado (`ventana=`)
+- [x] 2.5 `scripts/tm01_vm.sh` (acciones `referencia-201910`, `nulo`, `brazos <catálogo>`, `ventanas`, `evaluar`;
   carpetas `gs://…/tm01/…`; encabezado «no correr antes de la revisión») y `scripts/verificar_tm01.py` (banda, K,
   semillas, pliegues, brazos y lo que no se vuelve a juzgar, del § 47 contra el código). Verificar: `bash -n`, el
   verificador sale con 0 y entra en las pruebas
+  Hecho: también la acción `rodante` (RE01); el verificador revisa además W01, RE01 y TR01
 
 ## 3. Revisión antes de la VM de TM01
 
-- [ ] 3.1 Revisión del código de los grupos 2 (`/code-review`), correcciones, rama pusheada y PR abierto. Verificar:
+- [x] 3.1 Revisión del código de los grupos 2 (`/code-review`), correcciones, rama pusheada y PR abierto. Verificar:
   pruebas en verde en GitHub Actions; ninguna tarea del grupo 4 se lanzó antes
+  Hecho: revisión del orquestador y una independiente; todos los hallazgos corregidos (validar_sustituta exige otra alternativa, `meses_train` sin relleno ni BAJA+3, motivo de variables faltantes con el comando, coincidencia no medida en meses con la sustituta, rol del catálogo en `dim_estrategia`, Negocio dice por qué falta la alternativa); PR #54
 
 ## 4. TM01 y W01 en la VM
 
@@ -64,10 +70,11 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
 - [ ] 4.3 **La receta elegida** (`cf01_m25` o el brazo adoptable de mayor S5) y, si es otra, su corte derivado, escritos
   en el § 48 y commiteados. Verificar: el commit es anterior a cualquier corrida de la fábrica del grupo 5
 
-- [ ] 4.4 RE01 en código (`experimentos/re01_rodante.py`, sobre los pools de `cf01_m25` de los pliegues; sin fabricar) y
+- [x] 4.4 RE01 en código (`experimentos/re01_rodante.py`, sobre los pools de `cf01_m25` de los pliegues; sin fabricar) y
   en `reajuste`/inferencia la opción del catálogo de promediar los modelos de este mes con los de los dos meses
   anteriores completos en la carpeta (apagada por defecto; el reporte dice de qué meses son). Verificar: pruebas con
   datos sintéticos; sin la opción, salidas idénticas
+  Hecho: `re01_rodante.py` con las **mismas** N semillas en los tres pliegues (decisión (a), design 23); opción `rodante` (1 o 2) de la estrategia de reajuste, `reajuste.anteriores`; `salida_de.rodante`
 - [ ] 4.5 **[VM]** RE01 (§ 47) en la VM de la etapa 2, después de que esté el pool de 201910. Escribir el resultado en el
   § 48 y, si rodante entra, prender la opción en `cf01_m25_t10_rj` antes de TR01. Verificar: `resultados/re01_rodante.json`
 
@@ -78,33 +85,41 @@ VM-hora) y las lanza quien orquesta, nunca antes de la revisión del código que
   de W01); la fábrica entrena y sube con la ventana que declara el catálogo; `adaptar_a_meses` sin cambios. Verificar:
   pruebas del catálogo (valida; cortes y receta iguales a los de `cf01_m25`; los catálogos versionados siguen
   validando con las mismas huellas)
-- [ ] 5.2 `docs/fabrica.md`: tabla «Roles de los meses» con 201910 como pliegue y train (nota fechada), el catálogo
+  Código listo (`CATALOGOS["cf01_m25_t10"]` con la receta de `cf01_m25`, `meses_train`, la fábrica publica esa ventana, pruebas en verde); el JSON se deriva después de 4.3
+- [x] 5.2 `docs/fabrica.md`: tabla «Roles de los meses» con 201910 como pliegue y train (nota fechada), el catálogo
   `cf01_m25_t10` y de dónde sale cada campo. Verificar: cada campo tiene su fuente escrita
+  Hecho: nota fechada con la tabla de roles desde el 7-dic y la sección «Toda la clase de 2019 y el reentrenamiento como recomendación»
 - [ ] 5.3 **[VM]** `python -m entrenamiento.fabrica --catalogo cf01_m25_t10 --hilos 8 --subir` (20 binarios y 20
   multiclase); sha256 en el catálogo versionado. Verificar: `catalogo bajar --catalogo cf01_m25_t10` en otra máquina
   comprueba las huellas; el manifiesto dice 201903–201910
 
 ## 6. Reentrenamiento como recomendación (código; sin VM)
 
-- [ ] 6.1 `catalogo.validar`: reajuste recomendado solo con `sustituta` estática, primera alternativa, misma receta y
+- [x] 6.1 `catalogo.validar`: reajuste recomendado solo con `sustituta` estática, primera alternativa, misma receta y
   primeras semillas; `max_meses` puede ser `null`; `catalogo derivar --catalogo cf01_m25_t10_rj [--semillas N]
   [--plazo S]`. Verificar: pruebas (valida; sin sustituta, sustituta que no es la primera alternativa, receta distinta
   y semillas que no son las primeras: error que nombra el campo; `cf01_rj` sigue validando con su huella)
-- [ ] 6.2 `reajuste.py`: ventana 201903…M−2 sin tope; muestreo y pesos de la receta con las mismas funciones que la
+  Hecho: `validar_sustituta` (también: otra alternativa además de la sustituta, sin pesos/BAJA+3/variables propias); N de `--semillas` o de `resultados/tr01_tiempo.json`
+- [x] 6.2 `reajuste.py`: ventana 201903…M−2 sin tope; muestreo y pesos de la receta con las mismas funciones que la
   fábrica (`dataset_binado` con todas las filas, `filas_y_pesos`, `subset`); `meses_a_guardar` desde el primer mes de
   la receta. Verificar: ventanas de 201910, 202001 y 202009; con datos sintéticos, el reajuste de la ventana de un
   pliegue da los mismos modelos que la fábrica con `--meses` (sha256)
-- [ ] 6.3 `etapas/estrategias.py` y la escritura: la salida es la del reajuste disponible o la de la sustituta;
+  Hecho: `reajuste.datos_de_la_semilla` y `un_modelo` (los usan también TR01 (a) y (c))
+- [x] 6.3 `etapas/estrategias.py` y la escritura: la salida es la del reajuste disponible o la de la sustituta;
   `salida_de` y el motivo en `reporte.json`. Verificar: con `cf01_m25_t10_rj` en datos sintéticos, disponible → salida
   del reajuste; plazo 0, falla del hijo y falta de un mes → salida byte a byte igual a la de `cf01_m25_t10`; un
   reintento no cambia de opinión; con `cf01_rj` la salida sigue igual a la de `cf01`
-- [ ] 6.4 `preparar_ejecucion`: variables desde 201903 hasta el mes anterior al primero. Verificar: carpeta con primer
+  Hecho: `etapas/inferencia.con_sustituta`; la sustituta es la recomendada del mes con `sustituye_a` (design 18)
+- [x] 6.4 `preparar_ejecucion`: variables desde 201903 hasta el mes anterior al primero. Verificar: carpeta con primer
   mes 202001 y `cf01_m25_t10_rj` tiene 201903–201912; guardadas iguales a recalculadas
+  Hecho por `reajuste.meses_a_guardar` sin tope
 - [ ] 6.5 Reporte y tablero: origen de la salida por mes, marca en la serie de la recomendación, también en la copia
   guardada. Verificar: pruebas en Python y en Node; abrir el reporte guardado de la muestra chica en el navegador
+  Python y Node hechos; falta abrir el reporte guardado de la muestra chica (necesita los modelos de 5.3)
 - [ ] 6.6 Documentación: `README.md` (qué es la recomendación, la sustituta, `DMEYF_REAJUSTE_PLAZO_S=0` para la salida
   estática en cualquier máquina, qué pasa en una notebook), `docs/INTEGRACION.md`, `docs/OPERACION.md`. Verificar: los
   comandos escritos corren tal cual sobre la muestra chica
+  Escrita; falta correr los comandos sobre la muestra chica (necesita los modelos de 5.3)
 
 ## 7. Revisión antes de la VM de TR01
 
