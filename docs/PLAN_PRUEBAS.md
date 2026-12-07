@@ -4342,7 +4342,9 @@ ningún brazo ni cambia la referencia. Salida: `resultados/h01_rondas_existentes
 - **Estudio:** Optuna (versión fijada en `requirements.txt`, solo para la búsqueda; `pipeline_competencia02` no lo
   importa), `TPESampler(seed=20261204)`, `direction="maximize"`, en un archivo SQLite que se copia al bucket
   (`gs://…/h01/h01_estudio.db`) al terminar cada prueba. Al relanzar, `load_if_exists` sigue desde la última prueba
-  terminada; una prueba cortada a mitad se marca fallida y sus parámetros se vuelven a encolar. **Dos pruebas iniciales
+  terminada; una prueba cortada a mitad se marca fallida y sus parámetros se vuelven a encolar. El muestreador
+  relanzado usa la semilla 20261204 + la cantidad de pruebas que ya tiene el estudio (con la misma semilla volvería a
+  sortear las configuraciones del comienzo; aclaración del 6-dic, antes de la primera VM). **Dos pruebas iniciales
   encoladas**, en este orden: la de `cf01_m25` (prueba 0) y la de Abregú (prueba 1) (columnas de la tabla).
 - **Presupuesto: 60 pruebas terminadas o 4 horas de estudio, lo que ocurra primero.** Las 4 horas son la suma de los
   segundos de las pruebas terminadas, también entre relanzamientos; al cumplirse no empieza otra prueba. Estimación por
