@@ -63,3 +63,7 @@ La capacidad está en `openspec/specs/historia-y-features/`; los deltas se escri
   de un ensamble por rangos y, descriptivo, reemplazando los montos). IPC y la división por la mediana del mes se
   descartan con la evidencia de arriba. Este cambio se archiva sin implementar después de EP01, con su resultado como
   cierre; medir IPC igual sería otra medición declarada.
+- **Cerrado (7-dic, EP01, `docs/PLAN_PRUEBAS.md` § 46):** el rango de cero fijo no mejora en 2019, ni reemplazando
+  los montos (+1,10 M contra la referencia) ni como segundo modelo de un ensamble (+7,15 M contra un umbral de
+  9,85 M: no demostrado). Con eso y la evidencia de arriba contra IPC y la mediana, este cambio se archiva sin
+  implementar.

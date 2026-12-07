@@ -4348,4 +4348,42 @@ con este resultado como cierre (`design.md`, decisión 5).
 
 ## 46. Resultados de EP01
 
-Pendiente: se escribe después de `scripts/ep01_vm.sh evaluar` (§ 45, punto 8).
+Respaldo: `resultados/ep01_podio.json` (copia de `gs://…/ep01/ep01_podio.json`; evaluación iniciada
+2026-12-07T04:33:57 UTC, 894,4 s). Corrida (7-dic): dos `n2-highmem-8` nuevas sobre la rama, `scripts/ep01_vm.sh brazo
+cf01_m25_s2mc` (≈ 1 h 15 min) y `brazo cf01_m25_z` (≈ 1 h 20 min con `evaluar`); borradas (`docs/nube.md`).
+
+**Controles: cumplidos.** `nulo_igual_a_la_etapa_1` (σ_S = 4,93 M, los σ_d y R_d de R02), `igual_a_r02` (filas 0 y
+0b con la métrica de `resultados/r02_pliegues.json`), `semillas_del_protocolo` y `mismas_filas` (20 de 20 huellas
+iguales a las de la fila 0b, por segundo modelo y pliegue). Filas 0 (+5,41 M) y 0b (+0,50 M) dentro de ±2·σ_S: la
+compuerta pasa. Regla: S > 9,85 M y vetos en −6,26, −5,21, −3,88 y −6,42 M.
+
+| Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | Intervalo (S ± 2·σ_S) | Pareada contra la fila 0b | S40 | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `rango_bm` (binario + multiclase) | −4,67 M | −10,25 M | +0,42 M | +1,81 M | −12,69 M | −22,55 M a −2,84 M | −13,19 M | −14,73 M | **no mejora**: S negativa y 201907 veta (−3,94·σ_d) |
+| `rango_bz` (binario + cero fijo) | +4,13 M | −0,67 M | +3,81 M | −0,12 M | +7,15 M | −2,70 M a +17,01 M | +6,66 M | +5,11 M | **no mejora**: positiva sin alcanzar 9,85 M; ningún pliegue veta |
+
+Descriptivos (fuera de la regla, contra la referencia del pool): `multiclase` −55,87 M (−15,32, −29,60, −5,00 y
+−5,95 M), `cero_fijo` +1,10 M (+2,32, −2,04, +0,69 y +0,14 M), `rango_de_semillas` −8,74 M (−0,01, −3,33, −0,72 y
+−4,67 M). R40 (media de ensambles de 40 semillas del pool) queda +0,57, +0,44, +0,19 y +0,85 M por encima de R_d:
++2,05 M en la suma.
+
+**Conclusión: ningún brazo mejora; candidato: ninguno.** La referencia sigue siendo `cf01_m25` sola y no hay nada que
+adoptar (ni estrategia «combinación», ni corte, ni control de tiempo, ni ensayo). Por el § 45, `correccion-por-inflacion`
+se archiva sin implementar (paso 10 de `docs/MEJORAS.md`).
+
+**Lectura crítica (descriptiva, posterior al resultado; no cambia ningún veredicto).**
+
+- **El multiclase solo pierde contra el binario en los cuatro pliegues** (−55,87 M, ≈ −14 M por mes), más en los
+  pliegues con 2 y 3 meses de train. Es la alternativa de la corrida: no decide la salida, pero en 2019 ordena peor que
+  la recomendada. Coincide con autoresearch (multiclase −5,83 a −7,48 M en 201908) y no con E01 (§ 5), que lo daba
+  arriba en 201908 con el catálogo viejo y sin muestreo. Combinarlo arrastra al binario hacia abajo (`rango_bm`).
+- **`rango_bz` es positivo y no demostrado,** como `cf01_m25_b305` en R02: la pareada contra la fila 0b es positiva en
+  los cuatro pliegues (+3,64, +1,79, +1,15 y +0,08 M) y S40 = +5,11 M, pero S queda en ≈ 1,45·σ_S. Para un efecto real
+  de ese tamaño (≈ +1,8 M por mes) la regla pasa ≈ 25 % de las veces. La regla estaba escrita antes y no se relaja.
+- **El binario de cero fijo solo empata** (+1,10 M): reemplazar los montos por su rango no pierde en 2019, al revés de
+  lo que se esperaba por autoresearch (4 de 4 negativos). Lo que suma `rango_bz` sale de combinar dos binarios con
+  distinta escala, no de la escala sola; y es 2019, con 2 a 6 meses de deriva (§ 45, limitaciones).
+- **Promediar rangos por semilla pierde** frente a promediar probabilidades (−8,74 M; más en 201907 y 201909): la media
+  de probabilidades sigue.
+- **Veinte semillas más del mismo binario valen ≈ +2 M** en la suma de los cuatro pliegues (R40 − R_d): es la escala
+  de lo que S40 descuenta.

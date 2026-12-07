@@ -57,15 +57,19 @@ sintéticos y con la muestra chica; los grupos 7 y 8 quedan sin tildar.
 - [x] 6.2 `openspec validate estrategias-del-podio --strict` y pruebas completas en verde. Verificar:
   `python -m unittest discover -s pruebas -t .`
 
-## 7. Corrida (después de la revisión; no en este PR)
+## 7. Corrida (7-dic)
 
-- [ ] 7.1 Actualizar la rama con `main` y pushearla. Verificar: pruebas en verde
-- [ ] 7.2 `scripts/ep01_vm.sh brazo cf01_m25_s2mc` y `brazo cf01_m25_z` en dos `n2-highmem-8`; `evaluar` en la de
-  `cf01_m25_z`; traer `resultados/ep01_podio.json`, borrar las VMs y anotarlas en `docs/nube.md`. Verificar: 20
-  modelos por catálogo y pliegue en `gs://<bucket>/ep01/pliegues/`, los controles del resumen en verdadero
+- [x] 7.1 Actualizar la rama con `main` y pushearla. Verificar: pruebas en verde
+- [x] 7.2 `scripts/ep01_vm.sh brazo cf01_m25_s2mc` y `brazo cf01_m25_z` en dos `n2-highmem-8`; `evaluar` en la de
+  `cf01_m25_z`; traer `resultados/ep01_podio.json`, borrar las VMs y anotarlas en `docs/nube.md`. Verificar: los
+  controles del resumen en verdadero (cumplidos: ruido de R02, filas 0 y 0b iguales a R02, semillas, mismas filas)
 
 ## 8. Resultado
 
-- [ ] 8.1 Escribir el § 46 y las filas de la Sección 4 de `docs/MEJORAS.md`. Verificar: `scripts/verificar_ep01.py`
-- [ ] 8.2 Decisión del equipo: adoptar (otro cambio: estrategia «combinación», corte por MVE, control de tiempo y
-  ensayo) o no; y archivar `correccion-por-inflacion` sin implementar (`design.md`, decisión 5)
+- [x] 8.1 Escribir el § 46 y las filas de la Sección 4 de `docs/MEJORAS.md`. Verificar: `scripts/verificar_ep01.py`
+  (47 cifras, 0 faltan)
+- [x] 8.2 Adopción: **no corresponde**. Ningún brazo mejora (`rango_bm` S = −12,69 M con 201907 vetando; `rango_bz`
+  S = +7,15 M contra 9,85 M), así que no hay estrategia «combinación», corte por MVE, control de tiempo ni ensayo que
+  hacer; `cf01_m25` sigue de referencia
+- [x] 8.3 `correccion-por-inflacion`: se archiva sin implementar (`design.md`, decisión 5; nota de cierre en su
+  propuesta y paso 10 de `docs/MEJORAS.md`)
