@@ -20,8 +20,9 @@ copia de a uno en `input/` y ejecuta la corrida mensual de cada uno, en orden, p
 
 ### Requirement: El ensayo no define nada
 El sistema SHALL tratar las métricas con clase de 202001–202006 como seguimiento, y SHALL NOT usar esos meses para
-elegir modelos, variables, hiperparámetros, cortes, recetas de reajuste ni qué estrategia es la recomendada. El
-reajuste de la corrida entrena con esos meses aplicando su receta: eso no es elegir.
+elegir modelos, variables, hiperparámetros, cortes, recetas de reajuste, la ventana del catálogo, la cantidad de
+semillas del reajuste ni qué estrategia es la recomendada. El reajuste de la corrida entrena con esos meses aplicando
+su receta: eso no es elegir.
 
 #### Scenario: Cambio de un corte
 - **WHEN** se cambia el corte de una estrategia del catálogo
@@ -33,9 +34,14 @@ reajuste de la corrida entrena con esos meses aplicando su receta: eso no es ele
   mismos cortes que antes de conocerla
 
 #### Scenario: Reajuste comparado en el ensayo
-- **WHEN** el reporte del ensayo muestra la ganancia del reajuste junto a la de la recomendada
-- **THEN** la evidencia sobre si el reajuste puede ser recomendada es la medida con 2019, escrita antes de correr ese
-  ensayo, y no cambia por lo que el ensayo muestre
+- **WHEN** el reporte del ensayo muestra la ganancia del reajuste junto a la de otra estrategia
+- **THEN** la decisión sobre si el reajuste es la recomendación está escrita antes de correr ese ensayo (la medida con
+  2019 o la decisión del equipo con su porqué) y no cambia por lo que el ensayo muestre
+
+#### Scenario: Ensayo con el reajuste recomendado
+- **WHEN** se corre el ensayo con un catálogo cuyo reajuste es la recomendación
+- **THEN** la cantidad de semillas, la ventana y la receta ya están commiteadas, y el ensayo solo comprueba que los
+  seis meses se completan dentro del límite con una salida válida
 
 ### Requirement: Muestra de prueba
 El sistema SHALL poder ejecutar el ensayo y la fábrica sobre una muestra reducida de clientes, con el mismo código y la

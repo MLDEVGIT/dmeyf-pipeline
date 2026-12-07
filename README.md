@@ -28,7 +28,7 @@ cualquiera de los tres, solo, desde su cuenta de Google.
 - **Catálogo predeterminado: `cf01_m25_t10_rj`** desde el 7-dic (`catalogo.ACTIVO`, cambio `todos-los-meses`) para
   las carpetas de ejecución **nuevas**. Por qué: la decisión de Agustina del 7-dic (usar todos los datos posibles), con
   la receta de `cf01_m25` (con cinco pliegues ningún brazo la mejora), 8 semillas fijadas por el tiempo, el mes más largo
-  medido en 591,7 s de 900 y el ensayo 202001–202006 completo (`docs/PLAN_PRUEBAS.md` § 47–48). No tiene validación
+  del ensayo en 591,7 s de 900 (en `produccion` con la `v7`, 596,0 s) y el ensayo 202001–202006 completo (`docs/PLAN_PRUEBAS.md` § 47–48). No tiene validación
   propia en 2019: es una decisión, no una mejora medida. `python -m pipeline_competencia02.catalogo bajar` (sin
   `--catalogo`) baja sus modelos, que son los de `cf01_m25_t10`. Volver atrás: revertir el commit que cambió `ACTIVO`,
   o correr con `DMEYF_REAJUSTE_PLAZO_S=0` (sale el estático).

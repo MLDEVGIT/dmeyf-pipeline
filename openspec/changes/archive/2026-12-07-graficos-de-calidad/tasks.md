@@ -45,29 +45,36 @@
 - [ ] 3.3 Control de tiempo del mes más largo (`scripts/control_de_tiempo.py --catalogo cf01_m25 --mes 202006
   --limite 900`) con la duración de la etapa `agregados_y_reporte` antes y después, y cuánto sobra, en
   `docs/tiempos.md`
-  Pendiente (7-dic): no corre en la Mac (no están los modelos de `cf01_m25` ni el insumo de 202006); va en la VM de
-  4.4. Generar la página del reporte de la muestra: 9 ms → 13 ms.
-- [ ] 3.4 PR a `main`, CI en verde y merge
+  Abierta: no se hizo como está escrita. Lo que hay: no se corrió `control_de_tiempo.py --catalogo cf01_m25` antes y después; los seis meses de `produccion` con la `v7` (este código del tablero y `cf01_m25_t10_rj`) tardaron 433,3 a 596,0 s de 900 (sobran ≥ 304 s), con `agregados_y_reporte` adentro (`docs/OPERACION.md` § Rehecho con la `v7`). La duración de esa etapa sola, antes y después, no se midió; generar la página del reporte de la muestra: 9 ms → 13 ms
+- [x] 3.4 PR a `main`, CI en verde y merge
+  Hecho: PR #53 mergeado
 
 ## 4. Versión de la clase y produccion
 
-- [ ] 4.1 Etiqueta `clase-cf01-m25-v7` sobre el commit del merge (con `gh`) y borrar `clase-cf01-m25-v6` (local y
+- [x] 4.1 Etiqueta `clase-cf01-m25-v7` sobre el commit del merge (con `gh`) y borrar `clase-cf01-m25-v6` (local y
   remota); `docs/OPERACION.md` § Versión de la clase con la `v7`. Verificar: `git ls-remote --tags origin 'clase-*'`
   muestra solo la `v7`
-- [ ] 4.2 Exportar y comprobar `produccion` (v6): `registro exportar` a `~/datos/archivo/produccion-v6-<fecha>/` y la
+  Hecho (7-dic): `clase-cf01-m25-v7` anotada con `gh api` sobre `c354f59` (el merge de #54, que trae este cambio y `todos-los-meses`), objeto `376082ff…`; `clase-cf01-m25-v6` borrada en GitHub y en la notebook: queda solo la `v7`; `docs/OPERACION.md` § Versión de la clase
+- [x] 4.2 Exportar y comprobar `produccion` (v6): `registro exportar` a `~/datos/archivo/produccion-v6-<fecha>/` y la
   carpeta del bucket y el reporte público a `gs://…/archivo/produccion-v6/`. Verificar: seis meses en la exportación,
   la copia igual al original y las seis salidas
-- [ ] 4.3 Solo después de 4.2: vaciar `produccion` (esquema como `operador`, `acceso entorno`, `registro migrar`,
+  Hecho: `registro exportar` a `~/datos/archivo/produccion-v6-2026-12-07/` (19 tablas, seis meses en `corrida` y `publicacion`); carpeta del bucket copiada a `gs://…/archivo/produccion-v6/` (132 objetos, 1,37 GiB, mismos nombres y tamaños, las seis salidas) y el reporte público a `…/reporte_publico/index.html`
+- [x] 4.3 Solo después de 4.2: vaciar `produccion` (esquema como `operador`, `acceso entorno`, `registro migrar`,
   carpeta del bucket, reporte público). Verificar: `registro estado` sin meses
-- [ ] 4.4 VM nueva desde la `v7`, árbol limpio: `correr_meses --nueva produccion --desde 202001 --hasta 202006
+  Hecho: esquema vaciado como `operador` (tenía 6 corridas), `acceso entorno`, `registro migrar` (0001–0005), `registro estado` sin meses; carpeta del bucket y reporte público borrados
+- [x] 4.4 VM nueva desde la `v7`, árbol limpio: `correr_meses --nueva produccion --desde 202001 --hasta 202006
   --catalogo cf01_m25 …` y restauración contra el Postgres local. Verificar: seis meses con código 0, sin checks
   fallidos, ninguno sobre 900 s; «carpeta y base coinciden»; el reporte guardado de `produccion` trae la grilla con PSI
   y la historia de 2019; sin comparar ganancias
-- [ ] 4.5 Desplegar el tablero desde `main` (`bash scripts/tablero_desplegar.sh`). Verificar: la página en vivo de
+  Hecho con `--catalogo cf01_m25_t10_rj` (el catálogo activo de `todos-los-meses`, no `cf01_m25` como decía la tarea), VM `dmeyf-produccion-v7` (64 GB): seis meses con código 0, sin checks fallidos, 433,3 a 596,0 s de 900, la salida del reentrenamiento los seis; restauración contra el Postgres local «carpeta y base coinciden» y dos salidas iguales en sha256; el reporte guardado trae `historia_2019` y `psi_var` en los seis meses; sin comparar ganancias
+- [x] 4.5 Desplegar el tablero desde `main` (`bash scripts/tablero_desplegar.sh`). Verificar: la página en vivo de
   `produccion` muestra los cinco bloques nuevos con las mismas cifras que la copia guardada
-- [ ] 4.6 Borrar la VM, anotarla en `docs/nube.md` y lo hecho en `docs/OPERACION.md` (rama y PR aparte). Verificar:
+  Hecho: `tablero_desplegar.sh` desde `main` (`c354f59`) → revisión `dmeyf-tablero-00034-8ph` al 100 %; `tablero_humo.sh` bien; `/api/reporte?entorno=produccion` en vivo trae `historia_2019` (12 meses), `psi_var` en los seis meses y `salida_de` en los seis Las «mismas cifras en vivo y en la copia» no se compararon a ojo: las cubre la prueba de la suite `test_mismas_cifras_en_vivo_y_en_el_guardado`, más los campos de `/api/reporte` en vivo
+- [x] 4.6 Borrar la VM, anotarla en `docs/nube.md` y lo hecho en `docs/OPERACION.md` (rama y PR aparte). Verificar:
   `bash scripts/vm.sh lista` vacío
+  Hecho: VM borrada (≈ 18:50 hora local), anotada en `docs/nube.md`; lo hecho en `docs/OPERACION.md` (rama `agustina/archivar-v7`)
 
 ## 5. Cierre
 
 - [ ] 5.1 Archivo del cambio y limpieza de las ramas y del worktree
+  Archivado junto con `todos-los-meses` (rama `agustina/archivar-v7`); la limpieza de las ramas y del worktree se hace después del merge de este PR

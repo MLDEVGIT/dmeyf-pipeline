@@ -191,13 +191,33 @@ mes cuando madura su clase, y hasta entonces SHALL mostrarlas como pendientes.
 - **THEN** el reporte muestra, por estrategia, la ganancia con los envíos que se hicieron y la del mejor corte posible
 
 ### Requirement: Calidad de datos por mes
-El reporte SHALL mostrar un mapa de variables por mes con la proporción de ceros y de faltantes, la cantidad de
-variables rotas por mes, los meses degradados, las variables con cambio de régimen y qué tratamiento se aplicó.
+El reporte SHALL mostrar un mapa (grilla de todas las variables del esquema por mes, desde 201901 hasta el último
+procesado) que marca en un color las variables rotas o con cambio de régimen, en otro las de PSI sobre el umbral, y
+como sin dato las celdas sin información; cada celda SHALL decir ceros, faltantes, PSI y decisión. SHALL mostrar
+además meses degradados, tratamiento aplicado y, por mes, ceros y faltantes del dataset entero, columnas anómalas y
+variables con cada señal.
 
 #### Scenario: Mes con variables rotas
 - **WHEN** se procesó un mes con variables rotas
 - **THEN** el mapa las destaca en ese mes y se indica cuántas se trataron y qué meses siguientes heredan variables
   históricas faltantes
+
+#### Scenario: Variable con PSI alto
+- **WHEN** una variable supera el umbral de PSI en un mes
+- **THEN** su celda de ese mes se marca con el color de PSI y dice el valor, aunque la variable no esté rota
+
+#### Scenario: Meses de 2019 en el mapa
+- **WHEN** alguien abre el reporte después del primer mes procesado
+- **THEN** el mapa muestra también 201901–201912 con sus ceros, faltantes y variables rotas, sin PSI (es la referencia)
+
+#### Scenario: Reporte armado con una versión anterior
+- **WHEN** el reporte de un mes no trae el PSI por variable o la historia de 2019
+- **THEN** esas celdas figuran sin dato y el gráfico lo dice, en lugar de mostrarlas sanas
+
+#### Scenario: Dataset entero
+- **WHEN** alguien mira la calidad de datos de varios meses
+- **THEN** ve en un gráfico el % de celdas en 0 entre las observadas y el % de celdas faltantes de cada mes, y en una
+  tabla por mes cuántas columnas quedaron todas en 0, 100 % nulas, constantes o con cambio de tasa de nulos
 
 ### Requirement: Señales para decidir
 El reporte SHALL mostrar por mes la tasa de bajas observada, el corrimiento de las variables más importantes de cada
@@ -330,3 +350,41 @@ la recomendada.
 #### Scenario: Catálogo sin respaldo
 - **WHEN** se abre el reporte de meses procesados con un catálogo sin respaldo
 - **THEN** los datos del reporte son los de antes de este requisito
+
+### Requirement: PSI por variable y deriva de las variables más importantes
+El reporte SHALL mostrar, para el mes que se elija, las variables de mayor PSI con los umbrales marcados, y la
+evolución mes a mes del PSI de las variables más importantes de la estrategia recomendada según el catálogo de cada
+mes. Estos gráficos SHALL salir de la carpeta de ejecución, así que también están en el reporte guardado.
+
+#### Scenario: Mes elegido
+- **WHEN** alguien elige un mes en el gráfico de PSI
+- **THEN** ve las 20 variables de mayor PSI de ese mes, ordenadas, con las líneas de 0,10 y 0,25
+
+#### Scenario: Variables importantes con deriva
+- **WHEN** una de las 10 variables más importantes de la recomendada supera el umbral de PSI en un mes
+- **THEN** su línea pasa la marca del umbral en ese mes y se ve cuál es
+
+#### Scenario: Copia sin conexión
+- **WHEN** se abre el reporte guardado sin conexión
+- **THEN** la grilla, el gráfico del dataset entero, el PSI por variable y la deriva de las importantes se ven igual
+  que en el tablero en vivo
+
+### Requirement: Origen de la salida a la vista
+Con un catálogo cuyo reajuste es la recomendación, el reporte y el tablero SHALL mostrar, para cada mes, de qué
+estrategia salió la salida (el reajuste o su sustituta), con qué meses y cuántas semillas se reentrenó, cuánto tardó,
+la coincidencia entre el reajuste y la sustituta y, cuando la salida salió de la sustituta, el motivo. La serie de la
+recomendación SHALL marcar los meses en que salió de la sustituta. Lo mismo SHALL verse en la copia guardada del
+reporte.
+
+#### Scenario: Mes con la salida del reajuste
+- **WHEN** se abre el reporte de un mes en que el reajuste recomendado estuvo disponible
+- **THEN** dice que la salida salió del reajuste, con la ventana, las semillas, el tiempo y la coincidencia con la
+  sustituta
+
+#### Scenario: Mes con la salida de la sustituta
+- **WHEN** se abre el reporte de un mes en que el reajuste recomendado no estuvo disponible
+- **THEN** dice que la salida salió de la sustituta y por qué, y el mes aparece marcado en la serie de la recomendación
+
+#### Scenario: Catálogo sin reajuste recomendado
+- **WHEN** se abre el reporte de una carpeta con un catálogo sin reajuste recomendado
+- **THEN** el reporte se ve como antes de este requisito
