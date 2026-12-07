@@ -5295,3 +5295,31 @@ cuesta su atraso: contra 18 modelos frescos del mismo pliegue, el rodante pierde
 que es donde las ventanas viejas quedan más lejos del mes. Y fresca(6) queda por debajo del estático de 20 semillas del
 mismo pliegue (−5,26, −4,14 y +0,30 M): **la cantidad de semillas pesa**, y es el costo que el reentrenamiento paga en
 la corrida a cambio de los meses nuevos; TR01 fija N por el tiempo (≈ 8) y el ensayo lo muestra, sin decidir.
+
+### TM01, etapa 2 (7-dic): ningún brazo mejora con cinco pliegues
+
+Respaldo: `resultados/tm01_pliegues.json` (VM `dmeyf-vm-tm01-e1`, `tm01_vm.sh evaluar`, 1.064 s; los brazos del pliegue
+de 201910 fabricados en `dmeyf-vm-tm01-a` y `-b`, 20 semillas cada uno). **Controles: cumplidos**
+(`cuatro_pliegues_iguales` para los seis catálogos, `nulo_igual_a_la_etapa_1` de R02 y de TM01, `mismas_filas`,
+`muestras_distintas`, semillas del protocolo). Regla: S5 > 11,03 M, ningún Δ_d < −2·σ_d.
+
+| Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | **Δ 201910** | S5 | Necesitaba en 201910 | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fila 0 (`cf01_m25`) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | −2,27 M | +3,13 M | | dentro del ruido |
+| fila 0b (`cf01_m25_s2`) | | | | | −2,17 M | −1,67 M | | dentro del ruido |
+| `cf01_m25_hr` | +0,47 M | −1,66 M | +2,00 M | −1,90 M | −2,93 M | −4,02 M | > 12,13 M | **no mejora** (201908 a 201910: −2,83 M) |
+| `cf01_m25_hb` | −0,84 M | +2,68 M | +0,24 M | +0,54 M | −3,97 M | −1,34 M | > 8,52 M | **no mejora** (201908 a 201910: −3,18 M) |
+| `cf01_m25_b305` | +0,84 M | −0,78 M | +4,85 M | +1,20 M | +1,87 M | +7,98 M | > 4,92 M | **no mejora** |
+| `rango_bz` | +4,13 M | −0,67 M | +3,81 M | −0,12 M | −1,52 M | +5,64 M | > 3,88 M | **no mejora** |
+
+Ningún pliegue veta. **Candidato: ninguno; la receta de `cf01_m25_t10` y del reentrenamiento es la de `cf01_m25`**
+(punto 8 y tarea 1.4). Lectura: los dos brazos de H01 caen en 201910, el mes que su búsqueda nunca vio; `rango_bz`
+también; `cf01_m25_b305` sigue positivo en cuatro de cinco pliegues (+1,6 M por mes) sin llegar: es el único que un
+cambio siguiente podría volver a mirar, con su propio protocolo.
+
+### W01 (7-dic, descriptiva): la ventana más larga gana en 201910
+
+Respaldo: `resultados/w01_ventanas.json` (VM `dmeyf-vm-tm01-c` fabricó las dos ventanas cortas con las semillas de la
+fila 0b). M_201910 con `cf01_m25_s2`: 201907–201908 (2 meses) 275,46 M; 201905–201908 (4 meses) 273,27 M; **201903–201908
+(6 meses) 277,42 M**. `riesgo` = no (ninguna ventana corta le gana a la larga por más de 2·σ_201910). Va en el sentido
+de la decisión del 7-dic: con el mismo mes validado, más meses de train no pierden.
