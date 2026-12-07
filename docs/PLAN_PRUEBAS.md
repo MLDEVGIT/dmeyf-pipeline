@@ -5323,3 +5323,19 @@ Respaldo: `resultados/w01_ventanas.json` (VM `dmeyf-vm-tm01-c` fabricó las dos 
 fila 0b). M_201910 con `cf01_m25_s2`: 201907–201908 (2 meses) 275,46 M; 201905–201908 (4 meses) 273,27 M; **201903–201908
 (6 meses) 277,42 M**. `riesgo` = no (ninguna ventana corta le gana a la larga por más de 2·σ_201910). Va en el sentido
 de la decisión del 7-dic: con el mismo mes validado, más meses de train no pierden.
+
+### TR01 (c), equivalencias (7-dic): el reentrenamiento de la corrida da los mismos modelos
+
+Respaldo: `resultados/tr01_equivalencia_201910.json`, `_201909.json` y `_201912.json` (VM `dmeyf-vm-tr01`,
+`tr01_vm.sh equivalencia`, con `cf01_m25_t10_rj` derivado con 10 semillas solo para medir). El reajuste de la corrida
+con la ventana de cada caso, contra los modelos fabricados:
+
+| Mes reentrenado | Contra | Ventana | Filas (positivos) | Mismos modelos (sha256) | Dif. máx. de puntaje | 10 semillas | Pico de memoria |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 201910 | pliegue de 201910 (TM01) | 201903–201908 | 768.499 (7.748) | sí | 0,0 | 250,6 s | 7,5 GB |
+| 201909 | pliegue de 201909 (R01) | 201903–201907 | 636.724 (6.558) | sí | 0,0 | 217,8 s | 6,4 GB |
+| 201912 | `cf01_m25_t10` (estático) | 201903–201910 | 1.037.551 (10.163) | sí | 0,0 | 331,5 s | 9,7 GB |
+
+Determinismo en 201912: las 10 semillas dos veces dan los mismos sha256, y las 3 primeras solas, los de las 3 primeras de
+las 10. **Cumplido:** la recomendación reentrenada y su sustituta son la misma receta, y con la ventana del estático
+(M = 201912) el reentrenamiento reproduce sus primeras semillas exactamente.
