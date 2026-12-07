@@ -5243,3 +5243,35 @@ VM nueva y carpeta vacía (`muestras_distintas` y `mismas_filas` fallan con mode
   a tres meses y midió el costo de usar pocas semillas (≈ −1,6 a −2,7 M por mes con 7 contra 20, receta de `cf01`). En
   la clase el atraso es de 13 a 15 meses, que 2019 no puede medir.
 - El ensayo compara cuatro meses de un solo ensamble por estrategia; no elige, y su lectura no se suma a nada.
+
+## 48. Resultados de todos-los-meses
+
+### TM01, etapa 1 (7-dic): ruido de cinco pliegues y umbrales, escritos antes de puntuar ningún brazo en 201910
+
+Respaldo: `resultados/tm01_etapa1.json` (copia de `gs://…/tm01/tm01_etapa1.json`; VM `dmeyf-vm-tm01-e1`, clase de
+201910 con `tc05`, `cf01_m25` en el pliegue de 201910 con sus 20 semillas y el pool de 60, train 201903–201908; ruido
+en 486,8 s, terminado 14:43 UTC). **Controles: cumplidos** (`semillas_del_protocolo`, `muestras_distintas` 60 de 60,
+`nulo_igual_a_la_etapa_1` contra R02 y `cuatro_pliegues_iguales` de la fila 0).
+
+| | 201906 | 201907 | 201908 | 201909 | 201910 | Suma de cinco | 201908 a 201910 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R_d (referencia, ensambles de 20 del pool) | 229,44 M | 289,60 M | 205,99 M | 249,92 M | **279,59 M** | | |
+| σ_d | 3,13 M | 2,60 M | 1,94 M | 3,21 M | **2,74 M** | σ_S5 = **5,52 M** | σ_fuera3 = **4,65 M** |
+| Δ fila 0 (`cf01_m25`, sus 20) | +0,67 M | −0,44 M | +3,59 M | +1,58 M | **−2,27 M** | **+3,13 M** | |
+
+Regla con cinco pliegues: S5 > **11,03 M** y ningún Δ_d < −2·σ_d (−6,26, −5,21, −3,88, −6,42 y **−5,47 M**); para los
+brazos de H01, además la suma de 201908 a 201910 > **9,30 M**. La fila 0 queda dentro del ruido; su Δ_201910 negativo
+es lo que anticipaba el punto 9: los +5,41 M de cuatro pliegues eran en parte suerte de esas 20 semillas.
+
+**Lo que cada brazo necesita en 201910** (dado lo ya visto en cuatro pliegues; punto 6):
+
+| Brazo | S4 | Δ_201910 necesario | P(pasar sin efecto) | Potencia si el efecto es su media de cuatro |
+| --- | --- | --- | --- | --- |
+| `cf01_m25_hr` | −1,09 M | > 12,13 M | ≈ 0 | ≈ 0 |
+| `cf01_m25_hb` | +2,63 M | > 8,52 M (manda la condición 3) | 0,007 % | 0,02 % |
+| `cf01_m25_b305` | +6,11 M | > 4,92 M | 1,4 % | 6,4 % |
+| `rango_bz` | +7,15 M | > 3,88 M | 4,1 % | 17,4 % |
+
+Error de la familia: incondicional ≤ 2,9 % (0,7 % por brazo); **condicional a lo ya visto ≤ 5,5 %** (cota de la
+unión), más que la guía de ≈ 3,5 % del punto 7 porque σ_201910 (2,74 M) quedó por debajo de la guía y abarata los
+umbrales de `b305` y `rango_bz`. La regla no se toca. Lo esperado sigue siendo «no mejora» para los cuatro.
