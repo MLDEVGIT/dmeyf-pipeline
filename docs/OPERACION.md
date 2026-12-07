@@ -120,6 +120,33 @@ la vista Modelos). Para que entre:
 4. rehacerlo en una VM desde la etiqueta (`correr_meses --nueva produccion --desde 202001 --hasta 202006 …`, como en
    la tarea 10.4 del cambio archivado `2026-12-02-esqueleto-del-pipeline`) y comprobar la restauración.
 
+### Rehecho de `produccion` con la `v6`
+
+Cambio `clase-con-cf01-m25`, 6/7-dic (horas en UTC):
+
+1. **Etiqueta.** PR #47 mergeado en `2c1689d`; `clase-cf01-m25-v6` (anotada, creada con `gh api` sobre ese commit; sin
+   firma, a diferencia de la `v5`) y `clase-cf01-v5` borrada en GitHub y en la notebook.
+2. **Archivo, antes de vaciar (6-dic, ≈ 23:55).** `registro exportar --entorno produccion` a
+   `~/datos/archivo/produccion-v5-2026-12-06/` (21 tablas; `corrida` y `publicacion` con 202001–202006, completadas y
+   publicadas, de `dmeyf-vm-6` el 2-dic; migraciones 0001–0005). `gs://…/entornos/produccion/` copiada a
+   `gs://agustinarazanov_buckito2026/archivo/produccion-v5/` (132 objetos, 1,47 GB; mismos nombres y tamaños que el
+   original, con las seis `output/churn_2020xx.csv`) y el reporte público a `…/archivo/produccion-v5/reporte_publico/index.html`.
+3. **Vaciado (≈ 23:58), recién después de comprobar el paso 2.** `DROP SCHEMA produccion CASCADE` como `operador`
+   (tenía 6 corridas), `acceso entorno produccion`, `registro migrar` (0001–0005), `registro estado` sin meses; carpeta
+   del bucket y `gs://dmeyf-reporte-…/produccion/index.html` borrados.
+4. **Seis meses (7-dic, 00:00–00:27, VM `dmeyf-produccion-v6`).** Clonada en la etiqueta (`git describe --exact-match
+   --tags HEAD` = `clase-cf01-m25-v6`, árbol limpio, 682 pruebas OK); parquet de 2019, `preparar_insumos` 202001–202006,
+   `catalogo bajar --catalogo cf01_m25` y `correr_meses --nueva produccion --desde 202001 --hasta 202006 --catalogo
+   cf01_m25 --registro produccion --respaldo gs://agustinarazanov_buckito2026 --reporte-publico
+   gs://dmeyf-reporte-proj-uba-261012163242176`: los seis meses `OK` con código 0, sin checks fallidos, en 128,1–140,3 s
+   de 900 (124,6–136,7 s según el registro). En Cloud SQL, las seis corridas desde `2c1689d` sin cambios sin commitear y
+   con la huella del catálogo de `estrategias_cf01_m25.json`; el tablero muestra los seis meses completados. Las
+   ganancias de 2020 no se compararon con las de `cf01` (2020 no se usa para elegir).
+5. **Restauración (misma VM, contra su Postgres local; Cloud SQL no se escribió).** `respaldo restaurar --bucket
+   gs://agustinarazanov_buckito2026 --nombre produccion --destino …/entornos/produccion_restaurada` → «carpeta y base
+   coinciden» (código 0), seis meses completados, y las salidas restauradas iguales en sha256 a las de la corrida.
+   Después, `produccion` en Cloud SQL seguía con sus seis corridas. VM borrada.
+
 La VM de la clase se arma el 9-dic desde la etiqueta con `bash scripts/vm_clase.sh` (README § 3).
 
 ## Comandos de consulta
