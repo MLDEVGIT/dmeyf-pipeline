@@ -96,13 +96,13 @@ configuración de cada brazo commiteada antes de fabricarlo. Paso 6 de `docs/MEJ
 
 ## 7. Etapas 1 a 3 en la VM
 
-- [ ] 7.1 Etapa 1: curva sobre los modelos existentes y, en la misma VM, σ_fuera con las predicciones del pool
+- [x] 7.1 Etapa 1: curva sobre los modelos existentes y, en la misma VM, σ_fuera con las predicciones del pool
   (ningún brazo interviene); escribir σ_fuera y la potencia de la condición 3 en el protocolo. Verificar:
   `resultados/h01_rondas_existentes.json` tiene la curva de 50 a 300 en 201906 y 201907 y el protocolo anota si sigue subiendo;
   σ_fuera está commiteado antes de la tarea 8.1
-- [ ] 7.2 Etapa 2: curva larga de la configuración vigente y k\*. **Escribir H1 en el protocolo (o «no hay brazo H1»)
+- [x] 7.2 Etapa 2: curva larga de la configuración vigente y k\*. **Escribir H1 en el protocolo (o «no hay brazo H1»)
   y commitearlo.** Verificar: el commit con k\* es anterior a cualquier fabricación de `cf01_m25_hr`
-- [ ] 7.3 Etapa 3: estudio hasta el tope, elección y rondas de la elegida. **Escribir H2 en el protocolo (o «no hay
+- [x] 7.3 Etapa 3: estudio hasta el tope, elección y rondas de la elegida. **Escribir H2 en el protocolo (o «no hay
   brazo H2»), con el estudio completo versionado, y commitearlo.** Verificar: `resultados/h01_busqueda_estudio.json`
   tiene todas las pruebas, el motivo del final (60 pruebas o 4 h) y el sha256 del estudio; el commit es anterior a
   cualquier fabricación de `cf01_m25_hb`

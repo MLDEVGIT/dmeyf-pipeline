@@ -4413,8 +4413,11 @@ R02 (§ 40): con los de H01, ≤ 2,9 % (cota de la unión). V01 se midió contra
   δ = 0,67·σ_S = **3,31 M**; 90 % con 0,76·σ_S = 3,75 M. Potencia para +5 M por mes: **99 %**; para +10 M: ≈ 100 %.
   (Los recalcula `pruebas/test_h01.py` desde `resultados/r02_pliegues_etapa1.json`.)
 - **Condición 3** (dos pliegues): `potencia(δ, σ_fuera, pliegues=2)`. 50 % con δ = 1,00·σ_fuera; 80 % con
-  δ = 1,34·σ_fuera; 90 % con 1,52·σ_fuera. **σ_fuera: pendiente de la tarea 7.1** (se escribe acá antes de la 8.1).
-  Como guía: si 201908 y 201909 fueran independientes, σ_fuera ≈ √(1,94² + 3,21²) = 3,75 M, y el 80 % pediría
+  δ = 1,34·σ_fuera; 90 % con 1,52·σ_fuera. **σ_fuera = 4,01 M** (tarea 7.1, 7-dic, `resultados/h01_nulo.json`:
+  `sigma_confirmacion` = 4.012.234, del mismo sorteo que σ_S = 4,93 M; escrito antes de fabricar ningún brazo): el
+  80 % pide δ ≈ 5,4 M por mes; potencia para +5 M por mes: **73 %**; para +10 M: ≈ 100 %. La etapa 1
+  (`resultados/h01_rondas_existentes.json`) da V(k) = M_201906 + M_201907 de 506,36 M con 50 árboles, 518,84 M con
+  100 y 200, y 520,48 M con 300: **a 300 rondas la suma todavía sube** (+0,59 M de 250 a 300). Antes de medir, como guía: si 201908 y 201909 fueran independientes, σ_fuera ≈ √(1,94² + 3,21²) = 3,75 M, y el 80 % pediría
   δ ≈ 5,0 M por mes (potencia para +5 M ≈ 79 %): **un efecto ≈ 50 % mayor que el que detecta la condición 1**. Es el
   precio de buscar.
 
@@ -4447,6 +4450,62 @@ Reloj: ≈ 5 h 45 min para las etapas 1 a 3 (manda el estudio) y, después, entr
 **Limitaciones conocidas de antemano:** las del punto 7, y además que es la cuarta lectura de 201908 y 201909 (§ 27–34,
 R01, R02 y ahora) y la tercera de 201906 y 201907 (R01, R02 y la búsqueda): «confirmación» quiere decir que la búsqueda
 no los usó para elegir, no que nadie los haya mirado nunca.
+
+## 42. Resultados de H01
+
+### Etapa 1 (7-dic): curva del pool sin reentrenar y σ_fuera, antes de cualquier brazo
+
+`resultados/h01_rondas_existentes.json` y `resultados/h01_nulo.json` (VM `dmeyf-vm-h01-e1`, ≈ 20 min). V(k) =
+M_201906(k) + M_201907(k) del ensamble de las 60 semillas del pool de `cf01_m25`: 506,36 M (50), 518,84 M (100),
+518,72 M (150), 518,84 M (200), 519,89 M (250) y 520,48 M (300). **A 300 rondas la suma todavía sube**, poco (+0,59 M
+de 250 a 300). σ_fuera = 4,01 M, con σ_S = 4,93 M del mismo sorteo (el de R02, que la VM reprodujo); potencia de la
+condición 3 para +5 M por mes: 73 % (§ 41, punto 8).
+
+### Etapa 2 (7-dic): curva larga y brazo H1
+
+`resultados/h01_rondas_largas.json` (VM `dmeyf-vm-h01-e2`, ≈ 30 min): la receta de `cf01_m25`, 5 semillas
+(20261204–20261208), 3.000 rondas, train completo de los pliegues de búsqueda.
+
+| k | 300 | 400 | 500 | 750 | 1.000 | 1.500 | 2.000 | 3.000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M_201906 (M) | 224,01 | 223,71 | 222,38 | 219,06 | 217,89 | 216,43 | 215,27 | 212,72 |
+| M_201907 (M) | 286,23 | 287,43 | 287,37 | 286,58 | 284,61 | 287,04 | 287,57 | 281,56 |
+| V(k) (M) | 510,24 | **511,14** | 509,75 | 505,63 | 502,50 | 503,47 | 502,84 | 494,28 |
+
+**k\* = 400**: hay brazo H1, **`cf01_m25_hr` = `cf01_m25` con 400 rondas en el binario** y nada más (las 20 semillas
+nuevas de R02, `hiperparametros_de` en el catálogo; el multiclase sin cambios). Escrito y commiteado con
+`catalogo/estrategias_cf01_m25_hr.json` antes de fabricarlo.
+
+Lectura (descriptiva, no cambia la regla): la ventaja de 400 sobre 300 es +0,90 M con 5 semillas, muy por debajo de
+σ_S; después la curva baja (−15,96 M a 3.000 rondas, sobre todo en 201906). Lo esperable es que H1 no pase la regla;
+lo que la curva sí descarta es «más rondas» en el sentido de la Primera Competencia (1.000–2.000): con la tasa de
+aprendizaje de `cf01_m25`, más de 500 rondas pierde.
+
+### Etapa 3 (7-dic): búsqueda y brazo H2
+
+`resultados/h01_busqueda_estudio.json` (VM `dmeyf-vm-h01-e3`): **60 pruebas terminadas** (final por el tope de pruebas;
+2 h 9 min de estudio, por debajo del tope de 4 h), sin cortes ni relanzamientos. Valor de una prueba (3 semillas,
+muestra del 10 %, máximo de la curva): la prueba 0, la receta de `cf01_m25`, 439,03 M; la de Abregú (prueba 1),
+458,92 M (tercera). Las cinco mejores: 34 (459,70 M), 21 (459,57 M), 1 (458,92 M), 23 (458,63 M) y 49 (457,77 M):
+la diferencia entre la primera y la quinta (1,9 M) es menor que el ruido de 3 semillas, así que «la elegida» es una
+de varias equivalentes, como preveía el § 41.
+
+**Elegida: la prueba 34**: `learning_rate` 0,0481, `num_leaves` 114, `min_data_in_leaf` 1.202 (en filas de la receta
+M25), `feature_fraction` 0,457; R = 1.200. Sus rondas con el train completo (`resultados/h01_rondas_elegida.json`,
+5 semillas 20261204–20261208):
+
+| k | 300 | 400 | 500 | 750 | 1.000 | 1.200 |
+| --- | --- | --- | --- | --- | --- | --- |
+| M_201906 (M) | 229,47 | 227,59 | 226,67 | 226,14 | 223,44 | 221,78 |
+| M_201907 (M) | 289,56 | 289,79 | 287,76 | 283,40 | 279,94 | 277,71 |
+| V(k) (M) | **519,03** | 517,37 | 514,43 | 509,53 | 503,38 | 499,49 |
+
+**k\* = 300**: hay brazo H2, **`cf01_m25_hb` = `cf01_m25` con los cuatro hiperparámetros de la prueba 34 y 300
+rondas en el binario** (las 20 semillas nuevas de R02; el multiclase sin cambios). Escrito y commiteado con
+`catalogo/estrategias_cf01_m25_hb.json` antes de fabricarlo.
+
+Lectura (descriptiva): con las mismas 5 semillas, V(300) de la elegida supera al de la receta en la etapa 2 por
++8,79 M (519,03 contra 510,24), pero esos dos pliegues son los que eligieron: el sesgo de selección está entero ahí.
 
 ## 43. S01 — respaldo sin historia (protocolo, escrito antes de calcular)
 
