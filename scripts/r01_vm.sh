@@ -56,6 +56,8 @@
 #                      las 60 del pool (vacío: se fabrican o, en 201908, se copian del catálogo publicado)
 #   R01_OBJETIVO       objetivo que fabrica «brazos» y del que se buscan modelos publicados (binary; EP01 fabrica
 #                      también el multiclase: scripts/ep01_vm.sh)
+#   R01_REF_EN         carpeta del bucket de la que «nulo» y «evaluar» bajan la referencia y la fila 0b, si no es
+#                      R01_PLIEGUES (H01, PLAN_PRUEBAS.md § 41: r02/pliegues, sin volver a fabricarlas; vacío: R01_PLIEGUES)
 #   R01_FORZAR=1       «brazos» fabrica un brazo condicionado aunque el resumen de la etapa 2 no diga que sus dos
 #                      componentes mejoran (sin esto se niega; usarlo es apartarse del protocolo y hay que escribirlo)
 # Con otra referencia que cf01, el script se niega a correr con el nombre o la carpeta de R01.
@@ -80,6 +82,7 @@ EN_BUCKET="${R01_PLIEGUES:-pliegues}"              # carpeta del bucket de la re
 NULO_BRAZOS="${R01_NULO_BRAZOS:-}"                 # fila 0b (R02: cf01_m25_s2)
 REUSAR="${R01_REUSAR:-}"                           # de dónde se copian las 20 del catálogo de la referencia (R02: pliegues)
 OBJ="${R01_OBJETIVO:-binary}"                      # objetivo que fabrica «brazos» (EP01: multiclass para cf01_m25_s2mc)
+REF_EN="${R01_REF_EN:-$EN_BUCKET}"                 # de dónde se bajan la referencia y la fila 0b (H01: r02/pliegues)
 if [ "$REF" != cf01 ] && { [ "$EN_BUCKET" = pliegues ] || [ "$NOMBRE" = r01_pliegues ]; }; then
   echo "con la referencia $REF hacen falta R01_NOMBRE y R01_PLIEGUES propios: r01_pliegues y pliegues/ son de R01" >&2
   exit 2
@@ -157,7 +160,7 @@ case "$ACCION" in
     paso "entradas: el resumen de la medición anterior, si la referencia tiene una"
     $PY -m experimentos.r01_pliegues --referencia "$REF" --comprobar-anterior --salida "resultados/$NOMBRE.json"
     paso "pliegues de $REF del bucket"
-    bajar_pliegues "$EN_BUCKET" "$REF"
+    bajar_pliegues "$REF_EN" "$REF"
     paso "ruido nulo, referencia, potencia y fila 0 ($NOMBRE, $PROTOCOLO)"
     $PY -m experimentos.r01_pliegues --modelos "$PL" --hilos "$HILOS" --referencia "$REF" \
       --salida "resultados/$NOMBRE.json" --experimento "$NOMBRE" --protocolo "$PROTOCOLO"
@@ -185,8 +188,14 @@ case "$ACCION" in
       fi
     done
     paso "pliegues del bucket"
-    # shellcheck disable=SC2086
-    bajar_pliegues "$EN_BUCKET" "$REF" $NULO_BRAZOS "$@"
+    if [ "$REF_EN" = "$EN_BUCKET" ]; then
+      # shellcheck disable=SC2086
+      bajar_pliegues "$EN_BUCKET" "$REF" $NULO_BRAZOS "$@"
+    else   # H01: la referencia y la fila 0b de otra medición; los brazos, de la carpeta propia
+      # shellcheck disable=SC2086
+      bajar_pliegues "$REF_EN" "$REF" $NULO_BRAZOS
+      bajar_pliegues "$EN_BUCKET" "$@"
+    fi
     # shellcheck disable=SC2086
     [ -z "$DESCRIPTIVOS" ] || bajar_pliegues pliegues $DESCRIPTIVOS
     paso "regla ($NOMBRE, $PROTOCOLO)"

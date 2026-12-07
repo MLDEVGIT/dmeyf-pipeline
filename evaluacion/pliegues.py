@@ -20,6 +20,11 @@ referencia de cada pliegue es la media de M sobre todos esos ensambles de 20. Es
 Regla, con Δ_d = M_d(brazo) − referencia_d y S = Σ Δ_d: el brazo mejora si
     1. S > K·σ_suma          y          2. Δ_d ≥ −K·σ_d en todos los pliegues          (K = 2)
 Se informa siempre S y el intervalo S ± K·σ_suma.
+
+H01 (PLAN_PRUEBAS.md § 41): la búsqueda de hiperparámetros elige con los pliegues de BUSQUEDA (201906 y 201907) y no
+lee la clase de los de CONFIRMACION (201908 y 201909). Un brazo elegido así mejora solo si además
+    3. S_fuera = Σ Δ_d (d de CONFIRMACION) > K·σ_fuera
+con σ_fuera el desvío nulo de esa suma: los mismos sorteos del pool que dan σ_suma, restringidos a esos pliegues.
 """
 from __future__ import annotations
 
@@ -40,6 +45,8 @@ SEMILLAS_POOL = (20261144, 20261203)    # las 60 siguientes (fabrica --semillas-
 # R02 (PLAN_PRUEBAS § 39): los brazos y la fila 0b usan 20 semillas que nada usó antes, para no heredar la suerte de
 # las 20 del catálogo de la referencia (elegida por su S en R01). 20261204–20261208 quedan para H01 y A01.
 SEMILLAS_NUEVAS = (20261224, 20261243)
+BUSQUEDA = (201906, 201907)       # H01: los pliegues con los que se elige (§ 41)
+CONFIRMACION = (201908, 201909)   # H01: los que la búsqueda no lee y deciden la condición 3
 SORTEOS = 1000
 SEMILLA_SORTEO = 20261203
 K = 2.0
@@ -65,6 +72,15 @@ def comprobar_ventana(train, d: int) -> tuple[int, ...]:
     if train != train_de(d):
         raise PermissionError(f"pliegue {d}: train {train}, y tiene que ser {train_de(d)} (t + 2 ≤ {d})")
     return train
+
+
+def comprobar_busqueda(d: int) -> int:
+    """Candado de H01 (§ 41): d, si es un pliegue de búsqueda. Si no (201908 y 201909 son de confirmación; 201910 y
+    2020, reservados), PermissionError que nombra el mes. Corre antes de leer ningún dato."""
+    if int(d) not in BUSQUEDA:
+        raise PermissionError(f"{d}: la búsqueda solo lee los pliegues {BUSQUEDA}; {CONFIRMACION} son de "
+                              "confirmación y 201910 y 2020 están reservados")
+    return int(d)
 
 
 VALIDACION_PAR = (201907, 201908, 201909)   # meses en que A01 puntúa un modelo de un pliegue anterior (§ 37)
@@ -96,7 +112,9 @@ def ganancia_banda(score, es_baja2, clientes, banda=BANDA) -> float:
 
 def ruido_nulo(P_: dict, meta: dict, tam: int = TAM, sorteos: int = SORTEOS, semilla: int = SEMILLA_SORTEO) -> dict:
     """P_[d] = matriz semillas × clientes de la referencia en el pliegue d; meta[d] = (es_baja2, clientes).
-    Devuelve referencia[d], sigma[d] y sigma_suma (ver el encabezado). Mismo sorteo con la misma semilla."""
+    Devuelve referencia[d], sigma[d] y sigma_suma (ver el encabezado). Mismo sorteo con la misma semilla. Si están
+    los pliegues de CONFIRMACION, también sigma_confirmacion: el desvío de la suma de sus diferencias en los mismos
+    sorteos (σ_fuera de H01)."""
     semillas = {len(p) for p in P_.values()}
     if len(semillas) != 1 or min(semillas) < 2 * tam:
         raise ValueError(f"la referencia necesita las mismas semillas en todos los pliegues y al menos {2 * tam}: "
@@ -110,26 +128,42 @@ def ruido_nulo(P_: dict, meta: dict, tam: int = TAM, sorteos: int = SORTEOS, sem
             a[d].append(ganancia_banda(P_[d][orden[:tam]].mean(axis=0), *meta[d]))
             b[d].append(ganancia_banda(P_[d][orden[tam:2 * tam]].mean(axis=0), *meta[d]))
     dif = {d: np.array(a[d]) - np.array(b[d]) for d in P_}
-    return {"semillas": n, "tam": tam, "sorteos": sorteos, "semilla_sorteo": semilla,
-            "referencia": {d: float(np.mean(a[d] + b[d])) for d in P_},
-            "sigma": {d: float(dif[d].std(ddof=1)) for d in P_},
-            "sigma_suma": float(sum(dif.values()).std(ddof=1))}
+    out = {"semillas": n, "tam": tam, "sorteos": sorteos, "semilla_sorteo": semilla,
+           "referencia": {d: float(np.mean(a[d] + b[d])) for d in P_},
+           "sigma": {d: float(dif[d].std(ddof=1)) for d in P_},
+           "sigma_suma": float(sum(dif.values()).std(ddof=1))}
+    if set(CONFIRMACION) <= set(P_):
+        out["sigma_confirmacion"] = float(sum(dif[d] for d in CONFIRMACION).std(ddof=1))
+    return out
 
 
-def regla(brazo: dict, nulo: dict, k: float = K) -> dict:
-    """brazo[d] = métrica del ensamble del brazo en el pliegue d; nulo = lo que devuelve ruido_nulo."""
+def regla(brazo: dict, nulo: dict, k: float = K, de_busqueda: bool = False) -> dict:
+    """brazo[d] = métrica del ensamble del brazo en el pliegue d; nulo = lo que devuelve ruido_nulo.
+    `de_busqueda`: un brazo de H01, elegido con los pliegues de BUSQUEDA: se agrega la condición 3 (encabezado), que
+    necesita sigma_confirmacion en `nulo`."""
     if set(brazo) != set(nulo["referencia"]):
         raise ValueError(f"pliegues distintos: {sorted(brazo)} contra {sorted(nulo['referencia'])}")
     dif = {d: brazo[d] - nulo["referencia"][d] for d in sorted(brazo)}
     suma, margen = sum(dif.values()), k * nulo["sigma_suma"]
     vetan = [d for d in dif if dif[d] < -k * nulo["sigma"][d]]
     d_ = np.array(list(dif.values()))
-    return {"diferencia": dif, "suma": suma, "intervalo": [suma - margen, suma + margen], "k": k,
-            "1_suma_mayor_que_k_sigma": bool(suma > margen),
-            "2_ningun_pliegue_pierde_mas_que_k_sigma": not vetan, "pliegues_que_vetan": vetan,
-            "descriptivo": {"pliegues_a_favor": int((d_ > 0).sum()), "media": float(d_.mean()),
-                            "desvio_entre_pliegues": float(d_.std(ddof=1)) if len(d_) > 1 else None},
-            "mejora": bool(suma > margen and not vetan)}
+    out = {"diferencia": dif, "suma": suma, "intervalo": [suma - margen, suma + margen], "k": k,
+           "1_suma_mayor_que_k_sigma": bool(suma > margen),
+           "2_ningun_pliegue_pierde_mas_que_k_sigma": not vetan, "pliegues_que_vetan": vetan,
+           "descriptivo": {"pliegues_a_favor": int((d_ > 0).sum()), "media": float(d_.mean()),
+                           "desvio_entre_pliegues": float(d_.std(ddof=1)) if len(d_) > 1 else None},
+           "mejora": bool(suma > margen and not vetan)}
+    if de_busqueda:
+        if not set(CONFIRMACION) <= set(dif) or "sigma_confirmacion" not in nulo:
+            raise ValueError(f"un brazo de búsqueda se mide con los pliegues {CONFIRMACION} y su σ (sigma_confirmacion)")
+        fuera, margen3 = sum(dif[d] for d in CONFIRMACION), k * nulo["sigma_confirmacion"]
+        out.update({"suma_confirmacion": fuera, "intervalo_confirmacion": [fuera - margen3, fuera + margen3],
+                    "3_confirmacion_mayor_que_k_sigma": bool(fuera > margen3),
+                    "usados_en_la_busqueda": [d for d in BUSQUEDA if d in dif],
+                    "advertencia": ("los Δ de los pliegues de búsqueda están sesgados hacia arriba por la selección; "
+                                    "S los suma y la condición 3 no")})
+        out["mejora"] = bool(out["mejora"] and fuera > margen3)
+    return out
 
 
 def potencia(efecto: float, sigma_suma: float, pliegues: int = len(VALIDACION), k: float = K, tam: int = TAM,

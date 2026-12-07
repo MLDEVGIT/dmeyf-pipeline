@@ -52,6 +52,14 @@ Salida: resultados/r01_pliegues.json. Otro experimento (V01) pasa --salida, --ex
 sin modelos publicados, el script se niega a escribir el resumen de R01. Sin --brazos es la etapa 1 (ruido nulo,
 referencia, potencia y fila 0).
 
+H01 (PLAN_PRUEBAS.md § 41) puntúa sus brazos igual que R02 (--referencia cf01_m25 --nulo-brazos cf01_m25_s2), con
+una cosa más: DE_BUSQUEDA declara los brazos cuya configuración se eligió con los pliegues de búsqueda (201906 y
+201907); a esos la regla les agrega la condición 3 (pliegues.regla, de_busqueda=True): la suma de 201908 y 201909 tiene
+que superar K·σ_confirmacion. Un catálogo cuyo binario dice en `hiperparametros_de` que salió de una búsqueda o de una
+curva de rondas y no está en DE_BUSQUEDA (con esos meses) detiene la medición. σ_confirmacion (σ_fuera) sale del mismo
+sorteo del pool (pliegues.ruido_nulo) y, con brazos de búsqueda, tiene que ser el de resultados/h01_nulo.json, escrito
+antes de puntuar ningún brazo.
+
 Uso: python -m experimentos.r01_pliegues --modelos <dir>/pliegues [--brazos cf01_b305 …] [--hilos 8]
      python -m experimentos.r01_pliegues --modelos <dir>/pliegues --brazos cf01_vt cf01_vr cf01_ve \
             --salida resultados/v01_variables.json --experimento v01_variables --protocolo "PLAN_PRUEBAS.md § 38"
@@ -100,6 +108,12 @@ CONDICIONADOS = {"cf01_m25_p05_b305": ("cf01_m25_p05", "cf01_m25_b305")}
 # Por referencia: el catálogo que es la referencia con las semillas de los brazos (fila 0b). Con esa referencia, los
 # brazos no se puntúan sin él (§ 39, punto 3).
 NULO_DE_BRAZOS = {"cf01_m25": "cf01_m25_s2"}
+# Declarados antes de buscar (PLAN_PRUEBAS § 41, punto 6): brazos elegidos con los pliegues de búsqueda; se adoptan
+# solo si además cumplen la condición 3 con los de confirmación.
+DE_BUSQUEDA = {"cf01_m25_hr": {"etapa": "curva de rondas (etapa 2)", "pliegues_de_busqueda": list(PL.BUSQUEDA)},
+               "cf01_m25_hb": {"etapa": "búsqueda de Optuna (etapa 3)", "pliegues_de_busqueda": list(PL.BUSQUEDA)}}
+ORIGENES_DE_BUSQUEDA = ("curva de rondas", "búsqueda")   # valores de `hiperparametros_de.origen` que piden declararse
+SIGMA_FUERA = RAIZ / "resultados" / "h01_nulo.json"     # σ_confirmacion escrito antes de puntuar los brazos de H01
 
 
 def estrategia(man: dict, objetivo: str = "binary") -> dict:
@@ -297,10 +311,31 @@ def aplicar_condicionados(brazos: dict, metrica: dict, nulo: dict) -> None:
                           mejor if not c["componentes_que_no_mejoran"] and brazos[mejor]["adoptable"] else None)
 
 
+def declarado_de_busqueda(nombre: str, man: dict) -> None:
+    """Termina con error si el binario del manifiesto dice que sus hiperparámetros salieron de una búsqueda o de una
+    curva de rondas y el brazo no está en DE_BUSQUEDA con esos mismos meses de búsqueda (§ 41, punto 6)."""
+    h = binario(man).get("hiperparametros_de") or {}
+    if h.get("origen") not in ORIGENES_DE_BUSQUEDA:
+        return
+    declarado = DE_BUSQUEDA.get(nombre)
+    if declarado is None or [int(m) for m in h.get("meses_de_busqueda") or []] != declarado["pliegues_de_busqueda"]:
+        raise SystemExit(f"{nombre}: su binario salió de «{h['origen']}» con los meses {h.get('meses_de_busqueda')} y "
+                         f"no está declarado así en DE_BUSQUEDA: no se puntúa")
+
+
+def sigma_fuera_de_h01(nulo: dict) -> dict:
+    """¿El σ de la suma de los pliegues de confirmación recalculado es el que H01 escribió antes de puntuar?"""
+    if not SIGMA_FUERA.exists():
+        raise SystemExit(f"falta {mostrar(SIGMA_FUERA)}: σ_fuera se escribe y se commitea antes de puntuar los brazos "
+                         "de búsqueda (§ 41, tarea 7.1)")
+    antes = json.loads(SIGMA_FUERA.read_text(encoding="utf-8"))["nulo"]["sigma_confirmacion"]
+    return {"archivo": mostrar(SIGMA_FUERA), "ok": casi_igual(nulo["sigma_confirmacion"], antes)}
+
+
 def lectura(nombre: str, metrica: dict, nulo: dict, vigente: dict | None, mismas_semillas: bool) -> dict:
-    """La regla contra la referencia del pool; la lectura pareada contra el vigente con sus 20 semillas (None para el
-    vigente mismo); y la elegibilidad declarada en NO_ELEGIBLES."""
-    r = PL.regla(metrica, nulo)
+    """La regla contra la referencia del pool (con la condición 3 si es un brazo de DE_BUSQUEDA); la lectura pareada
+    contra el vigente con sus 20 semillas (None para el vigente mismo); y la elegibilidad declarada en NO_ELEGIBLES."""
+    r = PL.regla(metrica, nulo, de_busqueda=nombre in DE_BUSQUEDA)
     out = {"metrica": {str(d): v for d, v in metrica.items()},
            **{**r, "diferencia": {str(d): v for d, v in r["diferencia"].items()}}}
     if vigente is not None:
@@ -308,6 +343,8 @@ def lectura(nombre: str, metrica: dict, nulo: dict, vigente: dict | None, mismas
         out["contra_vigente_mismas_semillas"] = {
             "diferencia": {str(d): v for d, v in par.items()}, "suma": sum(par.values()),
             "mismas_semillas": mismas_semillas, "entra_en_la_regla": False}
+    if nombre in DE_BUSQUEDA:
+        out["de_busqueda"] = DE_BUSQUEDA[nombre]
     declarado = NO_ELEGIBLES.get(nombre)
     out["elegible"] = declarado is None
     if declarado:
@@ -371,6 +408,7 @@ def main(argv=None) -> int:
             carpeta = a.modelos / str(d) / n
             P_, b2, cli, man = puntajes(n, carpeta, d, cache, a.hilos,
                                         primeros=PL.TAM if n in a.descriptivos else None)
+            declarado_de_busqueda(n, man)   # H01: un brazo de búsqueda sin declarar no se puntúa
             if n == a.referencia:   # las 20 del catálogo (un brazo más) y, aparte, el pool
                 if len(P_) != PL.TAM + PL.POOL:
                     raise SystemExit(f"{n} en {d}: {len(P_)} modelos; tienen que ser {PL.TAM} + {PL.POOL} del pool")
@@ -412,9 +450,12 @@ def main(argv=None) -> int:
             controles["igual_a_la_medicion_anterior"] = igual_a_la_medicion_anterior(a.referencia, metrica)
         if a.brazos or a.descriptivos:   # se miden contra el ruido y la referencia ya escritos
             controles["nulo_igual_a_la_etapa_1"] = nulo_de_la_etapa_1(a.referencia, nulo)
+        if set(a.brazos) & set(DE_BUSQUEDA):   # H01: y contra el σ_fuera ya escrito
+            controles["sigma_confirmacion_igual_a_h01"] = sigma_fuera_de_h01(nulo)
         fallan = ([f"modelos_publicados de {n}" for n, v in controles["modelos_publicados"].items() if v is False]
                   + [f"muestras_distintas en {d}" for d, v in controles["muestras_distintas"].items() if not v["ok"]]
-                  + [k for k in ("reproduce_cf01_cortes", "igual_a_la_medicion_anterior", "nulo_igual_a_la_etapa_1")
+                  + [k for k in ("reproduce_cf01_cortes", "igual_a_la_medicion_anterior", "nulo_igual_a_la_etapa_1",
+                                 "sigma_confirmacion_igual_a_h01")
                      if k in controles and not controles[k]["ok"]]
                   + ([] if controles["semillas_del_protocolo"] else ["semillas_del_protocolo"])
                   + ([] if a.referencia != REFERENCIA or "reproduce_cf01_cortes" in controles
@@ -433,6 +474,9 @@ def main(argv=None) -> int:
                                  "también el de ese sorteo: una muestra por semilla), no el de los meses")},
            "potencia": {f"{e / 1e6:g} M por mes": PL.potencia(e, nulo["sigma_suma"], pool=nulo["semillas"])
                         for e in EFECTOS}}
+    if "sigma_confirmacion" in nulo:   # H01: la potencia de la condición 3 (dos pliegues)
+        res["potencia_confirmacion"] = {f"{e / 1e6:g} M por mes": PL.potencia(e, nulo["sigma_confirmacion"], pliegues=2,
+                                                                             pool=nulo["semillas"]) for e in EFECTOS}
     # fila 0: el vigente con sus 20 semillas, puntuado como un brazo; su suma debería quedar dentro de ±K·σ_suma
     fila0 = lectura(a.referencia, metrica[a.referencia], nulo, None, True)
     res["vigente_como_brazo"] = {"catalogo": a.referencia, **fila0,
@@ -459,6 +503,9 @@ def main(argv=None) -> int:
               f"{r['intervalo'][1] / 1e6:+.2f}] M: "
               f"{'descriptivo' if n in a.descriptivos else 'MEJORA' if r['mejora'] else 'no mejora'}"
               f"{'' if r['elegible'] else ' (no elegible)'}", flush=True)
+        if "suma_confirmacion" in r:
+            print(f"  confirmación (201908 + 201909): {r['suma_confirmacion'] / 1e6:+.2f} M, condición 3 "
+                  f"{'cumple' if r['3_confirmacion_mayor_que_k_sigma'] else 'NO cumple'}", flush=True)
         if "contra_el_mejor_componente" in r:
             c = r["contra_el_mejor_componente"]
             print(f"  contra {c['mejor_componente']}: {c['suma'] / 1e6:+.2f} M: "

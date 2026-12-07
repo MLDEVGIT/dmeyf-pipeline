@@ -4247,6 +4247,312 @@ Encima de `cf01_m25` no se suma ninguno de los dos pesos. Lo que queda para deci
 cambio) es fabricar entero un catálogo con la receta de `cf01_m25` sola, con su control de tiempo contra los 900 s y
 su ensayo 202001–202006 (que comprueba, no elige). `cf01_m25_b305` queda anotado como candidato sin demostrar.
 
+## 41. H01 — rondas y búsqueda de hiperparámetros (protocolo, escrito antes de buscar)
+
+Rama `agustina/busqueda-de-hiperparametros` (cambio de OpenSpec `busqueda-de-hiperparametros`; paso 6 de
+`docs/MEJORAS.md` § Orden planeado). Código: `experimentos/h01_rondas.py` (curvas de rondas),
+`experimentos/h01_busqueda.py` (estudio de Optuna), la condición 3 en `evaluacion/pliegues.py` y
+`experimentos/r01_pliegues.py`, los brazos `cf01_m25_hr` y `cf01_m25_hb` en `pipeline_competencia02/catalogo.py`, y
+`scripts/h01_vm.sh`. **Este protocolo se commitea antes que el código que busca; ninguna VM se crea y ningún número se
+calcula hasta que el código esté revisado.** Los resultados van al § 42. Solo el binario; el multiclase conserva sus
+hiperparámetros.
+
+**0. Referencia vigente (tarea 1.2).** `regla-de-mejora-con-pliegues` está en `main` (capacidad `medicion-de-mejoras`
+en `openspec/specs/`) y la fila 0 de R01 quedó dentro del ruido (§ 36: S = +0,07 M contra ± 11,45 M). Después, R02
+(§ 39–40) cambió la referencia de la medición a **`cf01_m25`**, que el 6-dic pasó a ser el catálogo activo y el de la
+clase (`clase-cf01-m25-v6`). V01 (§ 38) no adoptó ningún bloque de variables y R02 no adoptó ningún peso: **la
+referencia de H01 es `cf01_m25` sola**, con las 760 variables, su pool de 60 semillas (20261144–20261203, en
+`gs://…/r02/pliegues/<mes>/cf01_m25/`) y el ruido de la etapa 1 de R02 (`resultados/r02_pliegues_etapa1.json`):
+σ_d = 3,13, 2,60, 1,94 y 3,21 M (201906 a 201909), σ_S = 4,93 M, R_d = 229,44, 289,60, 205,99 y 249,92 M. Sus fila 0
+(+5,41 M) y fila 0b (`cf01_m25_s2`, +0,50 M) quedaron dentro de ±2·σ_S (§ 40). Por eso los brazos se llaman
+`cf01_m25_hr` y `cf01_m25_hb` (no `cf01_hr` y `cf01_hb` como decía la propuesta).
+
+El binario de `cf01_m25`: `learning_rate` 0,05, `num_leaves` 63, `min_data_in_leaf` 200, `feature_fraction` 0,5, sin
+bagging, `lambda_l2` 0, `max_bin` 255, `data_random_seed` 1, `deterministic`, **300 rondas**, todas las bajas y el
+25 % de las CONTINUA con peso 4 (una muestra por semilla). Nada de eso salió de una búsqueda.
+
+**1. Pliegues de búsqueda y de confirmación.** Los cuatro del § 35.
+
+| Pliegue | Train | Rol en H01 |
+| --- | --- | --- |
+| 201906 | 201903–201904 | **búsqueda** |
+| 201907 | 201903–201905 | **búsqueda** |
+| 201908 | 201903–201906 | **confirmación**: la búsqueda no lee su clase |
+| 201909 | 201903–201907 | **confirmación**: la búsqueda no lee su clase |
+
+Las etapas 1 a 3 leen la clase solo de los trains de 201906 y 201907 y de esos dos meses. Candado en el código:
+`MESES_BUSQUEDA = (201906, 201907)`; pedir cualquier otro mes de validación (201908, 201909), 201910 o un mes de 2020
+termina con `PermissionError`, que nombra el mes, antes de leer ningún dato.
+
+**2. Semillas.** Ninguna semilla de H01 es de los brazos de R01 (20261124–20261143), del pool (20261144–20261203) ni de
+los brazos de R02 (20261224–20261243) — el código lo comprueba antes de leer datos:
+
+- curvas (etapa 2 y rondas de la elegida): **20261204–20261208** (5);
+- cada prueba del estudio: **20261204–20261206** (3, las primeras de esas 5);
+- sorteo de la muestra del 10 % y `TPESampler`: **20261204** (no es la semilla de ningún modelo de brazo);
+- **los brazos `cf01_m25_hr` y `cf01_m25_hb` usan las 20 semillas nuevas de R02, 20261224–20261243**, las de la fila
+  0b. Es la decisión de R02 (§ 39, punto 4): con las 20 del catálogo heredarían el efecto de selección de la fila 0
+  (S₀ = +5,41 M). La fila 0b (`cf01_m25_s2`) ya está fabricada en `gs://…/r02/pliegues/` y no se vuelve a fabricar:
+  la lectura pareada (descriptiva) de cada brazo es contra ella.
+
+**3. Etapa 1 — curva sin reentrenar (diagnóstico).** Los 60 modelos del pool de `cf01_m25` en los pliegues de 201906
+y 201907 (300 rondas): M_d del ensamble de los 60 con los primeros k árboles, **k = 50, 100, 150, 200, 250, 300**. Los
+puntajes crudos se suman entre puntos consecutivos de la grilla (`predict(start_iteration=…, num_iteration=…,
+raw_score=True)`) y se pasan a probabilidad en cada punto; con `gbdt` sin parada temprana, los primeros k árboles son
+el modelo de k rondas. Responde una pregunta: ¿a 300 rondas la suma M_201906 + M_201907 sigue subiendo? No define
+ningún brazo ni cambia la referencia. Salida: `resultados/h01_rondas_existentes.json`.
+
+**4. Etapa 2 — curva larga y brazo H1 «más rondas».**
+
+- Receta de `cf01_m25` (hiperparámetros, muestreo de CONTINUA por semilla, peso 4), **3.000 rondas**, train completo de
+  los dos pliegues de búsqueda, las 5 semillas de la curva. Un entrenamiento por semilla y pliegue, con las funciones
+  de la fábrica (`dataset_binado`, `filas_y_pesos`, `parametros`): son los modelos que la fábrica haría con 3.000
+  rondas.
+- **Grilla K = (300, 400, 500, 750, 1.000, 1.500, 2.000, 3.000).** Curva por puntajes crudos acumulados, como en la
+  etapa 1.
+- **k\*** = el k de K que maximiza V(k) = M_201906(k) + M_201907(k) del ensamble de las 5 semillas; si empatan, el
+  menor.
+- **H1 = `cf01_m25_hr`:** `cf01_m25` con `rondas = k*` en el binario y nada más. **Si k\* = 300 no hay brazo H1** y se
+  registra. k\* se escribe en el § 42 y se commitea, con el catálogo derivado, **antes** de fabricar el brazo.
+- Salida: `resultados/h01_rondas_largas.json`.
+
+**5. Etapa 3 — búsqueda acotada y brazo H2 «búsqueda».**
+
+*Espacio* (4 hiperparámetros; el resto como `cf01_m25`, con `feature_pre_filter = False` para poder cambiar
+`min_data_in_leaf` sobre el mismo `Dataset`):
+
+| Hiperparámetro | Rango | Escala | `cf01_m25` | Abregú |
+| --- | --- | --- | --- | --- |
+| `learning_rate` | 0,02 – 0,10 | log | 0,05 | 0,042 |
+| `num_leaves` | 16 – 255 | log, entero | 63 | 36 |
+| `min_data_in_leaf` (en filas del entrenamiento de un modelo del brazo) | 50 – 2.000 | log, entero | 200 | 1.855 |
+| `feature_fraction` | 0,2 – 0,8 | lineal | 0,5 | 0,40 |
+
+- **Rondas:** no las propone Optuna. Cada prueba entrena R = min(3.000, 60 / `learning_rate`), redondeado a 100
+  (0,05 → 1.200; 0,02 → 3.000; 0,10 → 600) y lee la curva cada 100 rondas (100, 200, …, R).
+- **Muestra:** el 10 % de las filas del train de cada pliegue de búsqueda, uniforme y sin reposición, sorteado una vez
+  con `numpy.random.default_rng(20261204)` e igual para todas las pruebas; peso 1. El mes de validación va completo.
+  *Por qué uniforme y sin pesos aunque el brazo entrene con M25:* el 10 % uniforme conserva la proporción de clases y
+  el peso 4 de M25 la restituye, así que las dos ven la misma distribución; difieren en cuántas filas. *Por eso*
+  `min_data_in_leaf` se escala: en la muestra vale max(5, round(m · n_muestra / n_receta)), con n_receta = las filas
+  con que entrena un modelo del brazo en ese pliegue (todas las bajas + round(0,25 · n_CONTINUA)) — una hoja de m filas
+  del brazo equivale a m · n_muestra / n_receta filas de la muestra (≈ 0,39·m).
+- **Valor de una prueba:** las 3 semillas de prueba en cada pliegue, ensamble por media; V(k) = M_201906(k) +
+  M_201907(k); valor = max_k V(k) y su k (empate: el menor). Se guardan k, V por pliegue, R y los segundos.
+- **Estudio:** Optuna (versión fijada en `requirements.txt`, solo para la búsqueda; `pipeline_competencia02` no lo
+  importa), `TPESampler(seed=20261204)`, `direction="maximize"`, en un archivo SQLite que se copia al bucket
+  (`gs://…/h01/h01_estudio.db`) al terminar cada prueba. Al relanzar, `load_if_exists` sigue desde la última prueba
+  terminada; una prueba cortada a mitad se marca fallida y sus parámetros se vuelven a encolar. El muestreador
+  relanzado usa la semilla 20261204 + la cantidad de pruebas que ya tiene el estudio (con la misma semilla volvería a
+  sortear las configuraciones del comienzo; aclaración del 6-dic, antes de la primera VM). **Dos pruebas iniciales
+  encoladas**, en este orden: la de `cf01_m25` (prueba 0) y la de Abregú (prueba 1) (columnas de la tabla).
+- **Presupuesto: 60 pruebas terminadas o 4 horas de estudio, lo que ocurra primero.** Las 4 horas son la suma de los
+  segundos de las pruebas terminadas, también entre relanzamientos; al cumplirse no empieza otra prueba. Estimación por
+  prueba: ≈ 2,5 min típica, 6 min en el peor caso (3.000 rondas, 255 hojas). **No se amplía después de ver
+  resultados.**
+- **Elección:** la prueba terminada de mayor valor (empate: la de número menor). **Si es la prueba 0 (`cf01_m25`), no
+  hay brazo H2** y se registra. Si no, con sus 4 hiperparámetros se repite la etapa 2 (train completo de los pliegues
+  de búsqueda con la receta M25, 5 semillas de la curva, R rondas, grilla K ∩ [300, R] más R; k elegido con la misma
+  regla): las rondas de la muestra quedan cortas para 10 veces más filas.
+- **H2 = `cf01_m25_hb`:** `cf01_m25` con esos 4 hiperparámetros (el `min_data_in_leaf` sin escalar) y esas rondas en
+  el binario. Se escribe en el § 42 con el estudio completo versionado (`resultados/h01_busqueda_estudio.json`: todas
+  las pruebas, el motivo del final y el sha256 del archivo del estudio) y se commitea **antes** de fabricar el brazo.
+  Salidas: `resultados/h01_busqueda_estudio.json` y `resultados/h01_rondas_elegida.json`.
+
+**6. Regla de los brazos de búsqueda: tres condiciones.** H1 y H2 se fabrican con la fábrica en los cuatro pliegues
+(20 semillas 20261224–20261243, train completo, receta M25) y se puntúan con `experimentos/r01_pliegues.py
+--referencia cf01_m25 --nulo-brazos cf01_m25_s2 --brazos cf01_m25_hr cf01_m25_hb --salida resultados/h01_busqueda.json`.
+Con Δ_d = M_d(brazo) − R_d, un brazo **mejora** si
+
+1. S = Σ_d Δ_d > 2·σ_S (los cuatro pliegues; 9,85 M),
+2. Δ_d ≥ −2·σ_d en los cuatro pliegues (−6,26, −5,21, −3,88 y −6,42 M), **y**
+3. **S_fuera = Δ_201908 + Δ_201909 > 2·σ_fuera**, con σ_fuera el desvío nulo de la suma de esos dos pliegues: el mismo
+   pool de 60, los mismos 1.000 sorteos (semilla 20261203) que dan σ_S, restringidos a esos dos pliegues.
+
+Los Δ de 201906 y 201907 se marcan «usados en la búsqueda». El brazo es **adoptable** solo si mejora con las tres y
+las filas 0 y 0b siguen dentro de ±2·σ_S. Los dos brazos están declarados en `DE_BUSQUEDA` de
+`experimentos/r01_pliegues.py`; un catálogo que dice que sus hiperparámetros salieron de una búsqueda o de una curva
+(`hiperparametros_de`) y no está declarado termina la medición con error. `cf01_ld` sigue no elegible (§ 35).
+
+- **σ_fuera se calcula antes de puntuar ningún brazo** (etapa 1, en la misma VM; `resultados/h01_nulo.json`) y se
+  escribe en el § 42 y en el punto 9 de esta sección. El ruido recalculado (σ_d, σ_S, R_d) tiene que ser el de
+  `resultados/r02_pliegues_etapa1.json`.
+- **Una configuración por brazo.** Si un brazo no pasa, no se fabrica la segunda mejor prueba ni otra grilla.
+- **Si pasan los dos:** son excluyentes (los dos cambian los hiperparámetros del binario); se adopta el de mayor
+  S_fuera y el otro queda registrado como no adoptado. No se mide uno encima del otro.
+- **Relación con las variables:** V01 no adoptó nada (§ 38), así que no hay una mejora de variables contra la misma
+  referencia que adoptar primero. Si en el futuro un bloque se adopta, la configuración que quede de H01 se vuelve a
+  medir encima, como un brazo, contra la referencia nueva y con las tres condiciones, sin repetir la búsqueda.
+- **Lectura pareada** (descriptiva, no entra en la regla): M_d(brazo) − M_d(`cf01_m25_s2`), mismas semillas.
+
+**7. Optimismo que queda** (se copia al § 42 con el resultado).
+
+1. Los Δ de 201906 y 201907 de H1 y H2 están sesgados hacia arriba por la selección (el mejor de hasta 60 pruebas y de
+   hasta 30 puntos de curva); no se corrige el tamaño del sesgo y por eso la condición 3 no los usa. S y su intervalo
+   se informan con esa advertencia.
+2. 201908 y 201909 comparten con la búsqueda los meses de train 201903–201905 y los mismos clientes: «no vistos»
+   quiere decir que la búsqueda no leyó su clase, no que sean independientes.
+3. Si pasan los dos, elegir entre H1 y H2 con S_fuera es una elección entre dos hecha con los meses de confirmación.
+4. El espacio, la prueba de Abregú y el tope de 3.000 rondas vienen de la Primera Competencia (2021), no de los meses de
+   validación; `cf01` (y con él `cf01_m25`) sí se diseñó mirando 201908 y 201909, y M25 se adoptó por su S en los
+   cuatro pliegues (§ 36, § 40).
+5. Los pliegues de búsqueda entrenan con 2 y 3 meses y el catálogo con 4: lo elegido puede no ser lo mejor para 4. La
+   condición 3 lo mide en los pliegues de 4 y 5 meses.
+6. La búsqueda entrena con una muestra uniforme del 10 % y los brazos con M25 (todas las bajas y el 25 % de las
+   CONTINUA): la escala de `min_data_in_leaf` es una equivalencia por cantidad de filas, no una igualdad. Si engaña,
+   el brazo sale peor y la confirmación lo rechaza; no puede producir una mejora falsa.
+7. La regla mide solo ruido de semillas (y del sorteo de filas de M25), no de meses (§ 35).
+
+**8. Error de la familia.** Sin efecto, cada brazo cumple la condición 1 a lo sumo el 0,7 % de las veces (§ 35, 39),
+y menos con la 3; los dos brazos, ≤ 1,4 %. Contra la misma referencia (`cf01_m25`) se midieron antes los dos brazos de
+R02 (§ 40): con los de H01, ≤ 2,9 % (cota de la unión). V01 se midió contra `cf01`, otra referencia.
+
+**9. Efecto detectable** (`evaluacion.pliegues.potencia`: solo ruido del pool, sin el veto; con el σ_S de R02).
+
+- **Condición 1** (cuatro pliegues, σ_S = 4,93 M): 50 % de potencia con δ = 0,50·σ_S = **2,46 M por mes**; 80 % con
+  δ = 0,67·σ_S = **3,31 M**; 90 % con 0,76·σ_S = 3,75 M. Potencia para +5 M por mes: **99 %**; para +10 M: ≈ 100 %.
+  (Los recalcula `pruebas/test_h01.py` desde `resultados/r02_pliegues_etapa1.json`.)
+- **Condición 3** (dos pliegues): `potencia(δ, σ_fuera, pliegues=2)`. 50 % con δ = 1,00·σ_fuera; 80 % con
+  δ = 1,34·σ_fuera; 90 % con 1,52·σ_fuera. **σ_fuera = 4,01 M** (tarea 7.1, 7-dic, `resultados/h01_nulo.json`:
+  `sigma_confirmacion` = 4.012.234, del mismo sorteo que σ_S = 4,93 M; escrito antes de fabricar ningún brazo): el
+  80 % pide δ ≈ 5,4 M por mes; potencia para +5 M por mes: **73 %**; para +10 M: ≈ 100 %. La etapa 1
+  (`resultados/h01_rondas_existentes.json`) da V(k) = M_201906 + M_201907 de 506,36 M con 50 árboles, 518,84 M con
+  100 y 200, y 520,48 M con 300: **a 300 rondas la suma todavía sube** (+0,59 M de 250 a 300). Antes de medir, como guía: si 201908 y 201909 fueran independientes, σ_fuera ≈ √(1,94² + 3,21²) = 3,75 M, y el 80 % pediría
+  δ ≈ 5,0 M por mes (potencia para +5 M ≈ 79 %): **un efecto ≈ 50 % mayor que el que detecta la condición 1**. Es el
+  precio de buscar.
+
+**10. Qué se espera.** Que pase, a lo sumo, H1. En autoresearch lo que sumó fue elegir la cantidad de árboles con
+validación temporal (377 → 700: +2,55 M) y no una búsqueda al azar; en la Primera Competencia, 2.000 rondas contra
+1.000 dieron +6,8 en el privado. Con 300 rondas y lr 0,05 es plausible que la curva siga subiendo. Del estudio se
+espera poco: TPE con 3 semillas y dos meses persigue ruido, y la muestra es una hipótesis.
+
+**11. Tiempo de la corrida mensual.** El peor caso del espacio (20 modelos de 3.000 árboles de 255 hojas) se estima en
+≈ 220 s de inferencia del binario contra 17 s: un mes de ≈ 340 s, sobran ≈ 560 s de los 900. Con un brazo adoptado se
+fabrica el catálogo completo y se corre `scripts/control_de_tiempo.py --limite 900` en 202001 y 202006; si no entra,
+no se adopta. Es una medición de tiempo: no elige nada.
+
+**12. Etapas en la VM y presupuesto** (`scripts/h01_vm.sh`; `n2-highmem-8` nuevas, STANDARD; se borran al terminar y
+se anotan en `docs/nube.md`). Las tres primeras no dependen entre sí y corren en paralelo (≈ 15 min de preparación
+desde el crudo en cada una):
+
+| Paso | Acción de `scripts/h01_vm.sh` | VMs | VM-hora (estimada) |
+| --- | --- | --- | --- |
+| Etapa 1 y σ_fuera (antes de cualquier brazo) | `rondas-existentes`, después `sigma-fuera` | 1 | ≈ 1,25 |
+| Etapa 2: curva larga y k\* | `rondas-largas` | 1 | ≈ 1,25 |
+| Etapa 3: estudio (tope 4 h) y rondas de la elegida | `buscar`, después `rondas-elegida` | 1 | ≈ 5,5 |
+| Fabricar H1 y H2 en los cuatro pliegues (M25: ≈ 41 min por brazo cada 300 rondas, una VM por brazo) | `brazos <catálogo>` | 1–2 | 0,7 – 14 |
+| Evaluación (tres condiciones) | `evaluar cf01_m25_hr cf01_m25_hb` | (una de ellas) | ≈ 1 |
+| Si se adopta: catálogo completo y control de tiempo | (otro paso) | 1 | ≈ 2 |
+
+Total sin adopción: **≈ 10 a 24 VM-hora (≈ US$ 6 a 13)**; **tope declarado: 30 VM-hora**. Hasta 4 VMs a la vez.
+Reloj: ≈ 5 h 45 min para las etapas 1 a 3 (manda el estudio) y, después, entre ≈ 1 y 7 h para los brazos según k\*.
+
+**Limitaciones conocidas de antemano:** las del punto 7, y además que es la cuarta lectura de 201908 y 201909 (§ 27–34,
+R01, R02 y ahora) y la tercera de 201906 y 201907 (R01, R02 y la búsqueda): «confirmación» quiere decir que la búsqueda
+no los usó para elegir, no que nadie los haya mirado nunca.
+
+## 42. Resultados de H01
+
+### Etapa 1 (7-dic): curva del pool sin reentrenar y σ_fuera, antes de cualquier brazo
+
+`resultados/h01_rondas_existentes.json` y `resultados/h01_nulo.json` (VM `dmeyf-vm-h01-e1`, ≈ 20 min). V(k) =
+M_201906(k) + M_201907(k) del ensamble de las 60 semillas del pool de `cf01_m25`: 506,36 M (50), 518,84 M (100),
+518,72 M (150), 518,84 M (200), 519,89 M (250) y 520,48 M (300). **A 300 rondas la suma todavía sube**, poco (+0,59 M
+de 250 a 300). σ_fuera = 4,01 M, con σ_S = 4,93 M del mismo sorteo (el de R02, que la VM reprodujo); potencia de la
+condición 3 para +5 M por mes: 73 % (§ 41, punto 8).
+
+### Etapa 2 (7-dic): curva larga y brazo H1
+
+`resultados/h01_rondas_largas.json` (VM `dmeyf-vm-h01-e2`, ≈ 30 min): la receta de `cf01_m25`, 5 semillas
+(20261204–20261208), 3.000 rondas, train completo de los pliegues de búsqueda.
+
+| k | 300 | 400 | 500 | 750 | 1.000 | 1.500 | 2.000 | 3.000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M_201906 (M) | 224,01 | 223,71 | 222,38 | 219,06 | 217,89 | 216,43 | 215,27 | 212,72 |
+| M_201907 (M) | 286,23 | 287,43 | 287,37 | 286,58 | 284,61 | 287,04 | 287,57 | 281,56 |
+| V(k) (M) | 510,24 | **511,14** | 509,75 | 505,63 | 502,50 | 503,47 | 502,84 | 494,28 |
+
+**k\* = 400**: hay brazo H1, **`cf01_m25_hr` = `cf01_m25` con 400 rondas en el binario** y nada más (las 20 semillas
+nuevas de R02, `hiperparametros_de` en el catálogo; el multiclase sin cambios). Escrito y commiteado con
+`catalogo/estrategias_cf01_m25_hr.json` antes de fabricarlo.
+
+Lectura (descriptiva, no cambia la regla): la ventaja de 400 sobre 300 es +0,90 M con 5 semillas, muy por debajo de
+σ_S; después la curva baja (−15,96 M a 3.000 rondas, sobre todo en 201906). Lo esperable es que H1 no pase la regla;
+lo que la curva sí descarta es «más rondas» en el sentido de la Primera Competencia (1.000–2.000): con la tasa de
+aprendizaje de `cf01_m25`, más de 500 rondas pierde.
+
+### Etapa 3 (7-dic): búsqueda y brazo H2
+
+`resultados/h01_busqueda_estudio.json` (VM `dmeyf-vm-h01-e3`): **60 pruebas terminadas** (final por el tope de pruebas;
+2 h 9 min de estudio, por debajo del tope de 4 h), sin cortes ni relanzamientos. Valor de una prueba (3 semillas,
+muestra del 10 %, máximo de la curva): la prueba 0, la receta de `cf01_m25`, 439,03 M; la de Abregú (prueba 1),
+458,92 M (tercera). Las cinco mejores: 34 (459,70 M), 21 (459,57 M), 1 (458,92 M), 23 (458,63 M) y 49 (457,77 M):
+la diferencia entre la primera y la quinta (1,9 M) es menor que el ruido de 3 semillas, así que «la elegida» es una
+de varias equivalentes, como preveía el § 41.
+
+**Elegida: la prueba 34**: `learning_rate` 0,0481, `num_leaves` 114, `min_data_in_leaf` 1.202 (en filas de la receta
+M25), `feature_fraction` 0,457; R = 1.200. Sus rondas con el train completo (`resultados/h01_rondas_elegida.json`,
+5 semillas 20261204–20261208):
+
+| k | 300 | 400 | 500 | 750 | 1.000 | 1.200 |
+| --- | --- | --- | --- | --- | --- | --- |
+| M_201906 (M) | 229,47 | 227,59 | 226,67 | 226,14 | 223,44 | 221,78 |
+| M_201907 (M) | 289,56 | 289,79 | 287,76 | 283,40 | 279,94 | 277,71 |
+| V(k) (M) | **519,03** | 517,37 | 514,43 | 509,53 | 503,38 | 499,49 |
+
+**k\* = 300**: hay brazo H2, **`cf01_m25_hb` = `cf01_m25` con los cuatro hiperparámetros de la prueba 34 y 300
+rondas en el binario** (las 20 semillas nuevas de R02; el multiclase sin cambios). Escrito y commiteado con
+`catalogo/estrategias_cf01_m25_hb.json` antes de fabricarlo.
+
+Lectura (descriptiva): con las mismas 5 semillas, V(300) de la elegida supera al de la receta en la etapa 2 por
++8,79 M (519,03 contra 510,24), pero esos dos pliegues son los que eligieron: el sesgo de selección está entero ahí.
+
+### Confirmación (7-dic): los dos brazos en los cuatro pliegues
+
+Respaldo: `resultados/h01_busqueda.json` (copia de `gs://…/h01/h01_busqueda.json`; evaluación de 11:12 a 11:22 UTC,
+573,1 s). Corrida: dos `n2-highmem-8` nuevas sobre la rama (PR #50, revisado antes de las VMs), una por brazo:
+`dmeyf-vm-h01-hr` fabricó `cf01_m25_hr` en los cuatro pliegues (≈ 45 min) y corrió `bash scripts/h01_vm.sh evaluar
+cf01_m25_hr cf01_m25_hb`; `dmeyf-vm-h01-hb` fabricó `cf01_m25_hb`. Modelos en `gs://…/h01/pliegues/<mes>/<catálogo>/`;
+las dos borradas (`docs/nube.md`). **Ningún número de un brazo se miró antes de esta corrida.**
+
+**Controles: cumplidos.** El ruido y la referencia son los de la etapa 1 de R02 (`nulo_igual_a_la_etapa_1`: σ_S =
+4,93 M) y σ_fuera el de la etapa 1 de H01 (`sigma_confirmacion_igual_a_h01`: 4,01 M); la métrica de `cf01_m25` es la
+de R01 (`igual_a_la_medicion_anterior`); 60 huellas de filas distintas de 60 en los cuatro pliegues; semillas del
+protocolo. Fila 0 (`cf01_m25`): +5,41 M; fila 0b (`cf01_m25_s2`): +0,50 M, las dos dentro de ±9,85 M. Regla (§ 41,
+punto 6): 1) S > 9,85 M; 2) vetos en −6,26, −5,21, −3,88 y −6,42 M; 3) S_fuera = Δ_201908 + Δ_201909 > 2·σ_fuera =
+8,02 M. Los Δ de 201906 y 201907 son «usados en la búsqueda».
+
+| Brazo | Δ 201906 (búsqueda) | Δ 201907 (búsqueda) | Δ 201908 | Δ 201909 | S | Intervalo (S ± 2·σ_S) | S_fuera | Condiciones 1 / 2 / 3 | Pareada contra la fila 0b | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01_m25_hr` (H1: 400 rondas) | +0,47 M | −1,66 M | +2,00 M | −1,90 M | −1,09 M | −10,95 M a +8,76 M | +0,10 M | no / sí / no | −1,59 M | **no mejora** |
+| `cf01_m25_hb` (H2: prueba 34, 300 rondas) | −0,84 M | +2,68 M | +0,24 M | +0,54 M | +2,63 M | −7,23 M a +12,48 M | +0,78 M | no / sí / no | +2,13 M | **no mejora** |
+
+Ningún pliegue veta (el Δ más bajo es −1,90 M, −0,59·σ_d en 201909). Los intervalos de S_fuera (±2·σ_fuera) van de
+−7,93 M a +8,12 M (`cf01_m25_hr`) y de −7,24 M a +8,81 M (`cf01_m25_hb`): los dos contienen el cero.
+
+**Decisión (regla del § 41, punto 6): ningún brazo se adopta.** La referencia sigue siendo `cf01_m25` con sus
+hiperparámetros (lr 0,05, 63 hojas, `min_data_in_leaf` 200, `feature_fraction` 0,5, 300 rondas). No se fabrica el
+catálogo completo, no se mide el tiempo (§ 41, punto 11) y H01 no mueve la etiqueta de la clase. Por el punto 6, no se
+fabrica la segunda mejor prueba ni otra grilla. Es compatible con lo esperado (§ 41, punto 10: que pase, a lo sumo,
+H1).
+
+**Lectura crítica (descriptiva, posterior al resultado; no cambia la decisión).**
+
+- **La ventaja de la búsqueda era selección.** En la etapa 3 la elegida le sacaba +8,79 M a la receta en 201906 y
+  201907 (5 semillas). Con 20 semillas y el train completo, en esos mismos pliegues queda en −0,84 y +2,68 M
+  (+1,84 M), y en los de confirmación en +0,78 M. Es sesgo de selección y ruido de 3 a 5 semillas, lo que la
+  condición 3 estaba para separar; S, que suma también los pliegues de búsqueda, tampoco llega.
+- **Más de 300 rondas no ayuda con esta tasa de aprendizaje.** H1 queda en −1,09 M (+0,10 M fuera de la búsqueda), y
+  la curva de la etapa 2 baja después de 500. La ganancia de autoresearch y de la Primera con más árboles no se repite
+  acá: `cf01_m25` ya está cerca del máximo de su curva.
+- **La pareada contra la fila 0b dice lo mismo** (−1,59 y +2,13 M): no es un efecto de las semillas de los brazos.
+- **Lo que no dice:** los pliegues entrenan con 2 a 5 meses; los hiperparámetros que escalan con la cantidad de datos
+  (rondas, `min_data_in_leaf`) podrían comportarse distinto con ventanas de train más largas. Un cambio posterior (un
+  quinto pliegue con 201910 y ventanas más largas) vuelve a juzgar los dos brazos; hasta entonces, «no mejora en 2019
+  con estos pliegues».
+- El optimismo del § 41, punto 7, queda como se escribió: todos esos sesgos van hacia arriba, y el resultado no pasa
+  igual.
+
 ## 43. S01 — respaldo sin historia (protocolo, escrito antes de calcular)
 
 Rama `agustina/modelo-de-respaldo` (cambio de OpenSpec `modelo-de-respaldo`; decisión de qué hace el respaldo en
@@ -4368,7 +4674,6 @@ Total, con ≈ 12 min de creación por VM: **≈ 4 VM-hora (≈ US$ 2,2) y ≈ 2
 - **La decisión es sobre el binario**: el multiclase alternativo conserva su historia.
 - **Entrar no dice que convenga cambiar la salida** en un mes degradado: eso sería otra decisión (opción (a)), con otra
   medición declarada.
->>> theirs (this commit)
 
 ## 44. Resultados de S01
 

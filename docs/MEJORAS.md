@@ -176,6 +176,19 @@ filas no son sumables**, ni la de meses sanos ni la de meses rotos. Entraba como
 **No entra ningún respaldo**: el catálogo sigue siendo `cf01_m25` y `cf01_m25_rs` no se registra. El campo `variables`
 por estrategia y el bloque `respaldo` del reporte quedan en el código como opción (§ 44).
 
+**H01 — rondas y búsqueda de hiperparámetros** (`busqueda-de-hiperparametros`; protocolo en `docs/PLAN_PRUEBAS.md`
+§ 41, resultados en § 42; 7-dic). Contra `cf01_m25` con el protocolo de esta sección y una condición más: los
+pliegues de 201906 y 201907 eligieron la configuración, así que también hace falta S_fuera = Δ_201908 + Δ_201909 >
+2·σ_fuera = 8,02 M (σ_fuera = 4,01 M). Las 20 semillas de la fila 0b.
+
+| Fila | Brazo | Δ 201906 | Δ 201907 | Δ 201908 | Δ 201909 | S | S_fuera | Veredicto | Adoptado | Respaldo |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H1 | `cf01_m25_hr` (400 rondas, curva de la etapa 2) | +0,47 M | −1,66 M | +2,00 M | −1,90 M | −1,09 M | +0,10 M | **no mejora**: no cumple la 1 ni la 3 (pareado contra 0b: −1,59 M) | no | `resultados/h01_busqueda.json` |
+| H2 | `cf01_m25_hb` (prueba 34 de Optuna: lr 0,0481, 114 hojas, `min_data_in_leaf` 1.202, `feature_fraction` 0,457; 300 rondas) | −0,84 M | +2,68 M | +0,24 M | +0,54 M | +2,63 M | +0,78 M | **no mejora**: no cumple la 1 ni la 3 (pareado contra 0b: +2,13 M) | no | `resultados/h01_busqueda.json` |
+
+**No se adopta ninguna configuración**: `cf01_m25` conserva sus hiperparámetros y H01 no mueve la clase. Los +8,79 M
+que la búsqueda veía en 201906 y 201907 eran selección (§ 42).
+
 ## Sección 4 — dos modelos combinados por rangos (EP01; `docs/PLAN_PRUEBAS.md` § 45 y § 46; medida el 7-dic: ningún brazo mejora)
 
 Cambio `estrategias-del-podio`. **Mismo protocolo, referencia y ruido que la Sección 3** (`cf01_m25`, su pool de 60,
@@ -241,6 +254,10 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
    −1,62 M con 201908 vetando, evento −1,17 M; umbral 11,45 M). `cf01` sigue de referencia, con su pool
    y su σ; no hay nada que volver a medir en orden. Los bloques quedan en el código como opción del catálogo.
 6. `busqueda-de-hiperparametros`: la búsqueda con Optuna, **con `cf01_m25` de referencia** (Sección 3).
+   **Resultado de H01 (7-dic, `PLAN_PRUEBAS.md` § 42): no se adopta ninguna configuración.** Más rondas
+   (`cf01_m25_hr`, 400: S = −1,09 M, S_fuera = +0,10 M) y la mejor prueba de Optuna (`cf01_m25_hb`: S = +2,63 M,
+   S_fuera = +0,78 M) no cumplen ni la condición 1 (9,85 M) ni la 3 (8,02 M); lo que la búsqueda ganaba en sus
+   pliegues era selección. `cf01_m25` sigue de referencia con sus hiperparámetros.
 7. `modelo-de-respaldo`, junto con el cambio para que el catálogo y la corrida admitan N estrategias.
    **Protocolo S01 (6-dic, `PLAN_PRUEBAS.md` § 43):** el respaldo se puntúa y se muestra, sin cambiar la salida
    (design, decisión 1); dos brazos sin historia contra `cf01_m25` en meses sanos y con variables rotas inyectadas.

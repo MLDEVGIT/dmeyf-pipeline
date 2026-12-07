@@ -195,6 +195,8 @@ class TestArbolesEsperados(unittest.TestCase):
     def test_todos_los_catalogos_versionados_se_pueden_verificar(self):
         # el control que faltaba: un catálogo con modelos publicados tiene que poder pasar por la inferencia
         for nombre in sorted(K.CATALOGOS):
+            if not K.archivo(nombre).exists():
+                continue   # un brazo de H01 se deriva después de su etapa (PLAN_PRUEBAS § 41)
             cat = K.cargar(K.archivo(nombre))
             if not all(m.get("sha256") for e in cat["estrategias"] for m in e.get("modelos") or []):
                 continue   # un brazo recién derivado, sin modelos: no se puede preparar una carpeta con él
@@ -220,6 +222,8 @@ class TestBajarSoloLoDelManifiesto(unittest.TestCase):
             [f"{K.BUCKET}/catalogo/cf01_m25/binario_cf01_m25_20s/", str(Path(tmp) / "binario_cf01_m25_20s")],
             [f"{K.BUCKET}/catalogo/cf01_m25/multiclase_p1_cf01_m25_20s/", str(Path(tmp) / "multiclase_p1_cf01_m25_20s")]])
         for nombre in sorted(K.CATALOGOS):   # todos los manifiestos tienen cada modelo en la carpeta de su estrategia
+            if not K.archivo(nombre).exists():
+                continue   # un brazo de H01 se deriva después de su etapa (PLAN_PRUEBAS § 41)
             with self.subTest(nombre):
                 self.assertTrue(K.carpetas_de_modelos(K.cargar(K.archivo(nombre))) or nombre == "cf01_rj")
         with self.assertRaises(ValueError):
