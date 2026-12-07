@@ -5275,3 +5275,23 @@ es lo que anticipaba el punto 9: los +5,41 M de cuatro pliegues eran en parte su
 Error de la familia: incondicional ≤ 2,9 % (0,7 % por brazo); **condicional a lo ya visto ≤ 5,5 %** (cota de la
 unión), más que la guía de ≈ 3,5 % del punto 7 porque σ_201910 (2,74 M) quedó por debajo de la guía y abarata los
 umbrales de `b305` y `rango_bz`. La regla no se toca. Lo esperado sigue siendo «no mejora» para los cuatro.
+
+### RE01 (7-dic): ensamble rodante — no entra
+
+Respaldo: `resultados/re01_rodante.json` (VM `dmeyf-vm-tm01-e1`, `tm01_vm.sh rodante`, 695,3 s, sin fabricar: los pools
+de `cf01_m25` de R02 y el de 201910 de TM01). N = 6, las mismas 6 semillas en los tres pliegues, 1.000 sorteos.
+
+| Mes d | fresca(6) (R_d) | rodante(18) | Δ_d = rodante − fresca(6) | σ_d | rodante − fresca(18) | rodante − estático de 20 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 201908 | 204,32 M | 208,98 M | +4,65 M | 3,75 M | +3,03 M | −0,61 M |
+| 201909 | 247,37 M | 247,56 M | +0,19 M | 4,30 M | −2,16 M | −3,95 M |
+| 201910 | 277,61 M | 274,03 M | −3,58 M | 4,44 M | −5,52 M | −3,28 M |
+
+**S3 = +1,26 M con σ_S3 = 7,00 M (intervalo −12,75 a +15,27 M): no entra** (ningún mes veta). La opción `rodante` queda
+apagada en `cf01_m25_t10_rj`.
+
+Lectura (descriptiva, posterior al resultado): sumar los modelos de las dos corridas anteriores da tanto como lo que
+cuesta su atraso: contra 18 modelos frescos del mismo pliegue, el rodante pierde en 201909 y 201910 (−2,16 y −5,52 M),
+que es donde las ventanas viejas quedan más lejos del mes. Y fresca(6) queda por debajo del estático de 20 semillas del
+mismo pliegue (−5,26, −4,14 y +0,30 M): **la cantidad de semillas pesa**, y es el costo que el reentrenamiento paga en
+la corrida a cambio de los meses nuevos; TR01 fija N por el tiempo (≈ 8) y el ensayo lo muestra, sin decidir.
