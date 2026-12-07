@@ -62,7 +62,7 @@ lecturas. Las pruebas pasan antes de cada commit (`python -m unittest discover -
 ## 4. Cierre
 
 - [x] 4.1 `openspec validate cierres-de-la-v7 --strict` y la suite completa en verde. Verificar: las dos salidas
-- [ ] 4.2 Revisión del código y de los documentos antes del PR (`/code-review`), correcciones, PR a `main` con las
+- [x] 4.2 Revisión del código y de los documentos antes del PR (`/code-review`), correcciones, PR a `main` con las
   pruebas de GitHub Actions en verde. Verificar: PR mergeado; la etiqueta `clase-cf01-m25-v7` no se mueve (este
   cambio no cambia la salida de ningún mes)
 
