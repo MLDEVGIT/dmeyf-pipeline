@@ -102,28 +102,37 @@ CONDICIONADOS = {"cf01_m25_p05_b305": ("cf01_m25_p05", "cf01_m25_b305")}
 NULO_DE_BRAZOS = {"cf01_m25": "cf01_m25_s2"}
 
 
-def binario(man: dict) -> dict:
-    (e,) = [e for e in man["estrategias"] if e["objetivo"] == "binary"]
+def estrategia(man: dict, objetivo: str = "binary") -> dict:
+    """La única estrategia del manifiesto con ese objetivo."""
+    (e,) = [e for e in man["estrategias"] if e["objetivo"] == objetivo]
     return e
 
 
-def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primeros: int | None = None) -> tuple:
-    """(matriz semillas × clientes, es_baja2, clientes, manifiesto) del binario de `nombre` en el pliegue d.
-    `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos y sus bloques.
-    `primeros`: solo los N primeros modelos del manifiesto (un descriptivo: sus 20 semillas del catálogo, sin su
-    pool)."""
+def binario(man: dict) -> dict:
+    return estrategia(man, "binary")
+
+
+def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primeros: int | None = None,
+             objetivo: str = "binary") -> tuple:
+    """(matriz semillas × clientes, es_baja2, clientes, manifiesto) de la estrategia de `objetivo` de `nombre` en el
+    pliegue d. `carpeta` es la del catálogo en ese pliegue. Las variables son las del manifiesto: sus tratamientos, sus
+    bloques y su escala de montos. `primeros`: solo los N primeros modelos del manifiesto (un descriptivo: sus 20
+    semillas del catálogo, sin su pool). Un multiclase da la columna `columna_score` de su predicción (EP01: P(BAJA+2))."""
     man = json.loads((carpeta / f"estrategias_{nombre}.json").read_text(encoding="utf-8"))
     PL.comprobar_ventana((man.get("fabrica") or {}).get("meses"), d)   # candado: antes de leer la clase
-    modelos = verificar_modelos(nombre, carpeta, man, d)[:primeros]
+    e = estrategia(man, objetivo)
+    modelos = verificar_modelos(nombre, carpeta, man, d, objetivo)[:primeros]
     bloques, pr = K.bloques(man), K.predictores(man)
     pred = [c for c, _ in pr["predictores"]]
     declarada = ((man.get("fabrica") or {}).get("variables") or {}).get("sha256_nombres")
     if declarada and declarada != pr["sha256_nombres"]:   # la lista con la que se fabricó es la que se va a calcular
         raise SystemExit(f"{nombre} en {d}: la lista de variables del manifiesto no es la de sus bloques {bloques}")
-    clave = json.dumps([man.get("tratamiento"), man.get("limpieza"), man.get("relleno"), bloques], sort_keys=True)
+    escala = K.escala(man)   # las variables se llaman igual con y sin escala: va en la clave del caché
+    clave = json.dumps([man.get("tratamiento"), man.get("limpieza"), man.get("relleno"), bloques, escala],
+                       sort_keys=True)
     if clave not in cache:   # las variables del mes d, con la historia hasta d
         datos, _ = CF.datos(pred, man.get("tratamiento", "ninguno"), man.get("limpieza"), man.get("relleno"),
-                            meses=(d,), bloques=bloques)
+                            meses=(d,), bloques=bloques, escala=escala)
         cache[clave] = datos[d]
     X, clase, cli = cache[clave]
     ps = []
@@ -131,14 +140,15 @@ def puntajes(nombre: str, carpeta: Path, d: int, cache: dict, hilos: int, primer
         b = lgb.Booster(model_file=str(carpeta / m["archivo"]))
         if b.feature_name() != pred:   # como etapas/inferencia.py: mismas variables, en el mismo orden
             raise SystemExit(f"{nombre} en {d}: {m['archivo']} no se entrenó con las variables de su manifiesto")
-        ps.append(b.predict(X, num_threads=hilos))
+        p = b.predict(X, num_threads=hilos)
+        ps.append(p if p.ndim == 1 else p[:, e["columna_score"]])
     return np.vstack(ps), clase == 2, cli, man
 
 
-def verificar_modelos(nombre: str, carpeta: Path, man: dict, d: int) -> list[dict]:
-    """Los modelos del binario del manifiesto, cada archivo comprobado contra su sha256: el que se carga es el que
-    fabricó la fábrica para esa carpeta. También lo usa experimentos/a01_reajuste.py."""
-    modelos = binario(man)["modelos"]
+def verificar_modelos(nombre: str, carpeta: Path, man: dict, d: int, objetivo: str = "binary") -> list[dict]:
+    """Los modelos de la estrategia de `objetivo` del manifiesto, cada archivo comprobado contra su sha256: el que se
+    carga es el que fabricó la fábrica para esa carpeta. También lo usa experimentos/a01_reajuste.py."""
+    modelos = estrategia(man, objetivo)["modelos"]
     for m in modelos:
         if not m.get("sha256") or K.sha256(carpeta / m["archivo"]) != m["sha256"]:
             raise SystemExit(f"{nombre} en {d}: {m['archivo']} no tiene el sha256 de su manifiesto")
@@ -150,8 +160,8 @@ def de(rango: tuple[int, int]) -> list[int]:
     return list(range(rango[0], rango[1] + 1))
 
 
-def semillas(man: dict) -> list[int]:
-    return [m["semilla"] for m in binario(man)["modelos"]]
+def semillas(man: dict, objetivo: str = "binary") -> list[int]:
+    return [m["semilla"] for m in estrategia(man, objetivo)["modelos"]]
 
 
 def modelos_publicados(nombre: str, man: dict) -> bool | None:

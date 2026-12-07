@@ -11,6 +11,9 @@ Definición (ver experimento_sampling/README.md, sección 04):
 Este código se movió sin cambios desde 04_generar_features.py; las
 features publicadas por 04 se generaron con él.
 
+Escala de los montos (cambio estrategias-del-podio, PLAN_PRUEBAS.md § 45): `variables.escala` del catálogo; con
+«rango_cero_fijo», los montos pasan a su rango en el mes con el cero fijo antes de lags y deltas (`escalar`).
+
 Bloques de variables (cambio variables-de-tendencia-y-evento, PLAN_PRUEBAS.md § 38): los declara el catálogo
 (`variables.bloques`) y se suman a las 760 de siempre. Sin bloques, `nombres` y `sql_mes` dan exactamente lo de antes.
   - razones:   14 sumas y cocientes de columnas del mismo mes (RAZONES); `sql_razones` las agrega a la fuente y de ahí
@@ -408,11 +411,12 @@ def conteo_relleno(con, src: str, rotas: dict | None, relleno: dict | None, limp
 
 
 def crear_src(con, crudo: str, rotas: dict | None, tratamiento: str, limpieza: dict | None = None,
-              relleno: dict | None = None, bloques=()) -> None:
+              relleno: dict | None = None, bloques=(), escala: str | None = None) -> None:
     """De la historia cruda (`crudo`: tabla o vista con todos los meses hasta el último que se pide) a lo que leen
     lags y deltas: las vistas `src_tratada` (variables rotas, sql_tratada), `src_limpia` (sql_limpieza) y
-    `src_rellena` (sql_rellena), la tabla `src` (sql_razones: con el bloque «razones» agrega sus columnas; sin él es
-    una copia) y la tabla `prev` (crear_prev). Después, sql_mes('src', cols, mes, bloques) da las variables de un mes.
+    `src_rellena` (sql_rellena), `src_escalada` (escalar: los montos en la escala del catálogo; sin escala, una vista
+    igual), la tabla `src` (sql_razones: con el bloque «razones» agrega sus columnas; sin él es una copia) y la tabla
+    `prev` (crear_prev). Después, sql_mes('src', cols, mes, bloques) da las variables de un mes.
     Es el camino de la fábrica (entrenamiento.fabrica.vista_features) y el de las variables que la preparación de la
     carpeta guarda para el reajuste (reajuste.guardar_variables); la etapa `features` de la corrida ejecuta las mismas
     sentencias, con sus mediciones en el medio. Las variables de un mes solo miran hacia atrás: dan lo mismo con la
@@ -420,7 +424,8 @@ def crear_src(con, crudo: str, rotas: dict | None, tratamiento: str, limpieza: d
     con.execute(f"CREATE TEMP VIEW src_tratada AS {sql_tratada(crudo, rotas or {}, tratamiento)}")
     con.execute(f"CREATE TEMP VIEW src_limpia AS {sql_limpieza('src_tratada', limpieza)}")
     con.execute(f"CREATE TEMP VIEW src_rellena AS {sql_rellena('src_limpia', rotas, relleno, limpieza)}")
-    con.execute(f"CREATE TEMP TABLE src AS {sql_razones('src_rellena', bloques)}")
+    escalar(con, "src_rellena", "src_escalada", escala)
+    con.execute(f"CREATE TEMP TABLE src AS {sql_razones('src_escalada', bloques)}")
     crear_prev(con, "src")
 
 
@@ -451,3 +456,57 @@ def aprender_relleno(con, src: str, cols: list[str], rotas: dict | None, limpiez
         out["reemplazo"] = {v: x for v, x in zip(variables, valores) if x is not None}
         out["reemplazo_de"] = "quantile_disc(0,5) de los valores observados en meses_train, sin celdas tocadas"
     return out
+
+
+# --------------------------------------------------------------------------
+# Escala por mes de los montos (cambio estrategias-del-podio, PLAN_PRUEBAS.md § 45): la declara el catálogo
+# (`variables.escala`) y se aplica sobre la salida de sql_rellena, antes de lags y deltas. La historia sigue cruda.
+ESCALAS = ("ninguna", "rango_cero_fijo")
+PREFIJOS_MONTO = ("m", "Visa_m", "Master_m")   # 73 de las 152 columnas
+
+
+def comprobar_escala(escala) -> str:
+    """La escala pedida; sin escala, «ninguna». Una escala desconocida es un error."""
+    e = escala or "ninguna"
+    if e not in ESCALAS:
+        raise ValueError(f"escala de montos desconocida: {e}; existen {ESCALAS}")
+    return e
+
+
+def montos(cols: list[str]) -> list[str]:
+    """Las columnas de montos: las que empiezan con m, Visa_m o Master_m."""
+    return [c for c in cols if c.startswith(PREFIJOS_MONTO)]
+
+
+def rango_cero_fijo(c: str) -> str:
+    """El rango del monto `c` dentro de su mes, con el cero fijo, en SQL:
+
+        signo(x) · cume_dist() de |x| entre los clientes del mismo mes y del mismo signo
+
+    cume_dist = (cuántos del grupo tienen |x| menor o igual) / (cuántos hay en el grupo). Los positivos quedan en
+    (0, 1] (el mayor del mes vale 1), los negativos en [−1, 0) (el más negativo vale −1), el cero en 0 (signo 0) y el
+    faltante faltante (signo NULL). Un empate recibe el valor de su posición más alta. Solo mira el mes."""
+    return f"sign({q(c)}) * cume_dist() OVER (PARTITION BY foto_mes, sign({q(c)}) ORDER BY abs({q(c)}))"
+
+
+def escalar(con, src: str, destino: str, escala) -> None:
+    """Crea `destino`: `src` con los montos en la escala del catálogo. Sin escala, una vista igual a `src` (la
+    consulta de siempre). Con rango_cero_fijo: `src` se guarda una vez en una tabla, se calcula una tabla angosta por
+    monto (cliente, mes y su rango) y una sola consulta reemplaza los montos uniéndolas por cliente y mes. Es ≈ 7
+    veces más rápido que las 73 ventanas en un solo SELECT, que ordena la fila entera una vez por ventana
+    (design.md de estrategias-del-podio, decisión 4)."""
+    if comprobar_escala(escala) == "ninguna":
+        con.execute(f"CREATE TEMP VIEW {destino} AS SELECT * FROM {src}")
+        return
+    con.execute(f"CREATE TEMP TABLE {destino}_base AS SELECT * FROM {src}")   # la cadena de vistas, una sola vez
+    lista = montos([c for c, *_ in con.execute(f"DESCRIBE {destino}_base").fetchall() if c not in KEYS])
+    for i, c in enumerate(lista):
+        con.execute(f"CREATE TEMP TABLE {destino}_{i} AS SELECT numero_de_cliente, foto_mes, "
+                    f"{rango_cero_fijo(c)} AS {q(c)} FROM {destino}_base")
+    nuevos = ", ".join(f"r{i}.{q(c)} AS {q(c)}" for i, c in enumerate(lista))
+    uniones = "".join(f" JOIN {destino}_{i} r{i} USING (numero_de_cliente, foto_mes)" for i in range(len(lista)))
+    reemplazo = f" REPLACE ({nuevos})" if lista else ""
+    con.execute(f"CREATE TEMP TABLE {destino} AS SELECT b.*{reemplazo} FROM {destino}_base b{uniones}")
+    for i in range(len(lista)):
+        con.execute(f"DROP TABLE {destino}_{i}")
+    con.execute(f"DROP TABLE {destino}_base")

@@ -108,7 +108,8 @@ class TestBaja3(unittest.TestCase):
 class TestCatalogos(unittest.TestCase):
     def test_registro(self):
         self.assertEqual(set(K.CATALOGOS), {"e01", "tc01", "ce02", "ce02_b20m10", "cf01", "cf01_m50", "cf01_m25", "cf01_m10", "ce02_m25", "cf01_p03", "cf01_p05", "cf01_lt", "cf01_ltd", "cf01_ld", "cf01_i1", "cf01_i2", "cf01_b3025", "cf01_b305", "cf01_vt", "cf01_vr", "cf01_ve", "cf01_rj",
-                                             "cf01_m25_s2", "cf01_m25_p05", "cf01_m25_b305", "cf01_m25_p05_b305"})   # R02 (§ 39)
+                                             "cf01_m25_s2", "cf01_m25_p05", "cf01_m25_b305", "cf01_m25_p05_b305",   # R02 (§ 39)
+                                             "cf01_m25_s2mc", "cf01_m25_z"})   # EP01 (§ 45)
         self.assertIn(K.ACTIVO, K.CATALOGOS)
         self.assertEqual(K.archivo("e01"), K.CATALOGO)
         self.assertEqual({K.CATALOGOS[k]["target_version"] for k in K.CATALOGOS}, {1, 2})

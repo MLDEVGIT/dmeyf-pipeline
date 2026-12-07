@@ -181,7 +181,8 @@ def guardar_variables(raiz: Path, meses: list[int], hasta: int | None = None, hi
         cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
         props = calidad.proporciones_por_mes(con, "crudo", cols)
         rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
-        crear_src(con, "crudo", rotas, cfg.get("tratamiento") or "ninguno", cfg.get("limpieza"), cfg.get("relleno"))
+        crear_src(con, "crudo", rotas, cfg.get("tratamiento") or "ninguno", cfg.get("limpieza"), cfg.get("relleno"),
+                  escala=(cfg.get("variables") or {}).get("escala"))
         filas = {}
         for m in meses:
             destino = ruta_variables(raiz, m)
