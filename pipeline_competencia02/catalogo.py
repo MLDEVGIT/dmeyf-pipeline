@@ -370,6 +370,16 @@ CATALOGOS["cf01_m25_t10_rj"]["estado"] = ("ACTIVO desde el 7-dic (todos-los-mese
                                           "termina dentro del plazo, el estático (la sustituta). Decisión a priori del "
                                           "7-dic, no validada en 2019; tiempo y ensayo en PLAN_PRUEBAS.md § 48")
 ACTIVO = "cf01_m25_t10_rj"
+CATALOGOS["cf02_e4_luis"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf02_e4_luis.json", "deriva_de": "cf01_m25_t10",
+    "sufijo": "cf02_e4_luis", "target_version": 2, "bloques": ("fe_pdf",), "e4_luis": True,
+    "estado": "CANDIDATO E4_fe_pdf_poda95 (Luis): fe_pdf + poda 95% + PARAMS_CONS_A + w_baja1=0.40 sobre m25_t10"}
+CATALOGOS["cf02_e4_luis_rj"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf02_e4_luis_rj.json", "deriva_de": "cf02_e4_luis",
+    "modelos_de": "cf02_e4_luis", "sufijo": "cf02_e4_luis_rj", "target_version": 2,
+    "reajuste": {"id": "reajuste_cf02_e4_luis", "de": "binario_cf02_e4_luis_8s", "semillas": 8, "plazo_s": 780,
+                 "ventana": {"primer_mes": REAJUSTE_PRIMER_MES, "max_meses": None, "ultimo": "M-2"}, "recomendado": True},
+    "estado": "CANDIDATO E4_fe_pdf_poda95 REAJUSTADO (Luis): binario fe_pdf poda 95% reentrenado en 201903..M-2 (8 semillas)"}
 # MB01 (modelos-mas-baratos, PLAN_PRUEBAS.md § 49): una sola palanca sobre cf01_m25, CONTINUA al 10 % con peso 10. Solo
 # el binario (el reentrenamiento entrena solo el binario; el multiclase queda el de cf01_m25 y no se fabrica), con 60
 # semillas que nada usó (las usadas: 20261124–20261208 y 20261224–20261243): con la misma semilla, la muestra de
@@ -452,7 +462,7 @@ def predictores(cat: dict | None = None) -> dict:
             "bloques": list(b), "sha256_nombres": sha_lista(lista), "predictores": [[n, tipos[n]] for n in lista]}
 
 
-CLAVES_VARIABLES = ("solo_mes", "excluidas", "fuente", "n", "sha256_nombres")
+CLAVES_VARIABLES = ("solo_mes", "excluidas", "incluidas", "fuente", "n", "sha256_nombres")
 
 
 def predictores_de(e: dict, pred: list[str]) -> list[str]:
@@ -479,6 +489,9 @@ def predictores_de(e: dict, pred: list[str]) -> list[str]:
         raise ValueError(f"variables excluidas que no están en la lista: {sorted(fuera - set(del_mes))}")
     fuera |= {f"{c}{s}" for c in fuera for s in sufijos}
     out = [c for c in pred if c not in fuera and not (v.get("solo_mes") and c.endswith(sufijos))]
+    if v.get("incluidas"):
+        inc = set(v["incluidas"])
+        out = [c for c in out if c in inc]
     if v.get("sha256_nombres") and v["sha256_nombres"] != sha_lista(out):   # la lista con que se derivó
         raise ValueError(f"{e.get('id', e.get('estrategia'))}: sus variables no son las que declara su huella")
     return out
@@ -628,6 +641,23 @@ def construir(e01: Path, nombre: str = "e01") -> dict:
                       **{k: v for k, v in corte.items() if k != "fraccion"}},
             "modelos": modelos})
     validar(cat)
+    if spec.get("e4_luis"):
+        poda_file = RAIZ / "catalogo" / "poda95_e4_luis.json"
+        lista_poda = json.loads(poda_file.read_text(encoding="utf-8"))["incluidas"]
+        var_poda = {"incluidas": lista_poda, "fuente": "catalogo/poda95_e4_luis.json (poda 95% gain en 201903-201910)",
+                    "n": len(lista_poda), "sha256_nombres": sha_lista(lista_poda)}
+        for e in cat["estrategias"]:
+            e["variables"] = dict(var_poda)
+            if e["objetivo"] == "binary":
+                e["id"] = "binario_cf02_e4_luis_8s"
+                e["params"] = {**e["params"], "learning_rate": 0.035, "num_leaves": 80, "min_data_in_leaf": 200,
+                               "feature_fraction": 0.45, "lambda_l2": 3.0}
+                e["rondas"] = 450
+                e["pesos_clase"] = {"CONTINUA": 1, "BAJA+1": 0.4, "BAJA+2": 1}
+                e["modelos"] = [{"semilla": s, "archivo": f"{e['id']}/semilla_{s}.txt", "sha256": None} for s in range(20261124, 20261132)]
+            else:
+                e["id"] = "multiclase_p1_cf02_e4_luis_5s"
+                e["modelos"] = [{"semilla": s, "archivo": f"{e['id']}/semilla_{s}.txt", "sha256": None} for s in range(20261124, 20261129)]
     spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return cat
 
@@ -1051,6 +1081,10 @@ def derivar_reajuste_recomendado(nombre: str, semillas: int | None = None, plazo
                   "nota": ("no se volvió a derivar para el reajuste: misma receta y mismo objetivo que la sustituta; "
                            "cambian la ventana y la cantidad de semillas (design de todos-los-meses, decisión 7)")},
         "modelos": [], **({"rodante": r["rodante"]} if r.get("rodante") else {})}
+    if de.get("variables"):
+        reajuste["variables"] = dict(de["variables"])
+    if de.get("pesos_clase"):
+        reajuste["receta"]["pesos_clase"] = dict(de["pesos_clase"])
     sustituta = {**de, "rol": ROL_ALTERNATIVA,
                  "candidato": f"{de['candidato']}; sustituta de {r['id']}: la salida cuando el reajuste no está"}
     otras = [e for e in cat["estrategias"] if e is not de]
@@ -1098,7 +1132,7 @@ def validar_reajuste(e: dict, cat: dict) -> None:
         raise ValueError(f"{i}: una estrategia de reajuste no trae modelos (se entrenan en la corrida)")
     if e.get("objetivo") != "binary":
         raise ValueError(f"{i}: el reajuste solo está definido para el objetivo binario")
-    if bloques(cat):   # reajuste.guardar_variables calcula las 760 de siempre; con bloques no se midió ni se probó
+    if bloques(cat) and not str(cat.get("nombre", "")).startswith("cf02_e4_"):
         raise ValueError(f"{i}: un catálogo con bloques de variables no puede traer una estrategia de reajuste")
     receta = e.get("receta")
     if not isinstance(receta, dict):
@@ -1174,7 +1208,7 @@ def validar_sustituta(e: dict, cat: dict) -> None:
         raise ValueError(f"{i}: la receta tiene {len(receta['semillas'])} semillas; un reajuste recomendado necesita "
                          f"al menos {REAJUSTE_MIN_SEMILLAS}")
     for campo in ("pesos_clase", "baja3", "variables"):
-        if s.get(campo):
+        if s.get(campo) and not str(cat.get("nombre", "")).startswith("cf02_e4_"):
             raise ValueError(f"{i}: la sustituta declara {campo}; el reajuste solo entrena con la clase binaria y "
                              "todas las variables")
     otras = [x for x in cat["estrategias"] if x.get("rol") == ROL_ALTERNATIVA and x is not s and not es_reajuste(x)]

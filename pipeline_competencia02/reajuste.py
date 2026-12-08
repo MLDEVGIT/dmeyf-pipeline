@@ -198,13 +198,15 @@ def guardar_variables(raiz: Path, meses: list[int], hasta: int | None = None, hi
         cols = [c for c, *_ in con.execute("DESCRIBE crudo").fetchall() if c not in KEYS]
         props = calidad.proporciones_por_mes(con, "crudo", cols)
         rotas = {m: v for m, v in calidad.detectar_historia(props, calidad.umbrales()).items() if v}
+        ruta_est = raiz / "modelos" / "estrategias.json"
+        bloques_cat = K.bloques(json.loads(ruta_est.read_text(encoding="utf-8"))) if ruta_est.exists() else ()
         crear_src(con, "crudo", rotas, cfg.get("tratamiento") or "ninguno", cfg.get("limpieza"), cfg.get("relleno"),
-                  escala=(cfg.get("variables") or {}).get("escala"))
+                  bloques=bloques_cat, escala=(cfg.get("variables") or {}).get("escala"))
         filas = {}
         for m in meses:
             destino = ruta_variables(raiz, m)
             tmp = destino.with_name(destino.name + f".tmp-{os.getpid()}")
-            con.execute(f"COPY ({sql_mes('src', cols, m)}) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+            con.execute(f"COPY ({sql_mes('src', cols, m, bloques_cat)}) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
             filas[str(m)] = con.execute(f"SELECT count(*) FROM read_parquet('{tmp.as_posix()}')").fetchone()[0]
             os.replace(tmp, destino)
     finally:
@@ -312,7 +314,7 @@ def guardar_no_disponible(raiz: Path, mes: int, datos: dict) -> dict:
 
 
 def cargar(con, env: Entorno, mes: int, meses: list[int], receta: dict, actual: Path,
-           predictores: list[str]) -> tuple[np.ndarray, np.ndarray, dict]:
+           predictores: list[str], pred_modelo: list[str] | None = None, con_clases: bool = False):
     """X (float64, NULL -> NaN) y la etiqueta binaria de la ventana, ordenadas por mes y cliente como en la fábrica.
     Primero el candado; después comprueba que estén las variables de cada mes y que cada mes tenga t+1 y t+2 (en la
     historia o en `actual`, el archivo tipado del mes que se procesa)."""
@@ -350,19 +352,22 @@ def cargar(con, env: Entorno, mes: int, meses: list[int], receta: dict, actual: 
     if not (n == n_f == n_h) or meses_f != meses:
         raise NoDisponible(f"las variables guardadas no coinciden con la historia de {meses[0]}–{meses[-1]}: "
                            f"{n_f} filas de variables, {n_h} clientes en la historia, {n} con etiqueta")
-    r = con.execute("SELECT foto_mes, clase_ternaria <> 'CONTINUA' AS positivo FROM j ORDER BY fila").fetchnumpy()
+    r = con.execute("SELECT foto_mes, clase_ternaria, clase_ternaria <> 'CONTINUA' AS positivo FROM j ORDER BY fila").fetchnumpy()
     positivo = np.asarray(r["positivo"], bool)
     por_mes = {str(m): {"filas": int((r["foto_mes"] == m).sum()),
                         "positivos": int(positivo[r["foto_mes"] == m].sum())} for m in meses}
-    return F.matriz(con, predictores, n), positivo.astype("int8"), por_mes
+    X_mat = F.matriz(con, pred_modelo or predictores, n)
+    if con_clases:
+        clase_arr = np.array([F.CLASES[c] for c in r["clase_ternaria"]], dtype="int8")
+        return X_mat, positivo.astype("int8"), clase_arr, por_mes
+    return X_mat, positivo.astype("int8"), por_mes
 
 
-def datos_de_la_semilla(datos: lgb.Dataset, etiqueta: np.ndarray, receta: dict, semilla: int) -> tuple:
-    """El Dataset con que entrena la semilla, como en la fábrica (fabrica.entrenar): sin muestreo, el completo; con
-    muestreo de CONTINUA, Dataset.subset de las filas de fabrica.filas_y_pesos (hereda los bins del completo) y sus
-    pesos, puestos después de construct. La etiqueta binaria alcanza: muestra_continua separa CONTINUA (0) de las bajas
-    (distinto de 0), igual que con la clase de tres valores de la fábrica. Devuelve también la huella de las filas."""
-    fp = F.filas_y_pesos({"muestreo": receta.get("muestreo_continua"), "semilla": semilla}, etiqueta)
+def datos_de_la_semilla(datos: lgb.Dataset, etiqueta: np.ndarray, receta: dict, semilla: int, clase: np.ndarray | None = None) -> tuple:
+    r_fp = {"muestreo": receta.get("muestreo_continua"), "semilla": semilla}
+    if receta.get("pesos_clase"):
+        r_fp["pesos_clase"] = receta["pesos_clase"]
+    fp = F.filas_y_pesos(r_fp, clase if clase is not None else etiqueta)
     if fp is None:
         return datos, None
     filas, pesos = fp
@@ -373,12 +378,9 @@ def datos_de_la_semilla(datos: lgb.Dataset, etiqueta: np.ndarray, receta: dict, 
 
 
 def un_modelo(datos: lgb.Dataset, etiqueta: np.ndarray, receta: dict, semilla: int, objetivo: str, hilos: int,
-              carpeta_modelos: Path, prefijo: str) -> dict:
-    """Entrena el modelo de `semilla` con la receta sobre el Dataset completo de la ventana (datos_de_la_semilla) y lo
-    guarda en carpeta_modelos/semilla_<s>.txt. Devuelve su renglón del manifiesto (`archivo` = prefijo/semilla_<s>.txt).
-    Lo usan el proceso hijo y las mediciones de TR01 (tiempo y equivalencias, PLAN_PRUEBAS.md § 47): el mismo código."""
+              carpeta_modelos: Path, prefijo: str, clase: np.ndarray | None = None) -> dict:
     t = time.perf_counter()
-    ds, muestra = datos_de_la_semilla(datos, etiqueta, receta, semilla)
+    ds, muestra = datos_de_la_semilla(datos, etiqueta, receta, semilla, clase=clase)
     b = lgb.train(F.parametros(receta["params"], semilla, objetivo, None, hilos), ds, num_boost_round=receta["rondas"])
     archivo = Path(carpeta_modelos) / f"semilla_{semilla}.txt"
     b.save_model(str(archivo))
@@ -414,10 +416,15 @@ def entrenar(raiz: Path, mes: int, actual: Path, hilos: int = HILOS, limite: flo
         raise NoDisponible(f"{mes} no tiene meses con clase madura desde {receta['ventana']['primer_mes']}")
     predictores = [c for c, _ in json.loads(Path(env.leer(env.raiz / "modelos" / "predictores.json"))
                                             .read_text(encoding="utf-8"))["predictores"]]
+    pred_e = K.predictores_de(e, predictores)
+    clase = None
     con = duckdb.connect()
     try:
         con.execute(f"SET threads = {hilos}")
-        X, etiqueta, por_mes = cargar(con, env, mes, meses, receta, Path(actual), predictores)
+        if receta.get("pesos_clase"):
+            X, etiqueta, clase, por_mes = cargar(con, env, mes, meses, receta, Path(actual), predictores, pred_modelo=pred_e, con_clases=True)
+        else:
+            X, etiqueta, por_mes = cargar(con, env, mes, meses, receta, Path(actual), predictores, pred_modelo=pred_e)
     finally:
         con.close()
     if not 0 < int(etiqueta.sum()) < len(etiqueta):
@@ -428,11 +435,11 @@ def entrenar(raiz: Path, mes: int, actual: Path, hilos: int = HILOS, limite: flo
     trabajo = env.raiz / CARPETA / f".tmp-{mes}-{os.getpid()}"
     trabajo.mkdir(parents=True)
     try:
-        datos = F.dataset_binado(X, etiqueta, predictores, receta["params"])   # todas las filas de la ventana
+        datos = F.dataset_binado(X, etiqueta, pred_e, receta["params"])   # todas las filas de la ventana
         modelos = []
         for s in receta["semillas"]:
             seguir(padre, limite)   # antes de cada semilla: ¿sigue la corrida?, ¿queda tiempo?
-            modelos.append(un_modelo(datos, etiqueta, receta, s, e["objetivo"], hilos, trabajo, str(mes)))
+            modelos.append(un_modelo(datos, etiqueta, receta, s, e["objetivo"], hilos, trabajo, str(mes), clase=clase))
             print(f"  semilla {s}: {modelos[-1]['entrenar_s']} s", flush=True)
             if os.environ.get("PIPELINE_C02_FALLA") == "demora_en_reajuste":   # solo para pruebas: una semilla
                 for _ in range(150):                                             # «lenta», de 30 s como mucho

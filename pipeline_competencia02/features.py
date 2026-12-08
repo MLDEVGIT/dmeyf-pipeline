@@ -36,7 +36,7 @@ def q(c: str) -> str:
 
 # --------------------------------------------------------------------------
 # Bloques (PLAN_PRUEBAS.md § 38). Las listas son las del protocolo: no se tocan después de fabricar un brazo.
-BLOQUES = ("razones", "tendencia", "evento")
+BLOQUES = ("razones", "tendencia", "evento", "fe_pdf")
 VENTANA = 4   # meses de calendario: t−3, t−2, t−1 y t
 TARJETAS = ("msaldototal", "mconsumototal", "mlimitecompra", "mpagado", "mpagominimo", "cconsumos")
 SUMAS = {**{f"tc_{x}": [f"Visa_{x}", f"Master_{x}"] for x in TARJETAS},
@@ -53,7 +53,7 @@ RAZONES = [*[f"tc_{x}" for x in TARJETAS], *COCIENTES, "m_ahorro_total", "m_inve
            "c_seguros_total"]   # 14, en el orden del protocolo
 EVENTO = ["mpayroll", "cpayroll_trx", "ctrx_quarter", "ctarjeta_visa_transacciones", "ctarjeta_master_transacciones",
           "ctarjeta_debito_transacciones", "chomebanking_transacciones", "mtransferencias_recibidas"]
-NECESITA = {"razones": sorted({c for cs in SUMAS.values() for c in cs}), "tendencia": [], "evento": EVENTO}
+NECESITA = {"razones": sorted({c for cs in SUMAS.values() for c in cs}), "tendencia": [], "evento": EVENTO, "fe_pdf": []}
 
 
 def comprobar_bloques(bloques) -> tuple[str, ...]:
@@ -90,6 +90,8 @@ def nombres(cols: list[str], bloques=()) -> list[str]:
         out += [f"{c}_tend4" for c in cols]
     if "evento" in bloques:
         out += [f"{c}_{s}" for c in EVENTO for s in ("ceros4", "desde4")] + ["meses_presentes4"]
+    if "fe_pdf" in bloques:
+        out += _nombres_fe_pdf(cols)
     return out
 
 
@@ -160,6 +162,8 @@ def sql_ventana(cols: list[str], bloques=()) -> list[str]:
             out.append(f"CAST(CASE {desde} ELSE {VENTANA} END AS INTEGER) AS {q(c + '_desde4')}")
         presentes = " + ".join(f"({a}.numero_de_cliente IS NOT NULL)::INTEGER" for a in alias[1:])
         out.append(f"CAST(1 + {presentes} AS INTEGER) AS meses_presentes4")
+    if "fe_pdf" in bloques:
+        out.extend(_sql_fe_pdf(cols))
     return out
 
 
@@ -510,3 +514,60 @@ def escalar(con, src: str, destino: str, escala) -> None:
     for i in range(len(lista)):
         con.execute(f"DROP TABLE {destino}_{i}")
     con.execute(f"DROP TABLE {destino}_base")
+
+
+# --------------------------------------------------------------------------
+# Bloque fe_pdf (E4_fe_pdf_poda95): ratios de negocio + relativos 1m/2m + std/cv 3m + subas
+_RATIOS_FE_PDF = [
+    ("pdf_visa_master_saldo",   ["Visa_msaldototal", "Master_msaldototal"], "COALESCE(c.\"Visa_msaldototal\",0) + COALESCE(c.\"Master_msaldototal\",0)"),
+    ("pdf_visa_master_limite",  ["Visa_mlimitecompra", "Master_mlimitecompra"], "COALESCE(c.\"Visa_mlimitecompra\",0) + COALESCE(c.\"Master_mlimitecompra\",0)"),
+    ("pdf_visa_master_consumo", ["Visa_mconsumototal", "Master_mconsumototal"], "COALESCE(c.\"Visa_mconsumototal\",0) + COALESCE(c.\"Master_mconsumototal\",0)"),
+    ("pdf_uso_limite_visa",     ["Visa_msaldototal", "Visa_mlimitecompra"], "c.\"Visa_msaldototal\" / (ABS(c.\"Visa_mlimitecompra\") + 1.0)"),
+    ("pdf_uso_limite_master",   ["Master_msaldototal", "Master_mlimitecompra"], "c.\"Master_msaldototal\" / (ABS(c.\"Master_mlimitecompra\") + 1.0)"),
+    ("pdf_pago_vs_min_visa",    ["Visa_mpagado", "Visa_mpagominimo"], "c.\"Visa_mpagado\" / (ABS(c.\"Visa_mpagominimo\") + 1.0)"),
+    ("pdf_pago_vs_min_master",  ["Master_mpagado", "Master_mpagominimo"], "c.\"Master_mpagado\" / (ABS(c.\"Master_mpagominimo\") + 1.0)"),
+    ("pdf_liquidez_neta",       ["mcaja_ahorro", "mcuenta_corriente"], "COALESCE(c.\"mcaja_ahorro\",0) + COALESCE(c.\"mcuenta_corriente\",0)"),
+    ("pdf_inversion_total",     ["mplazo_fijo_pesos", "mplazo_fijo_dolares", "minversion1_pesos", "minversion1_dolares", "minversion2"],
+     "COALESCE(c.\"mplazo_fijo_pesos\",0)+COALESCE(c.\"mplazo_fijo_dolares\",0)+COALESCE(c.\"minversion1_pesos\",0)+COALESCE(c.\"minversion1_dolares\",0)+COALESCE(c.\"minversion2\",0)"),
+    ("pdf_prestamos_total",     ["mprestamos_personales", "mprestamos_prendarios", "mprestamos_hipotecarios"],
+     "COALESCE(c.\"mprestamos_personales\",0)+COALESCE(c.\"mprestamos_prendarios\",0)+COALESCE(c.\"mprestamos_hipotecarios\",0)"),
+    ("pdf_payroll_total",       ["mpayroll", "mpayroll2"], "COALESCE(c.\"mpayroll\",0) + COALESCE(c.\"mpayroll2\",0)"),
+    ("pdf_payroll_por_edad",    ["mpayroll", "cliente_edad"], "c.\"mpayroll\" / (ABS(c.\"cliente_edad\") + 1.0)"),
+    ("pdf_saldo_por_antig",     ["mcuentas_saldo", "cliente_antiguedad"], "c.\"mcuentas_saldo\" / (ABS(c.\"cliente_antiguedad\") + 1.0)"),
+    ("pdf_margen_neto",         ["mactivos_margen", "mpasivos_margen"], "COALESCE(c.\"mactivos_margen\",0) + COALESCE(c.\"mpasivos_margen\",0)"),
+    ("pdf_saldo_vs_payroll",    ["mcuentas_saldo", "mpayroll"], "c.\"mcuentas_saldo\" / (ABS(c.\"mpayroll\") + 1.0)"),
+]
+
+
+def _nombres_fe_pdf(cols: list[str]) -> list[str]:
+    col_set = set(cols)
+    out = [n for n, req, _ in _RATIOS_FE_PDF if all(r in col_set for r in req)]
+    for col in montos(cols):
+        out.extend([f"{col}_rel1", f"{col}_rel2", f"{col}_std3", f"{col}_cv3"])
+    out.extend(["pdf_n_subas_1m", "pdf_n_subas_2m"])
+    return out
+
+
+def _sql_fe_pdf(cols: list[str]) -> list[str]:
+    col_set = set(cols)
+    out = [f"CAST(({expr}) AS DOUBLE) AS {q(n)}" for n, req, expr in _RATIOS_FE_PDF if all(r in col_set for r in req)]
+    mon = montos(cols)
+    for col in mon:
+        qc = q(col)
+        c0, p1c, p2c, v1c, v2c = f"CAST(c.{qc} AS DOUBLE)", f"CAST(p1.{qc} AS DOUBLE)", f"CAST(p2.{qc} AS DOUBLE)", f"CAST(v1.{qc} AS DOUBLE)", f"CAST(v2.{qc} AS DOUBLE)"
+        out.append(f"CAST((({c0} - {p1c}) / (ABS({p1c}) + 1.0)) AS DOUBLE) AS {q(col + '_rel1')}")
+        out.append(f"CAST((({c0} - {p2c}) / (ABS({p2c}) + 1.0)) AS DOUBLE) AS {q(col + '_rel2')}")
+        cnt = f"((c.{qc} IS NOT NULL)::INT + (v1.{qc} IS NOT NULL)::INT + (v2.{qc} IS NOT NULL)::INT)"
+        sx = f"(COALESCE({c0}, 0.0) + COALESCE({v1c}, 0.0) + COALESCE({v2c}, 0.0))"
+        sx2 = f"(COALESCE(POWER({c0}, 2), 0.0) + COALESCE(POWER({v1c}, 2), 0.0) + COALESCE(POWER({v2c}, 2), 0.0))"
+        sd = f"SQRT(GREATEST(0.0, ({sx2} - ({sx} * {sx}) / {cnt}) / ({cnt} - 1)))"
+        out.append(f"CAST((CASE WHEN {cnt} >= 2 THEN {sd} ELSE NULL END) AS DOUBLE) AS {q(col + '_std3')}")
+        out.append(f"CAST((CASE WHEN {cnt} >= 2 THEN {sd} / (ABS({sx} / {cnt}) + 1.0) ELSE NULL END) AS DOUBLE) AS {q(col + '_cv3')}")
+    if mon:
+        s1 = " + ".join(f"CASE WHEN c.{q(col)} > p1.{q(col)} THEN 1 ELSE 0 END" for col in mon)
+        s2 = " + ".join(f"CASE WHEN c.{q(col)} > p2.{q(col)} THEN 1 ELSE 0 END" for col in mon)
+    else:
+        s1, s2 = "0", "0"
+    out.append(f"CAST(({s1}) AS DOUBLE) AS pdf_n_subas_1m")
+    out.append(f"CAST(({s2}) AS DOUBLE) AS pdf_n_subas_2m")
+    return out
