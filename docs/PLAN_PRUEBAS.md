@@ -5716,8 +5716,8 @@ Sin ganancias: no se puntuó ningún modelo.
 - **N′ = min(30, ⌊(0,90 · (698,5 − 30,3) − 70,1) / 29,4⌋) = ⌊18,07⌋ = 18** (mínimo 5). Una semilla con f = 0,10 tarda
   0,48 de una con f = 0,25, menos que el ≈ 0,60 de M01 que usaba la guía del paso 12 de `docs/MEJORAS.md` (N ≈ 14);
   f₁₇′ casi no cambia (70,1 contra 73,1 s), como suponía la guía.
-- **Memoria:** `tr01_tiempo` no registra el pico (`pico_memoria_gb` nulo); en el control de las 01:28 UTC, durante el
-  reloj de M25, la VM usaba 21 GB de 62 (`free -g`). TR01 midió 25,0 GB de pico en la misma ventana.
+- **Memoria:** pico de 25,0 GB en las dos recetas (`pico_memoria_mb` 25.005 y 25.002), igual al de TR01 en la misma
+  ventana; sobra de 64 GB.
 - **Orden:** c10 corrió segundo; su lectura pudo beneficiarse de la caché de disco (f₁₇′ 3 s menor). Con f₁₇′ = 73,1 s,
   N′ seguiría siendo 17,97 → 17; la diferencia no cambia que N′ > 8, y la regla usa el N′ escrito acá: **18**.
 
@@ -5789,12 +5789,17 @@ los números. Los grupos de adopción (7 y 8) no se hacen; el catálogo activo s
 
 **Lectura** (descriptiva, no cambia la decisión): a igual tiempo, la receta de f = 0,10 rinde más en la banda de 2,0 a
 3,5 % en los cinco pliegues, pero en el corte heredado de 2,325 % queda más lejos de su propio máximo que M25 (sobre
-todo en 201906 y 201908): su ventaja está en la parte de la banda por encima del corte, y la regla juzga el corte que se
-usaría. El corte MVE de cada pool en cada pliegue (`cf01_m25` y `cf01_m25_c10`): 201906: 4,000 % y 3,775 %; 201907:
-3,200 % y 2,975 %; 201908: 3,550 % y 3,100 %; 201909: 2,225 % y 2,450 %; 201910: 3,125 % y 3,325 %. Adoptarla pediría un
-corte propio, y no queda ningún mes de 2019 con clase fuera de los pliegues para elegirlo sin mirar los mismos meses que
-la juzgan (§ 47): sería otro cambio, con su protocolo.
+todo en 201906 y 201908), y la regla juzga el corte que se usaría. El JSON guarda el arrepentimiento relativo al máximo
+de cada curva, no la ganancia en 2,325 %, así que de acá no se lee cuál de las dos gana en el corte. El corte MVE de
+cada pool en cada pliegue (`cf01_m25` y `cf01_m25_c10`): 201906: 4,000 % y 3,775 %; 201907: 3,200 % y 2,975 %; 201908:
+3,550 % y 3,100 %; 201909: 2,225 % y 2,450 %; 201910: 3,125 % y 3,325 %. **El corte de 2,325 % se eligió para `cf01_m25`
+con 201908 y 201909** (§ 25), así que en esos dos pliegues C2 está dentro de la muestra para M25 (su arrepentimiento en
+201909 es ≈ 0). La decisión no depende de eso: con los otros tres pliegues (201906, 201907 y 201910) C2 también falla,
+4,59 % contra 3,57 % (diferencia de 1,02 puntos, mayor que τ = 0,86). Adoptarla pediría un corte propio, y no queda
+ningún mes de 2019 con clase fuera de los pliegues para elegirlo sin mirar los mismos meses que la juzgan (§ 47): sería
+otro cambio, con su protocolo.
 
-**Descriptivos del punto 14** (no entran en la regla): nuevo(8) − M25(8) suma +11,80 M (a igual cantidad de semillas, la
-receta nueva también rinde más en la banda); nuevo(20) contra R_d(20) con la regla de mejora de cinco pliegues: S5 =
-+11,08 M contra el umbral de 11,03 M, ningún pliegue veta (pasaría por 0,05 M; con la banda, no con el corte).
+**Descriptivos del punto 14** (no entran en la regla): S5 ≥ 0 en el 100 % de los 1.000 sorteos; nuevo(8) − M25(8) suma
++11,80 M (a igual cantidad de semillas, la receta nueva también rinde más en la banda); nuevo(20) contra R_d(20) con la
+regla de mejora de cinco pliegues: S5 = +11,08 M contra el umbral de 11,03 M, ningún pliegue veta (pasaría por 0,05 M;
+con la banda, no con el corte).

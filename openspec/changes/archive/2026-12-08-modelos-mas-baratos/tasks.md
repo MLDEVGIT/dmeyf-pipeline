@@ -88,7 +88,7 @@ se corta se rehace en una **VM nueva con la carpeta del bucket vacía**. Las pru
   del bucket vacías. Verificar: 60 modelos por pliegue con su manifiesto en `gs://…/mb01/pliegues/<d>/cf01_m25_c10/`;
   VM-hora acumulada del cambio por debajo de 6 (si no, se para y se informa)
   Hecho el 8-dic (`dmeyf-vm-mb01-a` 201906–201908 y `dmeyf-vm-mb01-b` 201909–201910, 02:19–02:58 UTC): 60 modelos por
-  pliegue con su manifiesto; ≈ 3,15 VM-hora acumuladas (< 6). Controles de ≈ 10 min sin incidentes.
+  pliegue con su manifiesto; ≈ 2,8 VM-hora acumuladas al terminar los pools (< 6; 3,15 con evaluar). Controles de ≈ 10 min sin incidentes.
 - [x] 6.3 **[VM]** `mb01_vm.sh evaluar`. Escribir en el § 50 la tabla por pliegue (Δ̄_d, σ_d), S̄5 ± 2·σ_S5, C1 y C2 de
   las dos recetas, la decisión y los descriptivos; fila nueva en una Sección 6 de `docs/MEJORAS.md` («regla de no
   pierde a igual tiempo», no sumable) y el resultado en el paso 12; `resultados/mb01_baratos.json`;
@@ -135,7 +135,7 @@ se corta se rehace en una **VM nueva con la carpeta del bucket vacía**. Las pru
 - [x] 9.2 Si no se adoptó, quitar la delta de `corrida-mensual` del cambio (design, decisión 9) y anotarlo acá. Después,
   `openspec validate modelos-mas-baratos --strict` y la suite completa. Verificar: las dos salidas
   Delta de `corrida-mensual` quitada el 8-dic (no se adoptó); queda la de `medicion-de-mejoras`.
-- [ ] 9.3 Revisión independiente del PR antes del merge (`/code-review`), correcciones, GitHub Actions en verde, merge.
+- [x] 9.3 Revisión independiente del PR antes del merge (`/code-review`), correcciones, GitHub Actions en verde, merge.
   Verificar: PR mergeado; si no se adoptó, la etiqueta `clase-cf01-m25-v7` no se movió
 
 ## Workflow follow-up

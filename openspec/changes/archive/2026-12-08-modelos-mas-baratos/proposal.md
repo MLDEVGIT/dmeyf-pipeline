@@ -42,7 +42,7 @@ Ninguna.
 
 - `medicion-de-mejoras`: una receta más barata se juzga a igual tiempo, con un ensamble del tamaño que fija el tiempo
   contra el de la corrida vigente, una regla de no pierde escrita antes y un control del corte heredado.
-- `corrida-mensual`: «Catálogo predeterminado respaldado» admite una receta que solo cambia el muestreo para entrar más
+- `corrida-mensual`: «Catálogo predeterminado respaldado» admite una receta que solo cambia el muestreo para entrar más **(Quitada el 8-dic: MB01 no se adoptó, tarea 9.2.)**
   modelos en el mismo plazo y cumplió esa regla. Esta delta se conserva solo si la receta se adopta; si no, se quita
   del cambio antes de archivarlo (`design.md`, decisión 9).
 
