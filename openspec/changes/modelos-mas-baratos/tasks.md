@@ -79,9 +79,11 @@ se corta se rehace en una **VM nueva con la carpeta del bucket vacía**. Las pru
   controles de ≈ 10 min, sin incidentes; VM borrada.
 ## 6. Paso 2 en la VM: pools y regla
 
-- [ ] 6.1 **[VM]** `mb01_vm.sh nulo`. Escribir en el § 50 σ_d, σ_S5, R_d(8), los controles y la guía del punto 15
+- [x] 6.1 **[VM]** `mb01_vm.sh nulo`. Escribir en el § 50 σ_d, σ_S5, R_d(8), los controles y la guía del punto 15
   recalculada; traer `resultados/mb01_nulo.json`. Verificar: commit y push **anteriores a puntuar ningún modelo de
   `cf01_m25_c10`**; `m25_igual_a_re01_n8` y `fila0_igual` verdaderos
+  Hecho el 8-dic (`dmeyf-vm-mb01-nulo`, 01:45–02:14 UTC, ≈ 0,5 VM-hora): σ_S5 = 8,20 M, controles verdaderos
+  (§ 50). Tres controles de ≈ 10 min, sin incidentes; VM borrada.
 - [ ] 6.2 **[VM]** `mb01_vm.sh pool` en dos VMs nuevas (201906 201907 201908 en una; 201909 201910 en otra), carpetas
   del bucket vacías. Verificar: 60 modelos por pliegue con su manifiesto en `gs://…/mb01/pliegues/<d>/cf01_m25_c10/`;
   VM-hora acumulada del cambio por debajo de 6 (si no, se para y se informa)

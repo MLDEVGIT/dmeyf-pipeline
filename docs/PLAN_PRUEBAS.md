@@ -5723,3 +5723,27 @@ Sin ganancias: no se puntuó ningún modelo.
 
 N′ = 18 > 8: sigue el paso 2. Este resultado se commitea y se pushea antes de fabricar ningún pool.
 
+### Paso 2 — ruido nulo de M25 (8-dic, `dmeyf-vm-mb01-nulo`, commit `c2d50f5`)
+
+`scripts/mb01_vm.sh nulo`: solo los pools de `cf01_m25` (80 modelos por pliegue, bajados para leer de
+`gs://…/r02/pliegues/` y `gs://…/tm01/pliegues/201910/`, sha256 contra sus manifiestos), 1.000 sorteos con la semilla
+20261207, M25(8) = `orden[:8]` contra nula(8) = `orden[8:16]` (`resultados/mb01_nulo.json`; log en
+`gs://…/mb01/logs/`). Ningún modelo de `cf01_m25_c10` existía todavía.
+
+| Pliegue | R_d(8) | σ_d | veto (−2·σ_d) |
+| --- | --- | --- | --- |
+| 201906 | 227,94 M | 4,43 M | −8,86 M |
+| 201907 | 288,71 M | 3,74 M | −7,47 M |
+| 201908 | 205,03 M | 3,16 M | −6,32 M |
+| 201909 | 248,09 M | 3,97 M | −7,93 M |
+| 201910 | 278,33 M | 3,84 M | −7,67 M |
+
+- **σ_S5 = 8,20 M.** Con N = 8 el ruido es mayor que el de los ensambles de 20 del § 48 (5,52 M), como se
+  esperaba.
+- **Controles:** `m25_igual_a_re01_n8` verdadero (R_d y σ_d de 201908, 201909 y 201910 iguales a los de
+  `resultados/re01_rodante_n8.json`: 3,16, 3,97 y 3,84 M); `fila0_igual` verdadero (contra `resultados/tm01_etapa1.json`);
+  semillas del protocolo en orden.
+- **Guía del punto 15, recalculada:** desvío de S̄5 ≈ 2,99 M; probabilidad de adoptar
+  ≈ 93 % con +0,9 M por mes, 50 % sin efecto, 20 % con −0,5 M y 5 % con −1 M (mismos supuestos del § 49).
+
+Este resultado se commitea y se pushea antes de puntuar ningún modelo de `cf01_m25_c10`.
