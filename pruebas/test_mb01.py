@@ -16,6 +16,7 @@ from evaluacion import pliegues as PL
 from experimentos import mb01_baratos as MB
 from experimentos import r01_pliegues as R
 from experimentos import re01_rodante as RE
+from pipeline_competencia02 import catalogo as K
 
 RAIZ = Path(__file__).resolve().parents[1]
 N = 4000            # clientes por pliegue: la banda es de 80 a 140 envíos
@@ -50,10 +51,11 @@ def perfecto(d: int, desde: float = 0.0) -> np.ndarray:
     return np.tile(s, (PL.POOL, 1))
 
 
-def manifiesto(d: int, semillas: list[int]) -> dict:
+def manifiesto(d: int, semillas: list[int], receta: dict | None = None) -> dict:
+    """El de la fábrica: la receta del binario de catalogo/estrategias_cf01_m25_c10.json (o `receta`) con sus modelos."""
+    e = receta or R.binario(K.cargar(K.archivo(MB.NUEVO)))
     return {"fabrica": {"meses": list(PL.train_de(d))},
-            "estrategias": [{"objetivo": "binary", "muestreo_continua": {"fraccion": 0.1, "peso": 10},
-                             "modelos": [{"semilla": s, "archivo": f"m{s}.txt"} for s in semillas]}]}
+            "estrategias": [{**e, "modelos": [{"semilla": s, "archivo": f"m{s}.txt"} for s in semillas]}]}
 
 
 class Base(unittest.TestCase):
@@ -106,9 +108,12 @@ class Base(unittest.TestCase):
         MB.main([modo, "--modelos", str(self.modelos), "--hilos", "1", "--resultados", str(self.res)])
         return json.loads((self.res / (MB.NULO if modo == "nulo" else MB.SALIDA)).read_text(encoding="utf-8"))
 
-    def tiempo(self, n=14):
-        (self.res / MB.TIEMPO_C10).write_text(json.dumps({"N": n, "receta_medida": {
+    def tiempo(self, n=14, **m25):
+        """Los dos resúmenes del paso 1, de la misma sesión; `m25` pisa campos del de M25."""
+        sesion = {"carpeta": "entornos/mb01_tiempo_x", "antes_s": 31.0, "despues_s": 90.0, "hilos": 8}
+        (self.res / MB.TIEMPO_C10).write_text(json.dumps({**sesion, "N": n, "receta_medida": {
             "muestreo_continua": {"fraccion": 0.1, "peso": 10.0}}}), encoding="utf-8")
+        (self.res / MB.TIEMPO_M25).write_text(json.dumps({**sesion, "N": 8, **m25}), encoding="utf-8")
 
 
 class TestNulo(Base):
@@ -178,13 +183,39 @@ class TestEvaluar(Base):
             (self.res / MB.TIEMPO_C10).unlink()
             with self.assertRaisesRegex(SystemExit, MB.TIEMPO_C10):
                 self.correr("evaluar")
+        self.assertNotIn(MB.NUEVO, {n for n, _ in self.abiertas})   # nada de esto abrió un modelo de la receta nueva
+
+    def test_control_de_m25_de_la_sesion(self):
+        # § 49, punto 7: el N de M25 de la sesión tiene que ser 8, sin --fraccion y en la misma sesión que N′
+        self.preparar()
+        with mock.patch.object(MB, "comprometido", lambda a: a.exists()):
+            self.assertEqual(MB.leer_n_prima(self.res), 14)
+            for pisar, motivo in (({"N": 9}, "N de M25 de la sesión es 9"),
+                                  ({"receta_medida": {}}, "con --fraccion"),
+                                  ({"carpeta": "otra"}, r"misma sesión .*carpeta"),
+                                  ({"antes_s": 30.0}, r"misma sesión .*antes_s"),
+                                  ({"despues_s": 91.0}, r"misma sesión .*despues_s"),
+                                  ({"hilos": 4}, r"misma sesión .*hilos")):
+                with self.subTest(pisar):
+                    self.tiempo(**pisar)
+                    with self.assertRaisesRegex(SystemExit, motivo):
+                        self.correr("evaluar")
+            (self.res / MB.TIEMPO_M25).unlink()
+            with self.assertRaisesRegex(SystemExit, MB.TIEMPO_M25):
+                MB.main(["n-prima", "--resultados", str(self.res)])
+        self.tiempo()
+        with mock.patch.object(MB, "comprometido", lambda a: a.name != MB.TIEMPO_M25):   # sin commitear
+            with self.assertRaisesRegex(SystemExit, f"falta .*{MB.TIEMPO_M25}"):
+                MB.leer_n_prima(self.res)
+        self.assertEqual(self.abiertas, [(MB.REFERENCIA, self.modelos / str(d) / MB.REFERENCIA)
+                                         for d in PL.VALIDACION])   # solo los del nulo
 
     def test_evaluar_completo(self):
         self.preparar()
         with mock.patch.object(MB, "comprometido", lambda a: a.exists()):
             r = self.correr("evaluar")
         c = r["controles"]
-        for k in ("m25_igual_a_re01_n8", "fila0_igual", "nulo_escrito", "n_prima_escrito"):
+        for k in ("m25_igual_a_re01_n8", "fila0_igual", "nulo_escrito", "n_prima_escrito", "receta"):
             self.assertTrue(c[k]["ok"], k)
         self.assertTrue(all(v["ok"] for v in c["muestras_distintas"].values()))
         self.assertEqual(r["n_prima"], 14)
@@ -211,6 +242,22 @@ class TestEvaluar(Base):
         with mock.patch.object(MB, "comprometido", lambda a: a.exists()):
             with self.assertRaisesRegex(SystemExit, "semillas de cf01_m25 en la receta nueva"):
                 self.correr("evaluar")
+
+    def test_otra_receta_en_el_bucket(self):
+        # los pools bajados tienen que ser de la receta commiteada: otra fracción, otros params, otras rondas
+        self.preparar()
+        e = R.binario(K.cargar(K.archivo(MB.NUEVO)))
+        viejo = self.puntajes
+        for otra in ({**e, "muestreo_continua": {**e["muestreo_continua"], "fraccion": 0.25, "peso": 4.0}},
+                     {**e, "params": {**e["params"], "learning_rate": 0.5}}, {**e, "rondas": 299},
+                     {**e, "variables": ["x"]}):
+            def puntajes(nombre, carpeta, d, cache, hilos, otra=otra):
+                P_, b2, cli, man = viejo(nombre, carpeta, d, cache, hilos)
+                return (P_, b2, cli, manifiesto(d, self.sem_c10, otra)) if nombre == MB.NUEVO else (P_, b2, cli, man)
+            with self.subTest(otra), mock.patch.object(R, "puntajes", puntajes), \
+                    mock.patch.object(MB, "comprometido", lambda a: a.exists()):
+                with self.assertRaisesRegex(SystemExit, r"201906/cf01_m25_c10: la receta del binario"):
+                    self.correr("evaluar")
 
     def test_muestras_repetidas(self):
         self.preparar()
@@ -329,6 +376,11 @@ class TestScriptYProtocolo(unittest.TestCase):
         self.assertNotIn("gcloud compute instances create", texto)
         for accion in ("pool)", "nulo)", "evaluar)"):
             self.assertIn(accion, texto)
+        # la evidencia: el log va al bucket al salir, bien o mal; y el acceso se comprueba antes de mirar si está vacía
+        self.assertIn("trap copiar_log EXIT", texto)
+        self.assertIn('"$DESTINO/logs/${ACCION:-sin_accion}_$MARCA.log"', texto)
+        self.assertLess(texto.index('gcloud storage ls "$BUCKET/r02/pliegues/"'),
+                        texto.index('gcloud storage ls "$DESTINO/pliegues/$d/$NUEVO/"'))
 
     def test_el_protocolo_coincide_con_el_codigo(self):
         spec = importlib.util.spec_from_file_location("verificar_mb01", RAIZ / "scripts" / "verificar_mb01.py")
@@ -337,7 +389,8 @@ class TestScriptYProtocolo(unittest.TestCase):
         with mock.patch("builtins.print"):
             self.assertEqual(V.main(), 0)
             for constante, valor in (("SORTEOS", 2000), ("SEMILLA", 20261203), ("TAU", 0.0075), ("CORTE", 0.0245),
-                                     ("N_M25", 6), ("SEMILLAS_NUEVO", (20261144, 20261203)), ("NUEVO", "cf01_m10")):
+                                     ("N_M25", 6), ("SEMILLAS_NUEVO", (20261144, 20261203)), ("NUEVO", "cf01_m10"),
+                                     ("EFECTOS_GUIA", (1e6, 0.0, -0.5e6, -1e6))):
                 with self.subTest(constante), mock.patch.object(MB, constante, valor):
                     self.assertEqual(V.main(), 1)
 

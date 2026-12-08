@@ -1,7 +1,8 @@
 """Comprueba que el protocolo de MB01 escrito a mano (docs/PLAN_PRUEBAS.md § 49) dice lo mismo que el código: las
 semillas de los dos pools, los sorteos, los brazos de cada sorteo, la fórmula de N′ y su mínimo, τ, el corte heredado,
 la ventana de suavizado y la grilla del control del corte, los pliegues, los nombres, la regla y las anclas de los
-controles (RE01 con N = 8 y la regla de mejora de TM01). Arma cada texto desde las constantes del código con el formato
+controles (RE01 con N = 8 y la regla de mejora de TM01) y la guía del punto 15 (EFECTOS_GUIA y sus probabilidades con
+el desvío de 3 M del texto). Arma cada texto desde las constantes del código con el formato
 del protocolo y lo busca en la sección (sin los cortes de línea); además compara el código con el catálogo
 (cf01_m25_c10 y el corte de cf01_m25) y con lo que fabrica y lee scripts/mb01_vm.sh. Sale con 1 si algo no coincide.
 
@@ -10,6 +11,7 @@ Uso: python scripts/verificar_mb01.py
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -28,10 +30,22 @@ from verificar_p01 import mill, num, pct, seccion  # noqa: E402
 
 TITULO = "## 49. MB01 — modelos más baratos (protocolo, escrito antes de medir)"
 USADAS = ((20261124, 20261208), (20261224, 20261243))   # las semillas que ya usó algo (§ 49, punto 3)
+DESVIO_GUIA = 3e6   # «ese desvío ≈ 3 M» del punto 15: el desvío de S̄5 con que el texto calcula las probabilidades
 
 
 def rango(r) -> str:
     return f"{r[0]}–{r[-1]}"
+
+
+def guia_15() -> list[str]:
+    """«≈ P % con ±δ M» (o «50 % sin efecto») de cada efecto de EFECTOS_GUIA, con MB.guia y el desvío del texto."""
+    p = MB.guia(DESVIO_GUIA / math.sqrt(MB.N_M25 / PL.POOL))["p_adoptar_si_el_efecto_por_mes_es"]
+    textos = []
+    for e in MB.EFECTOS_GUIA:
+        pct_ = round(100 * p[f"{e / 1e6:+.1f} M"])
+        efecto = "sin efecto" if e == 0 else f"con {'+' if e > 0 else '−'}{abs(e) / 1e6:g} M".replace(".", ",")
+        textos.append(f"{pct_} % {efecto}")
+    return textos
 
 
 def esperados() -> list[str]:
@@ -68,6 +82,8 @@ def esperados() -> list[str]:
         # descriptivos (punto 14)
         f"**nuevo({MB.N_DESCRIPTIVO}) − R_d({MB.N_DESCRIPTIVO})**",
         f"(S5 > {mill(PL.K * tm['sigma_suma'])}".replace(" M", ""),
+        # la guía (punto 15)
+        *guia_15(),
         # carpetas del bucket (punto 8)
         f"mb01/pliegues/<d>/{MB.NUEVO}/", f"r02/pliegues/<d>/{MB.REFERENCIA}/",
         f"tm01/pliegues/{PL.VALIDACION[-1]}/{MB.REFERENCIA}/",

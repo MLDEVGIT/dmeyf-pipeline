@@ -26,8 +26,9 @@ archivo no se commitea): la receta es la misma con cualquier N, y las semillas m
 
 --fraccion F (MB01, PLAN_PRUEBAS.md § 49, punto 6): la misma medición con el muestreo de CONTINUA de la receta pisado
 a f = F y peso 1/F (receta_medida), solo para el reloj: la carpeta y su catálogo no cambian. Con F = 0,10 da f₁₇′, t₁₇′
-y N′ (el N del resumen). El resumen dice además la receta medida, las filas de cada semilla y los tres estadísticos
-del tiempo por semilla (media, que es t₁₇, mediana y máximo). Sin la opción, el resumen es el de siempre.
+y N′ (el N del resumen). El resumen dice además la receta medida y las filas de cada semilla, y su `protocolo` es el
+de MB01. Con o sin la opción, el resumen trae los tres estadísticos del tiempo por semilla (`t17_s`: media, que es
+t₁₇, mediana y máximo), que el § 49, punto 6, informa para las dos recetas; sin la opción, lo demás es lo de siempre.
 
 Uso: python -m experimentos.tr01_tiempo --ejecucion <carpeta> --antes 31 --despues 90 [--semillas 10] [--hilos 8]
      python -m experimentos.tr01_tiempo --ejecucion <carpeta> --medido-en <carpeta que corrió 202001 con plazo 0>
@@ -170,24 +171,27 @@ def main(argv=None) -> int:
     por_semilla = float(np.mean([m["entrenar_s"] for m in modelos]))
     plazo = plazo_vigente(a.despues)
     n = semillas_que_entran(plazo, a.antes, fijo, por_semilla)
-    res = {"experimento": "tr01_tiempo", "protocolo": "PLAN_PRUEBAS.md § 47, TR01 (a)",
+    tiempos = [m["entrenar_s"] for m in modelos]
+    protocolo = "PLAN_PRUEBAS.md § 47, TR01 (a)"
+    if a.fraccion is not None:
+        protocolo += f"; con --fraccion {a.fraccion:g}: PLAN_PRUEBAS.md § 49, MB01 paso 1 (solo reloj)"
+    res = {"experimento": "tr01_tiempo", "protocolo": protocolo,
            "inicio_utc": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()), "carpeta": mostrar(env.raiz),
            "estrategia": e["id"], "ventana": {"leida": meses, **sintetica, "meses": MESES_CLASE,
                                               "como_la_de": "202009 (201903–202007)"},
            "lectura_14_s": round(lectura_14, 1), "dataset_s": round(dataset_s, 1), "fijo_s": round(fijo, 1),
-           "por_semilla": [m["entrenar_s"] for m in modelos], "s_por_semilla": round(por_semilla, 1),
+           "por_semilla": tiempos, "s_por_semilla": round(por_semilla, 1),
+           "t17_s": {"media": round(por_semilla, 1), "mediana": round(float(np.median(tiempos)), 1),
+                     "maximo": max(tiempos)},   # § 49, punto 6: los tres, para M25 y para f = 0,10
            "pico_memoria_mb": R.pico_memoria_mb(), "hilos": a.hilos, "antes_s": a.antes, "despues_s": a.despues,
            "plazo_s": plazo, "N": n, "minimo": MIN_SEMILLAS, "entra": n >= MIN_SEMILLAS,
            "mes_estimado_s": round(a.antes + fijo + n * por_semilla + a.despues, 1),
            "formula": f"N = min({MAXIMO}, ⌊({FRACCION:.2f}·(plazo − T_antes) − f₁₇) / t₁₇⌋)".replace(".", ",")}
-    if a.fraccion is not None:   # MB01: qué receta se midió y los tres estadísticos de t₁₇ (§ 49, punto 6)
-        tiempos = [m["entrenar_s"] for m in modelos]
+    if a.fraccion is not None:   # MB01: qué receta se midió (§ 49, punto 6)
         res["receta_medida"] = {"muestreo_continua": receta["muestreo_continua"],
                                 "de_la_carpeta": (e["receta"].get("muestreo_continua") or {}).get("fraccion"),
                                 "filas_por_semilla": [m.get("muestra", {}).get("filas") for m in modelos],
                                 "protocolo": "PLAN_PRUEBAS.md § 49, MB01 paso 1 (solo reloj)"}
-        res["t17_s"] = {"media": round(por_semilla, 1), "mediana": round(float(np.median(tiempos)), 1),
-                        "maximo": max(tiempos)}
     a.salida.write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(("" if a.fraccion is None else f"receta con f = {a.fraccion:g} (solo reloj): ")
           + f"f₁₇ {fijo:.1f} s, t₁₇ {por_semilla:.1f} s, plazo {plazo:g} s: N = {n} "

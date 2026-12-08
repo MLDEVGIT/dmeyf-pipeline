@@ -788,7 +788,7 @@ class TestTR01(unittest.TestCase):
 
     def test_fraccion_pisa_el_muestreo_solo_para_el_reloj(self):
         # MB01 (PLAN_PRUEBAS.md § 49, punto 6): con --fraccion 0.1 cada semilla entrena con todas las bajas y
-        # round(0,1 · n_continua) CONTINUA; sin la opción, con las de f = 0,25 y el resumen de siempre
+        # round(0,1 · n_continua) CONTINUA; sin la opción, con las de f = 0,25 y el resumen de siempre más t17_s
         with tempfile.TemporaryDirectory() as d:
             sin, filas_sin = self.tiempo_con_fraccion(Path(d) / "sin")
             con, filas_con = self.tiempo_con_fraccion(Path(d) / "con", "--fraccion", "0.1")
@@ -800,11 +800,14 @@ class TestTR01(unittest.TestCase):
         self.assertEqual(con["receta_medida"]["muestreo_continua"]["fraccion"], 0.1)
         self.assertEqual(con["receta_medida"]["muestreo_continua"]["peso"], 10)
         self.assertEqual(con["receta_medida"]["de_la_carpeta"], 0.25)
-        t = con["por_semilla"]
-        self.assertEqual(con["t17_s"], {"media": con["s_por_semilla"], "mediana": round(float(np.median(t)), 1),
-                                        "maximo": max(t)})
-        self.assertEqual(set(con) - set(sin), {"receta_medida", "t17_s"})   # sin la opción, el resumen de siempre
+        for r in (con, sin):   # los tres estadísticos de t₁₇ en las dos (§ 49, punto 6)
+            t = r["por_semilla"]
+            self.assertEqual(r["t17_s"], {"media": r["s_por_semilla"], "mediana": round(float(np.median(t)), 1),
+                                          "maximo": max(t)})
+        self.assertEqual(set(con) - set(sin), {"receta_medida"})   # sin la opción, lo de siempre más t17_s
         self.assertNotIn("receta_medida", sin)
+        self.assertEqual(sin["protocolo"], "PLAN_PRUEBAS.md § 47, TR01 (a)")
+        self.assertIn("§ 49, MB01", con["protocolo"])
         # la receta de la carpeta no cambia: solo la copia que se mide
         receta = {"muestreo_continua": {"fraccion": 0.25, "peso": 4.0, "muestra": "texto"}, "rondas": 3}
         self.assertIs(TR.receta_medida(receta, None), receta)

@@ -26,6 +26,8 @@
 #   … dmeyf-vm-mb01-b "nohup bash scripts/mb01_vm.sh pool 201909 201910 > /srv/mb01.log 2>&1 &"
 #   … "nohup bash scripts/mb01_vm.sh evaluar > /srv/mb01_evaluar.log 2>&1 &"
 # Avance: bash scripts/vm.sh entrar <vm> "tail -n 4 /srv/mb01.log" (última línea «== … fin» o «== … FALLO …»).
+# Al salir, bien o con error, el log (el archivo al que nohup manda la salida) se copia a
+# gs://…/mb01/logs/<acción>_<marca>.log: queda la evidencia aunque la VM se borre.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 PY="${DMEYF_PYTHON:-.venv/bin/python}"
@@ -38,6 +40,17 @@ NUEVO=cf01_m25_c10
 MARCA="$(date -u +%Y%m%dT%H%M%S)"
 paso() { echo "== $(date -u +%FT%TZ) $*"; }
 trap 'c=$?; echo "== $(date -u +%FT%TZ) FALLO en la línea $LINENO (código $c)"' ERR
+# el log es el archivo al que apunta la salida estándar (la redirección del nohup); /proc es el de Linux (la VM)
+LOG="$(readlink -f /proc/$$/fd/1 2> /dev/null || true)"
+copiar_log() {   # nunca cambia el código de salida: si no hay log o falla la copia, lo dice y sigue
+  local c=$?
+  if [ -f "$LOG" ]; then
+    gcloud storage cp "$LOG" "$DESTINO/logs/${ACCION:-sin_accion}_$MARCA.log" > /dev/null 2>&1 \
+      || echo "== no se pudo copiar $LOG al bucket" >&2
+  fi
+  exit "$c"
+}
+trap copiar_log EXIT
 
 historia() {   # lo que necesita preparar_ejecucion en una VM nueva: la historia de 2019
   if ! $PY -c "import sys; from pipeline_competencia02.config import RUTAS as R; sys.exit(0 if R.historico_2019.exists() else 1)"; then
@@ -119,6 +132,9 @@ print(f'N′ = {n2}', '(> 8: sigue el paso 2 después de commitearlo)' if n2 > 8
     [ $# -ge 1 ] || { echo "faltan los meses de validación de los pliegues (201906 … 201910)" >&2; exit 2; }
     # N′ commiteado y > 8 antes de fabricar (punto 7): si no, mb01_baratos termina con el motivo y no se fabrica nada
     $PY -m experimentos.mb01_baratos n-prima > /dev/null
+    # acceso al bucket primero: sin esto, un error de credenciales en el ls de abajo pasaría por carpeta vacía
+    gcloud storage ls "$BUCKET/r02/pliegues/" > /dev/null \
+      || { echo "sin acceso de lectura a $BUCKET (gcloud storage ls falló): no se fabrica nada" >&2; exit 2; }
     for d in "$@"; do   # todo se comprueba antes de fabricar el primero
       case " 201906 201907 201908 201909 201910 " in *" $d "*) ;; *) echo "$d no es un pliegue (201906–201910)" >&2; exit 2 ;; esac
       if gcloud storage ls "$DESTINO/pliegues/$d/$NUEVO/" > /dev/null 2>&1; then
@@ -149,7 +165,7 @@ print(f'N′ = {n2}', '(> 8: sigue el paso 2 después de commitearlo)' if n2 > 8
     subir resultados/mb01_nulo.json
     ;;
   evaluar)   # paso 2 (§ 49, puntos 9 a 14): la regla, con el nulo y N′ ya commiteados (mb01_baratos se niega si no)
-    for f in resultados/mb01_nulo.json resultados/mb01_tiempo_c10.json; do
+    for f in resultados/mb01_nulo.json resultados/mb01_tiempo_c10.json resultados/mb01_tiempo_m25.json; do
       git ls-files --error-unmatch "$f" > /dev/null 2>&1 && git diff --quiet HEAD -- "$f" \
         || { echo "falta $f commiteado (§ 49, punto 12: nulo_escrito y n_prima_escrito)" >&2; exit 2; }
     done

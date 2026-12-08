@@ -28,7 +28,8 @@ se corta se rehace en una **VM nueva con la carpeta del bucket vacía**. Las pru
 - [x] 2.1 `experimentos/tr01_tiempo.py --fraccion F`: pisa el muestreo de la receta de la carpeta (f y peso 1/f) solo
   para el reloj, escribe en el resumen la receta medida y los tres estadísticos de t₁₇ (media, mediana, máximo); sin
   la opción, el resumen es el de siempre. Verificar: prueba con datos sintéticos (con `--fraccion 0.1` las filas por
-  semilla son las de f = 0,1; sin ella, iguales a hoy)
+  semilla son las de f = 0,1; sin ella, iguales a hoy). Nota de la revisión: `t17_s` va también sin la opción (el
+  punto 6 lo informa para M25), y con ella el `protocolo` nombra el § 49, MB01
 - [x] 2.2 `catalogo.py`: `CATALOGOS["cf01_m25_c10"]` (deriva de `cf01_m25`, `fraccion` 0,1, binario, `semillas`
   20261244–20261303, evaluador MB01) y `catalogo/estrategias_cf01_m25_c10.json` derivado. Verificar: pruebas del
   catálogo (valida; 60 semillas sin ninguna de 20261124–20261208 ni 20261224–20261243; `muestreo_continua` f = 0,1 y

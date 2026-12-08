@@ -29,8 +29,10 @@ Control del corte (punto 13), con el ensamble de las 60 semillas de cada pool y 
 Además, los descriptivos del punto 14 (no entran en la regla) y los controles del punto 12 (si uno falla, termina con
 error). Escribe resultados/mb01_baratos.json.
 
-Modo `n-prima`: imprime N′ de resultados/mb01_tiempo_c10.json; sale con error si no está commiteado o si N′ ≤ 8 (el
-cambio termina sin fabricar ningún pool). Lo usa scripts/mb01_vm.sh antes de fabricar.
+Modo `n-prima`: imprime N′ de resultados/mb01_tiempo_c10.json; sale con error si no está commiteado, si N′ ≤ 8 (el
+cambio termina sin fabricar ningún pool) o si el control de la sesión no da: resultados/mb01_tiempo_m25.json
+commiteado, con N = 8 y medido en la misma sesión (misma carpeta, T_antes, T_después e hilos; § 49, punto 7). Lo usa
+scripts/mb01_vm.sh antes de fabricar.
 
 Uso: python -m experimentos.mb01_baratos nulo --modelos <dir>/pliegues [--hilos 8]
      python -m experimentos.mb01_baratos evaluar --modelos <dir>/pliegues [--hilos 8]
@@ -53,6 +55,7 @@ from experimentos import ce01_estabilidad_corte as CE
 from experimentos import r01_pliegues as R
 from experimentos import re01_rodante as RE
 from experimentos.e01_binario_vs_multiclase import FRACCIONES
+from pipeline_competencia02 import catalogo as K
 from pipeline_competencia02.config import RAIZ, RUTAS, mostrar
 
 REFERENCIA = "cf01_m25"
@@ -69,6 +72,9 @@ EFECTOS_GUIA = (0.9e6, 0.0, -0.5e6, -1e6)   # efecto verdadero por mes de la gu�
 RESULTADOS = RAIZ / "resultados"
 NULO = "mb01_nulo.json"
 TIEMPO_C10 = "mb01_tiempo_c10.json"
+TIEMPO_M25 = "mb01_tiempo_m25.json"
+MISMA_SESION = ("carpeta", "antes_s", "despues_s", "hilos")   # lo que comparten las dos mediciones de la sesión
+CLAVES_RECETA = ("objetivo", "params", "rondas", "muestreo_continua", "variables")   # la receta del binario
 SALIDA = "mb01_baratos.json"
 RE01_N8 = "re01_rodante_n8.json"
 TM01_E1 = "tm01_etapa1.json"
@@ -204,9 +210,28 @@ def comprometido(archivo: Path) -> bool:
     return git("ls-files", "--error-unmatch") and git("diff", "--quiet", "HEAD")
 
 
+def control_m25(resultados: Path, t: dict) -> None:
+    """§ 49, punto 7: el N de M25 de la sesión tiene que ser 8. resultados/mb01_tiempo_m25.json commiteado, medido
+    sin --fraccion y en la misma sesión que el de f = 0,10 `t` (MISMA_SESION iguales). Si no, termina con error."""
+    archivo = resultados / TIEMPO_M25
+    if not comprometido(archivo):
+        raise SystemExit(f"falta {mostrar(archivo)} commiteado: el N de M25 de la sesión es el control de N′ "
+                         "(§ 49, punto 7)")
+    m = json.loads(archivo.read_text(encoding="utf-8"))
+    if "receta_medida" in m:
+        raise SystemExit(f"{mostrar(archivo)} se midió con --fraccion: no es la receta de M25")
+    distintas = [k for k in MISMA_SESION if m.get(k) != t.get(k)]
+    if distintas:
+        raise SystemExit(f"{mostrar(archivo)} y {TIEMPO_C10} no son de la misma sesión (distintos {distintas})")
+    if m.get("N") != N_M25:
+        raise SystemExit(f"el N de M25 de la sesión es {m.get('N')}, no {N_M25}: se para y se informa a Agustina "
+                         "antes del paso 2 (§ 49, punto 7)")
+
+
 def leer_n_prima(resultados: Path) -> int:
     """N′ de resultados/mb01_tiempo_c10.json commiteado (control n_prima_escrito). Termina con error si falta, si no
-    es el de f = 0,10 o si N′ ≤ 8: entonces el cambio termina sin fabricar ni puntuar ningún pool (§ 49, punto 7)."""
+    es el de f = 0,10, si el control de M25 de la sesión no da (control_m25) o si N′ ≤ 8: entonces el cambio termina
+    sin fabricar ni puntuar ningún pool (§ 49, punto 7)."""
     archivo = resultados / TIEMPO_C10
     if not comprometido(archivo):
         raise SystemExit(f"falta {mostrar(archivo)} commiteado: N′ se escribe y se commitea antes de puntuar ningún "
@@ -215,6 +240,7 @@ def leer_n_prima(resultados: Path) -> int:
     fraccion = ((t.get("receta_medida") or {}).get("muestreo_continua") or {}).get("fraccion")   # tr01_tiempo --fraccion
     if fraccion is None or abs(float(fraccion) - 0.1) > 1e-9:
         raise SystemExit(f"{mostrar(archivo)} midió f = {fraccion}, no la receta nueva (f = 0,10)")
+    control_m25(resultados, t)
     n = int(t["N"])
     if n <= N_M25:
         raise SystemExit(f"N′ = {n} ≤ {N_M25}: la receta no deja entrar más modelos; «no se adopta» y el cambio "
@@ -270,13 +296,22 @@ def leer_m25(modelos: Path, hilos: int, caches: dict) -> tuple:
     return pool, fila0, meta, pliegues
 
 
+def receta(e: dict) -> dict:
+    """Lo que define cómo se entrenó el binario (sin `modelos`): CLAVES_RECETA."""
+    return {k: e.get(k) for k in CLAVES_RECETA}
+
+
 def leer_c10(modelos: Path, hilos: int, caches: dict, meta: dict) -> tuple:
-    """Los pools de cf01_m25_c10: semillas sin cruce con las 80 de M25 y en el orden del protocolo, 60 muestras de
-    CONTINUA distintas y los mismos clientes con la misma clase que M25."""
+    """Los pools de cf01_m25_c10: la receta del binario igual a la de catalogo/estrategias_cf01_m25_c10.json
+    commiteado, semillas sin cruce con las 80 de M25 y en el orden del protocolo, 60 muestras de CONTINUA distintas y
+    los mismos clientes con la misma clase que M25."""
     pool, distintas = {}, {}
     m25 = set(R.de(PL.SEMILLAS_BRAZO) + R.de(PL.SEMILLAS_POOL))
+    versionada = receta(R.binario(K.cargar(K.archivo(NUEVO))))
     for d in PL.VALIDACION:
         P_, (b2, cli), man = leer(NUEVO, modelos, d, caches.setdefault(d, {}), hilos)
+        if receta(R.binario(man)) != versionada:
+            raise SystemExit(f"{d}/{NUEVO}: la receta del binario no es la de {mostrar(K.archivo(NUEVO))} (receta)")
         sem = R.semillas(man)
         if m25 & set(sem):
             raise SystemExit(f"{d}/{NUEVO}: semillas de cf01_m25 en la receta nueva: {sorted(m25 & set(sem))[:5]}…")
@@ -302,6 +337,7 @@ def cortar_si_fallan(controles: dict) -> None:
 def modo_nulo(a) -> dict:
     pool, fila0, meta, pliegues = leer_m25(a.modelos, a.hilos, {})
     nulo = medir_nulo(pool, meta)
+    # {"ok": True}: si fallara, leer_m25 ya habría terminado con error antes de llegar acá
     controles = {"semillas_del_protocolo": {"ok": True}, "m25_igual_a_re01_n8": m25_igual_a_re01_n8(nulo, a.resultados),
                  "fila0_igual": fila0_igual(fila0, a.resultados)}
     cortar_si_fallan(controles)
@@ -320,8 +356,9 @@ def modo_evaluar(a) -> dict:
     pool_c10, distintas = leer_c10(a.modelos, a.hilos, caches, meta)
     med = medir(pool_m25, pool_c10, meta, n_prima)
     nulo = med["nulo"]
+    # los {"ok": True}: si fallaran, leer_m25 o leer_c10 ya habrían terminado con error antes de llegar acá
     controles = {"semillas_del_protocolo": {"ok": True}, "mismos_clientes": {"ok": True},
-                 "semillas_sin_cruce": {"ok": True}, "muestras_distintas": distintas,
+                 "semillas_sin_cruce": {"ok": True}, "receta": {"ok": True}, "muestras_distintas": distintas,
                  "m25_igual_a_re01_n8": m25_igual_a_re01_n8(nulo, a.resultados),
                  "fila0_igual": fila0_igual(fila0, a.resultados), "nulo_escrito": nulo_escrito(nulo, a.resultados),
                  "n_prima_escrito": {"archivo": TIEMPO_C10, "n_prima": n_prima, "ok": True}}
