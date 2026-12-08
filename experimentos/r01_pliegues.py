@@ -200,19 +200,20 @@ def modelos_publicados(nombre: str, man: dict) -> bool | None:
     return [m["sha256"] for m in binario(man)["modelos"][:len(versionado)]] == versionado
 
 
-def muestras_distintas(nombre: str, carpeta: Path, man: dict) -> dict | None:
+def muestras_distintas(nombre: str, carpeta: Path, man: dict, desde: int = PL.TAM) -> dict | None:
     """Para una referencia con muestreo de CONTINUA: ¿cada modelo del pool de esta carpeta sorteó otras filas? Busca,
     para cada uno de los 60, la huella que la fábrica anotó al entrenarlo (`muestra.sha256_filas` en su informe) y
     exige las 60 y distintas. Un modelo reanudado o copiado no tiene huella: si la fábrica se relanzó sobre la
     carpeta, el control falla y lo dice. None si el catálogo no sortea filas. Es lo que hace que el ruido del pool
-    incluya el del sorteo (PLAN_PRUEBAS § 39, punto 2)."""
+    incluya el del sorteo (PLAN_PRUEBAS § 39, punto 2). `desde`: dónde empieza el pool en el manifiesto (después de
+    las 20 del catálogo; MB01 pasa 0: cf01_m25_c10 es solo el pool de 60)."""
     if (binario(man).get("muestreo_continua") or {}).get("fraccion", 1) >= 1:
         return None
     informe = carpeta / f"fabrica_{nombre}.json"
     if not informe.exists():
         return {"ok": False, "motivo": f"falta {informe.name}"}
     hechos = {h["archivo"]: h for h in json.loads(informe.read_text(encoding="utf-8"))["resultado"]}
-    del_pool = [hechos.get(m["archivo"], {}) for m in binario(man)["modelos"][PL.TAM:]]
+    del_pool = [hechos.get(m["archivo"], {}) for m in binario(man)["modelos"][desde:]]
     huellas = [(h.get("muestra") or {}).get("sha256_filas") if h.get("origen") == "fabrica" else None for h in del_pool]
     sin = sum(h is None for h in huellas)
     out = {"del_pool": len(huellas), "con_huella": len(huellas) - sin, "distintas": len(set(huellas) - {None}),

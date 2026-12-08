@@ -12,51 +12,51 @@ se corta se rehace en una **VM nueva con la carpeta del bucket vacía**. Las pru
 
 ## 1. Protocolo (antes de cualquier código o VM)
 
-- [ ] 1.1 `docs/PLAN_PRUEBAS.md` § 49 «MB01 — modelos más baratos (protocolo, escrito antes de medir)»: palanca,
+- [x] 1.1 `docs/PLAN_PRUEBAS.md` § 49 «MB01 — modelos más baratos (protocolo, escrito antes de medir)»: palanca,
   nombres, semillas, sorteos, tope, paso 1 (tiempo y N′), paso 2 (pools, ruido, regla, controles, control del corte),
   adopción y limitaciones. Verificar: ninguna ganancia de la receta nueva citada; los nombres `cf01_m25_c10*` no están
   en `catalogo/` ni en `catalogo.CATALOGOS` (`grep`)
-- [ ] 1.2 `proposal.md`, `design.md` (decisiones 1 a 12) y las deltas de `medicion-de-mejoras` y `corrida-mensual`.
+- [x] 1.2 `proposal.md`, `design.md` (decisiones 1 a 12) y las deltas de `medicion-de-mejoras` y `corrida-mensual`.
   Verificar: `openspec validate modelos-mas-baratos --strict`
-- [ ] 1.3 `docs/MEJORAS.md`, paso 12: una línea que remite al § 49. Verificar: `git diff` de `docs/MEJORAS.md` es esa
+- [x] 1.3 `docs/MEJORAS.md`, paso 12: una línea que remite al § 49. Verificar: `git diff` de `docs/MEJORAS.md` es esa
   línea
-- [ ] 1.4 Commit y push de la rama con 1.1 a 1.3. Verificar: el commit es anterior al primero que toca
+- [x] 1.4 Commit y push de la rama con 1.1 a 1.3. Verificar: el commit es anterior al primero que toca
   `pipeline_competencia02/`, `experimentos/`, `scripts/`, `catalogo/` o `pruebas/`, y está en `origin`
 
 ## 2. Código del paso 1: tiempo (sin VM)
 
-- [ ] 2.1 `experimentos/tr01_tiempo.py --fraccion F`: pisa el muestreo de la receta de la carpeta (f y peso 1/f) solo
+- [x] 2.1 `experimentos/tr01_tiempo.py --fraccion F`: pisa el muestreo de la receta de la carpeta (f y peso 1/f) solo
   para el reloj, escribe en el resumen la receta medida y los tres estadísticos de t₁₇ (media, mediana, máximo); sin
   la opción, el resumen es el de siempre. Verificar: prueba con datos sintéticos (con `--fraccion 0.1` las filas por
   semilla son las de f = 0,1; sin ella, iguales a hoy)
-- [ ] 2.2 `catalogo.py`: `CATALOGOS["cf01_m25_c10"]` (deriva de `cf01_m25`, `fraccion` 0,1, binario, `semillas`
+- [x] 2.2 `catalogo.py`: `CATALOGOS["cf01_m25_c10"]` (deriva de `cf01_m25`, `fraccion` 0,1, binario, `semillas`
   20261244–20261303, evaluador MB01) y `catalogo/estrategias_cf01_m25_c10.json` derivado. Verificar: pruebas del
   catálogo (valida; 60 semillas sin ninguna de 20261124–20261208 ni 20261224–20261243; `muestreo_continua` f = 0,1 y
   peso 10; hiperparámetros, rondas y variables iguales a los de `cf01_m25`; los catálogos versionados siguen validando
   con sus huellas)
-- [ ] 2.3 `scripts/mb01_vm.sh tiempo` (cadena de 2020, 202001 con plazo 0, carpeta hasta 202006 con
+- [x] 2.3 `scripts/mb01_vm.sh tiempo` (cadena de 2020, 202001 con plazo 0, carpeta hasta 202006 con
   `cf01_m25_t10_rj` derivado con 10 semillas sin commitear, `tr01_tiempo` dos veces: M25 y `--fraccion 0.10`;
   `resultados/mb01_tiempo_m25.json` y `_c10.json`, copia en `gs://…/mb01/`). Verificar: `bash -n`; encabezado «no
   correr antes de la revisión»
 
 ## 3. Código del paso 2: pools, ruido y regla (sin VM)
 
-- [ ] 3.1 `experimentos/mb01_baratos.py` modo `nulo`: solo los pools de `cf01_m25` (sha256 contra el manifiesto de cada
+- [x] 3.1 `experimentos/mb01_baratos.py` modo `nulo`: solo los pools de `cf01_m25` (sha256 contra el manifiesto de cada
   carpeta, train del pliegue, semillas del protocolo); σ_d, σ_S5 y R_d(8) de los cinco pliegues con 1.000 sorteos
   (semilla 20261207), los controles `m25_igual_a_re01_n8` y `fila0_igual`, y la guía del § 49 punto 15 recalculada;
   `resultados/mb01_nulo.json` sin ninguna métrica de `cf01_m25_c10`. Verificar: pruebas con puntajes sintéticos
   (sorteo reproducible; el control falla si cambia un puntaje de M25; el modo no lee la carpeta de la receta nueva)
-- [ ] 3.2 Modo `evaluar`: se niega sin `resultados/mb01_nulo.json` o sin `resultados/mb01_tiempo_c10.json`
+- [x] 3.2 Modo `evaluar`: se niega sin `resultados/mb01_nulo.json` o sin `resultados/mb01_tiempo_c10.json`
   commiteados; Δ̄_d, S̄5, veto, C1 y C2 (60 semillas, grilla de E01, τ = 0,008582, corte 2,325 %), la decisión, los
   descriptivos del punto 14 y los controles del punto 12 (`nulo_escrito`, `n_prima_escrito`, `muestras_distintas`,
   `mismos_clientes`, semillas sin cruce con el pool de M25); `resultados/mb01_baratos.json`. Verificar: pruebas con
   puntajes sintéticos (efecto conocido recuperado; S̄5 ≥ 0 con un pliegue que veta → no se adopta y nombra el
   pliegue; C1 o C2 que fallan → no se adopta y dice cuál; semilla del pool de M25 en la receta → error)
-- [ ] 3.3 `scripts/mb01_vm.sh` acciones `pool <meses…>` (cadena desde el crudo con las clases de 201907 y 201910,
+- [x] 3.3 `scripts/mb01_vm.sh` acciones `pool <meses…>` (cadena desde el crudo con las clases de 201907 y 201910,
   `fabrica --catalogo cf01_m25_c10 --objetivo binary --meses <train de d>` a `gs://…/mb01/pliegues/<d>/cf01_m25_c10/`;
   se niega si la carpeta del bucket no está vacía), `nulo` y `evaluar` (bajan solo para leer `r02/pliegues` y
   `tm01/pliegues/201910`). Verificar: `bash -n`
-- [ ] 3.4 `scripts/verificar_mb01.py`: las constantes del § 49 contra el código (semillas de los dos pools, sorteo,
+- [x] 3.4 `scripts/verificar_mb01.py`: las constantes del § 49 contra el código (semillas de los dos pools, sorteo,
   fórmula de N′ y mínimo, τ, corte, pliegues, nombres, regla). Verificar: sale con 0 y entra en las pruebas; falla si se
   cambia una constante del código
 

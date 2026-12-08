@@ -288,3 +288,64 @@ class TestBrazosL01(unittest.TestCase):
                 self.assertEqual([m["semilla"] for m in e["modelos"]], [m["semilla"] for m in eb["modelos"]])
                 self.assertTrue(all(m["archivo"].startswith(f"{e['id']}/") and nombre in e["id"] for m in e["modelos"]))
                 self.assertNotIn("muestreo_continua", e)
+
+
+class TestBrazoMB01(unittest.TestCase):
+    """modelos-mas-baratos, tarea 2.2 (PLAN_PRUEBAS.md § 49, puntos 1 a 3): cf01_m25_c10 es el binario de cf01_m25 con
+    una sola palanca (CONTINUA al 10 %, peso 10) y 60 semillas que nada usó; el multiclase queda el de cf01_m25."""
+    NOMBRE = "cf01_m25_c10"
+    SEMILLAS = list(range(20261244, 20261304))
+    USADAS = set(range(20261124, 20261209)) | set(range(20261224, 20261244))   # catálogos, pools, R02, H01, A01
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base, cls.cat = K.cargar(K.archivo("cf01_m25")), K.cargar(K.archivo(cls.NOMBRE))
+        cls.b0, cls.m0 = (next(e for e in cls.base["estrategias"] if e["objetivo"] == o) for o in ("binary", "multiclass"))
+        cls.b, cls.m = (next(e for e in cls.cat["estrategias"] if e["objetivo"] == o) for o in ("binary", "multiclass"))
+
+    def test_valida_y_deriva_del_cf01_m25_versionado(self):
+        K.validar(self.cat)
+        self.assertEqual(self.cat["deriva_de"], {"catalogo": "cf01_m25", "archivo": "catalogo/estrategias_cf01_m25.json",
+                                                 "sha256": K.sha256(K.archivo("cf01_m25"))})
+        self.assertFalse(K.tiene_publicados(self.NOMBRE))   # recién derivado: se fabrica en los pliegues
+        self.assertIn("MB01", self.cat["estado"])
+
+    def test_60_semillas_nuevas(self):
+        self.assertEqual(K.SEMILLAS_MB01, (20261244, 20261303))
+        self.assertEqual([x["semilla"] for x in self.b["modelos"]], self.SEMILLAS)
+        self.assertFalse(set(self.SEMILLAS) & self.USADAS)
+        self.assertTrue(all(x["archivo"].startswith("binario_cf01_m25_c10_60s/") and x["sha256"] is None
+                            for x in self.b["modelos"]))
+        for nombre in K.CATALOGOS:   # ningún otro catálogo versionado las usa
+            if nombre == self.NOMBRE or not K.archivo(nombre).exists():
+                continue
+            usadas = {x["semilla"] for e in K.cargar(K.archivo(nombre))["estrategias"] for x in e["modelos"]}
+            self.assertFalse(usadas & set(self.SEMILLAS), nombre)
+
+    def test_una_sola_palanca(self):
+        self.assertEqual(self.b["muestreo_continua"]["fraccion"], 0.1)
+        self.assertEqual(self.b["muestreo_continua"]["peso"], 10)
+        self.assertEqual((self.b0["muestreo_continua"]["fraccion"], self.b0["muestreo_continua"]["peso"]), (0.25, 4))
+        distintos = {k for k in set(self.b) | set(self.b0) if self.b.get(k) != self.b0.get(k)}
+        self.assertEqual(distintos, {"id", "modelos", "candidato", "corte", "muestreo_continua"})   # params y rondas iguales
+        self.assertEqual(self.b["corte"]["fraccion"], 0.02325)   # heredado, no derivado (§ 49, punto 13)
+        self.assertIn("f = 0.1;", self.b["candidato"])
+        self.assertNotIn("f = 0.25", self.b["candidato"])
+        for k in ("tratamiento", "target", "features", "promedio", "target_version"):   # las mismas variables
+            self.assertEqual(self.cat[k], self.base[k], k)
+        self.assertNotIn("variables", self.cat)
+        self.assertEqual(self.m, self.m0)   # el multiclase de cf01_m25: mismos archivos y sha256, no se fabrica
+
+    def test_la_fabrica_lo_acepta(self):
+        from entrenamiento import fabrica as F
+        self.assertEqual(len(F.plan(F.solo_objetivo(self.cat, "binary"))), 60)
+
+    def test_el_versionado_es_el_que_sale_de_derivar(self):
+        # el JSON no se escribió a mano: derivar otra vez da lo mismo salvo la hora
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = {**K.CATALOGOS[self.NOMBRE], "archivo": Path(tmp) / "c.json"}
+            with mock.patch.dict(K.CATALOGOS, {self.NOMBRE: spec}):
+                otro = K.derivar(self.NOMBRE)
+        self.assertEqual({k: v for k, v in otro.items() if k != "creado"},
+                         {k: v for k, v in self.cat.items() if k != "creado"})
