@@ -1,0 +1,88 @@
+{
+ "experimento": "tr01_tiempo",
+ "protocolo": "PLAN_PRUEBAS.md § 47, TR01 (a); con --fraccion 0.1: PLAN_PRUEBAS.md § 49, MB01 paso 1 (solo reloj)",
+ "inicio_utc": "2026-12-08T01:37:34",
+ "carpeta": "pipeline_competencia02/entornos/mb01_tiempo_20261208T010741",
+ "estrategia": "reajuste_cf01_m25_t10",
+ "ventana": {
+  "leida": [
+   201903,
+   201904,
+   201905,
+   201906,
+   201907,
+   201908,
+   201909,
+   201910,
+   201911,
+   201912,
+   202001,
+   202002,
+   202003,
+   202004
+  ],
+  "meses_reales": 14,
+  "repetidos": [
+   202002,
+   202003,
+   202004
+  ],
+  "extra": 0.03,
+  "filas_reales": 1900886,
+  "filas": 2357514,
+  "meses": 17,
+  "como_la_de": "202009 (201903–202007)"
+ },
+ "lectura_14_s": 40.8,
+ "dataset_s": 19.5,
+ "fijo_s": 70.1,
+ "por_semilla": [
+  29.6,
+  29.4,
+  29.2,
+  29.9,
+  29.7,
+  29.1,
+  28.9,
+  29.5,
+  29.1,
+  29.6
+ ],
+ "s_por_semilla": 29.4,
+ "t17_s": {
+  "media": 29.4,
+  "mediana": 29.4,
+  "maximo": 29.9
+ },
+ "pico_memoria_mb": 25002,
+ "hilos": 8,
+ "antes_s": 30.3,
+ "despues_s": 81.5,
+ "plazo_s": 698.5,
+ "N": 18,
+ "minimo": 5,
+ "entra": true,
+ "mes_estimado_s": 711.1,
+ "formula": "N = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇) / t₁₇⌋)",
+ "receta_medida": {
+  "muestreo_continua": {
+   "fraccion": 0.1,
+   "peso": 10.0,
+   "muestra": "semilla del modelo: numpy.random.default_rng(semilla) elige round(f · n_continua) CONTINUA sin reposición en el orden del entrenamiento (mes, cliente); todas las BAJA+1 y BAJA+2 (entrenamiento.fabrica.muestra_continua)"
+  },
+  "de_la_carpeta": 0.25,
+  "filas_por_semilla": [
+   252600,
+   252600,
+   252600,
+   252600,
+   252600,
+   252600,
+   252600,
+   252600,
+   252600,
+   252600
+  ],
+  "protocolo": "PLAN_PRUEBAS.md § 49, MB01 paso 1 (solo reloj)"
+ }
+}

@@ -5696,3 +5696,30 @@ la etiqueta (202001–202006) y **comprobar la restauración** («carpeta y base
   sustituta y el reporte lo dice.
 - **El control del corte usa τ de `cf01`** (20 semillas, 201908 y 201909): es el margen que usó M01, no uno medido
   para los pliegues.
+
+## 50. Resultados de MB01
+
+### Paso 1 — tiempo y N′ (8-dic, `dmeyf-vm-mb01-tiempo`, commit `5010acf`)
+
+`scripts/mb01_vm.sh tiempo` en una `n2-highmem-8` nueva (STANDARD, 8 hilos), con la ventana sintética de 17 meses de
+TR01 (a) y las dos recetas en la misma sesión, primero M25 (`resultados/mb01_tiempo_m25.json` y
+`resultados/mb01_tiempo_c10.json`; log en `gs://agustinarazanov_buckito2026/mb01/logs/tiempo_20261208T010741.log`).
+Sin ganancias: no se puntuó ningún modelo.
+
+| Receta | t₁₇ media | mediana | máximo | f₁₇ | T_antes | T_después | plazo | N |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cf01_m25` (f = 0,25, peso 4) | 61,3 s | 61,0 s | 63,4 s | 73,1 s | 30,3 s | 81,5 s | 698,5 s | **8** |
+| `cf01_m25_c10` (f = 0,10, peso 10) | 29,4 s | 29,4 s | 29,9 s | 70,1 s | 30,3 s | 81,5 s | 698,5 s | **N′ = 18** |
+
+- **Control de la sesión:** el N de M25 es 8, el mismo de TR01 (§ 48: t₁₇ 60,1 s, f₁₇ 69,6 s, N = 8), así que el
+  reloj de esta VM es comparable y se sigue (§ 49, punto 7).
+- **N′ = min(30, ⌊(0,90 · (698,5 − 30,3) − 70,1) / 29,4⌋) = ⌊18,07⌋ = 18** (mínimo 5). Una semilla con f = 0,10 tarda
+  0,48 de una con f = 0,25, menos que el ≈ 0,60 de M01 que usaba la guía del paso 12 de `docs/MEJORAS.md` (N ≈ 14);
+  f₁₇′ casi no cambia (70,1 contra 73,1 s), como suponía la guía.
+- **Memoria:** `tr01_tiempo` no registra el pico (`pico_memoria_gb` nulo); en el control de las 01:28 UTC, durante el
+  reloj de M25, la VM usaba 21 GB de 62 (`free -g`). TR01 midió 25,0 GB de pico en la misma ventana.
+- **Orden:** c10 corrió segundo; su lectura pudo beneficiarse de la caché de disco (f₁₇′ 3 s menor). Con f₁₇′ = 73,1 s,
+  N′ seguiría siendo 17,97 → 17; la diferencia no cambia que N′ > 8, y la regla usa el N′ escrito acá: **18**.
+
+N′ = 18 > 8: sigue el paso 2. Este resultado se commitea y se pushea antes de fabricar ningún pool.
+

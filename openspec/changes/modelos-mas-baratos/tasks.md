@@ -63,18 +63,20 @@ se corta se rehace en una **VM nueva con la carpeta del bucket vacía**. Las pru
 
 ## 4. Revisión antes de cualquier VM
 
-- [ ] 4.1 Revisión independiente del código de los grupos 2 y 3 (`/code-review`), correcciones, push y PR abierto como
+- [x] 4.1 Revisión independiente del código de los grupos 2 y 3 (`/code-review`), correcciones, push y PR abierto como
   borrador. Verificar: GitHub Actions en verde en el último commit; ninguna VM del cambio creada antes (`docs/nube.md`
   y las horas de creación)
 
 ## 5. Paso 1 en la VM: tiempo y N′
 
-- [ ] 5.1 **[VM]** `mb01_vm.sh tiempo` en una VM nueva. Escribir en el § 50 f₁₇, t₁₇ (media, mediana, máximo), pico de
+- [x] 5.1 **[VM]** `mb01_vm.sh tiempo` en una VM nueva. Escribir en el § 50 f₁₇, t₁₇ (media, mediana, máximo), pico de
   memoria, T_antes, T_después, plazo, N de M25 de la sesión y **N′**; traer los dos JSON. Verificar: el commit con N′
   es anterior a fabricar ningún pool; si el N de M25 de la sesión no es 8, **se para y se informa** a Agustina antes
   del grupo 6; si **N′ ≤ 8**, «no se adopta» en el § 50, la Sección 6 y el paso 12 de `docs/MEJORAS.md`, y se salta al
   grupo 9 (los grupos 6 a 8 se tachan con la nota)
 
+  Hecho el 8-dic (`dmeyf-vm-mb01-tiempo`, 01:01–01:40 UTC, ≈ 0,65 VM-hora): N de M25 = 8, **N′ = 18** (§ 50). Cuatro
+  controles de ≈ 10 min, sin incidentes; VM borrada.
 ## 6. Paso 2 en la VM: pools y regla
 
 - [ ] 6.1 **[VM]** `mb01_vm.sh nulo`. Escribir en el § 50 σ_d, σ_S5, R_d(8), los controles y la guía del punto 15
