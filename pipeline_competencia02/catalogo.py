@@ -45,6 +45,9 @@ campo, todas, como siempre. Una estrategia con `respaldo: true` es una alternati
                                                      hiperparámetros y rondas de la búsqueda de H01 (PLAN_PRUEBAS.md
                                                      § 41); con las semillas nuevas de R02. Se derivan de los
                                                      resultados versionados de H01, después de escribirlos.
+  cf01_m25_c10                                       el binario de cf01_m25 con el 10 % de CONTINUA (peso 10) y 60
+                                                     semillas nuevas; multiclase de cf01_m25. Brazo de MB01, solo para
+                                                     los pliegues (modelos-mas-baratos, PLAN_PRUEBAS.md § 49).
 Roles: binario = RECOMENDACIÓN PROVISIONAL, score P(BAJA+1 ∪ BAJA+2); multiclase = ALTERNATIVA, score P(BAJA+2).
 Un catálogo puede tener más alternativas (n-estrategias): `validar` exige al menos dos estrategias, exactamente una
 recomendada y ids distintos.
@@ -367,6 +370,20 @@ CATALOGOS["cf01_m25_t10_rj"]["estado"] = ("ACTIVO desde el 7-dic (todos-los-mese
                                           "termina dentro del plazo, el estático (la sustituta). Decisión a priori del "
                                           "7-dic, no validada en 2019; tiempo y ensayo en PLAN_PRUEBAS.md § 48")
 ACTIVO = "cf01_m25_t10_rj"
+# MB01 (modelos-mas-baratos, PLAN_PRUEBAS.md § 49): una sola palanca sobre cf01_m25, CONTINUA al 10 % con peso 10. Solo
+# el binario (el reentrenamiento entrena solo el binario; el multiclase queda el de cf01_m25 y no se fabrica), con 60
+# semillas que nada usó (las usadas: 20261124–20261208 y 20261224–20261243): con la misma semilla, la muestra de
+# f = 0,10 es un subconjunto de la de f = 0,25 y los dos pools quedarían correlacionados (§ 49, punto 3). Se fabrica
+# solo en los cinco pliegues; nunca se publica. El corte no se deriva: se hereda (2,325 %) y se controla (punto 13).
+SEMILLAS_MB01 = (20261244, 20261303)
+CATALOGOS["cf01_m25_c10"] = {
+    "archivo": RAIZ / "catalogo" / "estrategias_cf01_m25_c10.json", "deriva_de": "cf01_m25", "fraccion": 0.1,
+    "objetivos": ("binary",), "semillas": SEMILLAS_MB01, "sufijo": "cf01_m25_c10", "target_version": 2,
+    "evaluador": ("un cambio posterior (MB01 no lo deriva: lo hereda y lo controla con C1 y C2, experimentos/"
+                  "mb01_baratos, PLAN_PRUEBAS.md § 49, punto 13)"),
+    "estado": ("BRAZO DE MB01, no activo: el binario de cf01_m25 con todas las bajas y el 10 % de CONTINUA con peso 10 "
+               "(una sola palanca), con 60 semillas nuevas; el multiclase es el de cf01_m25. Solo para los pliegues; "
+               "nunca se publica (modelos-mas-baratos, PLAN_PRUEBAS.md § 49)")}
 
 
 def limpieza_l01(patrones) -> dict:
@@ -806,6 +823,9 @@ def derivar(nombre: str) -> dict:
         id_base = e["id"]
         e["id"] = e["id"].replace(f"_{base}_", f"_{spec['sufijo']}_")
         if f is not None:
+            if e.get("muestreo_continua"):   # MB01: la base ya tenía muestreo (cf01_m25); el texto dice solo el nuevo
+                e["candidato"] = e["candidato"].replace(
+                    f"; muestreo de CONTINUA f = {e['muestreo_continua']['fraccion']:g}", "")
             e["candidato"] = f"{e['candidato']}; muestreo de CONTINUA f = {f:g}"
             e["muestreo_continua"] = {"fraccion": f, "peso": 1 / f,
                                       "muestra": ("semilla del modelo: numpy.random.default_rng(semilla) elige "
@@ -867,6 +887,8 @@ def derivar(nombre: str) -> dict:
         if spec.get("semillas"):   # R02: otras semillas que las de la base (primera y última, consecutivas)
             semillas = list(range(spec["semillas"][0], spec["semillas"][1] + 1))
             e["candidato"] = f"{e['candidato']}; semillas {semillas[0]}–{semillas[-1]}"
+            if len(semillas) != len(e["modelos"]):   # MB01: 60 y no 20; el id (y la carpeta) dice cuántas
+                e["id"] = e["id"].replace(f"_{len(e['modelos'])}s", f"_{len(semillas)}s")
         e["modelos"] = [{"semilla": s, "archivo": f"{e['id']}/semilla_{s}.txt", "sha256": None} for s in semillas]
     spec["archivo"].write_text(json.dumps(cat, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return cat

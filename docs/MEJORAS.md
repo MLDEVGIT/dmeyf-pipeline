@@ -236,6 +236,24 @@ reentrenamiento es la de `cf01_m25`.** Respaldo: `resultados/tm01_etapa1.json` y
 y el reentrenamiento como recomendación (`cf01_m25_t10_rj`; decisión a priori, con tiempo, equivalencias y ensayo
 descriptivo, TR01). W01 (largo de la ventana en 201910) es descriptiva.
 
+## Sección 6 — a igual tiempo (MB01; `docs/PLAN_PRUEBAS.md` § 49 y § 50; medida el 8-dic: no se adopta)
+
+Cambio `modelos-mas-baratos`. **Otra regla que la de las Secciones 2 a 5**: una regla de **no pierde** a igual tiempo,
+escrita antes de medir (§ 49, punto 11), porque la de mejora tendría ≈ 7–8 % de potencia para el efecto esperado
+(paso 12). Se compara el ensamble de N′ semillas de la receta nueva con el de 8 de M25, el que produce hoy la salida,
+en los cinco pliegues, con 1.000 sorteos de pools de 60; σ_d del nulo 8 contra 8 de M25. Se adopta solo si S̄5 ≥ 0,
+ningún Δ̄_d < −2·σ_d y el control del corte (C1 y C2) pasa. No es sumable con las otras secciones.
+
+| Fila | Brazo | N | S̄5 | ±2·σ_S5 | ¿veta algún pliegue? | C1 (transferencia) | C2 (arrepentimiento en 2,325 %) | Veredicto | Adoptado | Sumable |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `cf01_m25_c10` (CONTINUA al 10 %, peso 10) contra M25 con 8 | 18 contra 8 | +17,13 M | ±16,40 M | no | pasa (7,63 % ≤ 8,04 %) | **falla** (3,89 % > 3,50 %) | **no se adopta** | no | no |
+
+N′ = 18 sale del reloj (t₁₇′ 29,4 s contra 61,3 s de M25 en la misma sesión). Controles cumplidos. A igual tiempo rinde
+más en la banda de 2,0 a 3,5 % en los cinco pliegues, pero en el corte heredado de 2,325 % queda más lejos de su
+máximo que M25, también sin los dos pliegues con que se eligió ese corte (4,59 % contra 3,57 %); adoptarla pediría un
+corte propio (otro cambio, con su protocolo). Respaldo:
+`resultados/mb01_tiempo_m25.json`, `mb01_tiempo_c10.json`, `mb01_nulo.json` y `mb01_baratos.json`.
+
 ## Orden planeado
 
 Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-pipeline/tasks.md`, que ahora apunta acá):
@@ -353,9 +371,14 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
      como M01 (§ 25: «acá no se busca ganar: se busca **no perder** y ahorrar tiempo»), su protocolo escribe una regla
      de no pierde justificada por el tiempo (margen, meses y control del corte, fijados ahí) y **se commitea antes de
      cualquier código o VM**.
+     **Protocolo (MB01):** `docs/PLAN_PRUEBAS.md` § 49; el resultado, en el § 50 y en una Sección 6 de este registro.
+   - **Resultado (8-dic, `PLAN_PRUEBAS.md` § 50): no se adopta.** N′ = 18 (no 14: una semilla con f = 0,10 tarda
+     0,48 de una de M25). S̄5 = +17,13 M con los cinco Δ̄_d positivos, pero falla el control del corte C2: en 2,325 %
+     el arrepentimiento medio es 3,89 % contra 2,64 % de M25 (tope 3,50 %). Sección 6. El catálogo activo sigue siendo
+     `cf01_m25_t10_rj` y la etiqueta, `clase-cf01-m25-v7`. `cf01_m25_b305`, si se mide, va encima de `cf01_m25`.
    - **`cf01_m25_b305`, postergado.** Con cinco pliegues no mejora (S5 = +7,98 M contra 11,03 M), aunque la lectura
      pareada contra la fila 0b da +9,65 M, positiva en los cinco pliegues (§ 48, descriptiva). Si se mide, va **encima
-     de `modelos-mas-baratos`** y con su propio protocolo («en orden, no en paralelo»: los dos cambian la receta).
+     de la receta que deje `modelos-mas-baratos`** (`cf01_m25`, que no cambió) y con su propio protocolo («en orden, no en paralelo»: los dos cambian la receta).
    - **Descartados: el especialista con segunda etapa (1.º de la Primera, Valdez) y los modelos por profundidad de
      historia (2.º, Franco)** (`docs/antecedentes/competencia-1/podio.md`). (1) Medirlos pide **validación anidada en el
      tiempo**: la segunda etapa de Valdez entrena con las probabilidades de un modelo de meses anteriores, y Franco

@@ -24,8 +24,15 @@ Entrada: --ejecucion, una carpeta preparada con --hasta 202006 y el catálogo co
 Como N todavía no se sabe, esa carpeta usa el catálogo derivado en la VM con `--semillas 10` (scripts/tr01_vm.sh; ese
 archivo no se commitea): la receta es la misma con cualquier N, y las semillas medidas son sus primeras.
 
+--fraccion F (MB01, PLAN_PRUEBAS.md § 49, punto 6): la misma medición con el muestreo de CONTINUA de la receta pisado
+a f = F y peso 1/F (receta_medida), solo para el reloj: la carpeta y su catálogo no cambian. Con F = 0,10 da f₁₇′, t₁₇′
+y N′ (el N del resumen). El resumen dice además la receta medida y las filas de cada semilla, y su `protocolo` es el
+de MB01. Con o sin la opción, el resumen trae los tres estadísticos del tiempo por semilla (`t17_s`: media, que es
+t₁₇, mediana y máximo), que el § 49, punto 6, informa para las dos recetas; sin la opción, lo demás es lo de siempre.
+
 Uso: python -m experimentos.tr01_tiempo --ejecucion <carpeta> --antes 31 --despues 90 [--semillas 10] [--hilos 8]
      python -m experimentos.tr01_tiempo --ejecucion <carpeta> --medido-en <carpeta que corrió 202001 con plazo 0>
+     python -m experimentos.tr01_tiempo --ejecucion <carpeta> --medido-en <carpeta> --fraccion 0.10 --salida <json>
 """
 from __future__ import annotations
 
@@ -75,6 +82,15 @@ def antes_y_despues(raiz: Path, mes: int) -> tuple[float, float]:
     return round(antes, 1), round(float(est["total_desde_entrada_s"]) - antes, 1)
 
 
+def receta_medida(receta: dict, fraccion: float | None) -> dict:
+    """La receta con que se mide el reloj: la de la carpeta o, con `fraccion`, la misma con el muestreo de CONTINUA
+    pisado a f = fraccion y peso 1/fraccion (MB01). Nada más cambia: params, rondas, semillas y ventana."""
+    if fraccion is None:
+        return receta
+    return {**receta, "muestreo_continua": {**(receta.get("muestreo_continua") or {}),
+                                            "fraccion": fraccion, "peso": 1 / fraccion}}
+
+
 def ventana_sintetica(X: np.ndarray, etiqueta: np.ndarray, por_mes: dict, repetidos=REPETIDOS, extra: float = EXTRA,
                       semilla: int = SEMILLA_EXTRA) -> tuple[np.ndarray, np.ndarray, dict]:
     """X y etiqueta de la ventana real (filas por mes, en orden) más las de `repetidos` copiadas al final como tres
@@ -104,7 +120,11 @@ def main(argv=None) -> int:
     ap.add_argument("--semillas", type=int, default=MAX_SEMILLAS, help=f"cuántas semillas medir (hasta {MAX_SEMILLAS})")
     ap.add_argument("--hilos", type=int, default=HILOS)
     ap.add_argument("--salida", type=Path, default=SALIDA)
+    ap.add_argument("--fraccion", type=float, metavar="F",
+                    help="pisa el muestreo de CONTINUA de la receta (f = F, peso 1/F) solo para el reloj (MB01)")
     a = ap.parse_args(argv)
+    if a.fraccion is not None and not 0 < a.fraccion <= 1:
+        ap.error("--fraccion entre 0 (excluido) y 1")
     if a.medido_en:
         a.antes, a.despues = antes_y_despues(a.medido_en, 202001)
     if a.antes is None or a.despues is None:
@@ -116,7 +136,7 @@ def main(argv=None) -> int:
     e = R.estrategia(cat)
     if e is None:
         raise SystemExit("el catálogo de la carpeta no tiene una estrategia de reajuste")
-    receta, meses = e["receta"], R.ventana(MES, e["receta"])
+    receta, meses = receta_medida(e["receta"], a.fraccion), R.ventana(MES, e["receta"])
     if len(receta["semillas"]) < a.semillas:   # la carpeta de medir se prepara con el catálogo derivado con 10
         raise SystemExit(f"la receta de la carpeta tiene {len(receta['semillas'])} semillas; se piden {a.semillas}")
     pred = [c for c, _ in json.loads((env.raiz / "modelos" / "predictores.json").read_text(encoding="utf-8"))
@@ -151,18 +171,30 @@ def main(argv=None) -> int:
     por_semilla = float(np.mean([m["entrenar_s"] for m in modelos]))
     plazo = plazo_vigente(a.despues)
     n = semillas_que_entran(plazo, a.antes, fijo, por_semilla)
-    res = {"experimento": "tr01_tiempo", "protocolo": "PLAN_PRUEBAS.md § 47, TR01 (a)",
+    tiempos = [m["entrenar_s"] for m in modelos]
+    protocolo = "PLAN_PRUEBAS.md § 47, TR01 (a)"
+    if a.fraccion is not None:
+        protocolo += f"; con --fraccion {a.fraccion:g}: PLAN_PRUEBAS.md § 49, MB01 paso 1 (solo reloj)"
+    res = {"experimento": "tr01_tiempo", "protocolo": protocolo,
            "inicio_utc": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()), "carpeta": mostrar(env.raiz),
            "estrategia": e["id"], "ventana": {"leida": meses, **sintetica, "meses": MESES_CLASE,
                                               "como_la_de": "202009 (201903–202007)"},
            "lectura_14_s": round(lectura_14, 1), "dataset_s": round(dataset_s, 1), "fijo_s": round(fijo, 1),
-           "por_semilla": [m["entrenar_s"] for m in modelos], "s_por_semilla": round(por_semilla, 1),
+           "por_semilla": tiempos, "s_por_semilla": round(por_semilla, 1),
+           "t17_s": {"media": round(por_semilla, 1), "mediana": round(float(np.median(tiempos)), 1),
+                     "maximo": max(tiempos)},   # § 49, punto 6: los tres, para M25 y para f = 0,10
            "pico_memoria_mb": R.pico_memoria_mb(), "hilos": a.hilos, "antes_s": a.antes, "despues_s": a.despues,
            "plazo_s": plazo, "N": n, "minimo": MIN_SEMILLAS, "entra": n >= MIN_SEMILLAS,
            "mes_estimado_s": round(a.antes + fijo + n * por_semilla + a.despues, 1),
            "formula": f"N = min({MAXIMO}, ⌊({FRACCION:.2f}·(plazo − T_antes) − f₁₇) / t₁₇⌋)".replace(".", ",")}
+    if a.fraccion is not None:   # MB01: qué receta se midió (§ 49, punto 6)
+        res["receta_medida"] = {"muestreo_continua": receta["muestreo_continua"],
+                                "de_la_carpeta": (e["receta"].get("muestreo_continua") or {}).get("fraccion"),
+                                "filas_por_semilla": [m.get("muestra", {}).get("filas") for m in modelos],
+                                "protocolo": "PLAN_PRUEBAS.md § 49, MB01 paso 1 (solo reloj)"}
     a.salida.write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"f₁₇ {fijo:.1f} s, t₁₇ {por_semilla:.1f} s, plazo {plazo:g} s: N = {n} "
+    print(("" if a.fraccion is None else f"receta con f = {a.fraccion:g} (solo reloj): ")
+          + f"f₁₇ {fijo:.1f} s, t₁₇ {por_semilla:.1f} s, plazo {plazo:g} s: N = {n} "
           f"({'entra' if res['entra'] else 'NO entra: el activo es el estático'}); resumen en {mostrar(a.salida)}")
     return 0
 

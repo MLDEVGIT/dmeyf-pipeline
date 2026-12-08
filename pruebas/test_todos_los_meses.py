@@ -754,6 +754,69 @@ class TestTR01(unittest.TestCase):
             (d / "registro" / "meses" / "202001.json").write_text(json.dumps({"total_desde_entrada_s": 140}))
             self.assertEqual(TR.antes_y_despues(d, 202001), (31.1, 108.9))
 
+    def tiempo_con_fraccion(self, d: Path, *extra) -> tuple[dict, list[int]]:
+        """tr01_tiempo.main de punta a punta sobre una carpeta sintética con la receta de M25 (f = 0,25): la lectura
+        (reajuste.cargar) devuelve 14 meses al azar; entrenan los modelos reales. Devuelve el resumen y las filas con
+        que entrenó cada semilla (de reajuste.un_modelo)."""
+        receta = {"params": S.PARAMS, "rondas": 3, "semillas": [11, 12],
+                  "ventana": {"primer_mes": 201903, "max_meses": None, "ultimo": "M-2"},
+                  "muestreo_continua": {"fraccion": 0.25, "peso": 4.0}, "plazo_s": 780, "medido_en": "prueba"}
+        (d / "modelos").mkdir(parents=True, exist_ok=True)
+        (d / "entorno.json").write_text("{}", encoding="utf-8")
+        (d / "modelos" / "estrategias.json").write_text(json.dumps({"estrategias": [
+            {"id": "reajuste_s", "tipo": K.REAJUSTE_TIPO, "objetivo": "binary", "receta": receta}]}), encoding="utf-8")
+        (d / "modelos" / "predictores.json").write_text(json.dumps(
+            {"predictores": [[p, "DOUBLE"] for p in ("a", "b", "c")]}), encoding="utf-8")
+        meses = R.ventana(TR.MES, receta)
+        rng = np.random.default_rng(3)
+        X = rng.normal(size=(200 * len(meses), 3))
+        y = (rng.random(len(X)) < 0.1).astype("int8")
+        por_mes = {str(m): {"filas": 200} for m in meses}
+        filas, real = [], R.un_modelo
+
+        def un_modelo(*args, **kw):
+            r = real(*args, **kw)
+            filas.append(r["muestra"]["filas"])
+            return {**r, "entrenar_s": 1.0 + 2 * len(filas)}   # modelos tan chicos tardan 0,0 s: un reloj fijo
+        salida = d / "resumen.json"
+        with mock.patch.object(TR.R, "cargar", return_value=(X, y, por_mes)), \
+                mock.patch.object(TR.R, "un_modelo", side_effect=un_modelo):
+            TR.main(["--ejecucion", str(d), "--antes", "30", "--despues", "90", "--semillas", "2", "--hilos", "1",
+                     "--salida", str(salida), *extra])
+        self.y_sintetica = TR.ventana_sintetica(X, y, por_mes)[1]
+        return json.loads(salida.read_text(encoding="utf-8")), filas
+
+    def test_fraccion_pisa_el_muestreo_solo_para_el_reloj(self):
+        # MB01 (PLAN_PRUEBAS.md § 49, punto 6): con --fraccion 0.1 cada semilla entrena con todas las bajas y
+        # round(0,1 · n_continua) CONTINUA; sin la opción, con las de f = 0,25 y el resumen de siempre más t17_s
+        with tempfile.TemporaryDirectory() as d:
+            sin, filas_sin = self.tiempo_con_fraccion(Path(d) / "sin")
+            con, filas_con = self.tiempo_con_fraccion(Path(d) / "con", "--fraccion", "0.1")
+        y = self.y_sintetica
+        bajas, continua = int((y != 0).sum()), int((y == 0).sum())
+        self.assertEqual(filas_sin, [bajas + round(0.25 * continua)] * 2)
+        self.assertEqual(filas_con, [bajas + round(0.1 * continua)] * 2)
+        self.assertEqual(con["receta_medida"]["filas_por_semilla"], filas_con)
+        self.assertEqual(con["receta_medida"]["muestreo_continua"]["fraccion"], 0.1)
+        self.assertEqual(con["receta_medida"]["muestreo_continua"]["peso"], 10)
+        self.assertEqual(con["receta_medida"]["de_la_carpeta"], 0.25)
+        for r in (con, sin):   # los tres estadísticos de t₁₇ en las dos (§ 49, punto 6)
+            t = r["por_semilla"]
+            self.assertEqual(r["t17_s"], {"media": r["s_por_semilla"], "mediana": round(float(np.median(t)), 1),
+                                          "maximo": max(t)})
+        self.assertEqual(set(con) - set(sin), {"receta_medida"})   # sin la opción, lo de siempre más t17_s
+        self.assertNotIn("receta_medida", sin)
+        self.assertEqual(sin["protocolo"], "PLAN_PRUEBAS.md § 47, TR01 (a)")
+        self.assertIn("§ 49, MB01", con["protocolo"])
+        # la receta de la carpeta no cambia: solo la copia que se mide
+        receta = {"muestreo_continua": {"fraccion": 0.25, "peso": 4.0, "muestra": "texto"}, "rondas": 3}
+        self.assertIs(TR.receta_medida(receta, None), receta)
+        pisada = TR.receta_medida(receta, 0.1)
+        self.assertEqual(pisada, {"muestreo_continua": {"fraccion": 0.1, "peso": 10.0, "muestra": "texto"}, "rondas": 3})
+        self.assertEqual(receta["muestreo_continua"]["fraccion"], 0.25)
+        with self.assertRaises(SystemExit):
+            TR.main(["--ejecucion", "x", "--antes", "1", "--despues", "1", "--fraccion", "0"])
+
     def test_ensayo(self):
         with tempfile.TemporaryDirectory() as d:
             ens, v6 = Path(d) / "e", Path(d) / "v"
