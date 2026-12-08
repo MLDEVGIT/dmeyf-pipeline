@@ -6,6 +6,9 @@ el desvío de 3 M del texto). Arma cada texto desde las constantes del código c
 del protocolo y lo busca en la sección (sin los cortes de línea); además compara el código con el catálogo
 (cf01_m25_c10 y el corte de cf01_m25) y con lo que fabrica y lee scripts/mb01_vm.sh. Sale con 1 si algo no coincide.
 
+Además, las cifras de los resultados (§ 50 y la fila de la Sección 6 de docs/MEJORAS.md) contra los JSON de
+resultados/ (mb01_tiempo_*, mb01_nulo y mb01_baratos), si existen.
+
 Uso: python scripts/verificar_mb01.py
 """
 from __future__ import annotations
@@ -114,11 +117,52 @@ def del_codigo() -> list[str]:
     return errores
 
 
+TITULO_50 = "## 50. Resultados de MB01"
+
+
+def m(x: float, signo: bool = True) -> str:
+    """Millones con dos decimales y coma, como los escribe el § 50 (con signo y «−» si signo)."""
+    return (f"{x / 1e6:+.2f}" if signo else f"{x / 1e6:.2f}").replace(".", ",").replace("-", "−")
+
+
+def p(x: float) -> str:
+    return f"{x * 100:.2f}".replace(".", ",")
+
+
+def de_resultados() -> list[str]:
+    """Las cifras del § 50 armadas desde los JSON (vacío si todavía no están)."""
+    r = RAIZ / "resultados"
+    if not (r / "mb01_baratos.json").exists():
+        return []
+    t = {k: json.loads((r / f"mb01_tiempo_{k}.json").read_text()) for k in ("m25", "c10")}
+    nu = json.loads((r / "mb01_nulo.json").read_text())["nulo"]
+    b = json.loads((r / "mb01_baratos.json").read_text())
+    c1, c2 = b["control_del_corte"]["C1"], b["control_del_corte"]["C2"]
+    out = [f"N′ = {t['c10']['N']}", *(f"| {t[k]['s_por_semilla']:.1f} s |".replace(".", ",") for k in ("m25", "c10")),
+           f"σ_S5 = {m(nu['sigma_S5'], False)} M", f"S̄5 = **{m(b['S5'])} M**",
+           f"{p(c2['cf01_m25_c10'])} % contra {p(c2['cf01_m25'])} % de M25, tope {p(c2['tope'])} %",
+           f"{p(c1['cf01_m25_c10'])} % contra {p(c1['cf01_m25'])} % de M25, tope {p(c1['tope'])} %",
+           "**Decisión: no se adopta**" if not b["se_adopta"] else "**Decisión: se adopta**"]
+    for d, v in b["por_pliegue"].items():
+        out.append(f"| {d} | {m(v['nuevo_n_prima'], False)} M | {m(v['M25_8'], False)} M | **{m(v['delta'])} M** | "
+                   f"{m(v['sigma'], False)} M | {m(-2 * v['sigma'])} M |")
+    return out
+
+
 def main() -> int:
     sec = " ".join(seccion((RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8"), TITULO).split())
     textos = esperados()
     faltan = [f"§ 49: {x}" for x in textos if x not in sec] + del_codigo()
     total = len(textos) + 4 + 7   # las de del_codigo: catálogo, semillas, corte, pliegues y 7 del script
+    res = de_resultados()
+    if res:
+        plan = (RAIZ / "docs" / "PLAN_PRUEBAS.md").read_text(encoding="utf-8")
+        s50 = " ".join(seccion(plan, TITULO_50).split())
+        mej = " ".join((RAIZ / "docs" / "MEJORAS.md").read_text(encoding="utf-8").split())
+        b = json.loads((RAIZ / "resultados" / "mb01_baratos.json").read_text())
+        fila = f"| {b['n_prima']} contra 8 | {m(b['S5'])} M | ±{m(2 * b['sigma_S5'], False)} M |"
+        faltan += [f"§ 50: {x}" for x in res if x not in s50] + ([] if fila in mej else [f"MEJORAS: {fila}"])
+        total += len(res) + 1
     for x in faltan:
         print(f"NO COINCIDE: {x}")
     print(f"{total - len(faltan)} comprobaciones bien, {len(faltan)} mal")

@@ -5747,3 +5747,54 @@ N′ = 18 > 8: sigue el paso 2. Este resultado se commitea y se pushea antes de 
   ≈ 93 % con +0,9 M por mes, 50 % sin efecto, 20 % con −0,5 M y 5 % con −1 M (mismos supuestos del § 49).
 
 Este resultado se commitea y se pushea antes de puntuar ningún modelo de `cf01_m25_c10`.
+
+### Paso 2 — pools y regla (8-dic, `dmeyf-vm-mb01-a` y `dmeyf-vm-mb01-b`, commit `0cf8641`)
+
+`scripts/mb01_vm.sh pool` en dos VMs nuevas, con las carpetas del bucket vacías (201906–201908 en una y 201909–201910
+en la otra; 60 modelos de `cf01_m25_c10` por pliegue en `gs://…/mb01/pliegues/<d>/cf01_m25_c10/`), y
+`scripts/mb01_vm.sh evaluar` en la que terminó última (`resultados/mb01_baratos.json`; logs en `gs://…/mb01/logs/`).
+1.000 sorteos con la semilla 20261207: nuevo(18) = `orden[:18]` del pool de `cf01_m25_c10` contra M25(8) =
+`orden[:8]` del de `cf01_m25`, con N′ = 18 y el nulo leídos de los archivos commiteados.
+
+**Controles** (punto 12): todos verdaderos: sha256 y train de cada pliegue, semillas del protocolo, semillas sin cruce
+con el pool de M25, la receta de los manifiestos igual a la del catálogo commiteado, `mismos_clientes`,
+`muestras_distintas` (60 de 60 en cada pliegue), `m25_igual_a_re01_n8`, `fila0_igual`, `nulo_escrito` y
+`n_prima_escrito`.
+
+| Pliegue | M(nuevo(18)) | M(M25(8)) | Δ̄_d | σ_d | veto (−2·σ_d) | ¿veta? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 201906 | 229,73 M | 227,94 M | **+1,79 M** | 4,43 M | −8,86 M | no |
+| 201907 | 289,76 M | 288,71 M | **+1,05 M** | 3,74 M | −7,47 M | no |
+| 201908 | 211,22 M | 205,03 M | **+6,19 M** | 3,16 M | −6,32 M | no |
+| 201909 | 254,22 M | 248,09 M | **+6,14 M** | 3,97 M | −7,93 M | no |
+| 201910 | 280,29 M | 278,33 M | **+1,96 M** | 3,84 M | −7,67 M | no |
+
+- **Condición 1, S̄5 ≥ 0: se cumple.** S̄5 = **+17,13 M** (S̄5 ± 2·σ_S5: de +0,73 a +33,53 M; σ_S5 = 8,20 M).
+- **Condición 2, ningún pliegue veta: se cumple.** Los cinco Δ̄_d son positivos.
+- **Condición 3, control del corte: no se cumple.** C1 (transferencia en los 20 pares de pliegues) pasa: peor
+  arrepentimiento 7,63 % contra 7,18 % de M25, tope 8,04 %. **C2 (arrepentimiento medio en el
+  corte de 2,325 %) falla:** 3,89 % contra 2,64 % de M25, tope 3,50 % (M25 + τ = 0,8582 %).
+
+| Pliegue | arrepentimiento en 2,325 %, `cf01_m25` | `cf01_m25_c10` |
+| --- | --- | --- |
+| 201906 | 7,18 % | 9,58 % |
+| 201907 | 1,41 % | 1,42 % |
+| 201908 | 2,51 % | 5,14 % |
+| 201909 | 0,00 % | 0,56 % |
+| 201910 | 2,11 % | 2,75 % |
+
+**Decisión: no se adopta** (la regla del § 49, punto 11, pide las tres; falla C2). La regla no se cambia después de ver
+los números. Los grupos de adopción (7 y 8) no se hacen; el catálogo activo sigue siendo `cf01_m25_t10_rj` y la etiqueta,
+`clase-cf01-m25-v7`.
+
+**Lectura** (descriptiva, no cambia la decisión): a igual tiempo, la receta de f = 0,10 rinde más en la banda de 2,0 a
+3,5 % en los cinco pliegues, pero en el corte heredado de 2,325 % queda más lejos de su propio máximo que M25 (sobre
+todo en 201906 y 201908): su ventaja está en la parte de la banda por encima del corte, y la regla juzga el corte que se
+usaría. El corte MVE de cada pool en cada pliegue (`cf01_m25` y `cf01_m25_c10`): 201906: 4,000 % y 3,775 %; 201907:
+3,200 % y 2,975 %; 201908: 3,550 % y 3,100 %; 201909: 2,225 % y 2,450 %; 201910: 3,125 % y 3,325 %. Adoptarla pediría un
+corte propio, y no queda ningún mes de 2019 con clase fuera de los pliegues para elegirlo sin mirar los mismos meses que
+la juzgan (§ 47): sería otro cambio, con su protocolo.
+
+**Descriptivos del punto 14** (no entran en la regla): nuevo(8) − M25(8) suma +11,80 M (a igual cantidad de semillas, la
+receta nueva también rinde más en la banda); nuevo(20) contra R_d(20) con la regla de mejora de cinco pliegues: S5 =
++11,08 M contra el umbral de 11,03 M, ningún pliegue veta (pasaría por 0,05 M; con la banda, no con el corte).
