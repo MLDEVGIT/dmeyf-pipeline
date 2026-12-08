@@ -5450,3 +5450,249 @@ se volvió a derivar: cambian solo `creado`, `estado` («ACTIVO desde el 7-dic�
 (la fórmula vigente, 0,90 y 30); la receta, las 8 semillas, la ventana, el plazo (780 s) y el corte son los mismos con
 los que corrió el ensayo. `estrategias_cf01_m25_t10.json` (el manifiesto de la fábrica) no se tocó: su `estado` sigue
 diciendo «CANDIDATO»; el vigente está en `catalogo.CATALOGOS`.
+
+## 49. MB01 — modelos más baratos (protocolo, escrito antes de medir)
+
+Rama `agustina/modelos-mas-baratos` (cambio de OpenSpec `modelos-mas-baratos`; paso 12 de `docs/MEJORAS.md` § Orden
+planeado). Los resultados van al § 50. **Este protocolo se commitea y se pushea antes de cualquier código o VM del
+cambio; ninguna VM se crea y ningún número se calcula hasta que el código que mide esté revisado.** Al escribirlo no se
+calculó ni se miró ninguna ganancia de la receta nueva.
+
+**Pregunta.** A igual tiempo de la corrida, ¿un ensamble de **N′** modelos de la receta de `cf01_m25` con CONTINUA al
+10 % (f = 0,10, peso 10) le gana, o al menos no le pierde, al reentrenamiento vigente de M25 con **N = 8**? Lo que el
+§ 48 muestra que paga el reentrenamiento es la cantidad de semillas (RE01 con N = 8: ≈ 1,4 M por mes por debajo de los
+ensambles de 20). Una semilla con f = 0,10 tarda ≈ 0,60 de una con f = 0,25 (§ 26 y
+`resultados/m01_exploratorio_f010.json`), así que en el mismo plazo entran más.
+
+**Por qué una regla de no pierde.** El techo esperado es ≈ +0,9 a +1,0 M por mes (paso 12 de `docs/MEJORAS.md`: de 8 a
+≈ 14 semillas, suponiendo que un modelo con f = 0,10 vale lo mismo que uno con f = 0,25, lo que no está demostrado).
+Con cinco pliegues eso da S5 ≈ 4,5–5 M contra el umbral de mejora de 11,03 M (σ_S5 = 5,52 M, § 48): la regla de mejora
+lo vería ≈ 7–8 % de las veces (§ 47, punto 7). Como en M01 (§ 25: «acá no se busca ganar: se busca **no perder**»), lo
+que justifica cambiar la receta es el tiempo: con la receta más barata entran más modelos en el mismo plazo, y lo que
+hay que descartar es que pierda.
+
+**Lo que no cambia respecto del § 47** (siguen valiendo): 2019 solo para elegir; los cinco pliegues (validación
+201906–201910, train 201903…d−2, `evaluacion/pliegues.py`); la métrica de la banda (promedio de la curva de ganancia
+entre ⌈0,020·n⌉ y ⌈0,035·n⌉); 2020 solo para el reloj y para un ensayo descriptivo; **202007 en adelante no se toca**.
+
+### Paso 0 — declaraciones
+
+**1. Una sola palanca.** La receta nueva es la de `cf01_m25` (las 760 variables, el tratamiento «último valor», el
+target versión 2, los hiperparámetros con `min_data_in_leaf` 200, las 300 rondas, `max_bin` 255 y
+`data_random_seed` 1) con **una** diferencia: el muestreo de CONTINUA con **f = 0,10 y peso 10** (todas las BAJA+1 y
+BAJA+2; `round(0,10 · n_continua)` CONTINUA elegidas con `numpy.random.default_rng(semilla)`, como
+`entrenamiento.fabrica.muestra_continua`). **No entran en esta medición:** bajar `max_bin`, acelerar la lectura de las
+variables ni ningún otro ahorro de tiempo; si se proponen, van después, cada uno declarado y medido aparte.
+
+**2. Nombres de catálogo** (ninguno existe en `catalogo/` ni en `catalogo.CATALOGOS`; comprobado el 7-dic).
+`cf01_m10` ya existe (el exploratorio de M01, § 26: la receta de `cf01` con f = 0,1 entrenada con 201903–201906) y
+**no se reusa**: es otro catálogo, con otras semillas y otra ventana, y sus modelos dicen M01.
+
+| Catálogo | Qué es | Cuándo se crea |
+| --- | --- | --- |
+| `cf01_m25_c10` | `cf01_m25` con el binario a f = 0,10 y peso 10, **60 semillas 20261244–20261303**, solo el binario (el multiclase queda el de `cf01_m25` y no se fabrica). Se fabrica solo como variante de los pliegues; nunca se publica | paso 2 |
+| `cf01_m25_c10_t10` | la sustituta estática: el binario de la receta nueva con **201903–201910** y las semillas del catálogo **20261124–20261143** (o las primeras N′ si N′ > 20); el multiclase es el de `cf01_m25_t10`, los mismos archivos y sha256 | solo si se adopta |
+| `cf01_m25_c10_t10_rj` | el activo si se adopta: el binario de `cf01_m25_c10_t10` reentrenado en cada corrida con 201903…M−2 y las primeras **N′** semillas, con `cf01_m25_c10_t10` de sustituta (como `cf01_m25_t10_rj`) | solo si se adopta |
+
+**3. Semillas.** Los pools de M25 de los pliegues se fabricaron con `fabrica --semillas-extra 60` sobre las 20 del
+catálogo: son **20261144–20261203** (`pliegues.SEMILLAS_POOL`). Para la receta nueva se usan **otras 60, que nada usó:
+20261244–20261303** (las usadas hasta hoy son 20261124–20261208 y 20261224–20261243). No se repiten las del pool de
+M25 porque, con la misma semilla, la muestra de f = 0,10 es **un subconjunto** de la de f = 0,25 (`Generator.choice`
+sin reposición toma las primeras posiciones de la misma permutación; comprobado con numpy 2.5.2 sobre 700.000 índices,
+semillas 20261144 y 20261203: el 100 % de las CONTINUA de f = 0,10 está en la muestra de f = 0,25). Con semillas
+repetidas los dos pools estarían correlacionados semilla a semilla y el ruido nulo de M25 contra M25 (punto 6 del
+paso 2) no sería la escala de la diferencia.
+
+**4. Sorteos.** **1.000 sorteos con semilla 20261207**, la de RE01: en cada sorteo, una permutación de las 60
+posiciones (`numpy.random.default_rng(20261207).permutation(60)`, una por sorteo, **la misma en los cinco pliegues**,
+como RE01 y `pliegues.ruido_nulo`). Se usa la de RE01 y no la de R02/TM01 (20261203) para que el lado de M25 de cada
+sorteo sea exactamente el de RE01 con N = 8 (`resultados/re01_rodante_n8.json`) y sirva de control (punto 8 del paso 2).
+
+**5. VMs y costo.** `n2-highmem-8` nuevas, STANDARD, **a lo sumo 4 a la vez**, borradas al terminar y anotadas en
+`docs/nube.md`. Estimado:
+
+| Paso | VMs | VM-hora (estimada) |
+| --- | --- | --- |
+| 1: tiempo (cadena de 2020, 202001 con plazo 0, dos recetas × 10 semillas en la ventana sintética) | 1 | ≈ 1,25 |
+| 2: pools de `cf01_m25_c10` en los cinco pliegues (300 modelos), ruido nulo y `evaluar` | 2 | ≈ 2,75 |
+| **Medición** | | **≈ 4** |
+| Adopción: `cf01_m25_c10_t10` (20 binarios), equivalencias, control de tiempo y ensayo | 1 | ≈ 2,5 |
+| Adopción: `produccion` rehecha con la `v8` | 1 | ≈ 1,5 |
+| **Total si se adopta** | | **≈ 8** |
+
+**Tope declarado: 6 VM-hora para la medición (pasos 1 y 2) y 12 VM-hora en total.** Si un paso fuera a pasar el tope
+(una fábrica cortada que hay que rehacer, una VM más lenta), **se para y se informa** a Agustina antes de crear otra
+VM; el tope no se estira solo. Una fábrica cortada se rehace en una **VM nueva y con la carpeta del bucket vacía**
+(`muestras_distintas` falla con modelos reanudados).
+
+### Paso 1 — tiempo y N′ (solo reloj; ninguna ganancia)
+
+**6. Medición, como TR01 (a)** (§ 47 y § 48), con `experimentos/tr01_tiempo.py` (el código del proceso hijo:
+`reajuste.datos_de_la_semilla` y `un_modelo`), en **una** `n2-highmem-8` nueva, CPU libre, sin otro proceso:
+
+- carpeta preparada con `cf01_m25_t10_rj` hasta 202006 (`scripts/tr01_vm.sh tiempo`, mismos pasos) y la **ventana
+  sintética de 17 meses** de TR01 (a): 201903–202004 más 202002, 202003 y 202004 repetidos con 3 % de filas extra;
+- **T_antes y T_después**: un 202001 con `DMEYF_REAJUSTE_PLAZO_S=0` en esa misma VM (una lectura, como TR01);
+- **las dos recetas en la misma sesión, una después de la otra**: primero la de la carpeta (M25, f = 0,25), después la
+  misma con el muestreo pisado a f = 0,10 y peso 10 solo para el reloj (opción nueva `--fraccion 0.10` de
+  `tr01_tiempo`; los modelos no se puntúan y se borran). **10 semillas cada una** (20261124–20261133);
+- **estadístico**: t₁₇ = **media** del tiempo por semilla de las 10 (como TR01; se informan también la mediana y el
+  máximo); f₁₇ = lectura de los 14 meses × n₁₇/n₁₄ + armar el `Dataset` binado de los 17 (una lectura); el pico de
+  memoria del proceso;
+- resúmenes `resultados/mb01_tiempo_m25.json` y `resultados/mb01_tiempo_c10.json`.
+
+**7. N′, con la fórmula de TR01 sin cambios:**
+
+    plazo = min(780, 900 − T_después − 120)
+    N′ = min(30, ⌊(0,90·(plazo − T_antes) − f₁₇′) / t₁₇′⌋)          (f₁₇′, t₁₇′: los de f = 0,10)
+
+**Mínimo 5.** Con los números de TR01 (a) y t₁₇′ ≈ 0,6025 × 60,1 ≈ 36,2 s, la guía es **N′ = 14** (paso 12 de
+`docs/MEJORAS.md`). El N de M25 de la misma sesión (con su f₁₇ y t₁₇) se informa como **control**: tiene que dar 8, el
+de TR01. Si no da 8, **se para y se informa** a Agustina antes del paso 2 (la sesión no sería comparable con la que
+fijó N = 8). Si **N′ ≤ 8**, la receta no deja entrar más modelos y el cambio **termina acá**: «no se adopta», sin
+fabricar ningún pool. Si N′ > 20, la sustituta estática se fabrica con N′ binarios (las primeras N′ semillas desde
+20261124), porque el reentrenamiento usa las primeras N′ de su sustituta.
+
+**N′ lo fija el tiempo, nunca una ganancia: se escribe en el § 50 y se commitea antes de puntuar ningún pliegue.**
+
+### Paso 2 — pools en los cinco pliegues y la regla
+
+**8. Qué se fabrica y qué se reusa.** Solo el **binario**: el reentrenamiento de la corrida entrena solo el binario
+(`reajuste.py` y `catalogo.validar_reajuste`: una estrategia de reajuste es binaria; el multiclase es una alternativa
+estática que no se reentrena), así que no se fabrica ningún multiclase en los pliegues.
+
+- **Se fabrica:** `cf01_m25_c10` en cada pliegue d (train `pliegues.train_de(d)`, 60 semillas 20261244–20261303),
+  `python -m entrenamiento.fabrica --catalogo cf01_m25_c10 --objetivo binary --meses <train de d> --modelos …`, en
+  `gs://agustinarazanov_buckito2026/mb01/pliegues/<d>/cf01_m25_c10/` (una carpeta por pliegue, con el manifiesto y el
+  informe de la fábrica).
+- **Se reusa sin reentrenar:** los pools de `cf01_m25` (80 modelos por pliegue: las 20 del catálogo y las 60 del pool),
+  de `gs://agustinarazanov_buckito2026/r02/pliegues/<d>/cf01_m25/` para 201906–201909 (R02, § 40) y de
+  `gs://agustinarazanov_buckito2026/tm01/pliegues/201910/cf01_m25/` para 201910 (TM01, § 48). Esas carpetas solo se
+  leen. **Antes de usarlos**, cada archivo se comprueba contra el sha256 del manifiesto de su carpeta
+  (`r01_pliegues.verificar_modelos`); el manifiesto tiene que decir el train del pliegue (`pliegues.comprobar_ventana`)
+  y las semillas del protocolo en su orden (20261124–20261143 y 20261144–20261203). Como esos manifiestos viven en el
+  bucket, el ancla versionada es la métrica: el control `m25_igual_a_re01_n8` (punto 12).
+
+**9. Los dos brazos de cada sorteo** (las 60 posiciones de la permutación, punto 4):
+
+- **nuevo(N′)**: las posiciones `orden[:N′]` del pool de `cf01_m25_c10` del pliegue d;
+- **M25(8)**: las posiciones `orden[:8]` del pool de 60 de `cf01_m25` del pliegue d (fresca(8) de RE01);
+- **nula(8)**: las posiciones `orden[8:16]` del mismo pool de M25 (disjuntas de M25(8); la nula(8) de RE01).
+
+Las mismas posiciones en los cinco pliegues: la corrida usa las mismas semillas todos los meses. Las dos piscinas son
+semillas distintas, así que usar la misma permutación en las dos no las correlaciona. Métrica: `pliegues.ganancia_banda`
+del promedio de probabilidades, con la clase de cada mes como en el § 47 (la de 201907 y la de 201910, de sus archivos).
+
+**10. Diferencia y ruido.** Por sorteo y pliegue, **Δ_d = M_d(nuevo(N′)) − M_d(M25(8))**; **S5 = Σ_d Δ_d**. Las
+cantidades de la regla son las **medias sobre los 1.000 sorteos**: Δ̄_d y S̄5 = Σ_d Δ̄_d.
+**σ_d** = desvío, sobre los mismos sorteos, de M_d(M25(8)) − M_d(nula(8)): el ruido nulo de **8 contra 8** de M25;
+**σ_S5** = desvío de su suma en los cinco pliegues. Se usa **N = 8** porque es el ensamble que hoy produce la salida y
+el de RE01 (§ 47: el ruido de N contra N con el N de la corrida); es la escala de cuánto difieren dos ensambles de la
+corrida entre sí. Para 201908–201910, σ_d tiene que dar el de RE01 con N = 8 (3,16, 3,97 y 3,84 M; punto 12).
+**σ_d, σ_S5 y R_d(8) de los cinco pliegues se calculan solo con los pools de M25 (modo `nulo`), se escriben en el § 50
+y se commitean antes de puntuar ningún modelo de `cf01_m25_c10`.**
+
+**11. Regla de adopción** (escrita antes de calcular nada). La receta nueva **se adopta** solo si se cumplen las tres:
+
+1. **S̄5 ≥ 0** (a igual tiempo, el ensamble de N′ no pierde, sumado en los cinco pliegues);
+2. **ningún pliegue veta: Δ̄_d ≥ −2·σ_d** en los cinco;
+3. **el control del corte pasa** (punto 13).
+
+Si alguna falla: **«no se adopta»**, se escribe en el § 50, en la Sección 6 de `docs/MEJORAS.md` (fila nueva) y en el
+paso 12 de su § Orden planeado, y el cambio **termina ahí**: las tareas de adopción se saltean y se anota por qué. La
+regla no se cambia después de ver los números, y no se agrega otra condición.
+
+**12. Controles** (la medición termina con error si alguno falla): sha256 de cada modelo contra el manifiesto de su
+carpeta; train del pliegue; `semillas_del_protocolo` (las 80 de M25 y las 60 de `cf01_m25_c10`, en su orden);
+`muestras_distintas` (60 huellas de filas distintas en cada pliegue de `cf01_m25_c10`); `mismos_clientes` (las dos
+piscinas puntúan los mismos clientes con la misma clase en cada pliegue); **`m25_igual_a_re01_n8`**: R_d(8) y σ_d de
+201908, 201909 y 201910 iguales a los de `resultados/re01_rodante_n8.json` (tolerancia relativa 1e-9); **`fila0_igual`**:
+la métrica de las 20 semillas del catálogo de `cf01_m25` en cada pliegue igual a la de `resultados/tm01_etapa1.json`;
+**`nulo_escrito`**: σ_d, σ_S5 y R_d(8) recalculados al evaluar iguales a los de `resultados/mb01_nulo.json` commiteado;
+**`n_prima_escrito`**: N′ leído de `resultados/mb01_tiempo_c10.json` commiteado (sin ese archivo, `evaluar` se niega).
+
+**13. Control del corte**, a partir del de transferencia de M01 (§ 25–26), donde f = 0,10 **no habría cumplido** (0,0485
+contra el tope de 0,0286). El corte de la receta nueva **se hereda: 2,325 %**, el del binario de `cf01_m25` (no se
+vuelve a derivar con los mismos cinco pliegues: sería elegir otra cosa sin regla propia, como decidió
+`todos-los-meses`). El control comprueba que ese corte le sirve a la receta nueva tanto como a M25. Se calcula con el
+**ensamble de las 60 semillas de cada pool** en cada pliegue (la curva más estable de cada receta; la posición del
+máximo es una propiedad de la receta, no del sorteo), con la curva suavizada (`ganancia.suavizar`, ventana 501) y la
+grilla de fracciones de E01 (0,25 % a 8 % de a 0,025 %, `e01_binario_vs_multiclase.FRACCIONES`):
+
+- **C1, transferencia** (la de M01 llevada a los pliegues): para cada par ordenado de pliegues (e, m), e ≠ m, la
+  fracción minimax elegida con la curva del pliegue e (`ganancia.corte_minimax` con un solo mes) aplicada en el
+  pliegue m; arrepentimiento = 1 − G̃_m(⌈f·n_m⌉) / máx G̃_m. T = el peor de los 20 pares. **Pasa si
+  T(`cf01_m25_c10`) ≤ T(`cf01_m25`) + τ**, con **τ = 0,858 %** (0,008582: el τ del binario de `cf01`, § 13 y § 25, el
+  mismo margen del tope de M01).
+- **C2, el corte heredado**: arrepentimiento en 2,325 % en cada pliegue, a_d = 1 − G̃_d(⌈0,02325·n_d⌉) / máx G̃_d.
+  **Pasa si la media de a_d en los cinco pliegues de `cf01_m25_c10` ≤ la de `cf01_m25` + τ** (la media y no cada
+  pliegue: el arrepentimiento en una sola fracción de un solo pliegue es ruidoso, y C1 ya mira el peor caso).
+
+El control del corte pasa si pasan C1 y C2.
+
+**14. Se informa además, sin entrar en la regla:** Δ̄_d por pliegue, S̄5 ± 2·σ_S5, la proporción de sorteos con S5 ≥ 0;
+**nuevo(8) − M25(8)** (a igual cantidad de modelos: si un modelo con f = 0,10 vale menos que uno con f = 0,25, que es el
+supuesto del techo); **nuevo(20) − R_d(20)** con la regla de mejora de cinco pliegues (S5 > 11,03 M; se espera «no
+mejora»); C1 y C2 de cada receta con sus fracciones; el corte MVE de cada pool por pliegue.
+
+**15. Lo que la regla quiere decir, dicho antes de calcular.** La incertidumbre de S̄5 no viene de los sorteos (1.000)
+sino de **qué 60 semillas tiene cada pool**. Como guía (suponiendo que la varianza de un ensamble va como 1/N y que un
+modelo de f = 0,10 varía como uno de f = 0,25): el desvío de S̄5 es ≈ σ_S5(8)·√(8/60) ≈ 0,37·σ_S5(8). Escalando el
+σ_S3 = 6,37 M de RE01 con N = 8 a cinco pliegues, σ_S5(8) ≈ 8,2 M y ese desvío ≈ 3 M. Entonces, con un efecto
+verdadero de δ por mes, P(S̄5 ≥ 0) ≈ Φ(5·δ / 3 M): **≈ 93 % con +0,9 M** (el techo), **50 % sin efecto**, ≈ 20 % con
+−0,5 M y **≈ 5 % con −1 M** por mes. Sin efecto se adopta la mitad de las veces, y es a propósito: «no pierde» incluye
+«da lo mismo», y el mecanismo (más modelos en el mismo plazo) va a favor. Lo que la regla cuida es no adoptar una
+pérdida de ≈ 1 M por mes o más, y el veto, una pérdida concentrada en un pliegue. Estas cifras se recalculan con el
+σ_S5(8) del modo `nulo` y se escriben en el § 50 antes de puntuar `cf01_m25_c10`.
+
+### Si se adopta (solo entonces, cada paso escrito en el § 50 antes del siguiente)
+
+**16. Sustituta estática `cf01_m25_c10_t10`:** el binario de la receta nueva con 201903–201910 (20 semillas,
+20261124–20261143, o N′ si N′ > 20); el multiclase es el de `cf01_m25_t10` (mismos archivos y sha256; se baja a la
+carpeta de la fábrica antes de fabricar, que lo reanuda sin reentrenar). Corte del binario **heredado 2,325 %** (el que
+probó el control del corte, punto 13) y del multiclase, 3,525 % (es el mismo modelo). `validacion` dice que no tiene
+validación propia, que la receta sale de MB01 y el corte de `cf01_m25`. En una VM nueva, carpeta vacía; `--subir` a
+`gs://…/catalogo/cf01_m25_c10_t10/`.
+
+**17. `cf01_m25_c10_t10_rj`** derivado con **N′** (`catalogo derivar --catalogo cf01_m25_c10_t10_rj --semillas N′`),
+la opción `rodante` apagada, el plazo de 780 s de `cf01_m25_t10_rj`.
+
+**18. Equivalencias** (como TR01 (c), § 48): el reentrenamiento de M = 201912 (201903–201910) reproduce las primeras N′
+semillas del binario de `cf01_m25_c10_t10` (**mismo sha256**); dos veces el mismo mes dan los mismos sha256, y con 3
+semillas, los primeros 3 de N′. La equivalencia con los modelos de un pliegue de TR01 (c) no se repite: los pools de
+`cf01_m25_c10` tienen otras semillas que el catálogo. Si un sha256 difiere, se escribe la mayor diferencia de puntaje
+y no se sigue hasta entender por qué.
+
+**19. Control de tiempo:** `scripts/control_de_tiempo.py --catalogo cf01_m25_c10_t10_rj --limite 900` en 202001 y
+202006 (carpeta nueva por mes, CPU libre); se escribe cuánto sobra de 900 s en `docs/tiempos.md` y el mes de 202009
+extrapolado como en el § 48. Si el mes más largo pasa 900 s o el reentrenamiento no queda disponible, no se adopta y
+se escribe por qué.
+
+**20. Ensayo 202001–202006** con `cf01_m25_c10_t10_rj`: seis meses completados, salidas válidas
+(`scripts/verificar_salida.py`), de qué estrategia salió cada mes. **Comparación solo descriptiva** de 202001–202004
+contra el reentrenamiento de M25 (la `v7`: 277,09, 45,13, 163,65 y 183,12 M, § 48; el reentrenamiento es determinista,
+TR01 (c)). **No decide nada**: la receta, N′, el corte y la ventana no cambian por lo que muestre.
+
+**21. Versión de la clase** (`docs/OPERACION.md` § Versión de la clase, pasos 1 a 4): `catalogo.ACTIVO =
+"cf01_m25_c10_t10_rj"`; merge; etiqueta nueva `clase-cf01-m25-v8` y borrar la `v7`; **exportar y archivar
+`produccion` antes de vaciarla** (a `gs://…/archivo/produccion-v7/` y a la notebook); vaciar; rehacerla en una VM desde
+la etiqueta (202001–202006) y **comprobar la restauración** («carpeta y base coinciden»). Crear la VM de la clase
+(`scripts/vm_clase.sh`) solo si Agustina lo pide.
+
+**Limitaciones conocidas de antemano:**
+
+- **No es una mejora medida.** La regla es de no pierde; si se adopta, la Sección 6 lo dice así y la fila no es
+  sumable con las de mejora.
+- **Es otra lectura más de 201906–201910** (la sexta o más de 201906–201909, la tercera de 201910). Los brazos son
+  pools nuevos, pero los meses ya decidieron otras cosas.
+- **El ruido es solo de semillas**, no de meses: cinco pliegues, no independientes. Cada pool tiene 60 semillas: σ
+  tiene un error relativo de ≈ 9 % y S̄5 el desvío del punto 15.
+- **Las ventanas de los pliegues tienen 2 a 6 meses; la corrida de la clase, 15 a 17.** Que f = 0,10 no pierda con
+  ventanas cortas no garantiza lo mismo con 17 meses (con más filas, el 10 % de CONTINUA son más filas absolutas, lo
+  que va a favor, pero no se mide).
+- **`min_data_in_leaf` cuenta filas, no pesos** (§ 25): con f = 0,10 una hoja de 200 filas pesa hasta 10 veces más.
+  Los hiperparámetros no se tocan (una sola palanca).
+- **El tiempo de 202007–202009 es una extrapolación** (como en el § 48): si un mes de la clase no entra, sale la
+  sustituta y el reporte lo dice.
+- **El control del corte usa τ de `cf01`** (20 semillas, 201908 y 201909): es el margen que usó M01, no uno medido
+  para los pliegues.

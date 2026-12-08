@@ -353,6 +353,7 @@ Decisión del 28-nov (antes estaba en «Workflow follow-up» de `esqueleto-del-p
      como M01 (§ 25: «acá no se busca ganar: se busca **no perder** y ahorrar tiempo»), su protocolo escribe una regla
      de no pierde justificada por el tiempo (margen, meses y control del corte, fijados ahí) y **se commitea antes de
      cualquier código o VM**.
+     **Protocolo (MB01):** `docs/PLAN_PRUEBAS.md` § 49; el resultado, en el § 50 y en una Sección 6 de este registro.
    - **`cf01_m25_b305`, postergado.** Con cinco pliegues no mejora (S5 = +7,98 M contra 11,03 M), aunque la lectura
      pareada contra la fila 0b da +9,65 M, positiva en los cinco pliegues (§ 48, descriptiva). Si se mide, va **encima
      de `modelos-mas-baratos`** y con su propio protocolo («en orden, no en paralelo»: los dos cambian la receta).
