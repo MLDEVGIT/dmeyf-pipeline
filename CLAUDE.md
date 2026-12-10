@@ -1,6 +1,6 @@
 # dmeyf-pipeline — mapa y reglas
 
-Segunda Competencia de DMEyF 2026, comisión lunes (Martín, Agustina y José, que también es Luis): un **pipeline productivo** de churn
+Segunda Competencia de DMEyF 2026, comisión lunes (Martín, Agustina y Luis): un **pipeline productivo** de churn
 (BAJA+2), no un submit. Recibe el CSV crudo de un mes, sin targets, y produce `churn_<yyyymm>.csv` más un reporte
 acumulativo. Este es el único repo del equipo desde el 27-nov-2026; `agustinarazanov/dmeyf-competencia-2` se archiva.
 El plan fue el cambio de OpenSpec `esqueleto-del-pipeline` (archivado el 2-dic; sus capacidades están en `openspec/specs/`);
@@ -35,7 +35,8 @@ Git: remoto `origin` = `MLDEVGIT/dmeyf-pipeline` en GitHub, **público**.
   cada commit.
 - **Operable por cualquiera de los tres integrantes, solo.** Nada depende de la máquina, las credenciales ni la
   memoria de una persona: un comando para levantar el entorno, un comando para procesar un mes, README que alcance.
-- **El examen es individual, sin conexión y sin LLM**, con preguntas sobre cada parte del código y cada decisión.
+- **El examen es en grupo y presencial** (los tres en el aula; corrección de Agustina del 10-dic), con preguntas sobre
+  cada parte del código y cada decisión.
   Preferir código corto y explicable a mano antes que un framework; cada decisión queda escrita con su porqué.
 - **Meses.** Las estrategias y los modelos se definen solo con 201901–201912 (clase BAJA+2 hasta 201910): la consigna
   escrita dice «únicamente» (Zulip 208498; decisión del 2-dic en `docs/CONSIGNA.md`, aunque el profesor dijo en vivo

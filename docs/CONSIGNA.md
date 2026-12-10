@@ -42,8 +42,9 @@ uno y se procesan mientras el tutor revisa el código, mira los reportes y pregu
 4. **Industrialización**: claridad del proceso, facilidad para reemplazar una parte o escalar; todo el equipo lo
    entiende y lo opera.
 
-Además, evaluación individual de autoría: oral o escrita, sin conexión y sin LLM, con preguntas sobre el código y las
-decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5).
+Además, evaluación de autoría **en grupo y presencial** (los tres en el aula), con preguntas sobre el código y las
+decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5). Hasta el 10-dic este documento decía
+«individual, oral o escrita, sin conexión y sin LLM»; Agustina lo corrigió ese día.
 
 ## Fechas
 
@@ -53,7 +54,7 @@ decisiones. Es el mismo encuentro que la corrida en clase, el jueves 10-dic (F5)
 | 30-nov | Clase de dudas |
 | 8-dic | Fecha límite del repo (F6) |
 | 9-dic 23:59 | Cierre de la Última Competencia (F4) |
-| 10-dic | Corrida en clase y examen individual: son el mismo encuentro (F5) |
+| 10-dic | Corrida en clase y examen en grupo, presencial: son el mismo encuentro (F5) |
 
 **Tiempo (decisión del 3-dic):** el límite es 900 s por mes, el de la consigna, sin techo propio (el techo de 600 s rigió del 2 al 3-dic; antes, la mitad: 450 s); "aprovechar los 15 minutos" lo pidieron los profesores en vivo.
 | 13-dic | Video a Michelina Porto |

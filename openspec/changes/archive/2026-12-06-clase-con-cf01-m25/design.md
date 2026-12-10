@@ -60,5 +60,5 @@ Ver `proposal.md` para el porqué. Estado al 6-dic:
   clase el 9-dic lo vuelve a correr sin GitHub ni PyPI.
 - [Quedan 4 días para la clase] → el rehecho tarda ≈ 1 h; si algo falla, la vuelta a `cf01` es restaurar el archivo y
   re-etiquetar `v5`.
-- [Martín y José usan `produccion` desde el tablero] → se les avisa que se rehace (Agustina; el agente no escribe en
+- [Martín y Luis usan `produccion` desde el tablero] → se les avisa que se rehace (Agustina; el agente no escribe en
   Zulip).

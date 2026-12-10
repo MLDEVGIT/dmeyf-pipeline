@@ -48,5 +48,5 @@ Ninguna.
 - Datos y modelos: ninguno nuevo. Los 40 modelos de `cf01_m25` ya están en el bucket y se verifican contra el
   manifiesto versionado.
 - Cómputo: una VM `n2-highmem-8`, ≈ 2 h (dos controles de tiempo y un ensayo de seis meses).
-- Equipo: quien prepare una carpeta nueva sin `--catalogo` obtiene `cf01_m25`. Martín y José tienen que bajar esos
+- Equipo: quien prepare una carpeta nueva sin `--catalogo` obtiene `cf01_m25`. Martín y Luis tienen que bajar esos
   modelos (`python -m pipeline_competencia02.catalogo bajar`).

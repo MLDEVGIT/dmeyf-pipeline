@@ -66,5 +66,5 @@ Ver `proposal.md` para el porqué. Estado al 6-dic:
 - [La `v7` trae código nuevo en la etapa del reporte, dentro del reloj] → pruebas, control de tiempo del mes más largo
   y el ensayo de seis meses en el rehecho; `vm_clase.sh` vuelve a probar un mes el 9-dic.
 - [Grilla grande en pantallas chicas] → la tabla va en un contenedor con desplazamiento propio y encabezados fijos.
-- [Desplegar el tablero cambia lo que ven Martín y José en todos los entornos] → los entornos viejos ven «sin dato»
+- [Desplegar el tablero cambia lo que ven Martín y Luis en todos los entornos] → los entornos viejos ven «sin dato»
   donde falta el PSI por variable (escenario «Reporte armado con una versión anterior»).

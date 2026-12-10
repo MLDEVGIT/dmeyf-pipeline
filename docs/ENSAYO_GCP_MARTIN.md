@@ -452,7 +452,7 @@ automáticamente, se liberó con él.
 
 No quedaron VMs, discos, IPs, snapshots ni routers.
 
-## 11. Resumen para compartir (Agustina, José)
+## 11. Resumen para compartir (Agustina, Luis)
 
 > **Ensayo de la versión de la clase en un proyecto propio (Martín, 8-dic-2026)**
 >
