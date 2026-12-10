@@ -1,6 +1,6 @@
 # dmeyf-pipeline
 
-Pipeline mensual de churn de la **Segunda Competencia de DMEyF 2026** (comisión lunes: Martín, Agustina y José).
+Pipeline mensual de churn de la **Segunda Competencia de DMEyF 2026** (comisión lunes: Martín, Agustina y Luis).
 Recibe el CSV crudo de un mes, sin targets, y produce `output/churn_<yyyymm>.csv`
 (`numero_de_cliente,probabilidad,enviar`) más un reporte acumulativo, en menos de 15 minutos por mes. Lo puede operar
 cualquiera de los tres, solo, desde su cuenta de Google.

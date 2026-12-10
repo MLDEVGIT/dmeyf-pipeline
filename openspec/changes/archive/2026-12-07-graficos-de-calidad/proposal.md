@@ -58,4 +58,4 @@ Ninguna.
 - Tiempo: el reporte se arma dentro del reloj de 900 s (etapa `agregados_y_reporte`); se mide el mes más largo.
 - Tamaño del reporte guardado: + PSI de 152 variables por mes y la historia de 2019 (decenas de KB).
 - Nube: una VM ≈ 1 h para rehacer `produccion`; el tablero de Cloud Run se vuelve a desplegar.
-- Equipo: Martín y José ven `produccion` vacío durante el rehecho (Agustina les avisa).
+- Equipo: Martín y Luis ven `produccion` vacío durante el rehecho (Agustina les avisa).

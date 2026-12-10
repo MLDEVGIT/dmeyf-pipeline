@@ -69,7 +69,7 @@ Ver `proposal.md` para el porqué. Estado actual:
    450 MB). En la Mac la bajada quedó horas reintentando errores de red con los modelos ajenos. Ahora baja los `.json`
    del primer nivel (los scripts de la VM preparan con `<modelos>/estrategias_<nombre>.json`) y, con rsync, solo las
    carpetas de los modelos del manifiesto: 23 s y 170 MB para `cf01_m25`, los 40 verificados. Es lo que tienen que
-   correr Martín y José para usar el predeterminado nuevo.
+   correr Martín y Luis para usar el predeterminado nuevo.
 
 ### Relevamiento de la tarea 1.1 (5-dic)
 
