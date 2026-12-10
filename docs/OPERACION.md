@@ -64,6 +64,9 @@ bash scripts/vm.sh entrar dmeyf-clase "python -m pipeline_competencia02.mensual 
     --ejecucion /srv/datos/pipeline_competencia02/entornos/produccion --mes 202007 --copiar-desde /tmp/202007.csv"
 ```
 
+Los pasos 2 y 3 en un solo comando, que además prende la VM si está apagada, descomprime un `.gz` y muestra el origen:
+`bash scripts/subir_mes.sh ~/Downloads/202007.csv produccion` (el mes sale del nombre o va como segundo argumento, `… archivo.csv 202007 produccion`; sin entorno va a `medicion_1`).
+
 Después de cada mes: código 0 y `salida_de.origen` = `reajuste` en
 `/srv/datos/pipeline_competencia02/entornos/produccion/diagnosticos/<mes>/reporte.json` (si dice `sustituta`, el motivo
 está al lado). En la clase no se usa `correr_meses`: rechaza 202007 en adelante fuera de un entorno `medicion_<n>`.
