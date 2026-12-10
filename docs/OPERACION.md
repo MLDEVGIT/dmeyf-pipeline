@@ -46,6 +46,29 @@ salida, el mensaje y el tablero son el aviso. `E` es la carpeta de ejecución y 
 | el tablero dice «reporte no disponible» en un entorno | no hay `<esquema>/index.html` en el bucket (sin `--reporte-publico`) o el bucket no respondió | la vista dice el motivo; Corridas y Avisos siguen en vivo |
 | aviso `mes_degradado` | más variables rotas que el límite (calidad) | nada en el momento: la corrida sigue con la misma estrategia; anotarlo para el reporte |
 
+## Día de la clase
+
+La VM `dmeyf-clase` se arma con `bash scripts/vm_clase.sh dmeyf-clase clase-cf01-m25-v7` (≈ 40 min, desde la notebook
+de la administradora) y queda apagada. En la clase, desde la notebook de cualquiera de los tres:
+
+```bash
+gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c --project=proj-uba-261012163242176
+# 1. una sola vez, antes del primer mes: las variables guardadas que el respaldo no sube (sin esto, el reentrenamiento
+#    no está disponible y cada mes sale con la sustituta, con código 0)
+bash scripts/vm.sh entrar dmeyf-clase "python -m pipeline_competencia02.reajuste variables \
+    --ejecucion /srv/datos/pipeline_competencia02/entornos/produccion"
+# 2. el archivo de la cátedra a la VM (si viene en .gz, descomprimirlo antes: mensual lee el CSV)
+gcloud compute scp --zone=northamerica-northeast2-c --tunnel-through-iap 202007.csv dmeyf-clase:/tmp/202007.csv
+# 3. el mes
+bash scripts/vm.sh entrar dmeyf-clase "python -m pipeline_competencia02.mensual \
+    --ejecucion /srv/datos/pipeline_competencia02/entornos/produccion --mes 202007 --copiar-desde /tmp/202007.csv"
+```
+
+Después de cada mes: código 0 y `salida_de.origen` = `reajuste` en
+`/srv/datos/pipeline_competencia02/entornos/produccion/diagnosticos/<mes>/reporte.json` (si dice `sustituta`, el motivo
+está al lado). En la clase no se usa `correr_meses`: rechaza 202007 en adelante fuera de un entorno `medicion_<n>`.
+`mensual` procesa los archivos de la cátedra normalmente.
+
 ## Plan B: base local en la VM
 
 Si Cloud SQL no responde el día de la clase:
