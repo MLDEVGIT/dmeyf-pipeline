@@ -261,6 +261,17 @@ gcloud compute instances start dmeyf-clase --zone=northamerica-northeast2-c --pr
 bash scripts/vm.sh entrar dmeyf-clase
 ```
 
+**Cada mes de la clase, en un comando** desde la notebook (prende la VM si está apagada, descomprime un `.gz`, sube el
+archivo, corre `mensual` y muestra el código y el origen de la predicción; antes del primer mes, una vez, `reajuste
+variables`: [docs/OPERACION.md](docs/OPERACION.md) § Día de la clase):
+
+```bash
+bash scripts/subir_mes.sh ~/Downloads/202007.csv produccion          # el mes sale del nombre del archivo
+bash scripts/subir_mes.sh ~/Downloads/otro_nombre.csv 202007 produccion
+```
+
+Sin el entorno va a `medicion_1` (VM `dmeyf-medicion`, la prueba aislada): a `produccion` sólo se escribe nombrándolo.
+
 ## 4. Catálogo
 
 Los modelos están en `gs://agustinarazanov_buckito2026/catalogo/<nombre>/` y sus sha256 en `catalogo/estrategias_<nombre>.json`:
