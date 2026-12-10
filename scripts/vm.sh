@@ -23,7 +23,10 @@ ESPERA_MAX_S=1200
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 
 gc() { gcloud --project="$PROYECTO" --quiet "$@"; }
-ssh_vm() { local n="$1"; shift; gc compute ssh "$n" --zone="$ZONA" --tunnel-through-iap -- "$@"; }
+# keepalive: una corrida larga sin salida por el túnel de IAP puede dejar la sesión local colgada después de que el
+# comando terminó en la VM (pasó con 202009 el 10-dic); cada 30 s se prueba la conexión y a los 3 min sin respuesta se corta
+ssh_vm() { local n="$1"; shift; gc compute ssh "$n" --zone="$ZONA" --tunnel-through-iap \
+    --ssh-flag="-o ServerAliveInterval=30" --ssh-flag="-o ServerAliveCountMax=6" -- "$@"; }
 
 uso() { sed -n '2,9p' "$0"; exit 2; }
 [ $# -ge 1 ] || uso
